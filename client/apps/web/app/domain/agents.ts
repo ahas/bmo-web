@@ -188,7 +188,7 @@ export function agentNameLabel(t: Translate, agent: { name: string; label?: stri
 
   // The chat agent is called what the deployment names it (docs/web.md, the naming rule): its own catalogue label
   // where one stands, and never a room's title, which a session it keeps for one room carries.
-  if (chat) return bmoLabel(t);
+  if (chat) return bmoLabel();
 
   if (agent.label === undefined) return agentLabel(t, agent.name);
 
@@ -197,14 +197,13 @@ export function agentNameLabel(t: Translate, agent: { name: string; label?: stri
 
 // What the chat agent is called where it answers in a room: the label of the catalogue's chat session that
 // serves every room rather than one. Before the list has arrived, or where no such session stands, it is the
-// label the deployment gives it, and where that names none the pack's own word for it, never a name kept in this
-// file.
-export function bmoLabel(t: Translate, catalogue: readonly AgentSummary[] = held.value): string {
+// label the deployment gives it.
+export function bmoLabel(catalogue: readonly AgentSummary[] = held.value): string {
   const shared = sharedAnswerer(catalogue);
 
   if (shared?.label !== null && shared?.label !== undefined && shared.label !== "") return shared.label;
 
-  return chatAgent().label !== "" ? chatAgent().label : t("common.label.chat_agent");
+  return chatAgent().label;
 }
 
 // The catalogue's supervisor that answers every room naming nobody.
@@ -236,7 +235,7 @@ export function agentRowName(name: string, catalogue: readonly AgentSummary[] = 
 
   if (label !== null && label !== undefined && label !== "") return label;
 
-  return name === defaultAnswererName(catalogue) && chatAgent().label !== "" ? chatAgent().label : name;
+  return name === defaultAnswererName(catalogue) ? chatAgent().label : name;
 }
 
 // Which branch an entry stands in, out of the catalogue in hand. The agency's answer and nothing else: a name the list

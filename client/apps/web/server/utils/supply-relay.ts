@@ -1,8 +1,6 @@
 import { withoutBase } from "ufo";
 
-import { emptyFallbackView } from "../../app/domain/agent-settings";
-
-import { sourceOwner, sourceScope, supplyAgency, supplyService, textValue, wholeValue } from "./supply";
+import { fallbackViewOf, sourceOwner, sourceScope, supplyAgency, supplyService, textValue, wholeValue } from "./supply";
 import { signedInUser } from "./accounts";
 import { carryOwnOnto } from "./own-road";
 import { keepLocalAi, localAiAsked, localAiIncomplete, localAis, removeLocalAi, switchLocalAi, tryLocalAi } from "./local-ai";
@@ -253,9 +251,8 @@ async function logins(event: H3Event, method: string, body: Record<string, unkno
   if (method === "GET") {
     // The reader's own logins alone, as the relations answer them `owner`, the administrator's no different.
     const fallback = await supplyAgency<Partial<FallbackView>>(event, "GET", "/fallback?owned=true");
-    const empty = emptyFallbackView();
 
-    return { active: fallback.active ?? empty.active, accounts: Array.isArray(fallback.accounts) ? fallback.accounts : empty.accounts };
+    return fallbackViewOf(fallback, "GET /fallback?owned=true");
   }
 
   const action = textValue(body.action);

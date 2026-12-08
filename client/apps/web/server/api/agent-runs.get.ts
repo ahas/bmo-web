@@ -47,21 +47,16 @@ function itemOf(job: JobGoing | null, path: string | null, repositories: readonl
   return itemId === null || itemId <= 0 ? null : itemId;
 }
 
-// The jobs going now, by id, asked as the reader is; a read that fails names none, and a run then opens by the run
-// its binding names.
+// The jobs going now, by id, asked as the reader is; a read that fails fails the runs' read.
 async function jobsGoing(event: H3Event): Promise<Map<number, JobGoing>> {
-  try {
-    const page = await agencyRoute<{ items?: JobRow[] }>("GET", "/jobs?running=true&limit=500", undefined, {}, event);
+  const page = await agencyRoute<{ items?: JobRow[] }>("GET", "/jobs?running=true&limit=500", undefined, {}, event);
 
-    return new Map(
-      (page.items ?? []).map((job): [number, JobGoing] => [
-        job.id,
-        { run: jobRunName({ id: job.id, runName: job.runName ?? null }), itemId: job.itemId, waiting: job.jobWaiting ?? null }
-      ])
-    );
-  } catch {
-    return new Map();
-  }
+  return new Map(
+    (page.items ?? []).map((job): [number, JobGoing] => [
+      job.id,
+      { run: jobRunName({ id: job.id, runName: job.runName ?? null }), itemId: job.itemId, waiting: job.jobWaiting ?? null }
+    ])
+  );
 }
 
 // The runs a reader is told of: for the administrator, who reads every agent that has an owner, those of every

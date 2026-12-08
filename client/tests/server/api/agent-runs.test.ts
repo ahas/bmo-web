@@ -129,15 +129,12 @@ describe("what each agent is doing now", () => {
     expect((await asked(handler, {})).answer?.reservations).toEqual([{ role: "coder", reserved: 1 }]);
   });
 
-  test("names no waits where the read of the jobs failed, every run still standing", async () => {
+  test("fails where the read of the jobs fails, never standing runs whose waits it could not read", async () => {
     jobsDown = true;
-    const runs = await runsOf();
+    const read = await asked(handler, {});
     jobsDown = false;
 
-    // A job the console could not read is a run whose wait is unknown, never one it says is waiting on something.
-    expect(runs.map((one) => one.agent)).toEqual(["agent-a", "agent-b", "agent-c"]);
-    expect(runs.map((one) => one.waiting)).toEqual([null, null, null]);
-    // Its log still opens where the slot's own binding names it.
-    expect(runs[2]?.log).toBe("ask-c");
+    expect(read.status).toBe(503);
+    expect(read.answer).toBeNull();
   });
 });

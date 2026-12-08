@@ -106,7 +106,8 @@ pub async fn login_of<C: ConnectionTrait>(db: &C, user: i32) -> Result<Option<(S
   }
 }
 
-/// The language a person reads the console in, Korean where they chose none, which their mail is written in.
+/// The language a person reads the console in, Korean where they chose none, which their mail is written in; a
+/// stored language the packs do not hold is refused as the fault it is.
 pub async fn language_of<C: ConnectionTrait>(db: &C, user: i32) -> Result<Language, Refusal> {
   let row = one(
     db,
@@ -118,7 +119,16 @@ pub async fn language_of<C: ConnectionTrait>(db: &C, user: i32) -> Result<Langua
   .await?;
 
   Ok(match row {
-    Some(row) => Language::coded(&row.try_get::<String>("", "language")?).unwrap_or(Language::SOURCE),
+    Some(row) => {
+      let code = row.try_get::<String>("", "language")?;
+
+      Language::coded(&code).ok_or_else(|| {
+        Refusal::new(
+          axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+          format!("user {user}'s stored language `{code}` is none the language packs hold"),
+        )
+      })?
+    }
     None => Language::SOURCE,
   })
 }

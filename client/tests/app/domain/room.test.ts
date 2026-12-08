@@ -59,11 +59,12 @@ import type { PickedFile } from "../../../apps/web/app/domain/attachments";
 import { OWNER_ID as owner, MESSAGE_ID, ROOM_ID } from "../../support/ids";
 import KO from "../../fixtures/app/domain/room.test.ko.json";
 import { registerChatAgent } from "../../../apps/web/shared/agent-names";
+import { registerDeployedChatAgent } from "../../support/chat-agent";
 import { globalsRestoredAfter } from "../../support/globals";
 
 // The chat agent as the deployment's settings name it, which a room falls back to where no agent has spoken.
 registerChatAgent({ name: "agent-a", label: "agent-a" });
-afterAll(() => registerChatAgent({ name: "", label: "" }));
+afterAll(() => registerDeployedChatAgent());
 
 // The host's zone and locale the days of a feed are read in, as the app's settings carry them.
 globalsRestoredAfter(["useAppConfig"]);

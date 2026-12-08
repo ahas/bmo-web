@@ -209,7 +209,7 @@ function fixedOrder(): string[] {
 export function chatSessionLabel(t: Translate, title: string): string {
   const label = chatAgent().label;
 
-  return label !== "" && title.endsWith(label) ? title : t("siren.label.chat_session", { title, agent: label === "" ? t("common.label.chat_agent") : label });
+  return title.endsWith(label) ? title : t("siren.label.chat_session", { title, agent: label });
 }
 
 // The name a request stands under. An agent the app named is called what the owner calls it; a

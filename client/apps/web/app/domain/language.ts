@@ -40,7 +40,7 @@ export function browserDefault(kept: string | null | undefined, tags: readonly s
 
 /** The tags the browser lists, in the order it prefers them, wherever the page is being drawn. */
 export function listedTags(): string[] {
-  if (import.meta.client) return [...(navigator.languages ?? [navigator.language])];
+  if (import.meta.client) return [...navigator.languages];
 
   return acceptedTags(useRequestHeaders(["accept-language"])["accept-language"]);
 }

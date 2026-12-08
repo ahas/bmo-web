@@ -192,7 +192,9 @@ async function saveKey(): Promise<void> {
   failure.value = "";
   try {
     if (platform.value) {
-      await keepSecret(props.road.keyFile ?? `${props.road.road}.key`, value);
+      // The platform's flow offers a key road only where the provider names the file it reads its key from.
+      if (props.road.keyFile === null) throw new Error(`road ${props.road.road} names no key file`);
+      await keepSecret(props.road.keyFile, value);
     } else {
       const name = `${props.road.road}-key`;
 

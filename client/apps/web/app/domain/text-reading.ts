@@ -1,5 +1,5 @@
 import { hasTranslator } from "bmo-ui/app/domain/translation";
-import { LANGUAGE_LOOKS, languageOfTag, SOURCE_LANGUAGE } from "#shared/languages";
+import { LANGUAGE_LOOKS, languageOfTag } from "#shared/languages";
 
 import type { Reading } from "bmo-ui/app/domain/translation";
 import type { ConsoleLanguage } from "#shared/languages";
@@ -70,9 +70,13 @@ function readingOf(text: string, language: string): Promise<Reading> {
 }
 
 /** The language a reader reads, the console's locale as the translator is asked for it: one of the console's four,
- * by its primary subtag, and the source language for a locale the console does not speak. */
+ * by its primary subtag. The console's locale is always one of them, so any other is thrown, naming it. */
 export function readerLanguage(locale: string): ConsoleLanguage {
-  return languageOfTag(locale) ?? SOURCE_LANGUAGE;
+  const language = languageOfTag(locale);
+
+  if (language === null) throw new Error(`the console's locale ${locale} is none of its languages`);
+
+  return language;
 }
 
 /** Whether a text takes a reading for a reader of a language: it holds words, and they are in another language. */

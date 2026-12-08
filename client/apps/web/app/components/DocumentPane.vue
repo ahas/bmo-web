@@ -239,7 +239,7 @@ const translationLabel = computed(() => (tight.value ? t("documents.label.transl
 // contents are one of them.
 const actions = computed<BarAction[]>(() => [
   ...(props.narrow ? [props.tocTool] : []),
-  ...(props.document === null ? [] : [{ id: "talk", label: t("documents.action.ask_agent", { agent: bmoLabel(t) }), icon: "i-material-symbols-chat-bubble-outline", onSelect: () => emit("talk") }]),
+  ...(props.document === null ? [] : [{ id: "talk", label: t("documents.action.ask_agent", { agent: bmoLabel() }), icon: "i-material-symbols-chat-bubble-outline", onSelect: () => emit("talk") }]),
   ...props.tools
 ]);
 

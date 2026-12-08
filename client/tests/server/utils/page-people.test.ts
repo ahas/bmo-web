@@ -4,8 +4,8 @@ import { standInAccountService } from "../../support/account-service";
 
 // One page's numbered senders read as people (docs/web.md, 「Profile photos」): the console account behind each
 // number the page holds and the name that person last went by there, so one person stands as one sender in the room's
-// line whichever chat service their words came in on. Where the account service cannot answer, every number keeps its
-// own name and stands on its own. A number the page does not hold is not read here at all: the room's line, its
+// line whichever chat service their words came in on. Where the account service cannot answer, the read fails with
+// its refusal rather than standing every number on its own. A number the page does not hold is not read here at all: the room's line, its
 // quotes and its find work from the rows the page carries, and the member sheet and the pictures ask their own road.
 
 const LINKED_ONE = 41;
@@ -59,12 +59,11 @@ describe("a page's senders read as people", () => {
     expect(people.nameOf(people.keyOf(LINKED_TWO))).toBe("Carol elsewhere");
   });
 
-  test("keep every number on its own where the account service does not answer", async () => {
+  test("fail with the account service's refusal where it does not answer", async () => {
     service.stop();
 
-    const people = await pagePeople([row(LINKED_ONE, "Carol here", 10), row(LINKED_TWO, "Carol elsewhere", 20)]);
-
-    expect(people.keyOf(LINKED_ONE)).toBeNull();
-    expect(people.nameOf(null)).toBeUndefined();
+    await expect(pagePeople([row(LINKED_ONE, "Carol here", 10), row(LINKED_TWO, "Carol elsewhere", 20)])).rejects.toThrow(
+      "does not answer"
+    );
   });
 });

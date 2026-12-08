@@ -5,6 +5,7 @@
 
 use crate::support;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
@@ -27,9 +28,9 @@ use tower::ServiceExt;
 const TOKEN: &str = "the server's token";
 const BASE: &str = "https://console.example.com";
 
-/// A stand-in bmo-mail: one outgoing server, and every mail it is handed kept.
+/// A stand-in bmo-mail: one outgoing server, and every mail it is handed kept, or refused while it is failing.
 #[derive(Clone, Default)]
-struct Mailbox(Arc<Mutex<Vec<Outgoing>>>);
+struct Mailbox(Arc<Mutex<Vec<Outgoing>>>, Arc<AtomicBool>);
 
 #[async_trait::async_trait]
 impl MailService for Mailbox {
@@ -42,6 +43,9 @@ impl MailService for Mailbox {
   }
 
   async fn send(&self, mail: &Outgoing) -> Result<(), Refusal> {
+    if self.1.load(Ordering::SeqCst) {
+      return Err(Refusal::new(StatusCode::BAD_GATEWAY, "the relay refused it").coded("mail-failed"));
+    }
     self.0.lock().unwrap().push(mail.clone());
 
     Ok(())
@@ -49,6 +53,11 @@ impl MailService for Mailbox {
 }
 
 impl Mailbox {
+  /// Every mail handed from now on refused, as a relay that does not take it.
+  fn fail(&self) {
+    self.1.store(true, Ordering::SeqCst);
+  }
+
   fn kinds(&self) -> Vec<String> {
     self.0.lock().unwrap().iter().map(|mail| mail.kind.clone()).collect()
   }
@@ -889,6 +898,45 @@ async fn a_password_is_reset_by_the_administrator_or_a_head_handed_or_mailed_and
       .count(r#"SELECT count(*) FROM "org_history" WHERE "change" = 'password-reset'"#, vec![])
       .await,
     2
+  );
+}
+
+#[tokio::test]
+async fn a_reset_whose_mail_does_not_go_is_refused_and_leaves_the_account_as_it_stood() {
+  let world = world().await;
+
+  mail_set(&world).await;
+  verified(&world, world.member, "member@example.com").await;
+
+  let session = sign_in(&world, "member-a", "member password").await.cookie().unwrap();
+  let mut headers = by(world.member);
+
+  headers.push(("session-id", session.split_once('=').unwrap().1.to_owned()));
+  world.mailbox.fail();
+
+  let path = format!("/users/{}/password-reset", world.member);
+  let refused =
+    ask(&world.app, Method::POST, &path, Some(json!({ "linkBase": BASE })), &by(world.boss)).await;
+
+  assert_eq!(refused.status, StatusCode::BAD_GATEWAY, "{}", refused.body);
+  assert_eq!(refused.body["code"], json!("mail-failed"));
+  assert_eq!(
+    world
+      .scratch
+      .count(r#"SELECT count(*) FROM "org_history" WHERE "change" = 'password-reset'"#, vec![])
+      .await,
+    0
+  );
+
+  let listed =
+    ask(&world.app, Method::GET, &format!("/users/{}/devices", world.member), None, &headers).await;
+
+  assert_eq!(listed.status, StatusCode::OK, "{}", listed.body);
+  assert_eq!(
+    listed.body["devices"].as_array().unwrap().len(),
+    1,
+    "the session stands: {}",
+    listed.body
   );
 }
 

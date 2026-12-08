@@ -128,20 +128,16 @@ async function platformWorking(event: H3Event, signed: SignedIn, providers: Guid
 
 /** The roads the gateway holds members of. */
 async function memberRoads(): Promise<Set<string>> {
-  const answer = await agencyRoute<{ items?: { road?: string | null }[] }>("GET", "/gateway-members").catch(() => ({ items: [] }));
+  const answer = await agencyRoute<{ items?: { road?: string | null }[] }>("GET", "/gateway-members");
 
   return new Set((answer.items ?? []).flatMap((one) => (typeof one.road === "string" ? [one.road] : [])));
 }
 
-/** Whether the person's machine is attached; a read that fails counts as attached, so nobody is held at a step. */
+/** Whether the person's machine is attached; a read that fails fails the guide's read. */
 async function machineAttached(account: number): Promise<boolean> {
-  try {
-    const machine = await userNode(account);
+  const machine = await userNode(account);
 
-    return typeof machine.agent === "string" && machine.attached === true;
-  } catch {
-    return true;
-  }
+  return typeof machine.agent === "string" && machine.attached === true;
 }
 
 /** Everything one read of the guide stands on. */
@@ -235,9 +231,11 @@ export async function changeGuide(event: H3Event, signed: SignedIn, change: Guid
 
   if (view.flow === null) return view;
 
+  if (view.step === null) throw new Error(`the guide's ${view.flow} flow stands at no step`);
+
   const kept = (await keptGuide(account)) ?? {
     flow: view.flow,
-    step: view.step ?? "talk",
+    step: view.step,
     need: view.flow === "member" ? view.need : null,
     supplyLater: false,
     road: null,

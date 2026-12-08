@@ -47,7 +47,7 @@ export function subjectOf(t: Translate, name: string): string {
 // and the default answerer under the chat agent's own; never the registration name the turn carries, but where the catalogue holds no
 // label for it.
 export function turnName(t: Translate, speaker: TurnSpeaker | undefined): string {
-  return speaker === undefined ? bmoLabel(t) : agentNameLabel(t, { name: speaker.name });
+  return speaker === undefined ? bmoLabel() : agentNameLabel(t, { name: speaker.name });
 }
 
 // The line says who is at it, by the name of the agent answering on that row: a room two agents

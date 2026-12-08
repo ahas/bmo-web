@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { catalogueEntry, catalogueRow } from "../../support/catalogue";
+import { DEPLOYED_CHAT_AGENT } from "../../support/chat-agent";
 
 import { wording } from "../../../apps/web/shared/wording";
 
@@ -151,8 +152,9 @@ describe("what the room says the answering agent is doing", () => {
 
   test("another supervisor the agents table has no label for is named by its registration, and the chat agent by the catalogue's label for it", () => {
     expect(turnName(wording, { id: 11, name: KO.line_154 })).toBe(KO.line_154);
-    // The pack's word stands for the chat agent only while the catalogue holds no session serving every room.
-    expect(turnName(wording, undefined)).toBe(KO.line_156);
+    // The label the deployment gives the chat agent stands for it only while the catalogue holds no session serving
+    // every room.
+    expect(turnName(wording, undefined)).toBe(DEPLOYED_CHAT_AGENT.label);
 
     holdCatalogue([catalogued("agent-c", "room", KO.line_158), catalogued("agent-b", "chat", KO.line_158_2)]);
 
@@ -161,7 +163,7 @@ describe("what the room says the answering agent is doing", () => {
 
   test("a turn that left no answer names the agent whose turn it was", () => {
     expect(outcomeLine(wording, { key: "room.status.outcome_run_failed", speaker: { id: 11, name: KO.line_164 } })).toBe(wording("room.status.outcome_run_failed", { name: KO.line_164 }));
-    expect(outcomeLine(wording, { key: "room.status.outcome_waited" })).toBe(wording("room.status.outcome_waited", { subject: KO.line_165 }));
+    expect(outcomeLine(wording, { key: "room.status.outcome_waited" })).toBe(wording("room.status.outcome_waited", { subject: subjectOf(wording, DEPLOYED_CHAT_AGENT.label) }));
   });
 });
 

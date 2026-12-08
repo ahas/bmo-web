@@ -36,6 +36,8 @@ afterAll(() => {
 });
 
 let agencyAnswers = true;
+// A refusal the agency answers every call with while it answers, where one is set.
+let agencyRefuses: number | null = null;
 
 const ROAD = { provider: "codex", model: "model-a", effort: "high", thinking: null, answerTokens: null };
 // One agent of a role on that road.
@@ -47,6 +49,7 @@ const AGENTS = (role: string) => [AGENT(role, `${role}-01`, String(ADMIN)), AGEN
 
 standIn("AGENCY", (call) => {
   if (!agencyAnswers) return answer({ code: "service-unavailable", error: "the store is not open" }, 503);
+  if (agencyRefuses !== null) return answer({ code: "internal", error: "the read broke" }, agencyRefuses);
 
   if (call.path === "/supervisors/agent-a/rooms") {
     return answer({ items: [{ roomId: 42, runs: 3, lastRunId: 9, lastRunUnit: "chat:42:1700000005500", lastStartedAt: 1_700_000_005_500, lastFinishedAt: null }], more: false });
@@ -195,5 +198,17 @@ describe("the agent list", () => {
     agencyAnswers = false;
 
     expect((await asked(handler, {})).answer).toEqual({ reachable: false, agents: [], roles: [], jobLine: null, gateOrder: null, defaultAnswerer: "agent-a" });
+  });
+
+  test("fails with the agency's refusal where it answers but fails the read, never standing empty", async () => {
+    agencyAnswers = true;
+    agencyRefuses = 500;
+
+    const read = await asked(handler, {});
+
+    agencyRefuses = null;
+
+    expect(read.status).toBe(502);
+    expect(read.answer).toBeNull();
   });
 });

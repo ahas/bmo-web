@@ -14,10 +14,6 @@ import type { Ref } from "vue";
 // A repository's downgrade heal unless the owner turns it off (the agency's `docs/repositories.md`).
 export const DEFAULT_DOWNGRADE_HEAL = true;
 
-// The one effort scale a road names a level on, lowest first (the agency's `docs/provider-order.md`, 「Effort and
-// thinking」).
-export const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
-
 // The line a supervisor's program carries; a role names its own (the agency's `docs/provider-order.md`).
 export const SUPERVISOR_LINE = "chat";
 // The line a research runs on, which a provider's program must carry to be offered for a supervisor's research setting.
@@ -150,14 +146,12 @@ export function roadText(providers: readonly ProviderView[] | null | undefined, 
   return [providerWord(providers, road.provider), road.model, road.effort].filter((part) => part !== null && part !== "").join(" · ");
 }
 
-/** The levels a road may name for a model: those its catalogue entry names, every level where it names none, and none
- * on the registry's provider, whose registrations take no level. */
+/** The levels a road may name for a model: those its catalogue entry names, none where it names none, and none on the
+ * registry's provider, whose registrations take no level. */
 export function effortChoices(provider: ProviderView | undefined, models: ProviderModelsView | null, model: string): string[] {
   if (provider?.registered === true) return [];
 
-  const named = models?.models.find((one) => one.id === model)?.efforts ?? [];
-
-  return named.length === 0 ? [...EFFORT_LEVELS] : named;
+  return models?.models.find((one) => one.id === model)?.efforts ?? [];
 }
 
 // The models each provider holds, read once a screen asks for them and held while the page stands; a read that failed

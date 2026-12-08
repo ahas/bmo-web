@@ -1,10 +1,9 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import { wording } from "../../../apps/web/shared/wording";
 import { buildDays, ownSpeaker, pendingItems } from "../../../apps/web/app/domain/room";
 import { echoedKeys, outboxOf } from "../../../apps/web/app/domain/outbox";
 import { agentKey, avatarKey } from "../../../apps/web/app/domain/avatars";
-import { registerChatAgent } from "../../../apps/web/shared/agent-names";
 import { globalsRestoredAfter } from "../../support/globals";
 
 import type { FeedItem } from "../../../apps/web/app/domain/room";
@@ -15,8 +14,6 @@ import type { ArchivedMessage } from "../../../apps/web/shared/types";
 // is」). The rooms differ in the one thing that has made this break before: whether the agent speaks under a number of
 // its own, under the owner's own number because the room is read through the owner's messenger account, or under none.
 
-registerChatAgent({ name: "agent-a", label: "Agent A" });
-afterAll(() => registerChatAgent({ name: "", label: "" }));
 globalsRestoredAfter(["useAppConfig"]);
 Object.assign(globalThis, { useAppConfig: () => ({ bmoUi: { zone: "Asia/Seoul", locale: "ko-KR", dateLocale: "ko" } }) });
 

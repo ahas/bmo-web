@@ -9,8 +9,8 @@ describe("a kept choice as it is read", () => {
     expect(await readKeptChoice(CHOICE, async () => ({ x: "a" }))).toBe("a");
   });
 
-  test("answers the fallback where the server keeps one it no longer knows", async () => {
-    expect(await readKeptChoice(CHOICE, async () => ({ x: "retired" }))).toBe("d");
+  test("refuses an answer naming no choice it knows, naming the field and the value", async () => {
+    await expect(readKeptChoice(CHOICE, async () => ({ x: "retired" }))).rejects.toThrow('/x answered x "retired", which is no choice');
   });
 
   test("answers nothing where it could not be read, so what is held stands", async () => {

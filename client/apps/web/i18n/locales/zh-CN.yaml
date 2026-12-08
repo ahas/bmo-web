@@ -59,7 +59,6 @@ common:
     translated_in_part_from: "部分译自{language}"
     all: 全部
     auto: 自动
-    chat_agent: 聊天智能体
     count: "{n}个"
     day_format: YYYY年M月D日 (ddd)
     days: "{d}天"

@@ -67,7 +67,7 @@ async fn install_line(session: &Record) -> Value {
     );
   }
 
-  let made = match VerbsEnv::read(&data_root()) {
+  let made = match data_root().and_then(|root| VerbsEnv::read(&root)) {
     Ok(env) => node_install::install(&env, session.owner_account.as_deref()).await,
     Err(refused) => Err(refused),
   };
@@ -142,7 +142,11 @@ pub async fn answer(handed: Handed) -> Value {
       true,
     );
   };
-  let web = match Web::from_data_root(&data_root(), account).await {
+  let web = match data_root() {
+    Ok(root) => Web::from_data_root(&root, account).await,
+    Err(refused) => Err(refused),
+  };
+  let web = match web {
     Ok(web) => web,
     Err(Refused(why)) => return result(why, true),
   };

@@ -30,11 +30,13 @@ export function emptyProviderForm(): ProviderForm {
 
 /** The form a custom provider opens its dialog with, as the agency answers it. */
 export function providerForm(provider: ProviderFormView): ProviderForm {
+  if (provider.protocol === null) throw new Error(`custom provider ${provider.name} carries no protocol`);
+
   return {
     name: provider.name,
     // A label the agency answers as the provider's name is none given, so the box stands empty with the name as its hint.
     label: provider.label === provider.name ? "" : provider.label,
-    protocol: provider.protocol ?? "openai",
+    protocol: provider.protocol,
     keyFile: provider.keyFile,
     addresses: (provider.addresses ?? []).map((one) => ({ node: one.node, url: one.url, mostRuns: one.mostRuns === null ? "" : String(one.mostRuns) })),
     models: (provider.models ?? []).map((one) => one.key)

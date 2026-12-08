@@ -55,16 +55,14 @@ export const STATUS_HISTORY_LIMIT = 10;
 export function namesChatAgent(title: string): boolean {
   const { label } = chatAgent();
 
-  return label !== "" && (title === label || title.endsWith(label));
+  return title === label || title.endsWith(label);
 }
 
 // What one room reads as: the owner's own private chat, which carries no title of its own, by the
 // chat agent's label; any other room by the title the receiver recorded for it; and a chat with no
 // title by its own number, which is all there is left to say about it.
 export function roomLabel(chatId: number, title: string | null, ownerChatId: number | null): string {
-  if (ownerChatId !== null && chatId === ownerChatId && chatAgent().label !== "") {
-    return chatAgent().label;
-  }
+  if (ownerChatId !== null && chatId === ownerChatId) return chatAgent().label;
 
   return title === null || title.trim() === "" ? String(chatId) : title;
 }

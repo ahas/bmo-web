@@ -4,8 +4,9 @@
        the key typed once into the platform's secret store under the file the provider reads, never read back, and the
        workspace its requests are spent in — the key's default, or a workspace's id — each saved on its own. -->
   <div class="flex w-full min-w-0 flex-col gap-3 pt-2" :data-provider-workspace="props.provider.name">
-    <!-- The save stands beside the key's box, and the field's line under both. -->
-    <form class="min-w-0" data-provider-key @submit.prevent="void saveKey()">
+    <!-- The save stands beside the key's box, and the field's line under both. A provider naming no key file reads
+         no key, so no key form stands for it. -->
+    <form v-if="props.provider.keyFile !== null" class="min-w-0" data-provider-key @submit.prevent="void saveKey()">
       <UFormField :label="$t('agents.label.provider_key')" :help="$t('agents.message.provider_key_hint')" name="key">
         <div class="flex min-w-0 gap-2">
           <UInput v-model="key" class="min-w-0 flex-1 font-mono" type="password" autocomplete="off" spellcheck="false" :disabled="busy" data-provider-key-input />
@@ -83,14 +84,15 @@ watch(
 
 async function saveKey(): Promise<void> {
   const value = key.value.trim();
+  const file = props.provider.keyFile;
 
-  if (value === "") return;
+  if (value === "" || file === null) return;
   busy.value = true;
   saving.value = "key";
   failed.value = "";
   keySaved.value = false;
   try {
-    await $fetch("/api/secrets", { method: "POST", body: { name: props.provider.keyFile ?? `${props.provider.name}.key`, value, replace: true } });
+    await $fetch("/api/secrets", { method: "POST", body: { name: file, value, replace: true } });
     key.value = "";
     keySaved.value = true;
   } catch (error) {

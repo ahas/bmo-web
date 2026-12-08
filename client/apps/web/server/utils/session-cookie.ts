@@ -2,10 +2,13 @@ import type { H3Event } from "h3";
 
 // The session cookie as a request carries it (docs/web.md, 「Access」).
 
-// The cookie's name as the session layer is configured, which names it nuxt-session where the
-// configuration does not.
+// The cookie's name as the session layer is configured; a configuration that names none is refused.
 function cookieName(event: H3Event): string {
-  return useRuntimeConfig(event).session.name ?? "nuxt-session";
+  const name = useRuntimeConfig(event).session.name;
+
+  if (name === undefined || name === "") throw new Error("the session layer's runtimeConfig.session.name is not set");
+
+  return name;
 }
 
 /**

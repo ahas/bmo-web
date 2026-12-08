@@ -7,6 +7,9 @@ import { withRunRooms } from "../utils/run-rooms";
 
 import type { AgentList } from "#shared/types";
 
+// The status a call that reached no agency, or one the agency answered as not open, is refused with.
+const UNREACHABLE = 503;
+
 // The console's agent list as the agency answers it (docs/web.md, 「Sidebar」): its supervisors with the rooms they
 // answer as the receiver names them, its roles with the runs their slots hold now and the room each works for as the
 // run ledger names it, and its repositories with their checkouts, and the
@@ -74,9 +77,11 @@ export default defineEventHandler(async (event): Promise<AgentList> => {
       gateOrder: await order,
       defaultAnswerer: named
     };
-  } catch {
+  } catch (error) {
     // Which supervisors, roles and repositories there are is the agency's word, so none are offered while it is not
-    // answering.
+    // answering. Any other failure is the read's own and goes out as it is.
+    if ((error as { statusCode?: number }).statusCode !== UNREACHABLE) throw error;
+
     return { reachable: false, agents: [], roles: [], jobLine: null, gateOrder: await order, defaultAnswerer: await answerer };
   }
 });

@@ -54,16 +54,23 @@ function draftOf(view: SupervisorSleepView): Draft {
 
 // Each hour of the day, the agency's own marked as the default; choosing it follows the agency's hour.
 const hourItems = computed(() => {
-  const fallback = held.value?.defaultHour ?? 4;
+  if (held.value === null) return [];
+
+  const agencyHour = held.value.defaultHour;
 
   return Array.from({ length: 24 }, (_, hour) => ({
-    label: markedDefault(t, `${String(hour).padStart(2, "0")}:00`, hour === fallback),
+    label: markedDefault(t, `${String(hour).padStart(2, "0")}:00`, hour === agencyHour),
     value: hour
   }));
 });
 
+// The hour field stands only once the agency's setting is read, so its hour is there to follow.
 const hourChoice = computed<number>({
-  get: () => draft.value?.hour ?? held.value?.defaultHour ?? 4,
+  get: () => {
+    if (held.value === null) throw new Error("the sleep hour is read before the agency's sleep setting");
+
+    return draft.value?.hour ?? held.value.defaultHour;
+  },
   set: (hour) => {
     if (draft.value === null) return;
     draft.value = { ...draft.value, hour: hour === held.value?.defaultHour ? null : hour };

@@ -393,7 +393,7 @@ export function roleAgentViewOf(agent: Schemas["RoleAgent"] & Following & Sittin
     bundles: agent.bundles ?? null,
     skills: agent.skills ?? null,
     followsAsker: agent.followsAsker ?? null,
-    followsSupervisor: agent.followsSupervisor ?? (agent.provider == null),
+    followsSupervisor: agent.followsSupervisor,
     carries: agent.carries ?? false,
     account: agent.account ?? null,
     ownerAccount: agent.ownerAccount ?? null,
@@ -668,11 +668,17 @@ function checkoutOf(value: unknown): CheckoutView[] {
   const itemId = number(holding.itemId);
   const role = text(holding.role);
 
+  const name = text(held.name);
+  const kind = text(held.kind);
+
+  if (name === null) throw new Error(`the agency answered no \`name\` for the checkout at ${path}`);
+  if (kind === null) throw new Error(`the agency answered no \`kind\` for the checkout at ${path}`);
+
   return [{
-    name: text(held.name) ?? path,
+    name,
     path,
     nodeName: text(held.nodeName),
-    kind: text(held.kind) ?? "base",
+    kind,
     job: job === null || (jobId === null && itemId === null && role === null) ? null : { jobId, itemId, role }
   }];
 }

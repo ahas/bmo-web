@@ -77,7 +77,8 @@ export default defineNuxtConfig({
   },
   // The chat agent's names, the deployment's to set and no code file's (docs/web.md, 「Settings」): the name its
   // messages stand under and the label rooms call it by, set at run time as `NUXT_PUBLIC_CHAT_AGENT_NAME` and
-  // `NUXT_PUBLIC_CHAT_AGENT_LABEL`.
+  // `NUXT_PUBLIC_CHAT_AGENT_LABEL`. Both are required: `plugins/names` stops the app and its server where either is
+  // empty.
   runtimeConfig: {
     public: {
       chatAgent: { name: "", label: "" },

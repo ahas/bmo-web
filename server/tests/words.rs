@@ -118,7 +118,7 @@ async fn rest_begins_with_no_moment_says_the_agent_comes_back_soon() {
 
 #[tokio::test]
 async fn rest_begins_on_another_day_names_the_day_and_the_time() {
-  // The service tells moments in UTC where no zone is set: 4 March 2100, 05:06.
+  // The tests stand the service in UTC: 4 March 2100, 05:06.
   let until = Utc.with_ymd_and_hms(2100, 3, 4, 5, 6, 0).unwrap().timestamp();
 
   assert_eq!(

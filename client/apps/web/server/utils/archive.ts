@@ -293,13 +293,12 @@ export function agentOf(message: Pick<ReceivedMessage, "agentName">): string | u
 /** One page's senders as people rather than as numbers: the console account behind each numbered sender, and the name
  * that person last went by on the page (docs/web.md, 「Profile photos」). A person whose words came in on two chat
  * services is one person in the line, under one name, and is found by it. Where the account service cannot answer,
- * every number keeps its own name and stands on its own, which is what it did before any account was asked. */
+ * the page's read fails with its refusal. */
 export async function pagePeople(
   messages: readonly Pick<ReceivedMessage, "senderId" | "senderName" | "sentAt" | "messageId">[]
 ): Promise<PagePeople> {
   const accounts = await senderLinks([...new Set(messages.flatMap((message) => (message.senderId === null ? [] : [message.senderId])))])
-    .then((links) => new Map(links.map((link) => [link.sender, link.user])))
-    .catch(() => new Map<number, string>());
+    .then((links) => new Map(links.map((link) => [link.sender, link.user])));
   const keyOf = (senderId: number | null): string | null => {
     const account = senderId === null ? undefined : accounts.get(senderId);
 

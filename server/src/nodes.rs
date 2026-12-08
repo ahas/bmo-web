@@ -116,9 +116,16 @@ impl NodeHub for HubClient {
       return Err(failed(format!("it answered {answer}")));
     }
 
+    let agent = answer["agent"]
+      .as_str()
+      .ok_or_else(|| failed(format!("it answered no `agent`: {answer}")))?;
+    let left = answer["left"]
+      .as_bool()
+      .ok_or_else(|| failed(format!("it answered no `left`: {answer}")))?;
+
     Ok(MachineRevoked {
-      agent: answer["agent"].as_str().unwrap_or(agent).to_owned(),
-      left: answer["left"].as_bool().unwrap_or(false),
+      agent: agent.to_owned(),
+      left,
     })
   }
 }

@@ -647,7 +647,7 @@ fn session_cookie(request: &Request) -> Option<String> {
     .cookie
     .name
     .clone()
-    .unwrap_or_else(|| sumida::api::layer::session::DEFAULT_COOKIE_NAME.to_owned());
+    .expect("the compiled-in sumida.toml names the session cookie, `session.cookie.name`");
 
   request
     .headers()

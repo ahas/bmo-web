@@ -58,7 +58,7 @@ describe("a text's reading", () => {
     expect(readerLanguage("ja")).toBe("ja");
     expect(readerLanguage("zh-CN")).toBe("zh-CN");
     expect(readerLanguage("zh-TW")).toBe("zh-CN");
-    expect(readerLanguage("fr")).toBe("ko");
+    expect(() => readerLanguage("fr")).toThrow("the console's locale fr is none of its languages");
 
     asks.length = 0;
     const { reading, ask } = useAskedReading(() => KO.done, () => "ko");

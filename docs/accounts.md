@@ -103,8 +103,9 @@ among them) never take one other units name; these are the ones the console call
 - **Sign-out:** `DELETE /sumida/auth/session` with that cookie.
 - **Who a session is:** `GET /sumida/me` with the cookie; 401 where it is no live session, a device its person
   ended among them (「Sessions and devices」).
-- **sumida's settings** are written beside the service at its start and named for sumida, with the database's
-  address and Valkey's handed in their own variables; no token is issued here, so no secret is kept.
+- **sumida's settings** are written at the service's start into the user's runtime folder, `XDG_RUNTIME_DIR`,
+  without which the service does not start, and named for sumida, with the database's address and Valkey's handed
+  in their own variables; no token is issued here, so no secret is kept.
 
 ## The deployment's own routes
 
@@ -1964,8 +1965,9 @@ is looked up by its hash, and each turns over by itself as it expires or is used
 - **The administrator and the person's heads reset a password** from the person's row: **`POST
   /users/{user}/password-reset`**. Nobody sets or reads the password: a link is made, one use and 24 hours, the
   account's sessions end, and the act is kept in the person's history. Where mail is set up and the email is
-  verified the link is mailed and the answer names the address it went to, partly hidden; otherwise the answer
-  carries the link itself, once, for the one who made it to hand over.
+  verified the link is mailed and the answer names the address it went to, partly hidden; a mail that does not go
+  answers 502 `mail-failed` and leaves the account as it stood, its sessions and its links untouched. Otherwise the
+  answer carries the link itself, once, for the one who made it to hand over.
 - **The account command** sets a password from the machine as it always did (「The account command」).
 
 ### The administrator's acts on an account

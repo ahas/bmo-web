@@ -10,12 +10,14 @@ import type { ComputedRef } from "vue";
 // shown by, the states a row carries, and the numbers as a person sees them. Every refusal of a write belongs to
 // the account service or the agency, and is said by the pack's sentence for its code; nothing here decides.
 
+const SOURCE_LABELS: Readonly<Record<SupplySource, string>> = {
+  personal: "supply.label.source_personal",
+  organisation: "supply.label.source_organisation",
+  stop: "supply.label.source_stop"
+};
+
 /** The sources, in the order a run walks them and the screens list them; `stop` always last. */
-export const SUPPLY_SOURCES: readonly { value: SupplySource; label: string }[] = [
-  { value: "personal", label: "supply.label.source_personal" },
-  { value: "organisation", label: "supply.label.source_organisation" },
-  { value: "stop", label: "supply.label.source_stop" }
-];
+export const SUPPLY_SOURCES: readonly { value: SupplySource; label: string }[] = (["personal", "organisation", "stop"] as const).map((value) => ({ value, label: SOURCE_LABELS[value] }));
 
 /** The provider names a person's own supply stands under: the gateway roads' products, as they name themselves. */
 export const SUPPLY_ROADS: readonly { value: string; label: string }[] = [
@@ -27,7 +29,7 @@ export const SUPPLY_ROADS: readonly { value: string; label: string }[] = [
 
 /** The word a source is shown by, whole from the pack. */
 export function sourceLabel(t: Translate, source: SupplySource): string {
-  return t(SUPPLY_SOURCES.find((one) => one.value === source)?.label ?? "supply.label.source_stop");
+  return t(SOURCE_LABELS[source]);
 }
 
 /** The one line a closed source is given: which layer closed it, in the pack's words. */

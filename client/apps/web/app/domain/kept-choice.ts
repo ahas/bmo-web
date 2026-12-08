@@ -17,17 +17,23 @@ export function useKeptChoice(choice: KeptChoice): Ref<string> {
   return useState<string>(choice.key, () => choice.fallback);
 }
 
-// The choice as the server keeps it: the fallback where the server names none it knows, null where it could not be
-// read, which says nothing of the choice, so the caller keeps what it holds.
+// The choice as the server keeps it, null where it could not be read, which says nothing of the choice, so the caller
+// keeps what it holds. The server answers a choice it knows, so an answer holding anything else is thrown, naming the
+// field and the value.
 export async function readKeptChoice(choice: KeptChoice, fetcher: (address: string) => Promise<unknown>): Promise<string | null> {
-  try {
-    const answer = (await fetcher(choice.address)) as Record<string, unknown>;
-    const value = answer[choice.field];
+  let answer: Record<string, unknown>;
 
-    return choice.isChoice(value) ? value : choice.fallback;
+  try {
+    answer = (await fetcher(choice.address)) as Record<string, unknown>;
   } catch {
     return null;
   }
+
+  const value = answer[choice.field];
+
+  if (!choice.isChoice(value)) throw new Error(`${choice.address} answered ${choice.field} ${JSON.stringify(value)}, which is no choice`);
+
+  return value;
 }
 
 // A value chosen: the console takes it at once, and it is kept against the account. Where the server

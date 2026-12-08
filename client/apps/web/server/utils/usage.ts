@@ -11,9 +11,6 @@ type Schemas = components["schemas"];
 // window from its account list, and each worker's week from its usage. What an answer does not state stands as
 // absent, never as a nought and never as another slot's figure.
 
-const SESSION_MINUTES = 5 * 60;
-const WEEK_MINUTES = 7 * 24 * 60;
-
 type Held = Record<string, unknown>;
 
 function held(value: unknown): Held | null {
@@ -81,31 +78,16 @@ export function roadUsages(providers: readonly unknown[], active: ActiveUsage | 
 
     const balance = balanceOf({ amount: quota?.balance, currency: quota?.currency, seenAt: quota?.balanceSeenAt, requests: quota?.requests });
 
-    if (balance !== null) roads.push({ provider: name, label: text(provider?.label) ?? name, balance });
+    if (balance === null) continue;
+
+    const label = text(provider?.label);
+
+    if (label === null) throw new Error(`the agency's GET /providers answered no \`label\` for provider ${name}`);
+
+    roads.push({ provider: name, label, balance });
   }
 
   return roads;
-}
-
-function windowAt(name: string, minutes: number, utilization: number | null, resetsAt: number | null): HeadlineWindow | null {
-  return utilization === null
-    ? null
-    : { name, utilization, resetsAt: resetsAt === null ? null : Math.floor(resetsAt), durationMinutes: minutes, limitName: null };
-}
-
-/**
- * An account's session and weekly windows out of the window its list entry carries, in the shape the agency records
- * an account's usage in: the session's share and reset, and the week's beside them where it was read.
- */
-export function accountWindows(value: unknown): [HeadlineWindow | null, HeadlineWindow | null] {
-  const window = held(value);
-
-  if (window === null) return [null, null];
-
-  return [
-    windowAt("five_hour", SESSION_MINUTES, count(window.utilization), count(window.resetsAt)),
-    windowAt("seven_day", WEEK_MINUTES, count(window.weeklyUtilization), count(window.weeklyResetsAt))
-  ];
 }
 
 /** Each provider's label, by its name, as the fallback's roads give it. */
@@ -186,13 +168,22 @@ export function activeUsage(answer: unknown, chatProvider: string | null = null)
     provider,
     label: providerLabels(fallback).get(provider) ?? provider,
     account,
-    accountName: account === null ? null : (text(active.accountName) ?? accountNames(fallback).get(account) ?? account),
+    accountName: account === null ? null : slotAccountName(active, account),
     loginNumber: account === null ? null : (loginNumbers(loginRows(fallback)).get(account) ?? null),
     logins: count(active.accounts) ?? 0,
     session: headlineOf(active.session),
     week: headlineOf(active.week),
     balance: balanceOf(active.balance)
   };
+}
+
+// The name of the login the slot goes out on, which the agency answers beside the login itself.
+function slotAccountName(active: Held, account: string): string {
+  const name = text(active.accountName);
+
+  if (name === null) throw new Error(`the agency's GET /fallback answered no \`active.accountName\` for account ${account}`);
+
+  return name;
 }
 
 /** The accounts the fallback says the owner switched off, by id; one it does not say of is on. */
@@ -210,15 +201,10 @@ function accountsOff(fallback: Held | null): Set<string> {
 
 /**
  * Every account the agency lists that is switched on, on a provider that is switched on, in its order, each with its
- * own windows: `providersOff` names the providers the owner switched off. The account the chat runs on takes the
- * slot's windows where its own entry states none, since those are the same login's; no other account takes them.
+ * own windows and no other's: `providersOff` names the providers the owner switched off. An account the fallback
+ * answer does not name is refused, since its name is read from there.
  */
-export function accountUsages(
-  answer: unknown,
-  accounts: readonly Schemas["Account"][],
-  active: ActiveUsage | null,
-  providersOff: ReadonlySet<string> = new Set()
-): AccountUsage[] {
+export function accountUsages(answer: unknown, accounts: readonly Schemas["Account"][], providersOff: ReadonlySet<string> = new Set()): AccountUsage[] {
   const fallback = held(answer);
   const names = accountNames(fallback);
   const labels = providerLabels(fallback);
@@ -226,22 +212,19 @@ export function accountUsages(
   const off = accountsOff(fallback);
 
   return accounts.filter((account) => !off.has(account.id) && !providersOff.has(account.provider)).map((account) => {
-    const isSlotAccount = active !== null && active.provider === account.provider && active.account === account.id;
-    // An account's own windows as the agency answers them, or read off the usage it last reported where it names
-    // none of its own.
-    const [reported, reportedWeek] = accountWindows(account.window);
-    const session = headlineOf((account as { session?: unknown }).session) ?? reported;
-    const week = headlineOf((account as { week?: unknown }).week) ?? reportedWeek;
+    const name = names.get(account.id);
+
+    if (name === undefined) throw new Error(`the agency's GET /fallback answered no account ${account.id}, which GET /accounts lists`);
 
     return {
       id: account.id,
-      name: names.get(account.id) ?? account.id,
+      name,
       loginNumber: numbers.get(account.id) ?? null,
       provider: account.provider,
       label: labels.get(account.provider) ?? account.provider,
-      session: session ?? (isSlotAccount ? active.session : null),
-      week: week ?? (isSlotAccount ? active.week : null),
-      balance: balanceOf((account as { balance?: unknown }).balance)
+      session: headlineOf(account.session),
+      week: headlineOf(account.week),
+      balance: balanceOf(account.balance)
     };
   });
 }
@@ -255,17 +238,22 @@ interface UsageGroup {
   split: Pick<AgentTokenUsage, "inputTokens" | "outputTokens" | "cacheReadTokens" | "cacheWriteTokens" | "unsplitRuns" | "unsplitTokens">;
 }
 
-// A group that names no jobs left unsplit is read as wholly unsplit: the agency then counts no kinds at all.
-function splitOf(group: Held, tokens: number, jobs: number): UsageGroup["split"] {
+// What a group spent apart and whole. The agency answers both unsplit figures on every group; a group that names
+// neither is refused, naming the field.
+function splitOf(group: Held, key: string): UsageGroup["split"] {
   const unsplitRuns = count(group.unsplitJobs);
+  const unsplitTokens = count(group.unsplitTokens);
+
+  if (unsplitRuns === null) throw new Error(`the agency's GET /usage answered no \`unsplitJobs\` for group ${key}`);
+  if (unsplitTokens === null) throw new Error(`the agency's GET /usage answered no \`unsplitTokens\` for group ${key}`);
 
   return {
     inputTokens: count(group.inputTokens),
     outputTokens: count(group.outputTokens),
     cacheReadTokens: count(group.cacheReadTokens),
     cacheWriteTokens: count(group.cacheWriteTokens),
-    unsplitRuns: unsplitRuns ?? jobs,
-    unsplitTokens: unsplitRuns === null ? tokens : (count(group.unsplitTokens) ?? 0)
+    unsplitRuns,
+    unsplitTokens
   };
 }
 
@@ -278,7 +266,7 @@ function groupOf(value: unknown): UsageGroup | null {
   const tokens = count(group.tokens) ?? 0;
   const jobs = count(group.jobs) ?? 0;
 
-  return { key, tokens, jobs, contextTokens: count(group.contextTokens), split: splitOf(group, tokens, jobs) };
+  return { key, tokens, jobs, contextTokens: count(group.contextTokens), split: splitOf(group, key) };
 }
 
 /**
@@ -307,7 +295,7 @@ export function workerContexts(usage: Schemas["Usage"]): AgentContext[] {
  * alone, as the agency answers a person's `owned` read, the first of them standing as the slot their own work goes out
  * on, and no other account, no worker's spend and no road of the platform's. */
 export function personUsageView(fallback: unknown, accounts: readonly Schemas["Account"][]): UsageView {
-  const own = accountUsages(fallback, accounts, null);
+  const own = accountUsages(fallback, accounts);
   const first = own[0];
 
   return {
@@ -337,7 +325,7 @@ export function platformUsage(
   return {
     active,
     roads: roadUsages(providers, active),
-    accounts: accountUsages(fallback, accounts, active, providersOff)
+    accounts: accountUsages(fallback, accounts, providersOff)
   };
 }
 

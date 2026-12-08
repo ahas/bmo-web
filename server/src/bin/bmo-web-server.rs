@@ -19,6 +19,7 @@ use bmo_web_server::routes::{in_force, stand};
 use bmo_web_server::rules::RULES;
 use bmo_web_server::settings::Settings;
 use bmo_web_server::users::set_sign_in;
+use bmo_web_server::verbs::Refused;
 use bmo_web_server::wording::{document_wording, wording_file};
 use bmo_web_server::{migration, store};
 use clap::{Parser, Subcommand};
@@ -92,20 +93,22 @@ fn refused(why: impl std::fmt::Display) -> ExitCode {
   ExitCode::FAILURE
 }
 
-/// The folder sumida's settings are written into: the user's runtime folder where one stands, the system's
-/// temporary folder otherwise.
-fn runtime_dir() -> PathBuf {
+/// The folder sumida's settings are written into: the user's runtime folder, `XDG_RUNTIME_DIR`, without which
+/// they are written nowhere.
+fn runtime_dir() -> io::Result<PathBuf> {
   std::env::var_os("XDG_RUNTIME_DIR")
-    .map(PathBuf::from)
-    .unwrap_or_else(std::env::temp_dir)
-    .join("bmo-web-server")
+    .filter(|dir| !dir.is_empty())
+    .map(|dir| PathBuf::from(dir).join("bmo-web-server"))
+    .ok_or_else(|| {
+      io::Error::other("XDG_RUNTIME_DIR is not set, and sumida's settings are written under it")
+    })
 }
 
 /// sumida's settings written into the runtime folder and named for sumida, with the values that are not
 /// fixed handed in its own environment variables. sumida reads them once, at its first reading, so this runs
 /// before anything else does.
 fn settle_sumida(settings: &Settings) -> io::Result<()> {
-  let dir = runtime_dir();
+  let dir = runtime_dir()?;
 
   fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
 
@@ -147,7 +150,7 @@ async fn stopped() {
 }
 
 /// The settings a deployment must set, without which the service does not stand: the token every caller presents,
-/// and the chat agent's name a fixed line says it as; and a time zone, where one is set, that reads as one. The token
+/// the chat agent's name a fixed line says it as, and the owner's time zone. The token
 /// answers where they stand.
 fn standing(settings: &Settings) -> Result<String, String> {
   let token = settings
@@ -171,7 +174,8 @@ fn standing(settings: &Settings) -> Result<String, String> {
 /// so a data root naming `standalone` refuses the start, and one naming no mode is said and judged as console mode
 /// (docs/accounts.md, 「The platform mode」).
 fn platform_mode() -> Result<(), String> {
-  let note = bmo_web_server::platform_mode::console_stands(&bmo_web_server::verbs::data_root())?;
+  let root = bmo_web_server::verbs::data_root().map_err(|Refused(why)| why)?;
+  let note = bmo_web_server::platform_mode::console_stands(&root)?;
 
   if let Some(note) = note {
     eprintln!("bmo-web-server: {note}");
@@ -198,7 +202,7 @@ async fn serve(settings: Settings) -> Result<(), String> {
   let receiver = receiver(&settings)?;
   let agency = agency(&settings)?;
   let secrets = secrets(&settings)?;
-  let service = stand(db, receiver, settings.names.clone())
+  let service = stand(db, receiver, settings.names.clone(), settings.time.zone()?)
     .await
     .map_err(|why| format!("the rules do not stand on the service's database: {why}"))?;
   let service = match secrets {
@@ -223,11 +227,7 @@ async fn serve(settings: Settings) -> Result<(), String> {
         );
       }
     };
-  let service = service
-    .calling_agency(agency.clone())
-    .probing_nodes(probe)
-    .sending_mail(mail)
-    .in_zone(settings.time.zone()?);
+  let service = service.calling_agency(agency.clone()).probing_nodes(probe).sending_mail(mail);
   // The membership domain's expiry, renewal and notices, run hourly on this service's own state and its
   // own advisory lock, as sumida's membership guide asks (docs/accounts.md, 「Supply」).
   let scheduler = tokio::spawn(membership(service.clone()));
@@ -425,7 +425,10 @@ fn main() -> ExitCode {
 
   // The verbs' file is written from the settings alone.
   if let Verb::VerbsEnv = &cli.verb {
-    let folder = bmo_web_server::verbs::data_root().join("env");
+    let folder = match bmo_web_server::verbs::data_root() {
+      Ok(root) => root.join("env"),
+      Err(Refused(why)) => return refused(format!("the verbs' file was not written: {why}")),
+    };
 
     return match bmo_web_server::verbs::env_lines(&settings)
       .and_then(|lines| bmo_web_server::verbs::write_env(&folder, &lines).map_err(|why| why.to_string()))

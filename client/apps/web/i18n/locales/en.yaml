@@ -59,7 +59,6 @@ common:
     translated_in_part_from: "Partly translated from {language}"
     all: All
     auto: Auto
-    chat_agent: Chat agent
     count: "{n}"
     day_format: "ddd, MMM D, YYYY"
     days: "{d}d"

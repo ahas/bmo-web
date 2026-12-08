@@ -297,15 +297,16 @@ async fn made_route(
 
   end_sessions(&txn, user).await?;
   record(&txn, Some(by), Change::new(user, HistoryChange::PasswordReset)).await?;
-  txn.commit().await?;
 
   let link = link(&base, "reset-password", &token);
 
+  // A mail that does not go refuses the reset whole: the transaction is dropped, so the account's sessions stand
+  // and no link stands unhanded.
   if mailing && let Some(email) = email {
     let language = language_of(&service.db, user).await?;
     let span = span_words(language, MADE_RESET_MINUTES);
 
-    match send_to(
+    send_to(
       &service,
       MailKind::PasswordReset,
       user,
@@ -313,20 +314,17 @@ async fn made_route(
       language,
       &[("login", &login), ("link", &link), ("span", &span)],
     )
-    .await
-    {
-      Ok(()) => {
-        return Ok(Json(ResetMade {
-          mailed: true,
-          address: Some(super::hidden(&email)),
-          link: None,
-        }));
-      }
-      Err(why) => {
-        eprintln!("bmo-web-server: a reset link was not mailed, and is handed instead: {}", why.detail)
-      }
-    }
+    .await?;
+    txn.commit().await?;
+
+    return Ok(Json(ResetMade {
+      mailed: true,
+      address: Some(super::hidden(&email)),
+      link: None,
+    }));
   }
+
+  txn.commit().await?;
 
   Ok(Json(ResetMade {
     mailed: false,

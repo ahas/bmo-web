@@ -213,6 +213,10 @@ describe("a worker's job line", () => {
     ]);
   });
 
+  test("is nothing for a run the screen was opened at that is none of the worker's jobs, never another job", async () => {
+    expect((await asked(line, { params: { name: "worker-b" }, query: { run: "job-unit-99" } })).answer).toEqual({ job: null });
+  });
+
   test("is the job under its orderer's review before a later one that has ended, as still going", async () => {
     const read = (await asked(line, { params: { name: "worker-e" } })).answer?.job;
 

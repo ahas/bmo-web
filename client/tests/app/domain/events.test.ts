@@ -1,10 +1,9 @@
-import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, describe, expect, spyOn, test } from "bun:test";
 import { computed, createRenderer, defineComponent, nextTick, onMounted, onScopeDispose, readonly, ref, shallowRef, watch } from "vue";
 
 import { ANSWER_WAIT_MS, otherAnswererOf, retryDelay, runKey, shouldRefresh, TURN_ENDED, useBotEvents, useRoomRun } from "../../../apps/web/app/domain/events";
 import { holdCatalogue } from "../../../apps/web/app/domain/agents";
 import { listeningRuns } from "../../../apps/web/app/domain/room-window";
-import { registerChatAgent } from "../../../apps/web/shared/agent-names";
 
 import type { BotEvent, BotEventType, ChatTurn, LiveSnapshot, RunProgress, TurnSpeaker } from "../../../apps/web/shared/types";
 import type { BotStream, RefreshCause, RefreshQuestion, RoomOutcome, RoomRun, RunState } from "../../../apps/web/app/domain/events";
@@ -671,11 +670,7 @@ describe("the chat agent's turn as the receiver names it", () => {
   const other: TurnSpeaker = { id: 11, name: "agent-b" };
   const open = { since: 1_788_489_000, closesAt: 1_788_491_000 };
 
-  beforeAll(() => registerChatAgent({ name: "agent-a", label: "Agent A" }));
-  afterAll(() => {
-    registerChatAgent({ name: "", label: "" });
-    holdCatalogue([]);
-  });
+  afterAll(() => holdCatalogue([]));
 
   test("the default answerer's name is the chat agent's, any other name another supervisor's, and the number tells nothing", () => {
     expect(otherAnswererOf(tagged)).toBeUndefined();

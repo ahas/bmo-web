@@ -411,13 +411,20 @@ impl Web {
   }
 }
 
-/// The data root a call reads: `BMO_DATA_DIR`, else the deployment's own under the home folder.
-pub fn data_root() -> PathBuf {
+/// The data root a call reads: `BMO_DATA_DIR`, else the deployment's own under the home folder, refused where
+/// neither is set.
+pub fn data_root() -> Result<PathBuf, Refused> {
   std::env::var_os("BMO_DATA_DIR")
     .filter(|root| !root.is_empty())
     .map(PathBuf::from)
-    .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share/bmo/data")))
-    .unwrap_or_else(|| PathBuf::from("."))
+    .or_else(|| {
+      std::env::var_os("HOME")
+        .filter(|home| !home.is_empty())
+        .map(|home| PathBuf::from(home).join(".local/share/bmo/data"))
+    })
+    .ok_or_else(|| {
+      Refused("neither BMO_DATA_DIR nor HOME is set, so the data root is not known".to_owned())
+    })
 }
 
 /// A list field's members changed one at a time: each added member put last, or at its `place` counted from 1, and each removed one taken out by the key `key_of` reads; refused where a member added stands already or a

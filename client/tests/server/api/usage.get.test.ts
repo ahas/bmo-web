@@ -66,6 +66,9 @@ const agency = standIn("AGENCY", (call) => {
     });
   }
 
+  // No provider keeps a balance of its own road.
+  if (call.path.startsWith("/providers")) return answer({ items: [] });
+
   // One checkout spent nothing; the other spent 1,000 tokens over three jobs, two of which reported their spend apart.
   return answer({
     groups: empty

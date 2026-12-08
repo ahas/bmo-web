@@ -155,12 +155,6 @@ impl Service {
     self.mail = mail;
     self
   }
-
-  /// The same service telling a moment a line names in `zone`.
-  pub fn in_zone(mut self, zone: chrono_tz::Tz) -> Self {
-    self.zone = zone;
-    self
-  }
 }
 
 impl SumidaState for Service {

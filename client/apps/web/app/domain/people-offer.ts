@@ -31,11 +31,13 @@ function offered(person: PersonView): OfferedPerson {
 export function provideConsolePeople(): void {
   const { user } = useUserSession();
 
+  // A person the directory does not hold is none; any other failure of the read is thrown as it came.
   async function person(key: string): Promise<OfferedPerson | null> {
     try {
       return offered(await $fetch<PersonView>(`/api/people/${encodeURIComponent(key)}`));
-    } catch {
-      return null;
+    } catch (error) {
+      if ((error as { statusCode?: number } | null)?.statusCode === 404) return null;
+      throw error;
     }
   }
 
@@ -48,13 +50,18 @@ export function provideConsolePeople(): void {
       return found.slice(0, 20).map(offered);
     },
     person,
-    // The login's account is the one its seal names, the owner key the console sets on every relayed call.
+    // The login's account is the one its seal names, the owner key the console sets on every relayed call; the
+    // directory holds every signed-in account, so one it does not hold is thrown, naming the account.
     me: async () => {
       const id = user.value?.id;
 
       if (id === undefined || id === null) return null;
 
-      return (await person(String(id))) ?? { user: String(id), name: (user.value?.fullName || user.value?.name) ?? String(id), organization: "", jobTitle: "" };
+      const found = await person(String(id));
+
+      if (found === null) throw new Error(`the people directory holds no person for the signed-in account ${id}`);
+
+      return found;
     }
   });
 }

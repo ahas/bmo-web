@@ -128,9 +128,12 @@ const STOP: Standing = Standing {
 
 impl Resolution {
   /// The standing of one source: every payable source's as the layers left it, and `stop`'s, which nothing
-  /// changes. A written key is read here safely, whatever it names.
+  /// changes. `resolve` reads every payable source, so each stands here.
   pub fn of(&self, source: Source) -> Standing {
-    self.standing.get(source.key()).copied().unwrap_or(STOP)
+    match source {
+      Source::Stop => STOP,
+      payable => *self.standing.get(payable.key()).expect("every payable source is read"),
+    }
   }
 
   /// The order as the hook answers it: the payable sources in their order, `stop` left out.

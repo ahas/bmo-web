@@ -60,7 +60,6 @@ common:
     translated_in_part_from: "{language}에서 일부 번역됨"
     all: 전체
     auto: 자동
-    chat_agent: 채팅 에이전트
     count: "{n}개"
     day_format: YYYY년 M월 D일 (ddd)
     days: "{d}일"

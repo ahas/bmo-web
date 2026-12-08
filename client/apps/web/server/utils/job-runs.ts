@@ -58,16 +58,16 @@ async function repositoryOf(checkout: string): Promise<string | null> {
   return page?.items.find((repository) => repository.checkouts?.some((one) => one.name === checkout))?.name ?? null;
 }
 
-// The job a line speaks of: the run named where it is one of these jobs, otherwise the one going — starting, running
-// or under its orderer's review — otherwise the latest.
+// The job a line speaks of: the run named, where a run is named, and none where it is not one of these jobs;
+// otherwise the one going — starting, running or under its orderer's review — otherwise the latest.
 function jobChosen(jobs: readonly AgencyJob[], run: string | null): AgencyJob | null {
   // A link names a run by its name, which for a job is its number's name even before its row has been given one, or
   // by the bare number of a row of the ledger it was drawn from.
   const asked = run?.trim() ?? "";
-  const named = asked === "" ? undefined : jobs.find((job) => jobRunName(job) === asked || String(job.runId ?? job.id) === asked);
-  const live = jobs.find((job) => isJobUnderWay(job.state));
 
-  return named ?? live ?? [...jobs].sort((one, other) => other.startedAt - one.startedAt)[0] ?? null;
+  if (asked !== "") return jobs.find((job) => jobRunName(job) === asked || String(job.runId ?? job.id) === asked) ?? null;
+
+  return jobs.find((job) => isJobUnderWay(job.state)) ?? [...jobs].sort((one, other) => other.startedAt - one.startedAt)[0] ?? null;
 }
 
 /** The job a screen keeps its line for: the job its link names, or the one the worker's or role's own jobs speak

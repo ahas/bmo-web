@@ -2366,25 +2366,10 @@ export interface HeadlineWindow {
   limitName: string | null;
 }
 
-// The agent serving now, as the bot answers it: the provider the road answers on, the login it
-// walks to where the provider holds logins, and that slot's own session and weekly windows. The
-// console picks no provider or login of its own.
-export interface ActiveAgentView {
-  provider: AgentMode;
-  account: string | null;
-  // The name the owner gave that login, or the provider's own label where it holds none.
-  accountName: string;
-  // How many logins the provider holds, which is what says whether naming one tells anything apart.
-  accounts: number;
-  session: HeadlineWindow | null;
-  week: HeadlineWindow | null;
-}
-
 // The fallback as the agency answers it (its `docs/api.md`, 「providers, models and model files」): the account runs
 // on Claude Code go out on now, and the Claude Code entry's own list, the accounts in the order it walks them. What the
 // screen learns of a credential is the path it is reached by — no token and no file body is here.
 export interface FallbackView {
-  active: ActiveAgentView;
   accounts: ClaudeAccountView[];
 }
 

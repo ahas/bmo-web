@@ -7,6 +7,7 @@ import { ownerHeaders } from "./owner-key";
 import { unitAt, unitFetch, unitHeaders } from "./units";
 
 import type { AgencyCall } from "./agency";
+import type { FallbackView } from "#shared/types";
 import type { H3Event } from "h3";
 import type { UnitCall } from "./units";
 import { roadFetch } from "./road";
@@ -131,4 +132,12 @@ export function sourceScope(value: unknown): "personal" | "organisation" | null 
 /** The kind a grant is made to, read from a body; anything else is none. */
 export function sourceOwner(value: unknown): "user" | "organisation" | null {
   return value === "user" || value === "organisation" ? value : null;
+}
+
+/** The Claude accounts of an agency fallback answer, read from the route named by `route`. An answer that holds no
+ * account list breaks the agency's contract and is refused naming the field, never stood in for. */
+export function fallbackViewOf(fallback: Partial<FallbackView>, route: string): FallbackView {
+  if (!Array.isArray(fallback.accounts)) throw new Error(`the agency's ${route} answered no \`accounts\``);
+
+  return { accounts: fallback.accounts };
 }

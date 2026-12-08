@@ -280,7 +280,7 @@ impl SharedDatabase {
       })
       .await
       .clone();
-    let service = stand(connect(&database).await, Arc::new(rooms.clone()), names())
+    let service = stand(connect(&database).await, Arc::new(rooms.clone()), names(), chrono_tz::UTC)
       .await
       .expect("the rules stand");
 
@@ -309,7 +309,7 @@ impl Scratch {
     admin.close().await.expect("the server connection closes");
 
     let rooms = Rooms::default();
-    let service = stand(connect(database).await, Arc::new(rooms.clone()), names())
+    let service = stand(connect(database).await, Arc::new(rooms.clone()), names(), chrono_tz::UTC)
       .await
       .expect("the rules stand");
 

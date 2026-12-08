@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { standInAccountService } from "../../support/account-service";
 import { globalsRestoredAfter } from "../../support/globals";
 import { asked, routeOf } from "../../support/nitro";
 import { rawNumber } from "../../support/raw-number";
@@ -45,6 +46,12 @@ const globals: Record<string, unknown> = globalThis;
 
 globalsRestoredAfter(["requireReadableRoom"]);
 globals.requireReadableRoom = async () => undefined;
+
+// The account service the page reads its senders through, holding no sender linked to an account.
+const accounts = standInAccountService({ users: [{ id: 1, name: "boss", administrator: true }] });
+
+process.env.WEB_SERVER_ADDRESS = accounts.address;
+process.env.WEB_SERVER_TOKEN = accounts.token;
 
 const holding = await routeOf<RoomHoldingPage>("../../apps/web/server/api/rooms/[chatId]/holding.get");
 

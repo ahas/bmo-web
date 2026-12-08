@@ -104,7 +104,7 @@ pub fn asked(matches: &ArgMatches) -> Result<(Step, Ask), Refused> {
   let step = matches
     .get_one::<String>("step")
     .and_then(|step| Step::named(step))
-    .unwrap_or(Step::List);
+    .ok_or_else(|| Refused::asked("the command names no step: list, show, add, set or remove"))?;
   let ask = Ask {
     key: matches.get_one::<String>("key").cloned(),
     set: pairs(matches, "set", false)?,

@@ -11,22 +11,25 @@ export interface ChatAgentNames {
   label: string;
 }
 
-let names: ChatAgentNames = { name: "", label: "" };
+let names: ChatAgentNames | null = null;
 
-/** The names the settings give, registered for every reader of `chatAgent`. */
+/** The names the settings give, registered for every reader of `chatAgent`. Each is required, so a name left empty is
+ * thrown, naming the setting that gives it, and the app and its server do not start without both. */
 export function registerChatAgent(given: ChatAgentNames): void {
+  if (given.name === "") throw new Error("NUXT_PUBLIC_CHAT_AGENT_NAME is not set: the chat agent's name is required");
+  if (given.label === "") throw new Error("NUXT_PUBLIC_CHAT_AGENT_LABEL is not set: the chat agent's label is required");
   names = { name: given.name, label: given.label };
 }
 
-/** The chat agent's names; empty where the settings named none. */
+/** The chat agent's names, as the settings give them; read before they are registered, it is thrown. */
 export function chatAgent(): ChatAgentNames {
+  if (names === null) throw new Error("the chat agent's names are read before plugins/names registered them");
+
   return names;
 }
 
-/**
- * What the console is called, on a tab, at the head of its screens and under an installed copy's icon: the pack's
- * name for it, filled with the chat agent's label, or with the pack's word for its role where the settings name none.
- */
+/** What the console is called, on a tab, at the head of its screens and under an installed copy's icon: the pack's
+ * name for it, filled with the chat agent's label. */
 export function consoleName(t: Translate, key: "app.label.name" | "app.label.manifest_name" = "app.label.name"): string {
-  return t(key, { agent: names.label !== "" ? names.label : t("common.label.chat_agent") });
+  return t(key, { agent: chatAgent().label });
 }

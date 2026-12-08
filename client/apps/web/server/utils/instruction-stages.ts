@@ -37,10 +37,12 @@ export async function readSupervisorStages(agentName: string): Promise<Superviso
   const chain = own.items[0];
   const policy = every.items.find((one) => one.agentName === POLICY_KEY);
 
+  if (policy === undefined) throw new Error(`the receiver's GET /instruction-stages answered no policy chain (${POLICY_KEY})`);
+
   return {
     source: chain === undefined ? "default" : sourceOf(chain.source),
-    stages: chain?.stages ?? policy?.stages ?? [],
-    policy: policy?.stages ?? [],
+    stages: chain?.stages ?? policy.stages,
+    policy: policy.stages,
     texts: texts.items.map((one): InstructionStageView => ({ name: one.name, text: one.text, source: sourceOf(one.source), policyText: one.policyText ?? null }))
   };
 }

@@ -24,7 +24,7 @@ const agency = standIn("AGENCY", (one) => {
     return answer({ name: OWN, ownerAccount: MEMBER, provider: held, model: held === "deepseek" ? "deepseek-flash" : "claude-opus-5-5" });
   }
   if (one.method === "GET" && one.path === "/provider-models/claude-code") {
-    return answer({ provider: "claude-code", models: [{ id: "claude-opus-5-5" }, { id: "claude-sonnet-5-5" }], staleReadAt: null });
+    return answer({ provider: "claude-code", models: [{ id: "claude-opus-5-5", efforts: ["low", "medium", "high"] }, { id: "claude-sonnet-5-5", efforts: ["low", "medium", "high"] }], staleReadAt: null });
   }
   if (one.method === "PATCH" && one.path === `/supervisors/${OWN}`) return answer({ name: OWN, provider: one.body?.provider, model: one.body?.model });
 

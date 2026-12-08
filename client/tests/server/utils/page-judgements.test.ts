@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import "../../support/nitro";
+import { standInAccountService } from "../../support/account-service";
 import { answer, standIn } from "../../support/units";
 
 // A page of a room with the verdicts the gate holds about it, as the gate answers them (the gate's `docs/api.md`,
@@ -88,6 +89,12 @@ const gate = standIn("GATE", (one) => {
 
   return answer({ items, more: within.length > items.length });
 });
+
+// The account service the page reads its senders through, holding no sender linked to an account.
+const accounts = standInAccountService({ users: [{ id: 1, name: "boss", administrator: true }] });
+
+process.env.WEB_SERVER_ADDRESS = accounts.address;
+process.env.WEB_SERVER_TOKEN = accounts.token;
 
 const { readMessagePage, readWholeJudgements } = await import("../../../apps/web/server/utils/archive");
 

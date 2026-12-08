@@ -5,6 +5,7 @@ import { catalogueEntry, catalogueRow } from "../../support/catalogue";
 import { wording } from "../../../apps/web/shared/wording";
 
 import { registerChatAgent } from "../../../apps/web/shared/agent-names";
+import { registerDeployedChatAgent } from "../../support/chat-agent";
 import { holdCatalogue } from "../../../apps/web/app/domain/agents";
 import {
   barHeight,
@@ -39,7 +40,7 @@ Object.assign(globalThis, { useAppConfig: () => ({ bmoUi: { zone: "Asia/Seoul", 
 const OWNER_ROOM_TITLE = "Agent A";
 
 registerChatAgent({ name: "agent-a", label: OWNER_ROOM_TITLE });
-afterAll(() => registerChatAgent({ name: "", label: "" }));
+afterAll(() => registerDeployedChatAgent());
 
 // A room's own session, as the screen calls it.
 const session = (title: string) => wording("siren.label.chat_session", { title, agent: OWNER_ROOM_TITLE });

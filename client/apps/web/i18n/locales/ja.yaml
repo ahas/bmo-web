@@ -59,7 +59,6 @@ common:
     translated_in_part_from: "{language}から一部翻訳"
     all: すべて
     auto: 自動
-    chat_agent: チャットエージェント
     count: "{n}件"
     day_format: YYYY年M月D日 (ddd)
     days: "{d}日"

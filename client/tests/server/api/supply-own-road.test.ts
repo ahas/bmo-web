@@ -8,7 +8,7 @@ import type { RouteEvent } from "../../support/nitro";
 
 // A source a member gains in the settings (docs/web.md, 「Settings」, the supply section): a Claude login signed in or a
 // gateway key or an Anthropic API key added carries their own BMO onto its provider where the agency answers that its own road takes no turn
-// now, the provider's first model at medium effort with no advisor; a BMO whose road answers, one on that provider
+// now, the provider's first model with no advisor, at medium effort where the model lists it; a BMO whose road answers, one on that provider
 // already and the administrator's own stay where they stand, and a carry the agency refuses leaves the source added.
 
 const MEMBER = 9;
@@ -36,7 +36,7 @@ const agency = standIn("AGENCY", (one) => {
   }
   if (one.method === "GET" && one.path === `/supervisors/${OWN}/road`) return answer({ supervisor: OWN, provider: held, answers, reason: answers ? null : "no source is left" });
   if (one.method === "GET" && one.path === "/provider-models/claude-code") {
-    return answer({ provider: "claude-code", models: [{ id: "claude-opus-5-5" }, { id: "claude-sonnet-5-5" }], staleReadAt: null });
+    return answer({ provider: "claude-code", models: [{ id: "claude-opus-5-5", efforts: ["low", "medium", "high"] }, { id: "claude-sonnet-5-5", efforts: ["low", "medium", "high"] }], staleReadAt: null });
   }
   if (one.method === "GET" && one.path === "/provider-models/deepseek") return answer({ provider: "deepseek", models: [{ id: "deepseek-flash" }], staleReadAt: null });
   if (one.method === "PATCH" && one.path === `/supervisors/${OWN}`) {
@@ -74,11 +74,11 @@ describe("a source a member gains in the settings", () => {
     expect(patches()).toEqual([[`/supervisors/${OWN}`, { provider: "claude-code", model: "claude-opus-5-5", advisor: null, effort: "medium" }]]);
   });
 
-  test("carries their BMO onto a gateway key's road once the key is added, where its own road takes no turn now", async () => {
+  test("carries their BMO onto a gateway key's road once the key is added, naming no effort its model does not list", async () => {
     standing("claude-code", false);
 
     expect((await call("personal", { road: "deepseek", secret: "secret-a" })).answer).toMatchObject({ key: "key-a", road: "deepseek" });
-    expect(patches()).toEqual([[`/supervisors/${OWN}`, { provider: "deepseek", model: "deepseek-flash", advisor: null, effort: "medium" }]]);
+    expect(patches()).toEqual([[`/supervisors/${OWN}`, { provider: "deepseek", model: "deepseek-flash", advisor: null }]]);
   });
 
   test("carries their BMO onto Claude Code once an Anthropic API key of theirs is added, where its own road takes no turn now", async () => {
@@ -109,6 +109,6 @@ describe("a source a member gains in the settings", () => {
     const done = await call(`signin/${LOGIN}/code`, { code: "code-a" });
 
     expect(done.status).toBe(200);
-    expect(patches().length).toBe(2);
+    expect(patches().length).toBe(1);
   });
 });

@@ -869,7 +869,7 @@ sets that key (`BMO_WEB_SERVER_DATABASE__URL`); the console reads its runtime co
 environment. No address, token or name is written into the code.
 
 - **What a deployment must set:** the server's `server.token` and `names.chat_agent`, without either of which
-  `serve` does not stand; nor does it stand on a `time.zone` that names no time zone. `bmo-web-server settings` reads the settings and refuses, saying which is missing, where
+  `serve` does not stand; nor does it stand without a `time.zone` naming a time zone. `bmo-web-server settings` reads the settings and refuses, saying which is missing, where
   `serve` would; the deployment asks it before the flip, so no release is put live on settings it cannot stand on.
 
 Deployed, the server's `settings.local.toml` is the data root's `env/web.toml`, and the console's environment is the
@@ -894,6 +894,7 @@ file gains no pair and every route of the store answers 503 `no-secret-store`.
 
 | Process | Setting | What it names |
 |---|---|---|
+| server | `XDG_RUNTIME_DIR` | the user's runtime folder, an environment variable, under which sumida's settings are written at the start of `serve`, `migrate` and `user`, each of which refuses without it |
 | server | `server.listen` | the socket address the server binds |
 | server | `server.token` | the bearer token every caller presents; the server does not stand without one |
 | server | `database.url` | the server's PostgreSQL database |
@@ -902,7 +903,7 @@ file gains no pair and every route of the store answers 503 `no-secret-store`.
 | server | `agency.base`, `agency.token` | the agency the supply hook is registered at and the token it is registered with, set together or not at all; with neither, no hook is registered, and an administrator's read of a person's personal supply roads is refused 503 `no-agency` |
 | server | `node_service.base`, `node_service.token` | the node service asked as a caller of its runs whether a person's node holds a chat service's app, set together or not at all (`docs/accounts.md`, 「A person's messenger accounts」); with neither nothing is probed |
 | server | `names.chat_agent` | the name the chat agent goes by in a room, which a fixed line says it as; the server does not stand without one, and a deployment must set it |
-| server | `time.zone` | the owner's time zone, an IANA name, the zone the console shows every time in, which a fixed line naming a moment tells it in (「Fixed lines」); `settings.toml` names `Asia/Seoul`, UTC stands where none is set, and the server does not stand on a name that reads as no zone |
+| server | `time.zone` | the owner's time zone, an IANA name, the zone the console shows every time in, which a fixed line naming a moment tells it in (「Fixed lines」); `settings.toml` names `Asia/Seoul`, and the server does not stand without one or on a name that reads as no zone |
 | server | `jake.hub_url`, `jake.install_base`, `jake.agent_key`, `jake.control`, `jake.control_token`, `jake.stream_ports` | the jake hub an invited machine attaches to, the folder its install scripts are served under, the key its credentials are made with, the hub's loopback control address and token the service asks which machines are attached, and the ports an invited machine's agent lets the hub stream to, which its one-line installs name: SSH's and the two of agency's link to a person's PC (agency's `policy/person-nodes.toml`), none leaving the agent's own default; with none of the first five, no invitation is made and every machine reads as gone |
 | server | `secrets.base` and `secrets.token` | bmo-secret, the secret store (`docs/accounts.md`, 「The secret store」): its loopback address and the bearer its settings name for this service, set together or not at all; with neither the store is asked nothing and every route of the store answers 503 `no-secret-store` |
 | server | `mail.base`, `mail.token` or `mail.token_file` | bmo-mail, which the platform's own mail goes through (`docs/accounts.md`, 「The platform's own mail」), and the credential bmo-mail's settings name for the account service's system sends (its `system_mail.token`), given as itself or as the file holding it, the data root's `env/mail-system.token` on a deployment, read as the service starts and never said; a file that cannot be read stops the settings check; the address and a credential set together or not at all; with neither, system mail is not set up and every act that would send one offers the handed link in its place |

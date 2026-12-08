@@ -241,7 +241,7 @@ async fn an_install_at_the_last_release_before_the_baseline_is_taken_as_the_base
   assert_eq!(shape(&blank.db).await, before);
 
   // The service stands on it.
-  stand(blank.db.clone(), Arc::new(Rooms::default()), names())
+  stand(blank.db.clone(), Arc::new(Rooms::default()), names(), chrono_tz::UTC)
     .await
     .expect("the rules stand");
 }

@@ -183,7 +183,7 @@ function pickModel(model: string): void {
 watch(() => `${road.value.provider}:${road.value.model}:${models.value.view === null ? 0 : 1}`, () => {
   if (road.value.provider === "" || road.value.model !== "") return;
 
-  const first = models.value.view?.models.find((one) => one.inService !== false) ?? models.value.view?.models[0];
+  const first = models.value.view?.models.find((one) => one.inService !== false);
 
   if (first !== undefined) change({ model: first.id });
 });

@@ -39,11 +39,13 @@ pub const SUMIDA_ROOT: &str = "/sumida";
 
 /// sumida's rules and the deployment's, read and held to the database: every table a rule reads stands, and
 /// every relation they declare is written where a grant names it. A database the rules do not fit is refused
-/// before anything is answered. `names` fill the pack's lines that name one.
+/// before anything is answered. `names` fill the pack's lines that name one, and `zone` is the zone a moment a
+/// line names is told in.
 pub async fn stand(
   db: DatabaseConnection,
   receiver: Arc<dyn Receiver>,
   names: Names,
+  zone: chrono_tz::Tz,
 ) -> Result<Service, Refusal> {
   Authz::install_rules(RULES)?;
   Authz::boot_or_abort(&db).await?;
@@ -92,7 +94,7 @@ pub async fn stand(
     pairings: Arc::default(),
     agency: Arc::new(crate::agency::NoAgency),
     node_probe: Arc::new(crate::node_probe::NoProbe),
-    zone: chrono_tz::UTC,
+    zone,
     mail: Arc::new(crate::security::mail::NoMail),
     tickets: Arc::default(),
   })

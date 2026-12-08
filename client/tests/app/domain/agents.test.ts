@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:tes
 import { wording } from "../../../apps/web/shared/wording";
 
 import { registerChatAgent } from "../../../apps/web/shared/agent-names";
+import { registerDeployedChatAgent } from "../../support/chat-agent";
 import { roomLabel } from "../../../apps/web/shared/config";
 import {
   GROUP_ORDER,
@@ -107,13 +108,7 @@ describe("the agent list's branches", () => {
   });
 
   test("the default answerer stands first among the supervisors, the others after it in the agency's order", () => {
-    registerChatAgent({ name: "agent-a", label: "Agent A" });
-
-    try {
-      expect(groupAgents(wording, CATALOGUE, "supervisor").map((agent) => agent.name)).toEqual(["agent-a", "agent-b"]);
-    } finally {
-      registerChatAgent({ name: "", label: "" });
-    }
+    expect(groupAgents(wording, CATALOGUE, "supervisor").map((agent) => agent.name)).toEqual(["agent-a", "agent-b"]);
   });
 
   test("an entry the owner adds stands in its branch under its own label, or its name where it has none", () => {
@@ -298,7 +293,7 @@ describe("what the console calls rooms", () => {
   const rooms = [room(owner, OWNER_ROOM_TITLE), room(-1000000000002, "Charlie Room")];
 
   beforeAll(() => registerChatAgent({ name: "agent-a", label: OWNER_ROOM_TITLE }));
-  afterAll(() => registerChatAgent({ name: "", label: "" }));
+  afterAll(() => registerDeployedChatAgent());
 
   test("their own room reads by their own name for it, never as its number", () => {
     expect(roomLabel(owner, null, owner)).toBe(OWNER_ROOM_TITLE);

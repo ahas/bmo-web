@@ -185,10 +185,15 @@ function originOf(value: unknown): CatalogueOrigin | null {
 
   if (repository === null) return null;
 
+  // The agency pins every install to a commit; an origin that names none is refused.
+  const commit = word(raw.commit);
+
+  if (commit === null) throw new Error(`the agency answered no \`commit\` for the origin ${repository}`);
+
   return {
     repository,
     gitRef: word(raw.gitRef) ?? "HEAD",
-    commit: word(raw.commit) ?? "",
+    commit,
     upstream: word(raw.upstream),
     waiting: raw.waiting === true
   };
@@ -232,12 +237,12 @@ interface AgencyCatalogue {
 // The names of the makers among the reader's company's members, and of the units the reader's controls name.
 async function namesOf(read: AgencyCatalogue, signed: SignedIn): Promise<{ people: Record<string, string>; units: Record<string, string> }> {
   const caller = callerOf(signed);
-  const members = await companyMembers(null, caller).catch(() => []);
+  const members = await companyMembers(null, caller);
   const people = Object.fromEntries(members.map((member) => [String(member.user), member.name]));
   const linked = new Set(read.apps.flatMap((app) => [...app.may.turnOn, ...app.may.recall]).map(linkUnit).filter((unit): unit is number => unit !== null));
   const units = Object.fromEntries(
     await Promise.all(
-      [...linked].map(async (unit) => [String(unit), await unitView(unit).then((view) => view.name).catch(() => String(unit))] as const)
+      [...linked].map(async (unit) => [String(unit), (await unitView(unit)).name] as const)
     )
   );
 

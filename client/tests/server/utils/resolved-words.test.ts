@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { createError, isError } from "h3";
 
-import { registerChatAgent } from "../../../apps/web/shared/agent-names";
 import { wording } from "../../../apps/web/shared/wording";
 import { appManifest } from "../../../apps/web/server/utils/app-manifest";
 import { fail } from "../../../apps/web/server/utils/fail";
@@ -36,11 +35,7 @@ test("a question's notification rings with the pack's title", () => {
 
 
 test("the manifest takes its name and its line from the pack, the name filled with the chat agent's label, and keeps the rest of its shape", () => {
-  registerChatAgent({ name: "agent-a", label: "Agent A" });
-
   const manifest = appManifest("/bmo/", "0123456789ab");
-
-  registerChatAgent({ name: "", label: "" });
 
   expect(manifest.name).toBe(wording("app.label.manifest_name", { agent: "Agent A" }));
   expect(manifest.short_name).toBe(manifest.name);

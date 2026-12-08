@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import { AVATAR_TONES, avatarFor, avatarIndex, avatarKey, avatarTone, FACE_TONES, hueOf, identityMark, initialOf } from "../../../apps/web/app/domain/avatars";
 
 import { DrawnImage } from "../../../apps/web/app/domain/drawn-image";
-import { registerChatAgent } from "../../../apps/web/shared/agent-names";
 
 import type { AvatarRef } from "../../../apps/web/shared/types";
 import KO from "../../fixtures/app/domain/avatars.test.ko.json";
@@ -73,15 +72,9 @@ describe("what one room or one person wears", () => {
   });
 
   test("the chat agent's letter where it has no picture, as every other name's: no chat agent wears a mark of its own", () => {
-    registerChatAgent({ name: "agent-a", label: "Agent A" });
-
-    try {
-      expect(avatarFor(new Map(), "person", 10000003, "agent-a").icon).toBeUndefined();
-      expect(avatarFor(new Map(), "person", 10000003, "agent-a").text).toBe("A");
-      expect(avatarFor(new Map(), "person", 10000003, "agent-b").icon).toBeUndefined();
-    } finally {
-      registerChatAgent({ name: "", label: "" });
-    }
+    expect(avatarFor(new Map(), "person", 10000003, "agent-a").icon).toBeUndefined();
+    expect(avatarFor(new Map(), "person", 10000003, "agent-a").text).toBe("A");
+    expect(avatarFor(new Map(), "person", 10000003, "agent-b").icon).toBeUndefined();
   });
 
   test("the mark of its kind, where the name says nothing", () => {

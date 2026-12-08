@@ -113,7 +113,7 @@ interface Props {
 
 const { t } = useI18n();
 // What asking about a selection is called: asking the chat agent, by the label it goes by.
-const askLabel = computed(() => t("documents.action.ask_agent", { agent: bmoLabel(t) }));
+const askLabel = computed(() => t("documents.action.ask_agent", { agent: bmoLabel() }));
 const props = withDefaults(defineProps<Props>(), {
   waiting: () => [],
   untranslated: () => [],

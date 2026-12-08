@@ -29,15 +29,16 @@ export async function carryOwnOnto(event: H3Event, account: number, provider: st
     if (road.answers !== false) return;
   }
 
-  const first = (await readProviderModels(provider)).models[0]?.id;
+  const first = (await readProviderModels(provider)).models[0];
 
   if (first === undefined) return;
 
-  const road = { provider, model: first, advisor: null };
+  // Medium effort is named only where the model's catalogue entry lists it; a model that lists no medium keeps its
+  // own effort, and a change the agency refuses fails here.
+  const road = { provider, model: first.id, advisor: null };
+  const effort = first.efforts.includes(MEDIUM_EFFORT) ? { effort: MEDIUM_EFFORT } : {};
 
-  try {
-    await agencyCall(agency(event).PATCH("/supervisors/{supervisorName}", { ...path, body: { ...road, effort: "medium" } }));
-  } catch {
-    await agencyCall(agency(event).PATCH("/supervisors/{supervisorName}", { ...path, body: road }));
-  }
+  await agencyCall(agency(event).PATCH("/supervisors/{supervisorName}", { ...path, body: { ...road, ...effort } }));
 }
+
+const MEDIUM_EFFORT = "medium";

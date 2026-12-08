@@ -90,18 +90,27 @@ export function roadUsages(providers: readonly unknown[], active: ActiveUsage | 
   return roads;
 }
 
-/** Each provider's label, by its name, as the fallback's roads give it. */
-function providerLabels(fallback: Held | null): Map<string, string> {
+/** Each provider's label, by its name, as the agency's GET /providers gives it. */
+export function providerLabels(providers: readonly unknown[]): ReadonlyMap<string, string> {
   const labels = new Map<string, string>();
 
-  for (const road of Array.isArray(fallback?.routes) ? fallback.routes : []) {
-    const name = text(held(road)?.name);
-    const label = text(held(road)?.label);
+  for (const one of providers) {
+    const name = text(held(one)?.name);
+    const label = text(held(one)?.label);
 
     if (name !== null && label !== null) labels.set(name, label);
   }
 
   return labels;
+}
+
+// The label a provider stands under, which the agency's provider list gives every provider it serves.
+function labelOf(labels: ReadonlyMap<string, string>, provider: string): string {
+  const label = labels.get(provider);
+
+  if (label === undefined) throw new Error(`the agency's GET /providers answered no \`label\` for provider ${provider}`);
+
+  return label;
 }
 
 /** Each account's name, by its id, as the fallback names its Claude accounts. */
@@ -150,7 +159,7 @@ function loginRows(fallback: Held | null): LoginRow[] {
  * names a provider. A provider the fallback's slot is not on stands with no login and no window, never another
  * provider's figures.
  */
-export function activeUsage(answer: unknown, chatProvider: string | null = null): ActiveUsage | null {
+export function activeUsage(answer: unknown, labels: ReadonlyMap<string, string>, chatProvider: string | null = null): ActiveUsage | null {
   const fallback = held(answer);
   const named = held(fallback?.active);
   const active = named !== null && (chatProvider === null || text(named.provider) === chatProvider) ? named : null;
@@ -159,14 +168,14 @@ export function activeUsage(answer: unknown, chatProvider: string | null = null)
   if (provider === null) return null;
 
   if (active === null) {
-    return { provider, label: providerLabels(fallback).get(provider) ?? provider, account: null, accountName: null, loginNumber: null, logins: 0, session: null, week: null, balance: null };
+    return { provider, label: labelOf(labels, provider), account: null, accountName: null, loginNumber: null, logins: 0, session: null, week: null, balance: null };
   }
 
   const account = text(active.account);
 
   return {
     provider,
-    label: providerLabels(fallback).get(provider) ?? provider,
+    label: labelOf(labels, provider),
     account,
     accountName: account === null ? null : slotAccountName(active, account),
     loginNumber: account === null ? null : (loginNumbers(loginRows(fallback)).get(account) ?? null),
@@ -204,10 +213,14 @@ function accountsOff(fallback: Held | null): Set<string> {
  * own windows and no other's: `providersOff` names the providers the owner switched off. An account the fallback
  * answer does not name is refused, since its name is read from there.
  */
-export function accountUsages(answer: unknown, accounts: readonly Schemas["Account"][], providersOff: ReadonlySet<string> = new Set()): AccountUsage[] {
+export function accountUsages(
+  answer: unknown,
+  accounts: readonly Schemas["Account"][],
+  labels: ReadonlyMap<string, string>,
+  providersOff: ReadonlySet<string> = new Set()
+): AccountUsage[] {
   const fallback = held(answer);
   const names = accountNames(fallback);
-  const labels = providerLabels(fallback);
   const numbers = loginNumbers(loginRows(fallback));
   const off = accountsOff(fallback);
 
@@ -221,7 +234,7 @@ export function accountUsages(answer: unknown, accounts: readonly Schemas["Accou
       name,
       loginNumber: numbers.get(account.id) ?? null,
       provider: account.provider,
-      label: labels.get(account.provider) ?? account.provider,
+      label: labelOf(labels, account.provider),
       session: headlineOf(account.session),
       week: headlineOf(account.week),
       balance: balanceOf(account.balance)
@@ -294,8 +307,8 @@ export function workerContexts(usage: Schemas["Usage"]): AgentContext[] {
 /** What anyone reads as their own usage in the title bar (docs/web.md, 「Usage in the title bar」): their own logins
  * alone, as the agency answers a person's `owned` read, the first of them standing as the slot their own work goes out
  * on, and no other account, no worker's spend and no road of the platform's. */
-export function personUsageView(fallback: unknown, accounts: readonly Schemas["Account"][]): UsageView {
-  const own = accountUsages(fallback, accounts);
+export function personUsageView(fallback: unknown, accounts: readonly Schemas["Account"][], labels: ReadonlyMap<string, string>): UsageView {
+  const own = accountUsages(fallback, accounts, labels);
   const first = own[0];
 
   return {
@@ -316,16 +329,17 @@ export function personUsageView(fallback: unknown, accounts: readonly Schemas["A
 export function platformUsage(
   fallback: unknown,
   accounts: readonly Schemas["Account"][],
+  labels: ReadonlyMap<string, string>,
   chatProvider: string | null = null,
   providersOff: ReadonlySet<string> = new Set(),
   providers: readonly unknown[] = []
 ): PlatformUsage {
-  const active = activeUsage(fallback, chatProvider);
+  const active = activeUsage(fallback, labels, chatProvider);
 
   return {
     active,
     roads: roadUsages(providers, active),
-    accounts: accountUsages(fallback, accounts, providersOff)
+    accounts: accountUsages(fallback, accounts, labels, providersOff)
   };
 }
 

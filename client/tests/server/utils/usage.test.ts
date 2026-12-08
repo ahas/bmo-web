@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { accountUsages, activeUsage, headlineOf, personUsageView, platformUsage, roadUsages, workerContexts, workerUsages } from "../../../apps/web/server/utils/usage";
+import { accountUsages, activeUsage, headlineOf, personUsageView, platformUsage, providerLabels, roadUsages, workerContexts, workerUsages } from "../../../apps/web/server/utils/usage";
 
 // An entry of the agency's account list, as the mapping takes it.
 type Account = Parameters<typeof accountUsages>[1][number];
@@ -38,12 +38,14 @@ function windows(sessionShare: number, weekShare: number | null = null): Pick<Ac
   return { session: { ...session, utilization: sessionShare }, week: weekShare === null ? null : { ...week, utilization: weekShare } };
 }
 
+// The labels the agency's provider list gives the providers these answers stand on.
+const labels = providerLabels([
+  { name: "provider-x", enabled: true, label: "Provider X" },
+  { name: "claude-code", enabled: true, label: "Claude Code" }
+]);
+
 function fallback(active: unknown): unknown {
   return {
-    routes: [
-      { name: "provider-x", enabled: true, label: "Provider X", reason: null },
-      { name: "claude-code", enabled: true, label: "Claude Code", reason: null }
-    ],
     answering: true,
     active,
     accounts: [
@@ -58,7 +60,7 @@ const onOther = { provider: "provider-x", account: null, accountName: "Provider 
 
 describe("the slot the chat runs on", () => {
   test("is the fallback answer's, its provider under the roads' label and its login named", () => {
-    expect(activeUsage(fallback(onClaude))).toEqual({
+    expect(activeUsage(fallback(onClaude), labels)).toEqual({
       provider: "claude-code",
       label: "Claude Code",
       account: "a",
@@ -72,25 +74,25 @@ describe("the slot the chat runs on", () => {
   });
 
   test("on a provider with no login it names no login and states no window", () => {
-    expect(activeUsage(fallback(onOther))).toMatchObject({ provider: "provider-x", label: "Provider X", account: null, accountName: null, logins: 0, session: null, week: null });
+    expect(activeUsage(fallback(onOther), labels)).toMatchObject({ provider: "provider-x", label: "Provider X", account: null, accountName: null, logins: 0, session: null, week: null });
   });
 
   test("on a provider paid by the request it carries the balance the agency read, and none it cannot read", () => {
     const paid = { ...onOther, balance: { amount: 25.6, currency: "USD", seenAt: 1_800_000_000 } };
 
-    expect(activeUsage(fallback(paid))?.balance).toEqual({ amount: 25.6, currency: "USD", seenAt: 1_800_000_000, requests: null });
-    expect(activeUsage(fallback({ ...onOther, balance: { amount: "lots" } }))?.balance).toBeNull();
+    expect(activeUsage(fallback(paid), labels)?.balance).toEqual({ amount: 25.6, currency: "USD", seenAt: 1_800_000_000, requests: null });
+    expect(activeUsage(fallback({ ...onOther, balance: { amount: "lots" } }), labels)?.balance).toBeNull();
   });
 
   test("refuses a login the answer names without its name, saying which field is missing", () => {
-    expect(() => activeUsage(fallback({ ...onClaude, accountName: "" }))).toThrow("answered no `active.accountName` for account a");
+    expect(() => activeUsage(fallback({ ...onClaude, accountName: "" }), labels)).toThrow("answered no `active.accountName` for account a");
   });
 
   test("is none where the answer names none, or names it in no shape it can be read in", () => {
-    expect(activeUsage({ routes: [], answering: false })).toBeNull();
-    expect(activeUsage(fallback(null))).toBeNull();
-    expect(activeUsage(fallback({ provider: 7 }))).toBeNull();
-    expect(activeUsage(null)).toBeNull();
+    expect(activeUsage({ answering: false }, labels)).toBeNull();
+    expect(activeUsage(fallback(null), labels)).toBeNull();
+    expect(activeUsage(fallback({ provider: 7 }), labels)).toBeNull();
+    expect(activeUsage(null, labels)).toBeNull();
   });
 
   test("a window in no shape it can be read in is none, not a nought", () => {
@@ -105,8 +107,8 @@ describe("the slot the chat runs on", () => {
 describe("a person's own usage", () => {
   test("stands their own logins, the first as their slot with its windows, and no worker, road or other slot", () => {
     // A person's fallback answer names no slot of the platform's and lists their own logins alone.
-    const answer = { routes: [{ name: "claude-code", enabled: true, label: "Claude Code", reason: null }], active: null, accounts: [{ id: "own-1", name: "My login", place: 1 }] };
-    const view = personUsageView(answer, [account("own-1", windows(0.42, 0.99))]);
+    const answer = { active: null, accounts: [{ id: "own-1", name: "My login", place: 1 }] };
+    const view = personUsageView(answer, [account("own-1", windows(0.42, 0.99))], labels);
 
     expect(view.active).toMatchObject({ provider: "claude-code", label: "Claude Code", account: "own-1", accountName: "My login", logins: 1 });
     expect(view.active?.session?.utilization).toBe(0.42);
@@ -116,13 +118,13 @@ describe("a person's own usage", () => {
   });
 
   test("names no slot where the person holds no login", () => {
-    expect(personUsageView({ routes: [], active: null, accounts: [] }, [])).toEqual({ active: null, roads: [], accounts: [], agents: [], contexts: [], platform: null });
+    expect(personUsageView({ active: null, accounts: [] }, [], labels)).toEqual({ active: null, roads: [], accounts: [], agents: [], contexts: [], platform: null });
   });
 });
 
 describe("each account's windows", () => {
   test("stand in the agency's order under their names, each with its own windows and never the slot's", () => {
-    const accounts = accountUsages(fallback(onClaude), [account("a"), account("b", windows(0.9))]);
+    const accounts = accountUsages(fallback(onClaude), [account("a"), account("b", windows(0.9))], labels);
 
     expect(accounts.map((one) => [one.id, one.name, one.label, one.session?.utilization ?? null, one.week?.utilization ?? null])).toEqual([
       ["a", "Account A", "Claude Code", null, null],
@@ -131,7 +133,7 @@ describe("each account's windows", () => {
   });
 
   test("none borrows a figure while the chat runs on a provider with no login", () => {
-    const accounts = accountUsages(fallback(onOther), [account("a"), account("b")]);
+    const accounts = accountUsages(fallback(onOther), [account("a"), account("b")], labels);
 
     expect(accounts.map((one) => [one.session, one.week])).toEqual([
       [null, null],
@@ -140,12 +142,12 @@ describe("each account's windows", () => {
   });
 
   test("an account the owner switched off is left out, and so is every account of a provider switched off", () => {
-    const answer = { routes: [], accounts: [{ id: "a", name: "Account A", enabled: true }, { id: "b", name: "Account B", enabled: false }, { id: "c", name: "Account C" }] };
+    const answer = { accounts: [{ id: "a", name: "Account A", enabled: true }, { id: "b", name: "Account B", enabled: false }, { id: "c", name: "Account C" }] };
 
-    expect(accountUsages(answer, [account("a"), account("b"), account("c")]).map((one) => one.id)).toEqual(["a", "c"]);
-    expect(accountUsages(answer, [account("a"), account("b"), account("c")], new Set(["claude-code"]))).toEqual([]);
-    expect(accountUsages(answer, [account("a")], new Set(["provider-x"])).map((one) => one.id)).toEqual(["a"]);
-    expect(platformUsage(answer, [account("a"), account("b")], null, new Set()).accounts.map((one) => one.id)).toEqual(["a"]);
+    expect(accountUsages(answer, [account("a"), account("b"), account("c")], labels).map((one) => one.id)).toEqual(["a", "c"]);
+    expect(accountUsages(answer, [account("a"), account("b"), account("c")], labels, new Set(["claude-code"]))).toEqual([]);
+    expect(accountUsages(answer, [account("a")], labels, new Set(["provider-x"])).map((one) => one.id)).toEqual(["a"]);
+    expect(platformUsage(answer, [account("a"), account("b")], labels, null, new Set()).accounts.map((one) => one.id)).toEqual(["a"]);
   });
 
   // The number the screen gives a login is counted once over every login the reader is told of, so no two read alike —
@@ -153,8 +155,7 @@ describe("each account's windows", () => {
   // 「System and organisation」, the supply tab).
   test("each account carries the number the list counts it as", () => {
     const answer = {
-      routes: [],
-      active: { provider: "claude-code", account: "p3", accountName: "claude-07", accounts: 4 },
+            active: { provider: "claude-code", account: "p3", accountName: "claude-07", accounts: 4 },
       accounts: [
         { id: "p1", name: "claude-01", enabled: true, userId: null },
         { id: "p2", name: "claude-05", enabled: false, userId: null },
@@ -162,30 +163,33 @@ describe("each account's windows", () => {
         { id: "o1", name: "claude-03", enabled: true, userId: 4 }
       ]
     };
-    const accounts = accountUsages(answer, [account("p1"), account("p2"), account("p3"), account("o1")]);
+    const accounts = accountUsages(answer, [account("p1"), account("p2"), account("p3"), account("o1")], labels);
 
     expect(accounts.map((one) => [one.id, one.name, one.loginNumber])).toEqual([
       ["p1", "claude-01", 1],
       ["p3", "claude-07", 3],
       ["o1", "claude-03", 4]
     ]);
-    expect(activeUsage(answer)?.loginNumber).toBe(3);
+    expect(activeUsage(answer, labels)?.loginNumber).toBe(3);
   });
 
   test("a login whose name numbers nothing is numbered as nothing, and one whose owner is untold by its place", () => {
     const answer = {
-      routes: [],
-      accounts: [
+            accounts: [
         { id: "untold", name: "claude-02", enabled: true },
         { id: "hand", name: "work-machine", enabled: true, userId: null }
       ]
     };
 
-    expect(accountUsages(answer, [account("untold"), account("hand")]).map((one) => one.loginNumber)).toEqual([1, null]);
+    expect(accountUsages(answer, [account("untold"), account("hand")], labels).map((one) => one.loginNumber)).toEqual([1, null]);
+  });
+
+  test("an account on a provider the provider list gives no label is refused, naming the provider", () => {
+    expect(() => accountUsages(fallback(onClaude), [account("a")], new Map())).toThrow("answered no `label` for provider claude-code");
   });
 
   test("an account the fallback does not name is refused, naming the account", () => {
-    expect(() => accountUsages({ routes: [], accounts: [] }, [account("c")])).toThrow("answered no account c, which GET /accounts lists");
+    expect(() => accountUsages({ accounts: [] }, [account("c")], labels)).toThrow("answered no account c, which GET /accounts lists");
   });
 });
 
@@ -265,6 +269,6 @@ describe("a provider's own road", () => {
 
 describe("the platform's supply", () => {
   test("with nothing answered is empty, and says nothing of any figure", () => {
-    expect(platformUsage({ routes: [], answering: false }, [])).toEqual({ active: null, roads: [], accounts: [] });
+    expect(platformUsage({ answering: false }, [], labels)).toEqual({ active: null, roads: [], accounts: [] });
   });
 });

@@ -28,7 +28,7 @@ const owned = (path: string): boolean => new URL(`http://unit${path}`).searchPar
 
 const agency = standIn("AGENCY", (call) => {
   if (call.path.startsWith("/fallback") && owned(call.path)) {
-    return answer(empty ? { routes: [], answering: false } : { routes: [], answering: false, active: null, accounts: [{ id: "own", name: "u1-claude-01", userId: 1 }] });
+    return answer(empty ? { answering: false } : { answering: false, active: null, accounts: [{ id: "own", name: "u1-claude-01", userId: 1 }] });
   }
 
   if (call.path.startsWith("/accounts") && owned(call.path)) {
@@ -43,9 +43,8 @@ const agency = standIn("AGENCY", (call) => {
   if (call.path.startsWith("/fallback")) {
     return answer(
       empty
-        ? { routes: [], answering: false }
+        ? { answering: false }
         : {
-            routes: [{ name: "provider-x", enabled: true, label: "Provider X", reason: null }],
             answering: true,
             active: { provider: "provider-x", account: null, accountName: "Provider X", accounts: 0, session: null, week: null },
             accounts: [{ id: "a", name: "Account A" }]
@@ -66,8 +65,17 @@ const agency = standIn("AGENCY", (call) => {
     });
   }
 
-  // No provider keeps a balance of its own road.
-  if (call.path.startsWith("/providers")) return answer({ items: [] });
+  // Every provider the answers stand on, under its label; none keeps a balance of its own road.
+  if (call.path.startsWith("/providers")) {
+    return answer({
+      items: [
+        { name: "provider-x", enabled: true, label: "Provider X" },
+        { name: "provider-y", enabled: true, label: "Provider Y" },
+        { name: "provider-z", enabled: true, label: "Provider Z" },
+        { name: "claude-code", enabled: true, label: "Claude Code" }
+      ]
+    });
+  }
 
   // One checkout spent nothing; the other spent 1,000 tokens over three jobs, two of which reported their spend apart.
   return answer({
@@ -115,7 +123,7 @@ describe("the usage view", () => {
       platform: {
         active: { provider: "provider-x", label: "Provider X", account: null, accountName: null, logins: 0, session: null, week: null, balance: null },
         roads: [],
-        accounts: [{ id: "a", name: "Account A", provider: "claude-code", label: "claude-code", session: null, week: null, balance: null }]
+        accounts: [{ id: "a", name: "Account A", provider: "claude-code", label: "Claude Code", session: null, week: null, balance: null }]
       }
     });
   });
@@ -132,7 +140,7 @@ describe("the usage view", () => {
 
     try {
       expect((await asked(handler, {})).answer?.platform?.active).toEqual({
-        provider: "provider-y", label: "provider-y", account: null, accountName: null, loginNumber: null, logins: 0, session: null, week: null, balance: null
+        provider: "provider-y", label: "Provider Y", account: null, accountName: null, loginNumber: null, logins: 0, session: null, week: null, balance: null
       });
     } finally {
       chatProvider = "provider-x";
@@ -188,7 +196,8 @@ describe("the usage view", () => {
     });
     // No worker's spend, no road of the platform's, and the slot is the first of the logins the agency answered them.
     expect([view?.agents, view?.roads, view?.platform]).toEqual([[], [], null]);
-    expect(agency.asked.every((call) => owned(call.path))).toBe(true);
+    // Beside its own reads, the provider list is read for the labels the providers stand under, which are nobody's own.
+    expect(agency.asked.filter((call) => !call.path.startsWith("/providers")).every((call) => owned(call.path))).toBe(true);
     expect(view?.active?.account ?? null).toBe(view?.accounts[0]?.id ?? null);
   });
 });

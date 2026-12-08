@@ -220,8 +220,8 @@ describe("each worker's week", () => {
   });
 
   test("refuses a group that names no unsplit figures, saying which field is missing", () => {
-    const { unsplitJobs: _left, ...told } = unsplit(5, 1);
-    const group = { key: "agent-a", ...told, firstAt: 1, lastAt: 2, contextTokens: null } as unknown as (typeof usage.groups)[number];
+    const group: (typeof usage.groups)[number] = { key: "agent-a", ...unsplit(5, 1), firstAt: 1, lastAt: 2, contextTokens: null };
+    Reflect.deleteProperty(group, "unsplitJobs");
 
     expect(() => workerUsages({ ...usage, groups: [group] })).toThrow("answered no `unsplitJobs` for group agent-a");
   });

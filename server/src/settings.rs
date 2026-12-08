@@ -35,7 +35,7 @@ pub struct Settings {
   pub mail: Mail,
   #[serde(default)]
   pub names: Names,
-  /// Nothing set here leaves the server standing on no time zone: `time.zone` must be set.
+  /// Nothing set here tells every moment in UTC.
   #[serde(default)]
   pub time: Time,
   /// Nothing set here leaves the secret store unknown: every route of the store answers 503 (docs/accounts.md,
@@ -123,12 +123,10 @@ pub struct Time {
 }
 
 impl Time {
-  /// The zone as set, or why none stands: `time.zone` not set, or a name that reads as no zone.
+  /// The zone as set, UTC where none is set, or why the name set reads as no zone.
   pub fn zone(&self) -> Result<chrono_tz::Tz, String> {
     match self.zone.as_deref().map(str::trim).filter(|zone| !zone.is_empty()) {
-      None => {
-        Err("`time.zone` is not set: name the owner's IANA time zone, such as `Asia/Seoul`".to_owned())
-      }
+      None => Ok(chrono_tz::UTC),
       Some(zone) => zone.parse().map_err(|_| format!("`time.zone` names no time zone: `{zone}`")),
     }
   }

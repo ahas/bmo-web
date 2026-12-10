@@ -104,22 +104,15 @@ async function roomContext(options: BrowserContextOptions): Promise<{ context: B
   return { context, sends, edits };
 }
 
-async function openRoom(context: BrowserContext): Promise<Page> {
-  const page = await context.newPage();
-
-  await page.goto(`${origin}/rooms/${ROOM}`, { waitUntil: "load" });
-  await page.locator(`[data-message="m${ANSWER_ID}"] div[data-words]`).getByText("becomes very narrow", { exact: false }).waitFor({ timeout: 30_000 });
-  // Words are measured to be dragged across, so they must stand in their own type, not a fallback swapped out later.
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-  // The console settles its shell around the room after the first words stand — side panels, the composer, a
-  // scrollbar — moving the words sideways. A drag measured meanwhile lands beside them, so the answer's box and the
-  // document's width are held until they stand still over a few frames.
-  await page.evaluate(async (answerId) => {
+// The console settles its shell around the room after the first words stand — side panels, the composer, a
+// scrollbar, a module the development server is still compiling — moving the words sideways. A drag measured
+// meanwhile lands beside them, so the answer's box and the document's width are held until they stand still over a
+// few frames.
+async function settleWords(page: Page, messageId: string): Promise<void> {
+  await page.evaluate(async (id) => {
     const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     const place = (): string => {
-      const box = document.querySelector(`[data-message="m${answerId}"] div[data-words]`)!.getBoundingClientRect();
+      const box = document.querySelector(`[data-message="m${id}"] div[data-words]`)!.getBoundingClientRect();
 
       return `${document.documentElement.clientWidth}:${box.left}:${box.top}:${box.width}`;
     };
@@ -142,7 +135,19 @@ async function openRoom(context: BrowserContext): Promise<Page> {
 
       if (still >= 5) return;
     }
-  }, ANSWER_ID);
+  }, messageId);
+}
+
+async function openRoom(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+
+  await page.goto(`${origin}/rooms/${ROOM}`, { waitUntil: "load" });
+  await page.locator(`[data-message="m${ANSWER_ID}"] div[data-words]`).getByText("becomes very narrow", { exact: false }).waitFor({ timeout: 30_000 });
+  // Words are measured to be dragged across, so they must stand in their own type, not a fallback swapped out later.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await settleWords(page, ANSWER_ID);
 
   return page;
 }
@@ -180,15 +185,80 @@ async function spanOf(page: Page, messageId: string, first: string, last = first
   );
 }
 
-// The words dragged across with the mouse, as a reader chooses them.
-async function drag(page: Page, messageId: string, first: string, last = first): Promise<void> {
-  const span = await spanOf(page, messageId, first, last);
+// The words between two phrases of a message, as the page holds them: what a drag across them must take.
+async function wordsBetween(page: Page, messageId: string, first: string, last = first): Promise<string> {
+  return await page.evaluate(
+    ([id, start, end]) => {
+      const root = document.querySelector(`[data-message="m${id}"] div[data-words]`)!;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      let head: Text | null = null;
+      let headAt = 0;
 
-  await page.mouse.move(span.from.x, span.from.y);
-  await page.mouse.down();
-  await page.mouse.move((span.from.x + span.to.x) / 2, span.to.y, { steps: 4 });
-  await page.mouse.move(span.to.x, span.to.y, { steps: 4 });
-  await page.mouse.up();
+      for (let node = walker.nextNode() as Text | null; node !== null; node = walker.nextNode() as Text | null) {
+        const at = node.nodeValue!.indexOf(start!);
+
+        if (at < 0) continue;
+
+        head = node;
+        headAt = at;
+        break;
+      }
+
+      if (head === null) throw new Error(`no ${start}`);
+
+      range.setStart(head, headAt);
+
+      // The last phrase stands in the same run or a later one.
+      let searched = false;
+
+      for (let node: Text | null = head; node !== null; node = walker.nextNode() as Text | null) {
+        const at = node.nodeValue!.indexOf(end!, searched ? 0 : headAt);
+
+        if (at >= 0) {
+          range.setEnd(node, at + end!.length);
+
+          return range.toString();
+        }
+
+        searched = true;
+      }
+
+      throw new Error(`no ${end}`);
+    },
+    [messageId, first, last] as const
+  );
+}
+
+// The words dragged across with the mouse, as a reader chooses them. The first navigation's modules and panels may
+// still be taking their places after the words stand, and a drag measured a moment before one of them moves lands
+// inside the words it meant; so the words are taken again from where they stand, and what the drag chose is read
+// back rather than assumed.
+async function drag(page: Page, messageId: string, first: string, last = first): Promise<void> {
+  const wanted = await wordsBetween(page, messageId, first, last);
+
+  for (let tries = 1; ; tries += 1) {
+    await settleWords(page, messageId);
+
+    const span = await spanOf(page, messageId, first, last);
+
+    await page.mouse.move(span.from.x, span.from.y);
+    await page.mouse.down();
+    await page.mouse.move((span.from.x + span.to.x) / 2, span.to.y, { steps: 4 });
+    await page.mouse.move(span.to.x, span.to.y, { steps: 4 });
+    await page.mouse.up();
+
+    const chosen = await page.evaluate(() => getSelection()?.toString().trim() ?? "");
+
+    if (chosen === wanted.trim()) break;
+    if (tries >= 4) throw new Error(`the drag chose ${JSON.stringify(chosen)}, not ${JSON.stringify(wanted)}`);
+
+    // What the wrong words opened goes, and the words are taken again once they stand still.
+    await page.evaluate(() => getSelection()?.removeAllRanges());
+    await page.keyboard.press("Escape");
+    await page.locator("[data-quote-panel]").waitFor({ state: "detached", timeout: 5_000 }).catch(() => undefined);
+  }
+
   await page.locator("[data-quote-panel]").waitFor();
 }
 

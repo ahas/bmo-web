@@ -1481,6 +1481,7 @@ todo:
     nothing_to_raise: その項目には未決事項がないため、新しい項目を作成できません。
     source_without_note: "#{id} には未決事項がないため、出典にできません。"
     standing_notes_failed: ほかの未決事項を読み込めませんでした。
+    order_load_failed: 指示を読み込めませんでした。
     order_save_failed: 順序を保存できませんでした。
     queue_moved: その間に待ち行列が変わったため、順序を保存できませんでした。更新してから移動してください。
     queue_pause_direction: 自動進行を一時停止するか再開するか選んでください。
@@ -1685,6 +1686,7 @@ todo:
     no_room: ルームなし
     notes_count_removed: "{n} 件 · 削除 {removed} 件"
     opened_unattended: 承認なしで開始
+    order_english: Job に渡された英語
     owner_note: オーナーの承認コメント
     part_conclusion: 結論
     part_to_do: 何をすべきか
@@ -1810,6 +1812,7 @@ todo:
 
       解除すると新しい Job が開始され、デプロイは実行中の Job がないときに再開します。'
     resolved_by_lines: "{lines} の完了で解消"
+    review_no_body: 内容が記述されていません。
     search_found: "{n} 件見つかりました。"
     search_none: 該当する項目はありません。
     section_done_empty: 完了した項目なし
@@ -1860,10 +1863,12 @@ todo:
     more_done_loading: 完了項目をさらに読み込み中…
     next_run_applies: 次回の実行から反映
     no_coworkers: 作業段階なし
+    no_instructions: 指示なし
     no_job_yet: まだ実行された Job なし
     no_notes: 追加指示なし
     no_talk: 会話なし
     notes_loading: 追加指示を読み込み中…
+    order_loading: 指示を読み込み中…
     paused_suffix: 一時停止
     running_attempt: "{n} 回目を実行中"
     talk_loading: 会話を読み込み中…
@@ -1875,6 +1880,7 @@ todo:
     conversation: やり取りした会話
     coworkers: 作業段階
     instruction_as_said: 指示の原文
+    job_instructions: Job が受けた指示
     job_record: Job 記録
     notes: 追加指示
     questions: Job の質問
@@ -3719,6 +3725,7 @@ agents:
     log_start: ログの先頭です。
     stage_not_started: まだ始まっていない段階です。
     stage_no_report: この段階はまだ報告していません。
+    stage_report_empty: この段階は報告内容を書いていません。
     registry_delete_confirm: この登録モデルを削除しますか？
     supervisor_seeded: デプロイが設定したスーパーバイザーのため削除できません。
     supervisor_is_default_answerer: デフォルト応答スーパーバイザーのため削除できません。

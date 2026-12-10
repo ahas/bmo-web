@@ -4503,7 +4503,10 @@ hidden, and the dialog says so in so many words (대화 기록은 그대로 남�
      open, lets it go and reads the job whole again, as pressing the held-open stage again does. A stage the work
      has not come to holds open with its result place saying it has not started and the log whole, and so does a
      stage no read bounds to a stretch of its own — the screen never stands a span it did not get. **결과** is what
-     the stage or the job left — its result, its failure, or why it was skipped.
+     the stage or the job left — its result, its failure, or why it was skipped. A report whose body holds no letter
+     and no figure — the dash a unit records in place of nothing — has said nothing, and the result place says as
+     much in one line rather than drawing the mark as the account, as the TODO modal's review entries do (the TODO
+     modal's section).
   5. **로그** — the session's log, flat, a co-work stage's narrowed to that stage's own part of it — the one run's
      lines where the stage ran outside a job, one stretch of a job's lines where a job carried several stages
      (「The co-work step dialog」) — the one part that scrolls. Whoever holds the view may put its own words where
@@ -7579,16 +7582,14 @@ Four bounds keep it from growing forever.
     under it, alone across the sheet's width. The assignment stands at the top of
     제어 as a name and value list (「Name and value lists」), the worker's repository path under its cell, so a
     phone's sheet keeps its height for the content rather than for rows of names.
-  - **The body is two sets of tabs**, and the row stands them by what each holds newest: the tab whose newest record
-    is the most recent comes first, and a tab holding no record, or whose records are not read yet, keeps the order
-    the tabs are declared in — 요청 원문, then 결과 (only where there is one), 진행 and 지시 on the left, 의논 and
-    제어 on the right — behind. Each tab's moment is the newest of the records it holds: the conversation and the
-    added words for 요청 원문, the reports for 결과, the reviews and the item's questions for 진행, the talk's turns
-    for 의논. A finished item that carries 결과 stands it first in both rows whatever the others hold newer: it is
-    read for how it ended, and an account kept only as its 미결 holds no report to give the tab a moment. The two
-    columns and the one row of a narrow dialog stand in the same order, each row sorted where it stands, and a record arriving while the item stands open re-sorts the row around it without moving the reader off
-    the tab they are on.
-  - **Left: 요청 원문, 결과, 상태 and 지시** — what the item says of itself, how it ended and what became of it.
+  - **The body is two sets of tabs**, and the row stands them in the order the work goes through, its last step
+    first: 결과 (only where the item carries one), then 진행, 지시 and 요청 원문 on the left, 의논 and 제어 on the
+    right. The order is the procedure read backwards and it stands fixed: no record arriving moves a tab, and the
+    reader is never shifted by one. A finished item is read for how it ended, so its 결과 stands before them all,
+    and an account kept only as its 미결 brings that tab in too. The two columns and the one row of a narrow dialog
+    stand in the same order.
+  - **Left: 결과, 진행, 지시 and 요청 원문** — how the item ended, what became of it, what the work is told and what
+    the item says of itself.
     - **결과** stands only on an item that carries a report or unfinished-items. It holds every report bmo-job keeps of the item (bmo-job's `docs/api.md`, 「Reports」) — the closing
       one, **완료 보고**, first — the latest first where the item closed more than once — and after it the others, **진행 보고** and **보류 사유**, in the order they were
       written — and then the **미결** with its resolution. The report a 미결 is read from (「완료 보고와 미결」 below)
@@ -7609,16 +7610,18 @@ Four bounds keep it from growing forever.
       with its reason, 바로잡기 with the examiner's own words for what was written, 통과 with the check it passed, 오너
       보고 and 오너 결정, 수락 and 검수 시작, each headed by its kind, its stage (or 최종 보고 for the work whole) and
       round, who wrote it and when, and its words at their whole
-      length, read as markdown. A 반려 stands in the warning colour, so the reasons read apart from the rest. The
-      tab reads the review again each time the item is opened, from its row or from an address naming it, and whenever
+      length, read as markdown. A 반려 stands in the warning colour, so the reasons read apart from the rest. An
+      entry whose body holds no letter and no figure — the dash a unit records in place of nothing — has said
+      nothing, and its place says as much in one line rather than drawing the mark as the account; the same rule
+      stands the job modal's stage report (「The work view」). The tab reads the review again each time the item is opened, from its row or from an address naming it, and whenever
       the queue moves.
     - **A kind or a state the console has no word for** — a review entry's kind or check, a report's kind, the row's
       report mark, a task's or an order's state, a job's state — stands under the name the service answered with, and
       the dialog opens and stays open all the same. Where the value is an item's place the rule turns over: an unknown
       place wears the word for having read nothing, in every language, because a row's place is read as one word among
       many and another service's code has no place there.
-    - **요청 원문** is what this item is, in the request's own words, and leads the row's declared order, so it
-      stands first wherever no tab holds a more recent record. An item says three things of itself and each
+    - **요청 원문** is what this item is, in the request's own words, and stands last of the left, behind the work
+      read backwards. An item says three things of itself and each
       stands in a cell of its own, in this order and nowhere out of it (bmo-job's `docs/api.md`, 「Its three
       texts」):
       - **오간 대화** — the words the item was asked in, copied as they were said, one line each with who wrote it and
@@ -7670,18 +7673,25 @@ Four bounds keep it from growing forever.
       runs are first read, an item that runs or is done keeps the line's place, line for line; one that waits keeps
       none, having perhaps never run. Its time while it runs, its tool calls and its tokens turn as numbers do while
       they are read.
-      While a job of the item runs, 상태 reads it again every few seconds, so its time, its tool calls, its tokens and
+      While a job of the item runs, 진행 reads it again every few seconds, so its time, its tool calls, its tokens and
       how far it has come move as they happen, and the 작업 단계 move with every task that starts or ends, not only at a
       job's or a stage's end. It reads it again as the item's job starts and as it ends — the board the dialog stands
       over is read again on every word the agency says of a job — so the ended job stands its own figures and its end.
-    - **지시** is what the work is told: the work order — its draft with 저장, or the order as it runs — and, beside
-      it, the brief of an item raised before an item's own words were three. That brief stands in the original a job
-      reads, with its translation a press away (「The original, and its translation in its place」), and under it the
-      chat agent's changes to it, each with when and whether the running job has been handed it. An item raised
-      after carries no brief and stands no block for one, since its goal is read on **요청 원문** and the order's own
-      directive on this tab: an order made for an item is seeded with the item's title and the text the item was
-      raised with, and a later rewrite of its goal leaves the order's directive standing, so the two are mended
-      apart here and never follow one another (bmo-job's `docs/api.md`, 「Work orders and tasks」).
+    - **지시** is what the work is told. The brief of an item raised before an item's own words were three stands
+      first, where the row carries one: in the original a job reads, with its translation a press away (「The
+      original, and its translation in its place」), and under it the chat agent's changes to it, each with when and
+      whether the running job has been handed it. An item raised after carries no brief and stands no block for one,
+      since its goal is read on **요청 원문**.
+      - **Under the brief stand the words each of the item's jobs was started on**, the newest job first, as the job
+        record lists them: the prompt the job service reads for that job — the deployment's own reading of it, with
+        the English its worker was handed standing beside it where that says something else, as the work view's
+        **작업 지시** reads it — and under them the sentence the job's plan wrote for each of its stages, each by its
+        place in the plan. A job started on no prompt whose plan wrote no sentence stands nowhere, and an item no
+        job carried, or whose jobs left nothing to read, says **지시 없음**. These words are the job service's and
+        the agency's, not the item's own, so the tab reads them from `GET /api/agents/{agent}/job-prompt?job={job}`
+        and `GET /api/jobs/{job}/stages` the first time it is opened for the item, and again only on the 새로고침
+        the failure beside them offers. A read that cannot be made says so there, with that press: a failure is
+        never shown as no instruction.
   - **The original, and its translation in its place.** A text a worker or a job wrote is read in the language it
     was written in or in the reader's own, one at a time in the same place: each of an item's three texts, the brief of an
     item raised before them and each change to it, the
@@ -7751,19 +7761,16 @@ Four bounds keep it from growing forever.
       Every button of a group stands at that group's right, and a box of words has its button on
       the row under it. The lines between the parts of a group reach the group's own border.
   - Where the modal is too narrow for two columns the two sets stand as one row of tabs over one scroll, in the same
-    order the two columns stand them — every tab by its newest record, the ones without one behind in the declared
-    order 요청 원문, 결과, 진행, 지시, 의논, 제어. That row carries the tab names without their icons, so all six fit a
+    order the two columns stand them — 결과 (where there is one), 진행, 지시, 요청 원문, 의논, 제어. That row carries the tab names without their icons, so all six fit a
     phone's width rather than scrolling the last of them out of sight. The head, that row and the tab shown stand in
     the one scroll, so the head scrolls away with the reading and the tab shown takes the whole height under the row:
     the row holds to the top of the sheet or the modal once it reaches it, and stays there however far the tab is
     read. 의논 takes exactly that height, its turns scrolling above its box as a room's do, so once the head has
     scrolled away the talk fills the sheet under the row.
-  - Opening an item selects the row's first tab — the one holding the most recent record, or **요청 원문** where no
-    tab holds one yet, and **결과** on a finished item that carries one — in the left column and in the single row
-    each, the single row's first tab possibly **의논**,
-    and the right column opens on **의논**. The tabs' records are read as the item opens, so until those reads land
-    the selection follows the rows' first tabs; a tab pressed before then keeps the reader where he pressed. Two
-    ways in ask for another place and take it: an item's own question chip asks for **진행**, where that question's
+  - Opening an item selects the row's first tab — **결과** where the item carries one, **진행** otherwise — in the
+    left column and in the single row each, and the right column opens on **의논**. The reports are read as the item
+    opens, so until that read lands the opening place is **진행**; once it has, or once the reader presses a tab, the
+    place is his. Two ways in ask for another place and take it: an item's own question chip asks for **진행**, where that question's
     card stands, and the head's **항목 만들기** asks for **결과**, where the raising form stands under the 미결.
     Nothing else moves the reader: once the opening reads have landed, a report coming in while the item stands open
     leaves them on the tab they are reading. The choice is made each time an item is opened, the item just closed opened again among them, and never

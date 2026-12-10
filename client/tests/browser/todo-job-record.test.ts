@@ -138,12 +138,12 @@ async function opened(context: BrowserContext): Promise<Page> {
 
   await page.goto(`${origin}/?todo=${ITEM}`, { waitUntil: "load" });
 
-  // An item opens on its own words, and the job record these cases read stands on the progress tab behind them. The
-  // dialog is waited for first, so the press lands on its row rather than on the panel standing behind it.
+  // An item opens on its progress, where the job record these cases read stands (docs/web.md, the TODO modal's
+  // section). The dialog is waited for first, so the press lands on its row rather than on the panel standing
+  // behind it.
   const sheet = page.getByRole("dialog").filter({ hasText: "item-title" }).last();
 
-  await sheet.getByRole("tab", { name: wording("todo.label.request_text"), exact: true, selected: true }).first().waitFor({ timeout: 20_000 });
-  await sheet.getByRole("tab", { name: wording("todo.label.progress") }).first().click({ timeout: 20_000 });
+  await sheet.getByRole("tab", { name: wording("todo.label.progress"), exact: true, selected: true }).first().waitFor({ timeout: 20_000 });
   await page.locator("[data-item-job-record]:visible").first().waitFor({ timeout: 20_000 });
 
   return page;

@@ -156,15 +156,16 @@ describe.skipIf(!origin || !touchReady())("the TODO modal's active tab line when
 
         const dialog = page.getByRole("dialog").filter({ hasText: TITLE }).last();
 
-        // The item opened on its own words, and they hold the line with nothing pressed.
-        await dialog.getByRole("tab", { name: wording("todo.label.request_text"), exact: true, selected: true }).first().waitFor({ timeout: 30_000 });
+        // The item opened on its progress — the row's first tab while it carries no result — which holds the line
+        // with nothing pressed.
+        await dialog.getByRole("tab", { name: wording("todo.label.progress"), exact: true, selected: true }).first().waitFor({ timeout: 30_000 });
 
         const before = await tabRows(page);
 
         expectUnderChosen(before);
 
-        // The reports come in and bring the result tab into the row behind the words, moving nobody. Pressed, the
-        // line slides after it and stands under it whole.
+        // The reports come in and bring the result tab into the front of the row; the opening stand takes the
+        // reader onto it, and the line slides after it and stands under it whole.
         release();
 
         const resultTab = dialog.getByRole("tab", { name: wording("todo.label.result"), exact: true }).first();

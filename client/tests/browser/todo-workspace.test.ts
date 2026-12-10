@@ -132,8 +132,8 @@ async function openedItem(context: BrowserContext): Promise<Page> {
 
   const sheet = page.getByRole("dialog").filter({ hasText: "item-title" }).last();
 
-  await sheet.getByRole("tab", { name: wording("todo.label.request_text"), exact: true, selected: true }).first().waitFor({ timeout: 20_000 });
-  await sheet.getByRole("tab", { name: wording("todo.label.progress") }).first().click({ timeout: 20_000 });
+  // An item opens on its progress, where the workspace stands (docs/web.md, the TODO modal's section).
+  await sheet.getByRole("tab", { name: wording("todo.label.progress"), exact: true, selected: true }).first().waitFor({ timeout: 20_000 });
   await page.locator("[data-item-workspace]:visible [data-workspace-branch]").first().waitFor({ timeout: 20_000 });
 
   return page;

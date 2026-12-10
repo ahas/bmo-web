@@ -279,10 +279,10 @@ describe("the words added to an open item", () => {
   });
 
   // The brief is the one text of a row raised before an item's own words were three, so the tab of what the work
-  // is told stands it — and only it, where the row carries one — above the work order: its rendering in the
-  // reader's language where one is held, its original on asking, and the chat agent's changes with whether each
-  // was handed to the job running then. A row raised after carries no brief, and the tab stands no empty block
-  // for one: its goal is read on the request's own words tab, and the order's own directive on this tab.
+  // is told stands it — and only it, where the row carries one — above the words each of the item's jobs was
+  // started on: its rendering in the reader's language where one is held, its original on asking, and the chat
+  // agent's changes with whether each was handed to the job running then. A row raised after carries no brief, and
+  // the tab stands no empty block for one: its goal is read on the request's own words tab.
   test("the tab of what the work is told stands the brief and the chat agent's changes", () => {
     const briefAt = detailTemplate.indexOf('>{{ $t("todo.title.brief") }}<');
 
@@ -296,6 +296,37 @@ describe("the words added to an open item", () => {
     expect(detailTemplate).not.toContain("brief_original");
     expect(detailTemplate).toContain("{{ formatStamp(change.addedAt) }} · {{ changeHanded(change) }}");
     expect(detailSource).toContain('t("todo.status.change_handed", { time: formatStamp(change.deliveredAt) })');
+    // The job words stand under the brief, in the tab's own block.
+    expect(detailTemplate.indexOf('>{{ $t("todo.title.job_instructions") }}<')).toBeGreaterThan(briefAt);
+  });
+
+  // What each job was started on is the job service's and the agency's, not the item's own, so the tab reads it
+  // from the two roads it already has, once, the first time the tab is opened for the item (docs/web.md, the TODO
+  // modal's section). A read that cannot be made says so with the press that asks again and never reads as none;
+  // a job with no words to show stands nowhere, and an item whose jobs left nothing says it has no instructions.
+  test("the tab of what the work is told reads each job's own words on opening, and tells none from unread", () => {
+    expect(detailSource).toContain('/api/agents/${encodeURIComponent(one.agent)}/job-prompt`, { query: { job: one.job } }');
+    expect(detailSource).toContain("$fetch<JobStages>(`/api/jobs/${one.job}/stages`)");
+    // Read once, when the tab is first opened for the item.
+    expect(detailSource).toContain('if (tab === "order" && openedItem.value !== null && orderRead.value?.id !== openedItem.value.id && !orderReading.value) void readOrder();');
+    // The four states: reading, failed with its refresh, none, and the words themselves.
+    expect(detailTemplate).toContain('v-if="orderReading && orderRead === null"');
+    expect(detailTemplate).toContain('v-else-if="orderFailed"');
+    expect(detailTemplate).toContain('$t("todo.error.order_load_failed")');
+    expect(detailTemplate).toContain('@click="void readOrder()"');
+    expect(detailTemplate).toContain('<EmptyState v-else-if="orderJobs.length === 0" :text="$t(\'todo.status.no_instructions\')" />');
+    expect(detailTemplate).toContain('data-order-prompt');
+    expect(detailTemplate).toContain('data-order-english');
+    expect(detailTemplate).toContain('data-order-stages');
+    // A job started on no prompt and whose plan wrote no sentence stands nowhere.
+    expect(detailSource).toContain('one.prompt !== null && one.prompt.text.trim() !== "") || one.stages.length > 0');
+  });
+
+  // A review entry the unit wrote with an empty body — the dash it puts in place of nothing — is not an account,
+  // and the progress tab says so rather than drawing the mark (docs/web.md, the TODO modal's section).
+  test("a review entry with nothing written in it says so in place of the mark", () => {
+    expect(detailTemplate).toContain('<TranslatedText v-if="isWritten(entry.body)" :text="entry.body" class="mt-1" />');
+    expect(detailTemplate).toContain('<p v-else class="mt-1 text-sm text-muted" data-review-empty>{{ $t("todo.message.review_no_body") }}</p>');
   });
 
   // The chat agent answers when its session's turn comes, so the answer arrives as news of the talk moving,
@@ -628,17 +659,22 @@ describe("the result of an item", () => {
     expect(result).toContain('ref="raiseTitleBox"');
   });
 
-  test("the tabs stand newest first across both columns: the tab holding the most recent record leads, the ones without one keep their declared order behind", () => {
-    const declared = detailSource.slice(detailSource.indexOf("const REQUEST_TAB ="), detailSource.indexOf("const leftTabs = computed("));
+  test("the tabs stand in the order the work goes through, its last step first, in both columns and the one row alike", () => {
+    const declared = detailSource.slice(detailSource.indexOf("const RESULT_TAB ="), detailSource.indexOf("const twoColumns = useNarrow("));
 
-    // The order the tabs are declared in, which is the order the ones without a moment keep: the words the item was
-    // asked in, how it ended, what became of it and what the work is told, then the talk and control.
-    expect([...declared.matchAll(/value: "([a-z]+)"/g)].map((one) => one[1])).toEqual(["conversation", "result", "progress", "order", "talk", "control"]);
+    // The order the tabs stand in (docs/web.md, the TODO modal's section): how the item ended, what became of it,
+    // what the work is told and the words the item was asked in, then the talk and what he does to it. It is the
+    // procedure read backwards and stands fixed — no record arriving moves a tab.
+    expect([...declared.matchAll(/value: "([a-z]+)"/g)].map((one) => one[1])).toEqual(["result", "progress", "order", "conversation", "talk", "control"]);
     expect(declared).toContain('t("todo.label.request_text")');
     expect(declared).toContain('t("todo.label.discussion")');
-    // Each tab carries the moment of the newest record it holds, and the rows stand them through the one ordering.
-    expect(detailSource).toContain("const leftTabs = computed(() =>\n  orderedItemTabs([");
-    expect(detailSource).toContain("orderedItemTabs([\n    ...leftTabs.value,\n    { ...RIGHT_TABS[0]!, at: talkMoment.value },");
+    // The left column stands the result first only where the item carries one; the narrow row is the same tabs.
+    expect(declared).toContain("const leftTabs = computed(() => [\n  ...(hasResult.value ? [RESULT_TAB] : []),\n  progressTab.value,\n  ORDER_TAB,\n  REQUEST_TAB\n]);");
+    expect(declared).toContain("const detailTabs = computed(() => [...leftTabs.value, ...RIGHT_TABS].map(({ value, label }) => ({ value, label })));");
+    // Nothing sorts the row by what a tab holds newest any more.
+    expect(detailSource).not.toContain("orderedItemTabs");
+    expect(detailSource).not.toContain("requestMoment");
+    expect(detailSource).not.toContain("talkMoment");
     expect(detailSource).toContain('rightTab.value = "talk";');
   });
 
@@ -647,24 +683,20 @@ describe("the result of an item", () => {
     expect(detailTemplate).toContain('<ItemRunFigures :job="lastJob" :running="jobGoingOn(openedItem.place.state)" />');
   });
 
-  test("opens on the row's first tab — the one holding the most recent record — its question's chip alone asking for another", () => {
+  test("opens on the row's first tab — its result where it carries one, its progress otherwise — its question's chip alone asking for another", () => {
     expect(detailSource).toContain("const hasResult = computed(() => openedItem.value !== null && (shownReports.value.length > 0 || openedItem.value.unfinished !== null));");
-    // The result tab stands only where the item carries a report or an outstanding note.
-    expect(detailSource).toContain("...(hasResult.value ? [{ ...RESULT_TAB, at: resultMoment.value }] : []),");
-    // Each tab's moment is read off the newest record it holds, in unix seconds.
-    expect(detailSource).toContain("const requestMoment = computed(");
-    expect(detailSource).toContain("const resultMoment = computed(");
-    expect(detailSource).toContain("const progressMoment = computed(");
-    expect(detailSource).toContain("const talkMoment = computed(");
+    // The rows' first place is the progress until the reports land and bring the result in front of it.
+    expect(detailSource).toContain('const leftTab = ref("progress");');
+    expect(detailSource).toContain('const singleTab = ref("progress");');
     // Its question's chip asks for the progress tab instead, where the question's card stands; otherwise the row's
-    // first place, wherever the ordering has it standing.
+    // first place.
     expect(detailSource).toContain("tabsPressed = seekingQuestion;");
     expect(detailSource).toContain('leftTab.value = "progress";\n        singleTab.value = "progress";\n      } else {\n        standFirstTabs();');
     // The narrow row opens on its own first tab, which may be one of the right column's, and the left column on its.
     expect(detailSource).toContain("leftTab.value = firstLeftTab();\n  singleTab.value = firstSingleTab();");
-    expect(detailSource).toContain('return detailTabs.value[0]?.value ?? "conversation";');
-    // The moments arrive with the reads the item opens with: once they have landed the opening place stands again on
-    // the rows' first tabs, unless the reader pressed a tab or a way in asked for a place.
+    expect(detailSource).toContain('return detailTabs.value[0]?.value ?? "progress";');
+    // The reads the item opens with land after it is drawn: once they have, the opening place stands again on the
+    // rows' first tabs — an ended item comes to its result — unless the reader pressed a tab or a way in asked.
     expect(detailSource).toContain("if (generation === detailGeneration && opened.value === id && tabsChosenFor === id) standFirstTabs();");
     expect(detailSource).toContain("if (tabsPressed || seekingQuestion) return;");
     for (const row of ["singleTab", "leftTab", "rightTab"]) {

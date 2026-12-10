@@ -232,13 +232,13 @@ describe.skipIf(!origin || !touchReady())("the work view", () => {
 
         const dialog = page.getByRole("dialog").filter({ hasText: "item-title" }).last();
 
-        // An item opens on its own words, wherever it was opened from, and its stages stand behind them on the
-        // progress tab (docs/web.md, the TODO panel's section).
-        await dialog.getByRole("tab", { name: wording("todo.label.request_text"), selected: true }).first().waitFor({ timeout: 15_000 });
+        // An item opens on its progress, wherever it was opened from, the row standing the work read backwards
+        // (docs/web.md, the TODO modal's section).
+        await dialog.getByRole("tab", { name: wording("todo.label.progress"), selected: true }).first().waitFor({ timeout: 15_000 });
 
         const tabs = (await dialog.getByRole("tab").allInnerTexts()).map((one) => one.trim());
 
-        expect(tabs).toEqual(["todo.label.request_text", "todo.label.progress", "todo.label.field_instruction", "todo.label.discussion", "todo.label.control"].map((key) => wording(key)));
+        expect(tabs).toEqual(["todo.label.progress", "todo.label.field_instruction", "todo.label.request_text", "todo.label.discussion", "todo.label.control"].map((key) => wording(key)));
 
       } finally {
         await context.close();

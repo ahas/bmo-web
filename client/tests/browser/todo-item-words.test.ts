@@ -17,10 +17,9 @@ import type { TodoBoard, TodoItem, TodoReport, TodoTalk } from "../../apps/web/s
 // standing an empty box (docs/web.md, the TODO panel's section). All of it is read at a desktop width and at a
 // phone's, in light and dark.
 //
-// Nothing is pressed to reach them: the row stands by what each tab holds newest (docs/web.md, the TODO modal's
-// section), and where no tab holds a more recent record than the item's own words they lead the declared order and
-// the item opens there. An item that has ended opens on its result, its report being the newest record it holds, with
-// its own words and its progress a press behind.
+// Nothing is pressed to reach them: the tabs stand in the order the work goes through, its last step first
+// (docs/web.md, the TODO modal's section) — the progress, the instruction, then the request's own words — and the
+// item opens on the row's first tab. An item that has ended opens on its result, which stands in front of them all.
 //
 // It drives the console given in BMO_CONSOLE_TEST_URL, the one tests/support/browser-console.ts stands up, and
 // serves the board and the items' work orders through the page's own routes.
@@ -143,20 +142,26 @@ async function open(viewport: (typeof WIDTHS)[number], scheme: (typeof SCHEMES)[
   return context;
 }
 
-// The dialog, opened on the item's address and on nothing pressed. The row stands by what each tab holds newest
-// (docs/web.md, the TODO modal's section): the item's own words lead the declared order, and where no tab holds a
-// more recent record the row opens on them, its cells read as they stand with no finger having asked for them. An
-// item whose newest record is elsewhere opens on that tab, the one named.
-async function visit(page: Page, id: number, first = wording("todo.label.request_text")): Promise<Locator> {
+// The dialog, opened on the item's address and on nothing pressed. The tabs stand in the order the work goes
+// through, its last step first (docs/web.md, the TODO modal's section), and the item opens on the row's first of
+// them — its result where it carries one, its progress otherwise — the tab named. A case reading another tab
+// presses to it itself.
+async function visit(page: Page, id: number, opensOn: string): Promise<Locator> {
   await page.goto(`${origin}/?todo=${id}`, { waitUntil: "load" });
   await page.getByText(`item-title-${id}`).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 30_000 });
 
   const sheet = page.locator('[role="dialog"][data-state="open"]').filter({ hasText: `item-title-${id}` }).last();
 
-  await sheet.getByRole("tab", { name: first, exact: true, selected: true }).first().waitFor({ state: "visible", timeout: 30_000 });
-  expect(await sheet.getByRole("tab", { selected: true }).first().innerText()).toContain(first);
+  await sheet.getByRole("tab", { name: opensOn, exact: true, selected: true }).first().waitFor({ state: "visible", timeout: 30_000 });
+  expect(await sheet.getByRole("tab", { selected: true }).first().innerText()).toContain(opensOn);
 
   return sheet;
+}
+
+// The request's own words, pressed to from the tab the dialog opened on.
+async function pressWords(sheet: Locator): Promise<void> {
+  await sheet.getByRole("tab", { name: wording("todo.label.request_text"), exact: true }).first().click();
+  await sheet.getByRole("tab", { name: wording("todo.label.request_text"), exact: true, selected: true }).first().waitFor({ state: "visible", timeout: 30_000 });
 }
 
 describe.skipIf(!origin || !touchReady())("an item's three texts, then its plan", () => {
@@ -167,7 +172,8 @@ describe.skipIf(!origin || !touchReady())("an item's three texts, then its plan"
 
         try {
           const page = await context.newPage();
-          const sheet = await visit(page, WITH_WORDS);
+          const sheet = await visit(page, WITH_WORDS, wording("todo.label.progress"));
+          await pressWords(sheet);
           const cells = sheet.locator("[data-item-text]");
 
           // The three texts first, each in a cell of its own, in the order an item is read in.
@@ -214,7 +220,8 @@ describe.skipIf(!origin || !touchReady())("an item's three texts, then its plan"
 
         // A row with no goal carries one text: its brief's own parts stand in their cells, named as the brief
         // named them, and the cells of the three stand nowhere.
-        const older = await visit(page, LEGACY);
+        const older = await visit(page, LEGACY, wording("todo.label.progress"));
+        await pressWords(older);
 
         expect(await older.locator("[data-item-text]").count()).toBe(0);
         expect(await older.innerText()).toContain(wording("todo.title.conversation"));
@@ -222,7 +229,8 @@ describe.skipIf(!origin || !touchReady())("an item's three texts, then its plan"
         expect(await older.innerText()).toContain(wording("todo.label.part_what"));
 
         // A row with no work order stands its own words all the same.
-        const bare = await visit(page, NO_ORDER);
+        const bare = await visit(page, NO_ORDER, wording("todo.label.progress"));
+        await pressWords(bare);
 
         expect(await bare.locator("[data-item-text]").count()).toBe(2);
         expect(await bare.locator("[data-item-text]").nth(1).innerText()).toContain(GOAL);
@@ -234,9 +242,8 @@ describe.skipIf(!origin || !touchReady())("an item's three texts, then its plan"
 
   for (const viewport of WIDTHS) {
     for (const scheme of SCHEMES) {
-      // An item that has ended is opened on how it ended: its report is the newest record it holds, so the result
-      // leads the row, and its own words, holding no more recent record, keep the declared order behind it with its
-      // progress, a press away (docs/web.md, the TODO modal's section).
+      // An item that has ended is opened on how it ended: the result its report brings in stands first, before the
+      // progress, the instruction and the request's own words (docs/web.md, the TODO modal's section).
       test(`opens an ended item on its result, its own words and its progress standing behind, at ${viewport.width}px in ${scheme}`, async () => {
         const context = await open(viewport, scheme);
 
@@ -244,14 +251,13 @@ describe.skipIf(!origin || !touchReady())("an item's three texts, then its plan"
           const page = await context.newPage();
           const sheet = await visit(page, ENDED, wording("todo.label.result"));
 
-          // The whole row's order: the result its report brings in, then the tabs holding no more recent record in
-          // their declared order — the item's own words, its progress and what the work is told, the talk and what he
-          // does to it.
+          // The whole row's order: the result its report brings in first, then the work read backwards — its
+          // progress, the instruction and the words the item was asked in — the talk and what he does to it.
           expect(await sheet.getByRole("tab").evaluateAll((all) => all.map((one) => one.textContent?.trim()))).toEqual([
             wording("todo.label.result"),
-            wording("todo.label.request_text"),
             wording("todo.label.progress"),
             wording("todo.label.field_instruction"),
+            wording("todo.label.request_text"),
             wording("todo.label.discussion"),
             wording("todo.label.control")
           ]);
@@ -294,9 +300,9 @@ describe.skipIf(!origin || !touchReady())("an item's three texts, then its plan"
     }
   }
   for (const viewport of WIDTHS) {
-    // The talk is read after the item opens, and its last turn is newer than the closing report. The one row of a
-    // phone stands every tab by its newest record and opens on the talk once its read lands; a desktop's left column
-    // opens on the result, its own newest, beside the talk (docs/web.md, the TODO modal's section).
+    // The talk is read after the item opens, and its last turn is newer than the closing report. Nothing moves the
+    // row: the tabs stand in the order the work goes through however new a tab's record is, and the item keeps
+    // standing on its result (docs/web.md, the TODO modal's section).
     test(`a finished item opens on its result however newer its talk, at ${viewport.width}px`, async () => {
       const context = await open(viewport, "light");
 
@@ -304,33 +310,32 @@ describe.skipIf(!origin || !touchReady())("an item's three texts, then its plan"
         const page = await context.newPage();
         const sheet = await visit(page, TALKED, wording("todo.label.result"));
 
-        // The talk's read has landed once its turn stands in the right column, or once the phone's row stands the talk
-        // behind the result.
+        // The talk's read has landed once its turn stands in the right column, or once the phone's row holds it.
         if (viewport.phone) {
-          await sheet.getByRole("tab").nth(1).filter({ hasText: wording("todo.label.discussion") }).waitFor({ timeout: 30_000 });
+          await sheet.getByRole("tab").filter({ hasText: wording("todo.label.discussion") }).first().waitFor({ timeout: 30_000 });
         } else {
           await sheet.getByText("talk-after-the-report").first().waitFor({ state: "visible", timeout: 30_000 });
         }
         const names = await sheet.getByRole("tab").evaluateAll((all) => all.map((one) => one.textContent?.trim()));
         const chosen = await sheet.getByRole("tab", { selected: true }).evaluateAll((all) => all.map((one) => one.textContent?.trim()));
 
-        // The result leads; the talk, the newest record, stands right behind it on the phone's one row.
+        // The result leads, the work read backwards behind it, and the talk's newer record moves nothing.
         if (viewport.phone) {
           expect(names).toEqual([
             wording("todo.label.result"),
-            wording("todo.label.discussion"),
-            wording("todo.label.request_text"),
             wording("todo.label.progress"),
             wording("todo.label.field_instruction"),
+            wording("todo.label.request_text"),
+            wording("todo.label.discussion"),
             wording("todo.label.control")
           ]);
           expect(chosen).toEqual([wording("todo.label.result")]);
         } else {
           expect(names).toEqual([
             wording("todo.label.result"),
-            wording("todo.label.request_text"),
             wording("todo.label.progress"),
             wording("todo.label.field_instruction"),
+            wording("todo.label.request_text"),
             wording("todo.label.discussion"),
             wording("todo.label.control")
           ]);

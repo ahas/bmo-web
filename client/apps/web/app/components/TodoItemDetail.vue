@@ -485,7 +485,10 @@
                     <span class="text-muted tabular-nums">{{ formatStamp(entry.at) }}</span>
                     <span v-if="entry.actor !== ''" class="break-all text-muted">{{ entry.actor }}</span>
                   </p>
-                  <TranslatedText :text="entry.body" class="mt-1" />
+                  <!-- An entry whose body holds no letter and no figure — the dash a unit writes in place of
+                       nothing — has said nothing, and the place says so rather than drawing the mark as the account. -->
+                  <TranslatedText v-if="isWritten(entry.body)" :text="entry.body" class="mt-1" />
+                  <p v-else class="mt-1 text-sm text-muted" data-review-empty>{{ $t("todo.message.review_no_body") }}</p>
                 </article>
               </section>
 
@@ -606,9 +609,8 @@
                 <!-- The item's brief: the one text of a row raised before an item's own words were three, the chat
                      agent's organized instruction, written once in the original a job reads and standing in that
                      original with its translation a press away. A row raised after carries no brief and stands no
-                     block for one: its goal is read on the request's own words, and the order's directive stands below.
-                     Under the brief, each change the chat agent made to it, with when, and whether the job running
-                     then has been handed it. -->
+                     block for one: its goal is read on the request's own words. Under the brief, each change the chat
+                     agent made to it, with when, and whether the job running then has been handed it. -->
                 <div v-if="openedItem.instruction.trim() !== ''" class="flex flex-col gap-4 rounded-lg border border-default p-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <p class="text-sm font-medium text-muted">{{ $t("todo.title.brief") }}</p>
@@ -626,6 +628,57 @@
                       <TranslatedText :text="change.text" />
                     </div>
                   </div>
+                </div>
+
+                <!-- What the work itself was told: every job that carried the item, newest first, each standing the
+                     words it was started on — the same reading the work view's work order stands, with the English
+                     its worker was handed where that says something else — and under them the sentence its plan wrote
+                     for each of its stages (docs/web.md, the TODO modal's section). The words are read off the job
+                     service and the agency the first time the tab is opened; a read that cannot be made says so with
+                     the press that asks for it again, and is never shown as no instruction. -->
+                <div class="flex flex-col gap-4 rounded-lg border border-default p-3" data-item-order-jobs>
+                  <p class="text-sm font-medium text-muted">{{ $t("todo.title.job_instructions") }}</p>
+
+                  <ContentSkeleton
+                    v-if="orderReading && orderRead === null"
+                    :rows="1"
+                    listClass="flex flex-col gap-2"
+                    :label="$t('todo.status.order_loading')"
+                  >
+                    <div class="rounded-md border border-default p-3">
+                      <SkeletonLine width="w-24" />
+                      <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
+                    </div>
+                  </ContentSkeleton>
+
+                  <div v-else-if="orderFailed" class="flex flex-wrap items-center justify-between gap-2" data-order-failure>
+                    <p class="text-sm text-error">{{ $t("todo.error.order_load_failed") }}</p>
+                    <UButton size="sm" color="neutral" variant="subtle" :loading="orderReading" @click="void readOrder()">{{ $t("common.action.refresh") }}</UButton>
+                  </div>
+
+                  <EmptyState v-else-if="orderJobs.length === 0" :text="$t('todo.status.no_instructions')" />
+
+                  <article v-for="one in orderJobs" :key="one.job" class="rounded-md border border-default bg-elevated/40 p-3" data-order-job>
+                    <p class="flex flex-wrap items-center gap-x-2 text-sm">
+                      <span class="font-medium tabular-nums">#{{ one.job }}</span>
+                      <span v-if="one.agent !== ''" class="break-all text-muted">{{ one.agent }}</span>
+                      <span class="text-muted tabular-nums">{{ formatStamp(one.startedAt) }}</span>
+                    </p>
+
+                    <p v-if="one.prompt !== null" class="mt-1 text-sm break-words whitespace-pre-wrap text-highlighted" data-order-prompt>{{ one.prompt.text }}</p>
+
+                    <template v-if="one.prompt !== null && one.prompt.english !== null && one.prompt.english !== ''">
+                      <p class="mt-1 text-sm text-muted">{{ $t("todo.label.order_english") }}</p>
+                      <p class="font-mono text-sm break-words whitespace-pre-wrap text-highlighted" data-order-english>{{ one.prompt.english }}</p>
+                    </template>
+
+                    <ul v-if="one.stages.length > 0" class="mt-2 flex flex-col gap-1" data-order-stages>
+                      <li v-for="stage in one.stages" :key="stage.n" class="flex min-w-0 gap-2">
+                        <span class="shrink-0 pt-1 text-sm text-muted tabular-nums">{{ stage.n }}</span>
+                        <TranslatedText :text="stage.label" class="min-w-0 flex-1" />
+                      </li>
+                    </ul>
+                  </article>
                 </div>
               </template>
             </div>
@@ -1004,8 +1057,9 @@ import { useNarrow } from "bmo-ui/app/domain/screen";
 import { TAB_ROW_LINE, TAB_ROW_UI } from "bmo-ui/app/domain/tabs";
 import { countText } from "~/domain/numbers";
 import { receivedWord } from "~/domain/received-word";
-import { newestQuestionAt, questionsOfTodo } from "~/domain/questions";
-import { formatStamp, toUnixSeconds } from "bmo-ui/app/domain/time";
+import { questionsOfTodo } from "~/domain/questions";
+import { isWritten } from "~/domain/written-body";
+import { formatStamp } from "bmo-ui/app/domain/time";
 import {
   approvalCells,
   REPORT_KIND_LABELS,
@@ -1024,7 +1078,6 @@ import {
   noticesOffLine,
   jobRecordLine,
   mergedLine,
-  orderedItemTabs,
   placeWordOf,
   requesterLine,
   setAside,
@@ -1049,7 +1102,9 @@ import type {
   ItemJob,
   ItemRuns,
   JobLine,
+  JobPrompt,
   JobQuestion,
+  JobStages,
   RoomSummary,
   StandingNote,
   TodoAction,
@@ -1311,14 +1366,11 @@ const shownReports = computed<TodoReport[]>(() => {
   return readReports.value?.id === item.id ? readReports.value.reports : item.reports;
 });
 
-// The detail's tabs, in one order across both columns: what the item says of itself, how it ended, what became of
-// it and what the work is told on the left, the talk about it and what he does to it on the right. Where the dialog
-// is too narrow for two columns they are one row, in the same order.
-// The row stands by what each tab holds newest (docs/web.md, the TODO modal's section): the tab whose newest record
-// is the most recent comes first, and a tab holding no record, or whose records are not read yet, keeps the order
-// the tabs are declared in, behind. The item's own words — the conversation it was asked in, its background and its
-// goal, with its plan under them — lead that declared order, being what the item is however it later ended.
-const REQUEST_TAB = { value: "conversation", label: t("todo.label.request_text"), icon: "i-material-symbols-forum-outline" };
+// The detail's tabs stand in the order the work goes through, its last step first (docs/web.md, the TODO modal's
+// section): how the item ended, what became of it, what the work was told and the request's own words on the left,
+// the talk about it and what he does to it on the right. The order is the procedure read backwards, so it never
+// moves as records arrive; where the dialog is too narrow for two columns the same tabs are one row, in the same
+// order.
 // The result tab is there only on an item that carries a report or an outstanding note.
 const RESULT_TAB = { value: "result", label: t("todo.label.result"), icon: "i-material-symbols-task-alt" };
 // The progress tab always stands, its label carrying how many times the work was sent back.
@@ -1328,68 +1380,40 @@ const progressTab = computed(() => {
 
   return { value: "progress", label, icon: "i-material-symbols-fact-check-outline" };
 });
+// What the work was told: the item's brief, and under it the words each of its jobs was started on.
+const ORDER_TAB = { value: "order", label: t("todo.label.field_instruction"), icon: "i-material-symbols-assignment-outline" };
+// The request's own words: the conversation it was asked in, its background and its goal, with its plan under them.
+const REQUEST_TAB = { value: "conversation", label: t("todo.label.request_text"), icon: "i-material-symbols-forum-outline" };
 // The open item's review as this dialog last read it, by the item it was read for.
 const readReviews = ref<{ id: number; reviews: TodoReview[] } | null>(null);
 const reviews = computed<TodoReview[]>(() => (readReviews.value !== null && readReviews.value.id === openedItem.value?.id ? readReviews.value.reviews : []));
 // The tab reads them newest first.
 const newestReviews = computed(() => [...reviews.value].reverse());
-const BODY_TABS = [{ value: "order", label: t("todo.label.field_instruction"), icon: "i-material-symbols-assignment-outline" }];
 const RIGHT_TABS = [
   { value: "talk", label: t("todo.label.discussion"), icon: "i-material-symbols-chat-outline" },
   { value: "control", label: t("todo.label.control"), icon: "i-material-symbols-settings-outline" }
 ];
 const hasResult = computed(() => openedItem.value !== null && (shownReports.value.length > 0 || openedItem.value.unfinished !== null));
 
-// The newest moment each tab holds, in unix seconds, or null where it holds no record or none is read yet. The talk
-// and the added words are read when the item opens, the review after it, so a tab's moment arrives with its read and
-// the row stands again around it; the reader is never moved off the tab they are on.
-const newestAt = (moments: readonly number[]): number | null => {
-  const stood = moments.filter((one): one is number => one > 0);
-
-  return stood.length === 0 ? null : Math.max(...stood);
-};
-const requestMoment = computed(() =>
-  newestAt([
-    ...(openedItem.value?.conversation.map((word) => toUnixSeconds(word.at)) ?? []),
-    ...notes.value.map((note) => toUnixSeconds(note.addedAt))
-  ])
-);
-const resultMoment = computed(() => newestAt(shownReports.value.map((report) => toUnixSeconds(report.at))));
-const progressMoment = computed(() => newestAt([...reviews.value.map((review) => toUnixSeconds(review.at)), newestQuestionAt(questions.value, openedItem.value?.id ?? null) ?? 0]));
-const talkMoment = computed(() => newestAt(talk.value.map((turn) => toUnixSeconds(turn.saidAt))));
-
-// A finished item is read for how it ended: its result leads both rows whatever the other tabs hold newer, since its
-// review's acceptance and the talk come after the account, and an account kept as an unfinished note alone carries no
-// moment of a report at all.
-const leadingTab = computed(() => (openedItem.value?.done === true && hasResult.value ? RESULT_TAB.value : null));
-const leftTabs = computed(() =>
-  orderedItemTabs([
-    { ...REQUEST_TAB, at: requestMoment.value },
-    ...(hasResult.value ? [{ ...RESULT_TAB, at: resultMoment.value }] : []),
-    { ...progressTab.value, at: progressMoment.value },
-    { ...BODY_TABS[0]!, at: null }
-  ], leadingTab.value)
-);
+const leftTabs = computed(() => [
+  ...(hasResult.value ? [RESULT_TAB] : []),
+  progressTab.value,
+  ORDER_TAB,
+  REQUEST_TAB
+]);
 // The one row of a narrow dialog carries the names alone: six tabs with their icons are wider than
-// a phone, and a row that scrolls sideways hides the last of them. It stands in the same order as the two columns':
-// every tab of both, by its own newest moment, the ones without one behind in their declared order.
-const detailTabs = computed(() =>
-  orderedItemTabs([
-    ...leftTabs.value,
-    { ...RIGHT_TABS[0]!, at: talkMoment.value },
-    { ...RIGHT_TABS[1]!, at: null }
-  ], leadingTab.value).map(({ value, label }) => ({ value, label }))
-);
+// a phone, and a row that scrolls sideways hides the last of them. It stands in the same order as the two columns'.
+const detailTabs = computed(() => [...leftTabs.value, ...RIGHT_TABS].map(({ value, label }) => ({ value, label })));
 
 const twoColumns = useNarrow("(min-width: 1024px)");
-const leftTab = ref("conversation");
+const leftTab = ref("progress");
 const rightTab = ref("talk");
-const singleTab = ref("conversation");
-// Every item opens on the row's first tab — the one holding the most recent record, or the declared first where none
-// is read yet — and the talk on the right. The one way in that asks for another place is the item's question chip,
-// which stands the state tab where its card is.
-// The tabs' moments arrive with the reads the item opens with, so until those reads have landed the opening place
-// follows the row's first tab; once they have, or once the reader presses a tab, the place is his.
+const singleTab = ref("progress");
+// Every item opens on the row's first tab — its result where it carries one, its progress otherwise — and the talk
+// on the right. The one way in that asks for another place is the item's question chip, which stands the progress
+// tab where its card is.
+// The reads the item opens with land after it is drawn, so until the reports have landed the opening place is the
+// progress; once they have, or once the reader presses a tab, the place is his.
 // The place is not chosen again as the item changes, so an item that ends while it is being read keeps the tab he is
 // on; one whose result goes away while he stands on it falls back to the row's first place
 // rather than to a tab that is no longer there.
@@ -1406,10 +1430,10 @@ let tabsPressed = false;
 // The rows' first places as the tabs stand now, the left column's and the narrow row's, which is where an item opens
 // and where a tab that goes away under the reader falls back to.
 function firstLeftTab(): string {
-  return leftTabs.value[0]?.value ?? "conversation";
+  return leftTabs.value[0]?.value ?? "progress";
 }
 function firstSingleTab(): string {
-  return detailTabs.value[0]?.value ?? "conversation";
+  return detailTabs.value[0]?.value ?? "progress";
 }
 
 function pressedTab(): void {
@@ -1452,6 +1476,103 @@ watch(
 );
 const shownLeft = computed(() => (twoColumns.value ? leftTab.value : singleTab.value));
 const shownRight = computed(() => (twoColumns.value ? rightTab.value : singleTab.value));
+
+// One of the item's jobs as the instruction tab reads it: the words it was started on, as the job service reads
+// them, and the sentence its plan wrote for each stage that left one.
+interface OrderJob {
+  job: number;
+  agent: string;
+  startedAt: number;
+  prompt: JobPrompt | null;
+  stages: { n: number; label: string }[];
+}
+
+// What each of the item's jobs was told, read off the job service and the agency the first time the tab is opened
+// for the item (docs/web.md, the TODO modal's section): the newest job first, as the job record lists them. A read
+// that cannot be made says so with the press that asks for it again, and is never shown as no instruction.
+const orderRead = ref<{ id: number; jobs: OrderJob[] } | null>(null);
+const orderReading = ref(false);
+const orderFailed = ref(false);
+let orderGeneration = 0;
+
+// The jobs whose words say something: a job started on no prompt, or whose plan wrote no sentence, stands nowhere.
+const orderJobs = computed<OrderJob[]>(() =>
+  (orderRead.value?.jobs ?? []).filter((one) => (one.prompt !== null && one.prompt.text.trim() !== "") || one.stages.length > 0)
+);
+
+async function readOrder(): Promise<void> {
+  const item = openedItem.value;
+
+  if (item === null) return;
+
+  const id = item.id;
+  const mine = ++orderGeneration;
+  const latest = (): boolean => mine === orderGeneration && openedItem.value?.id === id;
+
+  orderReading.value = true;
+  orderFailed.value = false;
+
+  try {
+    let jobs = itemJobs.value;
+
+    if (jobs === null || jobs === undefined) {
+      await readRuns();
+      jobs = itemJobs.value;
+    }
+
+    if (!latest()) return;
+
+    // Nothing to list is not the same as nothing read: where the runs stand no list at all, the words are unread.
+    if (jobs === null || !Array.isArray(jobs)) {
+      orderFailed.value = true;
+
+      return;
+    }
+
+    const read = await Promise.all(
+      jobs.map(async (one): Promise<OrderJob | null> => {
+        try {
+          const [prompted, staged] = await Promise.all([
+            $fetch<{ prompt: JobPrompt | null }>(`/api/agents/${encodeURIComponent(one.agent)}/job-prompt`, { query: { job: one.job } }),
+            $fetch<JobStages>(`/api/jobs/${one.job}/stages`)
+          ]);
+
+          return {
+            job: one.job,
+            agent: one.agent,
+            startedAt: one.startedAt,
+            prompt: prompted.prompt,
+            stages: staged.stages.flatMap((stage) => (stage.label === null || stage.label.trim() === "" ? [] : [{ n: stage.n, label: stage.label.trim() }]))
+          };
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    if (!latest()) return;
+
+    orderFailed.value = read.some((one) => one === null);
+    orderRead.value = { id, jobs: read.filter((one): one is OrderJob => one !== null) };
+  } finally {
+    if (latest()) orderReading.value = false;
+  }
+}
+
+// The tab reads once, the first time it is opened for the item; the refresh press beside a failed read is the only
+// other ask. Another item opened takes the reading back to none.
+watch(shownLeft, (tab) => {
+  if (tab === "order" && openedItem.value !== null && orderRead.value?.id !== openedItem.value.id && !orderReading.value) void readOrder();
+});
+watch(
+  () => openedItem.value?.id ?? null,
+  () => {
+    orderGeneration++;
+    orderRead.value = null;
+    orderReading.value = false;
+    orderFailed.value = false;
+  }
+);
 
 // The open item's questions waiting on the owner's answer, out of the console's one reading of them: what its chip
 // reads, and whether its card stands.

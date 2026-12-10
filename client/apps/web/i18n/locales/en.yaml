@@ -1481,6 +1481,7 @@ todo:
     nothing_to_raise: "That item has no open issues, so no new item can be made from it."
     source_without_note: "#{id} has no open issues, so it can't be a source."
     standing_notes_failed: "Couldn't load the other open issues."
+    order_load_failed: "Couldn't load the instructions."
     order_save_failed: "Couldn't save the order."
     queue_moved: "The queue changed in the meantime, so the order wasn't saved. Refresh and move it again."
     queue_pause_direction: Choose whether to pause or resume auto-advance.
@@ -1685,6 +1686,7 @@ todo:
     no_room: No room
     notes_count_removed: "{n} · {removed} deleted"
     opened_unattended: Opened without approval
+    order_english: English the Job was handed
     owner_note: "Owner's approval note"
     part_conclusion: Conclusion
     part_to_do: What needs to be done
@@ -1806,6 +1808,7 @@ todo:
     release_hold_confirm: Release the deploy hold?
     release_hold_effect: "This deploy ends without applying anything, and the commits keep waiting.\nIt's waiting because applying now could make running Jobs fail on restart, using a deleted schema with the old code.\nOnce released, new Jobs start, and the deploy proceeds again when no Job is running."
     resolved_by_lines: "Resolved by completing {lines}"
+    review_no_body: Nothing was written.
     search_found: "Found {n}."
     search_none: No items found.
     section_done_empty: No completed items
@@ -1856,10 +1859,12 @@ todo:
     more_done_loading: Loading more completed items…
     next_run_applies: Applies from the next run
     no_coworkers: No work stages
+    no_instructions: No instructions
     no_job_yet: No Job has run yet
     no_notes: No added instructions
     no_talk: No conversation
     notes_loading: Loading added instructions…
+    order_loading: Loading instructions…
     paused_suffix: Paused
     running_attempt: "Running attempt {n}"
     talk_loading: Loading conversation…
@@ -1871,6 +1876,7 @@ todo:
     conversation: Conversation
     coworkers: Work stages
     instruction_as_said: Original instruction
+    job_instructions: Instructions each Job received
     job_record: Jobs
     notes: Added instructions
     questions: "Job's questions"
@@ -3703,6 +3709,7 @@ agents:
     log_start: This is the start of the log.
     stage_not_started: The work has not come to this stage yet.
     stage_no_report: This stage has not reported yet.
+    stage_report_empty: This stage wrote nothing in its report.
     registry_delete_confirm: Delete this registered model?
     supervisor_seeded: "This supervisor was set up by the deployment and can't be deleted."
     supervisor_is_default_answerer: "This is the default supervisor and can't be deleted."

@@ -31,11 +31,13 @@ describe("a translated text", () => {
   });
 
   // Each entry of an item's review turns — a report, a question, an answer, a rejection, a pass — is a text a worker
-  // or a supervisor wrote, read as every other such text is.
+  // or a supervisor wrote, read as every other such text is. An entry whose body holds no letter and no figure is
+  // no text to read, and its place says nothing was written instead (docs/web.md, the TODO modal's section).
   test("stands for each entry of an item's review turns", async () => {
     const detail = await Bun.file(new URL("../../../apps/web/app/components/TodoItemDetail.vue", import.meta.url)).text();
 
-    expect(detail).toContain('<TranslatedText :text="entry.body" class="mt-1" />');
+    expect(detail).toContain('<TranslatedText v-if="isWritten(entry.body)" :text="entry.body" class="mt-1" />');
+    expect(detail).toContain('<p v-else class="mt-1 text-sm text-muted" data-review-empty>{{ $t("todo.message.review_no_body") }}</p>');
   });
 
   // A question card waiting for the owner stands as the supervisor wrote it, in his language and its own words:

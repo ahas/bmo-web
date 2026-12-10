@@ -17,7 +17,7 @@ import type { TodoBoard, TodoItem, TodoReport, TodoReview } from "../../apps/web
 // is pressed and the show-original press putting the original back, each text asked of the translator once however often it is
 // pressed; each approval stands with its caller and kind, a recommendation apart from approval; and an item opened by an
 // address reads its own reports and review as a press on its row does, so its review tab stands at once and the row
-// stands by what each tab holds newest, the result first.
+// stands in the order the work goes through, its last step first, the result ahead of them all.
 // It drives the console tests/support/browser-console.ts stands up, serving what each place reads through the page's
 // own routes; the suite stands up no console, so there it skips.
 
@@ -247,9 +247,9 @@ describe.skipIf(!origin || !touchReady())("an item's reports and translations", 
         const dialog = page.getByRole("dialog").filter({ hasText: "item-title" }).last();
         const reviewTab = dialog.getByRole("tab", { name: `${wording("todo.label.progress")} · ${wording("todo.label.rejections", { n: 1 })}` }).first();
 
-        // The row stands by what each tab holds newest, as the dialog's own reads bring it: the result, whose closing
-        // report is the newest record, then the progress carrying the times sent back, whose last entry is older, then
-        // the item's own words, which hold no record with a moment. The dialog opens on the first of them.
+        // The row stands in the order the work goes through, its last step first: the result the closing report
+        // brings in, then the progress carrying the times sent back, then what the work is told. The dialog opens on
+        // the first of them.
         await reviewTab.waitFor({ timeout: 20_000 });
         expect(
           await until(
@@ -259,7 +259,7 @@ describe.skipIf(!origin || !touchReady())("an item's reports and translations", 
         ).toEqual([
           wording("todo.label.result"),
           `${wording("todo.label.progress")} · ${wording("todo.label.rejections", { n: 1 })}`,
-          wording("todo.label.request_text")
+          wording("todo.label.field_instruction")
         ]);
         await dialog.getByRole("tab", { name: wording("todo.label.result"), exact: true, selected: true }).first().waitFor({ timeout: 20_000 });
 
@@ -320,6 +320,39 @@ describe.skipIf(!origin || !touchReady())("an item's reports and translations", 
         await dialog.getByRole("tab", { name: wording("todo.label.result"), exact: true, selected: true }).first().waitFor({ timeout: 20_000 });
         expect(await dialog.getByText("The deployment is still waiting.").isVisible()).toBe(true);
         expect(await dialog.getByText(wording("todo.status.done_nothing_to_do")).count()).toBe(0);
+      } finally {
+        await context.close();
+      }
+    }, 90_000);
+  }
+
+  for (const viewport of WIDTHS) {
+    // The unit records a dash in place of an empty review body (docs/web.md, the TODO modal's section), and the
+    // progress tab says nothing was written rather than drawing the mark as the account.
+    test(`a review entry whose body holds only a mark says nothing was written, ${viewport.width}px wide`, async () => {
+      const context = await open(viewport);
+
+      try {
+        const blanked: TodoReview[] = [...REVIEWS, { id: 4, kind: "accepted", stage: null, round: 2, body: "-", actor: "agency", check: null, job: null, at: NOW - 500 }];
+
+        await context.route(new RegExp(`/api/todos/${ITEM}/reviews$`), (route) => route.fulfill({ json: blanked }));
+
+        const page = await context.newPage();
+
+        await page.goto(`${origin}/?todo=${ITEM}`, { waitUntil: "load" });
+
+        const dialog = page.getByRole("dialog").filter({ hasText: "item-title" }).last();
+
+        await dialog.getByRole("tab", { name: wording("todo.label.progress") }).first().click();
+
+        const entries = dialog.locator("[data-review]");
+
+        await until(async () => await entries.count(), (n) => n === blanked.length);
+
+        // The newest entry is the one written with the mark alone; the entries with words stand as they were.
+        expect(await entries.first().locator("[data-review-empty]").innerText()).toContain(wording("todo.message.review_no_body"));
+        expect(await entries.first().locator("[data-reading]").count()).toBe(0);
+        expect(await dialog.locator("[data-review-empty]").count()).toBe(1);
       } finally {
         await context.close();
       }

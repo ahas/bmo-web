@@ -128,11 +128,16 @@
           <!-- The held-open stage's own account: what its turn last reported, or that the work has not come to it
                or it has reported nothing yet. -->
           <article v-if="selectedStage !== null" class="rounded-md border border-default bg-elevated/40 p-3" data-stage-report>
-            <p v-if="selectedStage.report !== null" class="flex flex-wrap items-center gap-x-2 text-sm">
-              <span v-if="selectedStage.report.actor !== ''" class="break-all text-muted">{{ selectedStage.report.actor }}</span>
-              <span class="text-muted tabular-nums">{{ formatStamp(selectedStage.report.at) }}</span>
-            </p>
-            <TranslatedText v-if="selectedStage.report !== null" :text="selectedStage.report.body" class="mt-1" />
+            <template v-if="selectedStage.report !== null">
+              <p class="flex flex-wrap items-center gap-x-2 text-sm">
+                <span v-if="selectedStage.report.actor !== ''" class="break-all text-muted">{{ selectedStage.report.actor }}</span>
+                <span class="text-muted tabular-nums">{{ formatStamp(selectedStage.report.at) }}</span>
+              </p>
+              <!-- A report whose body holds no letter and no figure — the dash a unit writes in place of nothing —
+                   has said nothing, and the place says so rather than drawing the mark as the account. -->
+              <TranslatedText v-if="isWritten(selectedStage.report.body)" :text="selectedStage.report.body" class="mt-1" />
+              <p v-else class="mt-1 text-sm text-muted" data-stage-report-empty>{{ $t("agents.message.stage_report_empty") }}</p>
+            </template>
             <p v-else class="text-sm text-muted">{{ selectedStage.state === "waiting" ? $t("agents.message.stage_not_started") : $t("agents.message.stage_no_report") }}</p>
           </article>
         </slot>
@@ -159,6 +164,7 @@ import { logFigures } from "~/domain/log";
 import { countText } from "~/domain/numbers";
 import { callDescription, planOf } from "~/domain/tool-view";
 import { tokenText } from "~/domain/usage";
+import { isWritten } from "~/domain/written-body";
 import { formatStamp } from "bmo-ui/app/domain/time";
 
 import type { AgentLogLine, JobStage, RunProgress } from "#shared/types";

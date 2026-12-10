@@ -907,6 +907,11 @@
   검토 for 검수, which is the review's word already in this guide.
 - the TODO modal's tab of an item's work steps, its questions and its review → 진행; the tab beside 의논 where the item is
   approved, thrown out, moved in the queue and assigned → 제어. Never 관리 for that tab, nor 보고 턴 or 상태 for the 진행 tab.
+- the words each of an item's jobs was started on, on the 지시 tab → Job이 받은 지시, each job card naming the job, its
+  agent and when it started; the English its worker was handed beside them → Job에 전달된 영어; an item whose jobs left
+  nothing to read → 지시 없음. A review entry or a stage report whose body holds no letter and no figure — the dash a
+  unit records in place of nothing — says 내용이 적히지 않았습니다 (the stage's, 이 단계는 보고 내용을 적지 않았습니다),
+  never the mark alone and never the list's 없음 for these places.
 - the stages of one work, said to somebody who cannot see the rail → 전체 {n}단계: the count and nothing else, since
   no stage of the list is the work's current one. Never {n}개 단계, {n}단계 중, nor a sentence naming a stage in progress.
 - a step of a work order the work has not come to → 시작 전, and its empty log place says 아직 시작 전 · 로그 없음; the

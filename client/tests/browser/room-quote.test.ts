@@ -74,9 +74,21 @@ async function roomContext(options: BrowserContextOptions): Promise<{ context: B
   await context.route(new RegExp(`/api/rooms/${ROOM}/say$`), async (route) => {
     const body = route.request().postDataJSON() as { text: string; replyTo?: string };
     const messageId = String(next++);
+    const answered = body.replyTo === undefined ? undefined : archive.find((one) => one.messageId === body.replyTo);
 
     sends.push(body);
-    archive.push({ chatId: ROOM, messageId, senderId: OWNER_SENDER, senderName: "owner", sentAt: Math.floor(Date.now() / 1000), text: body.text, imagePath: null, replyToMessageId: body.replyTo ?? null });
+    archive.push({
+      chatId: ROOM,
+      messageId,
+      senderId: OWNER_SENDER,
+      senderName: "owner",
+      sentAt: Math.floor(Date.now() / 1000),
+      text: body.text,
+      imagePath: null,
+      replyToMessageId: body.replyTo ?? null,
+      // The archive stands the answered message the way the room's own read does, so a reply reads back quoting it.
+      ...(answered === undefined ? {} : { replyQuote: { messageId: answered.messageId, scope: "message" as const, senderName: answered.senderName, text: answered.text } })
+    });
     await route.fulfill({ json: { messageId } });
   });
   await context.route(new RegExp(`/api/rooms/${ROOM}/messages/\\d+/edit$`), async (route) => {
@@ -101,6 +113,36 @@ async function openRoom(context: BrowserContext): Promise<Page> {
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+  // The console settles its shell around the room after the first words stand — side panels, the composer, a
+  // scrollbar — moving the words sideways. A drag measured meanwhile lands beside them, so the answer's box and the
+  // document's width are held until they stand still over a few frames.
+  await page.evaluate(async (answerId) => {
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const place = (): string => {
+      const box = document.querySelector(`[data-message="m${answerId}"] div[data-words]`)!.getBoundingClientRect();
+
+      return `${document.documentElement.clientWidth}:${box.left}:${box.top}:${box.width}`;
+    };
+    let held = place();
+    let still = 0;
+
+    for (let tries = 0; tries < 90; tries += 1) {
+      await frame();
+      await frame();
+
+      const now = place();
+
+      if (now !== held) {
+        held = now;
+        still = 0;
+        continue;
+      }
+
+      still += 1;
+
+      if (still >= 5) return;
+    }
+  }, ANSWER_ID);
 
   return page;
 }
@@ -211,7 +253,16 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
 
         await box.fill("Two questions");
         await box.press("Enter");
-        await page.locator(`[data-message="m9400"] [data-passage-quote]`).nth(1).waitFor({ timeout: 30_000 });
+
+        // Both passages came from the one answered message, so they stand under one card: its source named once.
+        const sentQuotes = page.locator(`[data-message="m9400"] [data-passage-quote]`);
+
+        await sentQuotes.first().waitFor({ timeout: 30_000 });
+        expect(await sentQuotes.count()).toBe(1);
+        expect(await sentQuotes.innerText()).toContain("power band becomes very narrow");
+        expect(await sentQuotes.innerText()).toContain("How to make it last?");
+        // The one source names its message once over both passages.
+        expect((await sentQuotes.innerText()).match(/#9300/gu)?.length).toBe(1);
         expect(sends.length).toBe(1);
         expect(sends[0]!.replyTo).toBe(ANSWER_ID);
         expect(sends[0]!.text.startsWith("Two questions\n\n")).toBe(true);
@@ -266,6 +317,31 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
         expect(sends[1]!.replyTo).toBe(ANSWER_ID);
         expect(sends[1]!.text.match(/^> /gmu)?.length).toBe(1);
         expect(sends[1]!.text).toContain("Fuel use climbs");
+
+        // A reply to the whole answer draws the answer's sender and its phrase, the phrase keeping the answer's line
+        // breaks rather than standing as one line.
+        // A menu opened by a right press covers the bubble at a phone's width, so the press is sent without waiting
+        // for the menu it opens to let it through.
+        await page.locator(`[data-message="m${ANSWER_ID}"] [data-bubble]`).first().click({ button: "right", force: true });
+        await page.getByRole("menuitem", { name: say("room.action.reply") }).click();
+        await page.locator("[data-reply-bar]").waitFor({ timeout: 15_000 });
+
+        const wholeSaid = page.waitForResponse((answer) => answer.url().endsWith(`/api/rooms/${ROOM}/say`) && answer.request().method() === "POST");
+
+        await box.fill("The whole answer");
+        await box.press("Enter");
+        await wholeSaid;
+        await page.reload({ waitUntil: "load" });
+
+        const whole = page.locator(`[data-message="m9402"] [data-quote]`);
+
+        await whole.waitFor({ timeout: 30_000 });
+        expect(await whole.innerText()).toContain("agent-a");
+
+        const phrase = whole.locator("span.line-clamp-4").first();
+
+        expect(await phrase.textContent()).toContain("\n");
+        expect(await phrase.evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("pre-wrap");
       } finally {
         await context.close();
       }

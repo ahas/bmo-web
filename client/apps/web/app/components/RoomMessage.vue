@@ -174,9 +174,10 @@
                            naming rule). -->
                       <span data-words v-if="named" data-name class="truncate text-sm leading-(--chat-meta-line) font-medium" :class="nameColour(senderIdentity(props.item))">{{ props.item.senderName }}</span>
                       <RoomQuote
-                        v-if="props.item.run === null && props.item.quote !== null"
-                        :quote="props.item.quote"
+                        v-if="headQuote !== null"
+                        :quotes="[headQuote]"
                         :chat-id="props.chatId"
+                        class="mb-2"
                         @jump="emit('jump', $event)"
                       />
                     </div>
@@ -254,7 +255,14 @@
                              passages). -->
                         <template v-if="quoted !== null">
                           <TelegramText v-if="quoted.words !== ''" :text="quoted.words" :chat-id="props.chatId" :message-id="archivedId" class="mb-2" />
-                          <RoomPassageQuote v-for="(quote, at) in quoted.quotes" :key="at" :quote="quote" @jump="emit('jump', $event)" />
+                          <RoomQuote
+                            v-for="group in readQuotes"
+                            :key="group.messageId"
+                            :quotes="group.quotes"
+                            :chat-id="props.chatId"
+                            class="mt-2 first:mt-0"
+                            @jump="emit('jump', $event)"
+                          />
                         </template>
                         <TelegramText v-else-if="props.item.shownText" :text="props.item.shownText" :expressions="props.item.expressions" :formats="props.item.formats" :markdown="props.item.look.markdown" :chat-id="props.chatId" :message-id="archivedId" />
 
@@ -522,7 +530,7 @@ import { secretRequestOfLink } from "#shared/secret-kinds";
 import { fileSizeText } from "#shared/file-sizes";
 import { carryFiles, carryReason, undeliveredTitle } from "#shared/not-carried";
 import { keepFitted } from "~/domain/bubble-fit";
-import { senderIdentity } from "~/domain/room";
+import { quoteGroups, senderIdentity } from "~/domain/room";
 import { messageMenu, reactionStrip } from "~/domain/messagemenu";
 import { mineReaction } from "~/domain/message-acts";
 import { mediaUrl } from "~/domain/player";
@@ -535,7 +543,7 @@ import { countText } from "~/domain/numbers";
 import { liveChip } from "~/domain/turns";
 
 import type { ContextMenuItem, DropdownMenuItem } from "@nuxt/ui";
-import type { ExactMessageId, JudgementMark, MessageAttachment, Situation } from "#shared/types";
+import type { ExactMessageId, JudgementMark, MessageAttachment, Quote, Situation } from "#shared/types";
 import type { FeedItem, RunPlace, SendMark } from "~/domain/room";
 import type { LiveTurn } from "~/domain/working";
 
@@ -732,9 +740,7 @@ const named = computed<boolean>(() => props.place.first && props.item.look.side 
 
 // What stands at the bubble's head, over a picture or the words: the name, the quote, and where a forwarded message
 // came from.
-const head = computed<boolean>(
-  () => named.value || (props.item.run === null && props.item.quote !== null) || (props.item.run === null && props.item.forwarded !== undefined)
-);
+const head = computed<boolean>(() => named.value || headQuote.value !== null || (props.item.run === null && props.item.forwarded !== undefined));
 
 // Where the choosing mark's cell starts and the type its one line is measured in: the row's first
 // line (docs/web.md, the section on choosing and copying). A system line starts the row; a bubble's first line starts
@@ -947,6 +953,15 @@ const mine = computed<boolean>(() => props.item.look.side === "right");
 // writes; anybody else's words, and an agent's, stand as they were written however they look.
 const quoteSource = useQuoteSources();
 const quoted = computed(() => (!mine.value || props.item.look.markdown || props.item.notice ? null : messageQuotes(props.item.shownText, quoteSource.value)));
+// The passages read back, gathered under the message each came from so a source quoted twice stands once.
+const readQuotes = computed(() => quoteGroups(quoted.value?.quotes ?? []));
+// The quote a message answers: the whole message where it is answered. Its own passages already name a source that
+// reply stands, so that reply is not repeated over them.
+const headQuote = computed<Quote | null>(() => {
+  const quote = props.item.run === null ? props.item.quote : null;
+
+  return quote === null || readQuotes.value.some((group) => group.messageId === quote.messageId) ? null : quote;
+});
 
 const menuItems = computed<ContextMenuItem[][]>(() =>
   messageMenu(

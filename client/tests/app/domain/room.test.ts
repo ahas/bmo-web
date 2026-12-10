@@ -23,6 +23,7 @@ import {
   nameColour,
   needsPage,
   pendingItems,
+  quoteGroups,
   quoteText,
   roundEnds,
   rowWidth,
@@ -740,6 +741,17 @@ describe("a reply and the message it answers", () => {
 
     expect(rows.map((row) => row.quote?.messageId ?? null)).toEqual([null, "1", "1"]);
     expect(quoteText(wording, quote)).toEqual({ name: KO.line_519, words: KO.line_519_2, media: null });
+  });
+
+  test("gathers the quotes taken from one message under it, in the order they stand", () => {
+    const first = { messageId: "1", scope: "passage" as const, senderName: null, source: "from agent-a message #1", text: "alpha", note: "" };
+    const other = { messageId: "2", scope: "passage" as const, senderName: null, source: "from agent-a message #2", text: "beta", note: "" };
+    const again = { messageId: "1", scope: "passage" as const, senderName: null, source: "from agent-a message #1", text: "gamma", note: "" };
+
+    expect(quoteGroups([first, other, again])).toEqual([
+      { messageId: "1", quotes: [first, again] },
+      { messageId: "2", quotes: [other] }
+    ]);
   });
 
   test("a quote of a message the archive does not hold says so and nothing else", () => {

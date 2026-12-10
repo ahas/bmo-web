@@ -626,9 +626,8 @@ function carriedWords(t: Translate, media: QuoteMedia, text: string): string {
   }
 }
 
-// What a quote stands: who said the answered message, one line of what it said — its caption, the
-// archive's mark for what it carried taken off — and what it carried, or the archive's mark for a
-// message it no longer has.
+// What a quote stands: who said the answered message, what it said — its caption, the archive's mark for what it
+// carried taken off, its line breaks kept — and what it carried, or the archive's mark for a message it no longer has.
 export function quoteText(t: Translate, quote: Quote): QuoteLook {
   if (quote.senderName === null) {
     return { name: t("room.label.unknown_message"), words: "", media: null };
@@ -636,9 +635,32 @@ export function quoteText(t: Translate, quote: Quote): QuoteLook {
 
   const media = quoteMedia(quote);
   const carried: CarriedMedia = { attachments: quote.attachment ? [quote.attachment] : [], pictured: quote.pictured === true, sticker: quote.sticker === true };
-  const caption = withoutMediaMark(quote.text, carried, { expressions: [], formats: [] }).text.replaceAll(/\s+/g, " ").trim();
+  // A run of spaces or tabs within a line is one space; the line breaks the answered message carried stay.
+  const caption = withoutMediaMark(quote.text, carried, { expressions: [], formats: [] }).text.replaceAll(/[^\S\n]+/gu, " ").trim();
 
   return { name: quote.senderName, words: caption === "" && media !== null ? carriedWords(t, media, quote.text) : caption, media };
+}
+
+// The quotes a message stands, gathered under the message each came from: a message quoted several times, or the
+// passages chosen from it, names it once and stands its quotes under it (docs/web.md, the room screen's section on
+// quoting passages).
+export interface QuoteGroup {
+  messageId: ExactMessageId;
+  // The quotes taken from that message, in the order they stand on the screen.
+  quotes: Quote[];
+}
+
+export function quoteGroups(quotes: readonly Quote[]): QuoteGroup[] {
+  const groups = new Map<ExactMessageId, QuoteGroup>();
+
+  for (const quote of quotes) {
+    const group = groups.get(quote.messageId);
+
+    if (group === undefined) groups.set(quote.messageId, { messageId: quote.messageId, quotes: [quote] });
+    else group.quotes.push(quote);
+  }
+
+  return [...groups.values()];
 }
 
 // What of a row is taken when it is copied: the message itself, without anything the screen

@@ -6049,19 +6049,22 @@ Four bounds keep it from growing forever.
     Telegram and is a Telegram reply as in a room.
   - A line on its way stands the reply it carries, and 다시 보내기 sends it as the same reply.
 - **답장 인용** — a message that answers another stands a quote at the head of its bubble: a bar on the leading edge,
-  the name of whoever said the answered message and the start of its words, cut to one line. It stands 8px above the
-  words. It comes from the
+  who said the answered message and the phrase it said, the phrase keeping the answered message's line breaks and cut
+  to four lines. It stands 8px above the words. It comes from the
   archive with the page, so it stands even when the answered message is far above what is loaded. Pressing it
   brings the answered message into view the way an address naming a message does, and marks it for a moment. An answered message the archive does not hold stands as 「기록에 없는 메시지」 and presses to
   nothing.
   - **What the answered message carried stands as a small preview** between the bar and the name: its picture, a
     sticker, or a video's first frame, each a 40px square; a sound or any other file stands as its mark.
-  - The words beside it are the answered message's caption, the archive's mark for what it carried taken off.
+  - The phrase is the answered message's caption, the archive's mark for what it carried taken off, so the card shows
+    the quoted part alone.
     One that said nothing else says what it carried: 「사진」, 「스티커」, 「동영상」 or 「음성 메시지」 with the length
     the archive's mark gives, or a file's own name.
-  - The bar at the head of the input box, while a reply is being written, says the same words.
+  - The bar at the head of the input box, while a reply is being written, says the same words on one line.
   - **A reply and a passage are one quote** (`shared/types.ts`, `Quote`): the whole message where it is answered, or a
-    part chosen from it where it is quoted, each naming the message it came from.
+    part chosen from it where it is quoted, each naming the message it came from and standing in the one card
+    (`RoomQuote`). Quotes from one message stand under one source — its sender and, for a sent passage, the line naming
+    it — and quotes from different messages each stand as a card of their own.
 - **Quoting passages** — words dragged across inside one message's words raise a small box beside them
   (`RoomQuoting`): a field for words to put on the passage, 「메시지에 추가」 and 「답장 보내기」 (Ctrl+Enter). Enter adds,
   Shift+Enter breaks the line, Esc closes. While the box is open the chosen words stay marked.
@@ -6080,8 +6083,9 @@ Four bounds keep it from growing forever.
     their cards and marks); anybody else's words stand as written, however they look. Such a message is read with the markdown
     lexer, every quoted block under a source line reading as another passage of it, and the same holds for a
     message sent before a source was named once, with the line over every passage. Its bubble stands its words and
-    then each passage as a quote card (the line naming the message, pressed to go there, and the passage), with the
-    words put on it under the card.
+    then its quotes as the same card a reply stands (`RoomQuote`), one card for each message its passages came from:
+    the line the send wrote, naming its sender and the message, once over its passages and pressed to go there, with
+    each passage under it keeping its line breaks and the words put on it after it.
   - **Marks**: every passage waiting in a chip and every passage of the reader's own sent messages is marked on the
     words of its message like a highlighter, through the CSS Custom Highlight API. The passage is found in the
     bubble's text with whitespace ignored, and found again whenever the feed redraws. Pointing at a mark, or tapping

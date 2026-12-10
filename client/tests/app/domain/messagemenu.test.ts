@@ -27,6 +27,7 @@ function spies(): MessageMenuActions & { called: string[] } {
   return {
     called,
     reply: mark("reply"),
+    quote: mark("quote"),
     forward: mark("forward"),
     react: (emoji: string) => called.push(`react:${emoji}`),
     pin: (on: boolean) => called.push(`pin:${on}`),
@@ -45,7 +46,7 @@ describe("the menu on one message", () => {
 
     expect(groups.map((group) => group.map((entry) => entry.label))).toEqual([
       [wording("room.action.react")],
-      [wording("room.action.reply")],
+      [wording("room.action.reply"), wording("room.action.quote")],
       [wording("room.action.pin")],
       [wording("common.action.copy"), wording("room.action.copy_text"), wording("room.action.copy_ref")],
       [wording("room.action.select")]
@@ -56,8 +57,8 @@ describe("the menu on one message", () => {
     const owner = messageMenu(wording, item("words", { administrator: true }), spies());
     const member = messageMenu(wording, item("words", { administrator: false }), spies());
 
-    expect(owner[1]!.map((entry) => entry.label)).toEqual([wording("room.action.reply"), wording("room.action.forward")]);
-    expect(member[1]!.map((entry) => entry.label)).toEqual([wording("room.action.reply")]);
+    expect(owner[1]!.map((entry) => entry.label)).toEqual([wording("room.action.reply"), wording("room.action.quote"), wording("room.action.forward")]);
+    expect(member[1]!.map((entry) => entry.label)).toEqual([wording("room.action.reply"), wording("room.action.quote")]);
   });
 
   test("takes a pin off a pinned message and sets it on one that stands unpinned", () => {
@@ -75,10 +76,10 @@ describe("the menu on one message", () => {
     expect(labels({ mine: false })[3]).toEqual(copies);
     expect(labels({ mine: false, governs: true })[3]).toEqual([wording("common.action.delete")]);
     // The administrator who does not govern the room forwards its messages and deletes none of another's.
-    expect(labels({ mine: false, administrator: true })[1]).toEqual([wording("room.action.reply"), wording("room.action.forward")]);
+    expect(labels({ mine: false, administrator: true })[1]).toEqual([wording("room.action.reply"), wording("room.action.quote"), wording("room.action.forward")]);
     expect(labels({ mine: false, administrator: true })[3]).toEqual(copies);
     // A reader who governs the room but is not the administrator deletes another's message and forwards none.
-    expect(labels({ mine: false, governs: true })[1]).toEqual([wording("room.action.reply")]);
+    expect(labels({ mine: false, governs: true })[1]).toEqual([wording("room.action.reply"), wording("room.action.quote")]);
   });
 
   test("heads the menu with the reactions as one strip, the reader's own marked", () => {
@@ -108,6 +109,7 @@ describe("the menu on one message", () => {
 
     expect(actions.called).toEqual([
       "reply",
+      "quote",
       "forward",
       "pin:false",
       "edit",

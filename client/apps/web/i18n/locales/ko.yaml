@@ -558,6 +558,7 @@ room:
     step_arrived: 도착한 메시지 확인 중
     step_audit: 호칭 확인 중
     quote_no_note: 덧붙인 말 없음
+    quote_choose_words: 인용할 부분을 골라 주세요.
   error:
     leave_failed: 방에서 나가지 못했습니다.
     supervisor_answering_failed: 감독관을 켜거나 끄지 못했습니다.
@@ -719,6 +720,7 @@ room:
     remove_registration: 방 등록 삭제
     react: 반응
     reply: 답장
+    quote: 인용
     resend: 다시 보내기
     select: 선택
     show_in_message: 메시지에서 보기

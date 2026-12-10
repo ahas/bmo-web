@@ -551,6 +551,7 @@ room:
     step_arrived: 届いたメッセージを確認中
     step_audit: 呼び方を確認中
     quote_no_note: コメントなし
+    quote_choose_words: 引用する部分を選んでください。
   error:
     leave_failed: ルームから退出できませんでした。
     supervisor_answering_failed: 監督者をオンまたはオフにできませんでした。
@@ -712,6 +713,7 @@ room:
     remove_registration: ルームの登録を削除
     react: リアクション
     reply: 返信
+    quote: 引用
     resend: 再送信
     select: 選択
     show_in_message: メッセージで表示

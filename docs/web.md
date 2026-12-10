@@ -6028,11 +6028,11 @@ Four bounds keep it from growing forever.
   them, each by the agent's own label and wearing the picture the agents catalogue gives it, never by a room's title:
   a chat session registered for one room is labeled by that room, and the agent answering there is not. What is typed
   after the @ is taken as the name's start, so a name the room does not hold leaves no list and the words alone.
-- **답장** — the menu's 답장 stands a bar at the head of the input box: an icon, the name of whoever said that
+- **답장** — the menu's 답장 stands a chip at the head of the input box: an icon, the name of whoever said that
   message and the start of its words on one line (a wordless message stands its archive mark), and a close button.
-  The bar keeps inside the box at every width: the words are cut short with an ellipsis and the close button stays
+  The chip keeps inside the box at every width: the words are cut short with an ellipsis and the close button stays
   in view at its end. A paste's or a file's entry under it keeps inside the box the same way.
-  The bar stays until the message is sent or the reply is dropped — by the close button or Esc in the box — and
+  The chip stays until the message is sent or the reply is dropped — by the close button or Esc in the box — and
   choosing 답장 on another message replaces it. The keyboard goes to the box. What is sent next goes as a reply to
   that message: the words, or with files the first file, which is the one carrying the words. The rest of a long
   text split into parts goes as ordinary messages after it.
@@ -6060,17 +6060,24 @@ Four bounds keep it from growing forever.
     the quoted part alone.
     One that said nothing else says what it carried: 「사진」, 「스티커」, 「동영상」 or 「음성 메시지」 with the length
     the archive's mark gives, or a file's own name.
-  - The bar at the head of the input box, while a reply is being written, says the same words on one line.
+  - The chip at the head of the input box, while a reply is being written, says the same words on one line.
   - **A reply and a passage are one quote** (`shared/types.ts`, `Quote`): the whole message where it is answered, or a
     part chosen from it where it is quoted, each naming the message it came from and standing in the one card
     (`RoomQuote`). Quotes from one message stand under one source — its sender and, for a sent passage, the line naming
     it — and quotes from different messages each stand as a card of their own.
 - **Quoting passages** — words dragged across inside one message's words raise a small box beside them
   (`RoomQuoting`): a field for words to put on the passage, 「메시지에 추가」 and 「답장 보내기」 (Ctrl+Enter). Enter adds,
-  Shift+Enter breaks the line, Esc closes. While the box is open the chosen words stay marked.
+  Shift+Enter breaks the line, Esc closes. While the box is open the chosen words stay marked. The box stands inside
+  the visible screen at every size, its height capped to the screen a phone's keyboard leaves so its own words scroll
+  within it rather than run under the keyboard.
+  - **On a phone** the message's menu carries 인용 beside 답장: choosing it opens that message's words to a finger's
+    selection without entering choosing first, and says to pick the part. A hold on the words is then the browser's
+    own selection, which raises the box as a drag does; adding the passage ends the asking and the row goes back to
+    what it was. The top bar's choosing works as before, its own hold on a chosen message still selecting its words.
   - **메시지에 추가** stands the passage as a chip at the head of the input box, its words or else the passage on one
-    line, pressed to go to its message, with an x taking it out. Chips pile up across messages, are kept for the room
-    while the console stands, and all go with the next send as one message, with whatever is typed or attached.
+    line, pressed to go to its message, with an x taking it out. The whole reply's chip stands in the same row, so
+    the two scopes are read and dropped together. Chips pile up across messages, are kept for the room while the
+    console stands, and all go with the next send as one message, with whatever is typed or attached.
   - **답장 보내기** sends that one passage at once as a reply to its message, leaving the box as it stands.
   - **One message carries them** (`domain/passage-quotes.ts`): the typed words first, then each message named once
     by its speaker and id (「{name}의 #{id} 메시지에서 인용」), its passages as markdown quotes under it in the order

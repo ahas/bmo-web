@@ -5,12 +5,14 @@ import type { ContextMenuItem } from "@nuxt/ui";
 import type { Said } from "./room-copy";
 import type { Translate } from "#shared/wording";
 
-// What one message's menu offers: the answer, the acts on the message — a reaction, a pin, an edit of the reader's own
-// and a delete of it — the three ways of taking the message away, and the way into choosing several of them. What the
-// record would refuse is not offered: the answer and the acts stand only where the reader may write to the room, a
-// message the reader's own senders did not say carries no edit, and no delete unless the reader governs the room.
+// What one message's menu offers: the answer of the whole message, the quote of a part chosen from its words, the acts
+// on the message — a reaction, a pin, an edit of the reader's own and a delete of it — the three ways of taking the
+// message away, and the way into choosing several of them. What the record would refuse is not offered: the answer,
+// the quote and the acts stand only where the reader may write to the room, a message the reader's own senders did
+// not say carries no edit, and no delete unless the reader governs the room.
 export interface MessageMenuActions {
   reply: () => void;
+  quote: () => void;
   forward: () => void;
   react: (emoji: string) => void;
   pin: (on: boolean) => void;
@@ -76,11 +78,15 @@ export function messageMenu(t: Translate, item: MessageMenuState, actions: Messa
     own.push({ label: t("common.action.delete"), icon: "i-material-symbols-delete-outline", onSelect: () => actions.remove() });
   }
 
-  // The forward is the owner's alone: the record keeps the copy as theirs (docs/web.md, the room screen's message
-  // menu).
+  // The answer takes the whole message; the quote takes a part chosen from its words, so it stands only where
+  // there are words to choose. The forward is the owner's alone: the record keeps the copy as theirs (docs/web.md,
+  // the room screen's message menu).
   const answer: ContextMenuItem[] = writable
     ? [
         { label: t("room.action.reply"), icon: "i-material-symbols-reply", onSelect: () => actions.reply() },
+        ...(hasBody(item)
+          ? [{ label: t("room.action.quote"), icon: "i-material-symbols-format-quote-outline", onSelect: () => actions.quote() }]
+          : []),
         ...(item.administrator === true
           ? [{ label: t("room.action.forward"), icon: "i-material-symbols-forward", onSelect: () => actions.forward() }]
           : [])

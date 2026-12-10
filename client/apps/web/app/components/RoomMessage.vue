@@ -45,8 +45,10 @@
       :class="[
         props.selecting ? 'cursor-pointer' : '',
         letters,
+        props.quoting ? 'bg-primary/5' : '',
         props.flashed && !props.selected ? 'bg-primary/10 ring-1 ring-primary/40' : ''
       ]"
+      :data-quoting="props.quoting ? '' : undefined"
       :data-message="message ? props.item.key : undefined"
       :data-message-id="props.item.messageId ?? undefined"
       :data-row="props.item.key"
@@ -555,6 +557,9 @@ interface Props {
   selected: boolean;
   // Whether this row is the one a quote just brought into view, marked for a moment.
   flashed: boolean;
+  // Whether the reader asked to quote a part of this message: its words take a finger's hold as the browser's own
+  // selection, so a part can be chosen without entering choosing first.
+  quoting?: boolean;
   // Whether this row is the one the feed hands the keyboard. The rows are peers: one of them
   // is the tab stop and the arrows move between them, rather than every message being a stop.
   roving: boolean;
@@ -580,7 +585,7 @@ interface Props {
   roundSituation?: Situation | null;
 }
 
-const props = withDefaults(defineProps<Props>(), { arriving: false, judging: false, administrator: false, governs: false, writable: false, roundJudgements: () => [], roundSituation: null });
+const props = withDefaults(defineProps<Props>(), { arriving: false, judging: false, quoting: false, administrator: false, governs: false, writable: false, roundJudgements: () => [], roundSituation: null });
 
 // Whether this row holds one of the room's own messages. The other kind holds the turn still
 // running: it is a row like any other and wears everything a row wears — the side, the picture,
@@ -689,13 +694,18 @@ const slide = computed<string>(() => {
   return asideSlide(props.selecting);
 });
 
-// Whether a finger held on this row's words selects them: only in a message already chosen.
-const textChoosable = computed<boolean>(() => props.selecting && props.selected);
+// Whether a finger held on this row's words selects them: in a message the reader asked to quote, or in one already
+// chosen.
+const textChoosable = computed<boolean>(() => props.quoting || (props.selecting && props.selected));
 
-// Who may select the letters. A mouse may, except while choosing, when a press is the choosing; a
-// finger may only in a chosen message, and its hold never brings up the browser's link menu
-// elsewhere.
+// Who may select the letters. A mouse may, except while choosing, when a press is the choosing; a finger may in a
+// message the reader asked to quote — without entering choosing first — and in a chosen message, and its hold never
+// brings up the browser's link menu anywhere else.
 const letters = computed<string>(() => {
+  if (props.quoting) {
+    return "pointer-coarse:select-text";
+  }
+
   if (!props.selecting) {
     return "pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]";
   }
@@ -901,6 +911,8 @@ const emit = defineEmits<{
   select: [key: string];
   pick: [key: string, range: boolean];
   reply: [key: string];
+  // The reader asked to quote a part of this message: its words are opened to selection.
+  quote: [key: string];
   copy: [key: string];
   copyBody: [key: string];
   copyRef: [key: string];
@@ -980,6 +992,7 @@ const menuItems = computed<ContextMenuItem[][]>(() =>
       reply: () => {
         replying = true;
       },
+      quote: () => emit("quote", props.item.key),
       forward: () => emit("forward", props.item.key),
       react: (emoji: string) => emit("react", props.item.key, emoji),
       pin: (on: boolean) => emit("pin", props.item.key, on),

@@ -551,6 +551,7 @@ room:
     step_arrived: Checking arrived messages
     step_audit: Checking forms of address
     quote_no_note: No comment added
+    quote_choose_words: Select the part to quote.
   error:
     leave_failed: Could not leave the room.
     supervisor_answering_failed: Could not turn the supervisor on or off.
@@ -712,6 +713,7 @@ room:
     remove_registration: Delete room registration
     react: React
     reply: Reply
+    quote: Quote
     resend: Resend
     select: Select
     show_in_message: Show in message

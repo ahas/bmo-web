@@ -551,6 +551,7 @@ room:
     step_arrived: 正在检查收到的消息
     step_audit: 正在检查称呼
     quote_no_note: 未添加评论
+    quote_choose_words: 请选择要引用的部分。
   error:
     leave_failed: 无法退出房间。
     supervisor_answering_failed: 无法打开或关闭主管。
@@ -712,6 +713,7 @@ room:
     remove_registration: 删除房间登记
     react: 回应
     reply: 回复
+    quote: 引用
     resend: 重新发送
     select: 选择
     show_in_message: 在消息中查看

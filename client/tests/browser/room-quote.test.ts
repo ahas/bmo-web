@@ -418,7 +418,7 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
     }, 180_000);
   }
 
-  test("lets a finger hold on a chosen answer's words and add them on a phone", async () => {
+  test("quotes a chosen part from the message menu on a phone", async () => {
     const { context } = await roomContext({ ...devices["Pixel 5"] });
 
     try {
@@ -429,13 +429,16 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
       await page.locator(`[data-message="m${LOOKALIKE_ID}"] div[data-words]`).getByText("looks like a quote", { exact: false }).waitFor();
       expect(await page.locator(`[data-message="m${LOOKALIKE_ID}"] [data-passage-quote]`).count()).toBe(0);
       expect(await marks(page)).toBe(0);
-      const word = await spanOf(page, ANSWER_ID, "engine");
-      const on = { x: (word.from.x + word.to.x) / 2, y: word.from.y };
 
-      // A hold chooses the message, which lets a finger select its words. The hold that selects words is the browser's
-      // own, which a headless browser does not make, so the words it would select are selected for it.
-      await finger.press(on);
-      await page.locator(`[data-message="m${ANSWER_ID}"].pointer-coarse\\:select-text`).waitFor();
+      // A tap on the bubble opens the message's menu, whose quote entry opens its words to a finger's selection without
+      // entering choosing first, and the hint names the next step.
+      await page.locator(`[data-message="m${ANSWER_ID}"] [data-bubble]`).first().tap();
+      await page.getByRole("menuitem", { name: say("room.action.quote") }).tap();
+      await page.locator(`[data-message="m${ANSWER_ID}"][data-quoting]`).waitFor({ timeout: 10_000 });
+      await page.getByText(say("room.status.quote_choose_words")).waitFor({ timeout: 10_000 });
+
+      // A hold on the words is the browser's own selection, which a headless browser does not make, so the words it
+      // would select are selected for it.
       await page.evaluate((id) => {
         const root = document.querySelector(`[data-message="m${id}"] div[data-words]`)!;
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -457,6 +460,62 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
       await finger.tap(await centreOf(page, "[data-quote-panel] button:has-text('" + say("room.action.quote_add") + "')"));
       await page.locator("[data-quote-chip]").first().waitFor();
       await waitMarks(page, 1);
+      // Adding the passage ends the asking, and the row goes back to what it was.
+      await page.locator(`[data-message="m${ANSWER_ID}"][data-quoting]`).waitFor({ state: "detached" });
+    } finally {
+      await context.close();
+    }
+  }, 120_000);
+
+  test("stands the whole reply and the chosen passages in one row of chips over the box", async () => {
+    const { context } = await roomContext({ viewport: { width: 1280, height: 900 } });
+
+    try {
+      const page = await openRoom(context);
+
+      // A passage chosen from the answer stands as a chip.
+      await drag(page, ANSWER_ID, "power band");
+      await page.locator("[data-quote-panel] textarea").fill("A note");
+      await page.locator("[data-quote-panel]").getByRole("button", { name: say("room.action.quote_add") }).click();
+      await page.locator("[data-quote-chip]").first().waitFor();
+
+      // The whole reply to another message stands beside it as a chip of its own.
+      await page.locator(`[data-message="m${LOOKALIKE_ID}"] [data-bubble]`).first().click({ button: "right", force: true });
+      await page.getByRole("menuitem", { name: say("room.action.reply") }).click();
+
+      const replyChip = page.locator("[data-quote-chips] [data-reply-bar]");
+
+      await replyChip.waitFor({ timeout: 10_000 });
+      expect(await page.locator("[data-quote-chip]").count()).toBe(2);
+      expect(await replyChip.innerText()).toContain("member");
+      expect(await page.locator("[data-quote-chips]").innerText()).toContain("A note");
+
+      // The reply's x drops only the reply; the passage stays.
+      await replyChip.getByRole("button", { name: say("room.action.cancel_reply") }).click();
+      await replyChip.waitFor({ state: "detached" });
+      expect(await page.locator("[data-quote-chip]").count()).toBe(1);
+    } finally {
+      await context.close();
+    }
+  }, 120_000);
+
+  test("stands the quote box inside a short phone's screen", async () => {
+    const { context } = await roomContext({ viewport: { width: 320, height: 568 } });
+
+    try {
+      const page = await openRoom(context);
+
+      await drag(page, ANSWER_ID, "power band", "very narrow");
+
+      const box = await page.locator("[data-quote-panel]").boundingBox();
+      const screen = page.viewportSize()!;
+      const maxHeight = await page.locator("[data-quote-panel]").evaluate((element) => Number.parseFloat(getComputedStyle(element).maxHeight));
+
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(screen.width);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(screen.height);
+      expect(maxHeight).toBeLessThanOrEqual(screen.height);
     } finally {
       await context.close();
     }

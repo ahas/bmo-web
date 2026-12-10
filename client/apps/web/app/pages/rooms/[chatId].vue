@@ -304,6 +304,7 @@
                   :chat-id="chatId"
                   :selecting="selecting"
                   :selected="selected.has(item.key)"
+                  :quoting="quotingKey === item.key"
                   :flashed="flashKey === item.key"
                   :roving="item.key === rovingKey"
                   :administrator="manages"
@@ -312,6 +313,7 @@
                   @select="startAt"
                   @pick="pick"
                   @reply="startReply"
+                  @quote="startQuote"
                   @copy="copyOne"
                   @copy-body="copyBody"
                   @copy-ref="copyRef"
@@ -457,25 +459,10 @@
             @typing="typingTeller.typed"
           >
 
-            <!-- What the next message answers: who said it and how it began, until it is sent or
-                 dropped. -->
+            <!-- What the next message answers or quotes: the whole message a reply answers and the passages chosen
+                 from any, one chip each, until they are sent or dropped. -->
             <template v-if="replyTarget !== null || passageQuotes.length > 0" #lead>
-              <RoomQuoteChips v-if="passageQuotes.length > 0" v-model:quotes="passageQuotes" @jump="jumpTo" />
-              <div v-if="replyTarget !== null" data-reply-bar class="flex min-w-0 items-center gap-2 rounded-sm border-s-2 border-primary bg-elevated/60 py-1 ps-2 pe-1">
-                <UIcon name="i-material-symbols-reply" class="size-5 shrink-0 text-primary" />
-                <span class="shrink-0 text-sm font-medium text-highlighted">{{ replyLine.name }}</span>
-                <span class="min-w-0 flex-1 truncate text-sm text-muted">{{ replyLine.words }}</span>
-                <UTooltip :text="$t('room.action.cancel_reply')">
-                  <UButton
-                    icon="i-material-symbols-close"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    :aria-label="$t('room.action.cancel_reply')"
-                    @click="cancelReply"
-                  />
-                </UTooltip>
-              </div>
+              <RoomQuoteChips v-model:quotes="passageQuotes" :reply="replyTarget" @jump="jumpTo" @cancel-reply="cancelReply" />
             </template>
           </ChatComposer>
         </UContainer>
@@ -594,7 +581,6 @@ import {
   keptRows,
   ownSpeaker,
   pendingItems,
-  quoteText,
   runFeedKey,
   runItem,
   runPlace,
@@ -731,7 +717,10 @@ const selected = ref<Set<string>>(new Set());
 const anchor = ref<string | null>(null);
 // The message the next send answers, and the row a pressed quote has just brought into view.
 const replyTarget = ref<Quote | null>(null);
-const replyLine = computed(() => (replyTarget.value === null ? { name: "", words: "" } : quoteText(t, replyTarget.value)));
+// The row whose words the reader asked to quote: a finger's hold there is the browser's own selection rather than
+// choosing, so a part can be picked without entering choosing first (docs/web.md, the room screen's section on quoting
+// passages).
+const quotingKey = ref<string | null>(null);
 // The passages quoted to go with the next message, kept for the room while the console stands (docs/web.md, the room
 // screen's section on quoting passages).
 const passageQuotes = useState<PassageQuote[]>(`room-quotes:${chatId}`, () => []);
@@ -1973,6 +1962,24 @@ function startReply(key: string): void {
   void nextTick(() => composer.value?.focus());
 }
 
+// The menu's quote: the message's words are opened to the browser's own selection, so the reader picks the part to
+// quote on any screen; a finger's hold there selects rather than choosing. The hint names the next step, since a
+// selection made on a phone shows nothing until it is read.
+function startQuote(key: string): void {
+  if (selecting.value) stopSelecting();
+
+  quotingKey.value = key;
+  island.say({ title: t("room.status.quote_choose_words") });
+}
+
+// A passage added to the box ends the asking: the part was chosen, and the row goes back to what it was.
+watch(
+  () => passageQuotes.value.length,
+  (now, before) => {
+    if (now > before) quotingKey.value = null;
+  }
+);
+
 // The quote a send answering this message carries.
 function replyOf(item: ArchivedItem): Quote {
   return {
@@ -2003,6 +2010,7 @@ function quotesReply(quotes: readonly PassageQuote[]): Quote | null {
 function sendQuote(quote: PassageQuote): void {
   const item = items.value.find((held): held is ArchivedItem => held.messageId === quote.messageId);
 
+  quotingKey.value = null;
   void send({ text: quotedMessage("", [quote]), files: [] }, false, item === undefined ? null : replyOf(item));
 }
 
@@ -2131,6 +2139,8 @@ async function onScroll(): Promise<void> {
 
 // The menu's select starts choosing, with the message it was opened on already picked.
 function startAt(key: string): Promise<void> {
+  quotingKey.value = null;
+
   return keepFeedStill(() => {
     selecting.value = true;
     selected.value = new Set([key]);
@@ -2251,7 +2261,8 @@ useDragSelect({
   choosableMark: "data-choosable",
   keys: () => items.value.map((item) => item.key),
   selected,
-  press: (key) => (selecting.value && selected.value.has(key) ? "browser" : "hold"),
+  // A hold on the words of the row the reader asked to quote is the browser's selection; elsewhere it chooses the row.
+  press: (key) => (quotingKey.value === key || (selecting.value && selected.value.has(key)) ? "browser" : "hold"),
   // The held message stays under the finger while choosing opens around it.
   hold: (key) => {
     if (!selecting.value) {
@@ -2363,6 +2374,7 @@ onBeforeUnmount(clearFound);
 // nor where the keyboard is.
 function startSelecting(): void {
   closeFind();
+  quotingKey.value = null;
   void keepFeedStill(() => {
     selecting.value = true;
     selected.value = new Set();
@@ -2587,6 +2599,7 @@ async function send(message: ComposedMessage, fromBox = true, answering: Quote |
   if (fromBox) {
     composer.value?.clear({ keepPreviews: true });
     replyTarget.value = null;
+    quotingKey.value = null;
     passageQuotes.value = [];
   }
 

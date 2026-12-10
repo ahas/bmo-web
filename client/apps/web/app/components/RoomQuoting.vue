@@ -11,8 +11,8 @@
       data-quote-panel
       role="dialog"
       :aria-label="$t('room.aria.quote_panel')"
-      class="fixed z-(--bmo-layer-popper) flex w-[min(22rem,calc(100vw-1rem))] flex-col gap-2 rounded-md border border-default bg-elevated p-2 shadow-md"
-      :style="{ top: `${place.top}px`, left: `${place.left}px` }"
+      class="fixed z-(--bmo-layer-popper) flex w-[min(22rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto rounded-md border border-default bg-elevated p-2 shadow-md"
+      :style="{ top: `${place.top}px`, left: `${place.left}px`, maxHeight: `${panelMax}px` }"
       @keydown.esc.stop="guard.leave"
     >
       <UTextarea
@@ -44,7 +44,7 @@
       v-else-if="hovered !== null && hoverPlace !== null"
       ref="popover"
       data-quote-note
-      class="fixed z-(--bmo-layer-popper) flex max-w-[min(22rem,calc(100vw-1rem))] items-start gap-1 rounded-md border border-default bg-elevated py-1 ps-3 pe-1 shadow-md"
+      class="fixed z-(--bmo-layer-popper) flex max-h-[min(50dvh,20rem)] max-w-[min(22rem,calc(100vw-1rem))] items-start gap-1 overflow-y-auto rounded-md border border-default bg-elevated py-1 ps-3 pe-1 shadow-md"
       :style="{ top: `${hoverPlace.top}px`, left: `${hoverPlace.left}px` }"
       @pointerenter="overPopover = true"
       @pointerleave="leavePopover"
@@ -109,6 +109,9 @@ const note = ref("");
 // The words the box opened with, so a box whose words were changed asks before they are thrown away.
 const opened = ref("");
 const place = ref<Place | null>(null);
+// How tall the box may stand: the visible screen's height less a gap at either end, so it fits above a phone's
+// keyboard and scrolls inside itself where its words run long.
+const panelMax = ref(720);
 const hovered = shallowRef<Drawn | null>(null);
 const hoverPlace = ref<Place | null>(null);
 const overPopover = ref(false);
@@ -228,15 +231,26 @@ watch(
 
 watch([marks, open], drawSoon, { flush: "post" });
 
-// The place a box of the given size stands beside a rectangle: under it where the screen has room, over it otherwise,
-// and always inside the screen.
+// The screen a finger reaches, which a phone's keyboard and its address bar shrink without changing the layout
+// viewport a fixed box would otherwise be measured against.
+function viewport(): { top: number; left: number; width: number; height: number } {
+  const view = window.visualViewport;
+
+  return view === null ? { top: 0, left: 0, width: innerWidth, height: innerHeight } : { top: view.offsetTop, left: view.offsetLeft, width: view.width, height: view.height };
+}
+
+// The place a box of the given size stands beside a rectangle: under it where the visible screen has room, over it
+// otherwise, and always inside the visible screen.
 function placeBy(anchor: DOMRect, size: { width: number; height: number }, above = false): Place {
-  const roomBelow = innerHeight - anchor.bottom - GAP;
+  const view = viewport();
+  const bottom = view.top + view.height;
+  const right = view.left + view.width;
+  const roomBelow = bottom - anchor.bottom - GAP;
   const over = above ? anchor.top - GAP >= size.height : roomBelow < size.height;
   const top = over ? anchor.top - GAP - size.height : anchor.bottom + GAP;
-  const left = Math.min(Math.max(anchor.left, GAP), innerWidth - size.width - GAP);
+  const left = Math.min(Math.max(anchor.left, view.left + GAP), right - size.width - GAP);
 
-  return { top: Math.max(GAP, Math.min(top, innerHeight - size.height - GAP)), left: Math.max(GAP, left) };
+  return { top: Math.max(view.top + GAP, Math.min(top, bottom - size.height - GAP)), left: Math.max(view.left + GAP, left) };
 }
 
 async function placePanel(): Promise<void> {
@@ -246,6 +260,7 @@ async function placePanel(): Promise<void> {
 
   const anchor = current.mode === "new" ? current.range.getBoundingClientRect() : current.drawn.range.getBoundingClientRect();
 
+  panelMax.value = Math.max(120, viewport().height - GAP * 2);
   place.value ??= { top: -9999, left: -9999 };
   await nextTick();
 
@@ -480,6 +495,10 @@ onMounted(() => {
   document.addEventListener("pointerup", onPointerUp, true);
   document.addEventListener("pointermove", onPointerMove, { passive: true });
   document.addEventListener("scroll", onScroll, true);
+  // A phone's keyboard, or its address bar folding away, changes the visible screen without a scroll: the box is
+  // placed again so it stays within what a finger can reach.
+  window.visualViewport?.addEventListener("resize", onScroll);
+  window.visualViewport?.addEventListener("scroll", onScroll);
   document.addEventListener("keydown", onKeyDown);
 });
 
@@ -489,6 +508,8 @@ onBeforeUnmount(() => {
   document.removeEventListener("pointerup", onPointerUp, true);
   document.removeEventListener("pointermove", onPointerMove);
   document.removeEventListener("scroll", onScroll, true);
+  window.visualViewport?.removeEventListener("resize", onScroll);
+  window.visualViewport?.removeEventListener("scroll", onScroll);
   document.removeEventListener("keydown", onKeyDown);
   watcher?.disconnect();
   cancelAnimationFrame(drawFrame);

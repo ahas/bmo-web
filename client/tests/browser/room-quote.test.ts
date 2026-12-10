@@ -505,7 +505,9 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
     try {
       const page = await openRoom(context);
 
-      await drag(page, ANSWER_ID, "power band", "very narrow");
+      // At this height the day mark holds over the answer's first line, so the passage is taken from the bullet
+      // below it rather than from words standing under the mark.
+      await drag(page, ANSWER_ID, "engine life gets short");
 
       const box = await page.locator("[data-quote-panel]").boundingBox();
       const screen = page.viewportSize()!;

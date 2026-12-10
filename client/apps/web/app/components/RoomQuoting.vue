@@ -3,7 +3,9 @@
        chosen in a bubble raise a box beside them that takes words to put on the passage and adds it to the next
        message, or sends it at once as a reply. Every passage waiting in the box, and every passage of the reader's own
        messages, stays marked where it stands in its bubble; pointing at a mark, or pressing it on a touch screen, shows
-       the words put on it with a way to change or delete them. -->
+       the words put on it with a way to change or delete them. Both boxes take presses of their own: the box is raised
+       from a message's menu, whose closing keeps the page's pointer lock for a moment, and it stands as the layer the
+       reader is on. -->
   <Teleport to="body">
     <div
       v-if="open !== null && place !== null"
@@ -11,7 +13,7 @@
       data-quote-panel
       role="dialog"
       :aria-label="$t('room.aria.quote_panel')"
-      class="fixed z-(--bmo-layer-popper) flex w-[min(22rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto rounded-md border border-default bg-elevated p-2 shadow-md"
+      class="pointer-events-auto fixed z-(--bmo-layer-popper) flex w-[min(22rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto rounded-md border border-default bg-elevated p-2 shadow-md"
       :style="{ top: `${place.top}px`, left: `${place.left}px`, maxHeight: `${panelMax}px` }"
       @keydown.esc.stop="guard.leave"
     >
@@ -44,7 +46,7 @@
       v-else-if="hovered !== null && hoverPlace !== null"
       ref="popover"
       data-quote-note
-      class="fixed z-(--bmo-layer-popper) flex max-h-[min(50dvh,20rem)] max-w-[min(22rem,calc(100vw-1rem))] items-start gap-1 overflow-y-auto rounded-md border border-default bg-elevated py-1 ps-3 pe-1 shadow-md"
+      class="pointer-events-auto fixed z-(--bmo-layer-popper) flex max-h-[min(50dvh,20rem)] max-w-[min(22rem,calc(100vw-1rem))] items-start gap-1 overflow-y-auto rounded-md border border-default bg-elevated py-1 ps-3 pe-1 shadow-md"
       :style="{ top: `${hoverPlace.top}px`, left: `${hoverPlace.left}px` }"
       @pointerenter="overPopover = true"
       @pointerleave="leavePopover"

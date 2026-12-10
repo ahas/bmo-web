@@ -347,13 +347,22 @@ export interface MovedRoom {
   messageId: ExactMessageId | null;
 }
 
-// What a reply shows of the message it answers: who said it, what it said, and what it carried — a
-// kept picture, and the first file it kept — so the quote can stand a small preview of it. A message
-// the archive does not hold has no speaker, no words and nothing carried.
-export interface ReplyQuote {
+// What a message stands of another (docs/web.md, the room screen's sections on reply quotes and quoting passages):
+// the whole of it where the message answers it, or a passage chosen from it where the message quotes one. One shape
+// serves both, so the room's quote card reads either without caring which wrote it. A whole reply carries what the
+// answered message carried — a kept picture, and the first file it kept — for a small preview of it.
+export interface Quote {
   messageId: ExactMessageId;
+  // What of the message the quote is: all of it, or a passage chosen from it.
+  scope: "message" | "passage";
+  // Who said the quoted message; null where nothing names them, as on a passage read back from a sent message.
   senderName: string | null;
+  // The phrase the quote stands: a whole reply's message words, or the passage chosen from them.
   text: string;
+  // The line naming the message a passage's send wrote, as its pack writes it; absent on a whole reply.
+  source?: string;
+  // The words put on a passage; empty where none were. Absent on a whole reply.
+  note?: string;
   pictured?: boolean;
   // Whether that picture is the sticker the answered message was sent as rather than a photo.
   sticker?: boolean;
@@ -409,7 +418,7 @@ export interface ArchivedMessage {
   imageShape?: MediaShape;
   replyToMessageId: ExactMessageId | null;
   // The answered message as a reply shows it, when this message is a reply.
-  replyQuote?: ReplyQuote | null;
+  replyQuote?: Quote | null;
   // Where this message was forwarded from, on a message the record kept as a forward; absent on every other.
   forwardedFrom?: ForwardedFrom | null;
   // The room's situation note as the round that judged this message read it; absent where no round judged it under one.

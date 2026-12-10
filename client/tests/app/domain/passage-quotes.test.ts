@@ -33,10 +33,49 @@ describe("passages quoted from a room's messages", () => {
     expect(messageQuotes(text)).toEqual({
       words: "Two questions",
       quotes: [
-        { messageId: "123", source: "from agent-a message #123", text: "The power band narrows.\nRevs climb fast.", note: "How to widen it?" },
-        { messageId: "9007199254740993", source: "from agent-a message #9007199254740993", text: "- engine life is short", note: "" }
+        { messageId: "123", scope: "passage", senderName: null, source: "from agent-a message #123", text: "The power band narrows.\nRevs climb fast.", note: "How to widen it?" },
+        { messageId: "9007199254740993", scope: "passage", senderName: null, source: "from agent-a message #9007199254740993", text: "- engine life is short", note: "" }
       ]
     });
+  });
+
+  test("name one message once however many passages came from it, and read each back to it", () => {
+    const one = passageQuote(t, "5", "agent-a", "first chosen", "on the first");
+    const other = passageQuote(t, "6", "agent-b", "elsewhere", "");
+    const again = passageQuote(t, "5", "agent-a", "chosen later", "on the last");
+    const text = quotedMessage("Both", [one, other, again]);
+
+    expect(text).toBe(
+      [
+        "Both",
+        "",
+        "from agent-a message #5",
+        "> first chosen",
+        "",
+        "on the first",
+        "",
+        "> chosen later",
+        "",
+        "on the last",
+        "",
+        "from agent-b message #6",
+        "> elsewhere"
+      ].join("\n")
+    );
+    expect(messageQuotes(text)?.quotes.map((quote) => [quote.messageId, quote.text, quote.note])).toEqual([
+      ["5", "first chosen", "on the first"],
+      ["5", "chosen later", "on the last"],
+      ["6", "elsewhere", ""]
+    ]);
+  });
+
+  test("read a message written before a source was named once, with a source over every passage", () => {
+    const old = ["from agent-a message #8", "> first", "", "one", "", "from agent-a message #8", "> second"].join("\n");
+
+    expect(messageQuotes(old)?.quotes.map((quote) => [quote.messageId, quote.text, quote.note])).toEqual([
+      ["8", "first", "one"],
+      ["8", "second", ""]
+    ]);
   });
 
   test("keep a blank line inside a passage and words in several blocks after it", () => {

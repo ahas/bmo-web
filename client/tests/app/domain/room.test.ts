@@ -733,7 +733,7 @@ describe("the order a page keeps", () => {
 
 describe("a reply and the message it answers", () => {
   test("an archived reply carries its quote, and a reply on its way carries the one it was sent with", () => {
-    const quote = { messageId: "1", senderName: KO.line_513, text: KO.line_513_2 };
+    const quote = { messageId: "1", scope: "message" as const, senderName: KO.line_513, text: KO.line_513_2 };
     const reply = { ...archived(2, KO.line_514), replyToMessageId: "1", replyQuote: quote };
     const pending = pendingItems(outboxOf(KO.line_515, [], 1_788_000_100, quote), speaker, avatars);
     const rows = buildDays(wording, [archived(1, KO.line_516), reply], new Map(), imageUrl, avatars, pending).flatMap((day) => day.items);
@@ -743,17 +743,17 @@ describe("a reply and the message it answers", () => {
   });
 
   test("a quote of a message the archive does not hold says so and nothing else", () => {
-    expect(quoteText(wording, { messageId: String(MESSAGE_ID), senderName: null, text: "" })).toEqual({ name: wording("room.label.unknown_message"), words: "", media: null });
+    expect(quoteText(wording, { messageId: String(MESSAGE_ID), scope: "message", senderName: null, text: "" })).toEqual({ name: wording("room.label.unknown_message"), words: "", media: null });
   });
 
   test("a quote of what a message carried stands a preview of it, with its caption or what it is", () => {
     const voice = { id: 3, kind: "audio" as const, name: "voice.ogg", bytes: 10, type: "audio/ogg", available: true };
     const sheet = { id: 4, kind: "document" as const, name: KO.line_528, bytes: 10, type: null, available: true };
 
-    expect(quoteText(wording, { messageId: "1", senderName: KO.line_530, text: KO.line_530_2, pictured: true })).toEqual({ name: KO.line_530, words: KO.line_530_3, media: { kind: "picture", sticker: false } });
-    expect(quoteText(wording, { messageId: "1", senderName: KO.line_531, text: KO.line_531_2, pictured: true }).words).toBe(KO.line_531_3);
-    expect(quoteText(wording, { messageId: "2", senderName: KO.line_532, text: KO.line_532_2, attachment: voice })).toEqual({ name: KO.line_532, words: KO.line_532_3, media: { kind: "voice", attachment: voice } });
-    expect(quoteText(wording, { messageId: "3", senderName: KO.line_533, text: KO.line_533_2, attachment: sheet }).words).toBe(KO.line_533_3);
+    expect(quoteText(wording, { messageId: "1", scope: "message", senderName: KO.line_530, text: KO.line_530_2, pictured: true })).toEqual({ name: KO.line_530, words: KO.line_530_3, media: { kind: "picture", sticker: false } });
+    expect(quoteText(wording, { messageId: "1", scope: "message", senderName: KO.line_531, text: KO.line_531_2, pictured: true }).words).toBe(KO.line_531_3);
+    expect(quoteText(wording, { messageId: "2", scope: "message", senderName: KO.line_532, text: KO.line_532_2, attachment: voice })).toEqual({ name: KO.line_532, words: KO.line_532_3, media: { kind: "voice", attachment: voice } });
+    expect(quoteText(wording, { messageId: "3", scope: "message", senderName: KO.line_533, text: KO.line_533_2, attachment: sheet }).words).toBe(KO.line_533_3);
   });
 });
 
@@ -879,7 +879,7 @@ describe("a message that is only what it carried", () => {
   });
 
   test("keeps the bubble round a picture answering a message, forwarded, beside a file or one of an album", () => {
-    const quote = { messageId: "1", senderName: "agent-a", text: "earlier words" };
+    const quote = { messageId: "1", scope: "message" as const, senderName: "agent-a", text: "earlier words" };
     const forwarded = { room: ROOM_ID, messageId: "1", senderName: "agent-a" };
 
     expect(rowOf({ ...archived(5, ""), imagePath: "/kept/5.jpg", replyToMessageId: "1", replyQuote: quote })?.look.variant).toBe("soft");
@@ -963,7 +963,7 @@ describe("a message that is only what it carried", () => {
   });
 
   test("quotes a sticker kept as its picture as a sticker", () => {
-    expect(quoteText(wording, { messageId: "1", senderName: "agent-a", text: "[Sticker]", pictured: true, sticker: true })).toEqual({
+    expect(quoteText(wording, { messageId: "1", scope: "message", senderName: "agent-a", text: "[Sticker]", pictured: true, sticker: true })).toEqual({
       name: "agent-a",
       words: wording("room.label.quote_sticker"),
       media: { kind: "picture", sticker: true }

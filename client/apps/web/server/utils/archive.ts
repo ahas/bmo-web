@@ -17,7 +17,7 @@ import { carriesFiles, messageMedia } from "./message-media";
 import { pictureShape } from "./picture-sizes";
 import { exactAnswer, exactHoldingMessages, exactMessage, exactMessages, receiver, receiverCall } from "./receiver";
 
-import type { ArchivedMessage, ExactMessageId, ForwardedFrom, Judgement, JudgementMark, MessageAttachment, MessageBriefing, MessagePage, MessageReaction, NotCarried, ReplyQuote, RoomHolding, RoomHoldingPage, RoomSummary, RoundFiguresOf, Situation, TelegramExpression, TelegramFormat, VoiceBriefing } from "#shared/types";
+import type { ArchivedMessage, ExactMessageId, ForwardedFrom, Judgement, JudgementMark, MessageAttachment, MessageBriefing, MessagePage, MessageReaction, NotCarried, Quote, RoomHolding, RoomHoldingPage, RoomSummary, RoundFiguresOf, Situation, TelegramExpression, TelegramFormat, VoiceBriefing } from "#shared/types";
 import type { KeptLine } from "./account-service";
 import type { MessageMedia } from "./message-media";
 import type { ExactMessage, ReceiverRoom } from "./receiver";
@@ -324,7 +324,7 @@ async function replyQuoteOf(
   wordsOf: (message: ReceivedMessage) => Promise<string>,
   nameFor: (message: ReceivedMessage) => string | undefined,
   held?: { message: ReceivedMessage; media: ReturnType<typeof mediaOf> }
-): Promise<ReplyQuote> {
+): Promise<Quote> {
   try {
     // A message the page itself holds is quoted from the page, its files from the read the page already made.
     const answered = held?.message ?? receivedOf(await exactMessage(chatId, messageId));
@@ -332,6 +332,7 @@ async function replyQuoteOf(
     if (answered !== undefined) {
       return {
         messageId,
+        scope: "message",
         senderName: nameFor(answered) ?? answered.senderName,
         text: await wordsOf(answered),
         pictured: answered.imagePath !== null,
@@ -343,7 +344,7 @@ async function replyQuoteOf(
     // A quote is no reason to fail the page.
   }
 
-  return { messageId, senderName: null, text: "", pictured: false, attachment: null };
+  return { messageId, scope: "message", senderName: null, text: "", pictured: false, attachment: null };
 }
 
 // A page of the receiver's read into the messages the screen draws.
@@ -389,8 +390,8 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
   const nameFor = (message: ReceivedMessage): string | undefined => people.nameOf(keyed(message));
 
   // Several replies of a page often answer one message; what it said and carried is read once.
-  const quoted = new Map<ExactMessageId, Promise<ReplyQuote>>();
-  const quote = (messageId: ExactMessageId): Promise<ReplyQuote> => {
+  const quoted = new Map<ExactMessageId, Promise<Quote>>();
+  const quote = (messageId: ExactMessageId): Promise<Quote> => {
     let held = quoted.get(messageId);
 
     if (held === undefined) {

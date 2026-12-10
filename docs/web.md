@@ -6060,6 +6060,8 @@ Four bounds keep it from growing forever.
     One that said nothing else says what it carried: 「사진」, 「스티커」, 「동영상」 or 「음성 메시지」 with the length
     the archive's mark gives, or a file's own name.
   - The bar at the head of the input box, while a reply is being written, says the same words.
+  - **A reply and a passage are one quote** (`shared/types.ts`, `Quote`): the whole message where it is answered, or a
+    part chosen from it where it is quoted, each naming the message it came from.
 - **Quoting passages** — words dragged across inside one message's words raise a small box beside them
   (`RoomQuoting`): a field for words to put on the passage, 「메시지에 추가」 and 「답장 보내기」 (Ctrl+Enter). Enter adds,
   Shift+Enter breaks the line, Esc closes. While the box is open the chosen words stay marked.
@@ -6067,16 +6069,19 @@ Four bounds keep it from growing forever.
     line, pressed to go to its message, with an x taking it out. Chips pile up across messages, are kept for the room
     while the console stands, and all go with the next send as one message, with whatever is typed or attached.
   - **답장 보내기** sends that one passage at once as a reply to its message, leaving the box as it stands.
-  - **One message carries them** (`domain/passage-quotes.ts`): the typed words first, then each passage as a line
-    naming its message by speaker and id (「{name}의 #{id} 메시지에서 인용」), the passage as a markdown quote under it,
-    and the words put on it after. The id in that line is how the chat agent knows which of its messages each passage
-    came from. Passages that all come from one message also make the send a reply to it. A passage is cut at
+  - **One message carries them** (`domain/passage-quotes.ts`): the typed words first, then each message named once
+    by its speaker and id (「{name}의 #{id} 메시지에서 인용」), its passages as markdown quotes under it in the order
+    they were chosen, and the words put on each after it. The id in that line is how the chat agent knows which of
+    its messages each passage came from, and a message named once keeps its several passages from repeating the
+    source. Passages that all come from one message also make the send a reply to it. A passage is cut at
     `PASSAGE_QUOTE_LIMIT`.
   - **Read back**: only a message of the reader's own is read back, and only under the exact source line one of the
     four packs writes (their shapes served by `/api/rooms/quote-sources`, so a reader who changes language keeps
     their cards and marks); anybody else's words stand as written, however they look. Such a message is read with the markdown
-    lexer, and its bubble stands its words and then each passage as a quote card (the line naming the message, pressed to go there, and the passage), with
-    the words put on it under the card.
+    lexer, every quoted block under a source line reading as another passage of it, and the same holds for a
+    message sent before a source was named once, with the line over every passage. Its bubble stands its words and
+    then each passage as a quote card (the line naming the message, pressed to go there, and the passage), with the
+    words put on it under the card.
   - **Marks**: every passage waiting in a chip and every passage of the reader's own sent messages is marked on the
     words of its message like a highlighter, through the CSS Custom Highlight API. The passage is found in the
     bubble's text with whitespace ignored, and found again whenever the feed redraws. Pointing at a mark, or tapping

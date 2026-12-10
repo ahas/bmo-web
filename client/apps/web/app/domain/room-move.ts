@@ -2,7 +2,7 @@ import { toUnixSeconds } from "bmo-ui/app/domain/time";
 
 import { TAB_OPENED } from "./room-removal";
 
-import type { BotEvent, ExactMessageId, MovedRoom, ReplyQuote } from "#shared/types";
+import type { BotEvent, ExactMessageId, MovedRoom, Quote } from "#shared/types";
 import type { PickedFile } from "./attachments";
 import type { HandedSecret } from "./secret-form";
 
@@ -44,7 +44,7 @@ export interface ComposerTray {
 /** What a screen hands the screen of the room's new number. */
 export interface CarriedBox {
   tray: ComposerTray | null;
-  reply: ReplyQuote | null;
+  reply: Quote | null;
 }
 
 const carried = new Map<number, CarriedBox>();

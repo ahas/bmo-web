@@ -3,17 +3,17 @@ import { Lexer } from "marked";
 import { PASSAGE_QUOTE_LIMIT } from "#shared/config";
 import { SOURCE_ID_HOLE, SOURCE_NAME_HOLE } from "#shared/quote-source";
 
-import type { ExactMessageId } from "#shared/types";
+import type { ExactMessageId, Quote } from "#shared/types";
 import type { Translate } from "#shared/wording";
 
 // A passage of a message a person quoted, with the words they put on it (docs/web.md, the room screen's section on
-// quoting passages). Several of them go out as one message: the person's own words first, then each passage under a
-// line naming the message it came from, its words after it. The line carries the message's id, so the agent reading
+// quoting passages). Several of them go out as one message: the person's own words first, then each message named
+// once with its passages under it, their words after each. The line carries the message's id, so the agent reading
 // the message knows which of its messages each passage came from, and the console reads the same message back into
 // its passages to mark them where they stand.
-export interface MessageQuote {
-  // The message the passage came from.
-  messageId: ExactMessageId;
+export interface MessageQuote extends Quote {
+  // What of the message the quote is: the passage chosen from it.
+  scope: "passage";
   // The line naming that message, as the message carries it.
   source: string;
   // The passage as it was chosen.
@@ -48,6 +48,8 @@ export function passageQuote(t: Translate, messageId: ExactMessageId, senderName
   return {
     key: `quote-${made}-${messageId}`,
     messageId,
+    scope: "passage",
+    senderName: name,
     source: t("room.message.quote_source", { name, id: messageId }),
     text: passage.length > PASSAGE_QUOTE_LIMIT ? `${passage.slice(0, PASSAGE_QUOTE_LIMIT - 1)}…` : passage,
     note: note.trim()
@@ -78,43 +80,71 @@ export function sourceReader(shapes: readonly string[]): SourceReader {
   };
 }
 
-// The one message the words and the passages go out as.
+// The one message the words and the passages go out as: the typed words first, then each message named once with the
+// passages chosen from it under it in the order they were chosen, each as a markdown quote with its words after it.
 export function quotedMessage(words: string, quotes: readonly MessageQuote[]): string {
   const parts = words.trim() === "" ? [] : [words.trim()];
+  // One line names a message however many passages came from it, so a reader sees each source once.
+  const sourced = new Map<ExactMessageId, MessageQuote[]>();
 
   for (const quote of quotes) {
-    const lines = quote.text.split("\n").map((line) => (line.trim() === "" ? ">" : `> ${line}`));
-    const block = `${quote.source}\n${lines.join("\n")}`;
+    const held = sourced.get(quote.messageId);
 
-    parts.push(quote.note === "" ? block : `${block}\n\n${quote.note}`);
+    if (held === undefined) sourced.set(quote.messageId, [quote]);
+    else held.push(quote);
+  }
+
+  for (const held of sourced.values()) {
+    // The first passage stands straight under its source line, which is how a reader knows what names it; the rest
+    // stand under it as their own quoted blocks.
+    held.forEach((quote, at) => {
+      const lines = quote.text.split("\n").map((line) => (line.trim() === "" ? ">" : `> ${line}`));
+      const block = at === 0 ? `${quote.source}\n${lines.join("\n")}` : lines.join("\n");
+
+      parts.push(quote.note === "" ? block : `${block}\n\n${quote.note}`);
+    });
   }
 
   return parts.join("\n\n");
 }
 
-// A message's words read back into its passages, through the markdown reader every message is drawn with: the source
-// line a send writes with a quoted block straight under it is a passage, what follows it up to the next such
-// line its words, and what stands before the first the words typed beside them. A message holding none reads as null.
+// A message's words read back into its passages, through the markdown reader every message is drawn with: a line
+// naming a message, with a quoted block straight under it, opens that message's passages, and every quoted block
+// under it is another passage of that message until another line names a new one. What stands before the first
+// passage is the words typed beside them, and what follows a passage is the words put on it. Both the shape a send
+// writes now, with a source named once for all its passages, and the one it wrote before, with a source over every
+// passage, read alike. A message holding none reads as null.
 export function messageQuotes(text: string, source: SourceReader): QuotedWords | null {
   if (!text.includes("\n>")) return null;
 
   const tokens = new Lexer({ gfm: true }).lex(text);
   const quotes: MessageQuote[] = [];
   let words = "";
+  // The message the quoted blocks under it belong to, until a line names another.
+  let named: { messageId: ExactMessageId; source: string } | null = null;
 
   for (let at = 0; at < tokens.length; at += 1) {
     const token = tokens[at]!;
     const next = tokens[at + 1];
-    const id = token.type === "paragraph" && next?.type === "blockquote" ? sourceId(token.raw, source) : null;
 
-    if (id !== null && next?.type === "blockquote") {
-      quotes.push({ messageId: id, source: token.raw.trim(), text: (next as { text: string }).text.trim(), note: "" });
-      at += 1;
-    } else if (quotes.length === 0) {
-      words += token.raw;
-    } else {
-      quotes[quotes.length - 1]!.note += token.raw;
+    if (token.type === "paragraph" && next?.type === "blockquote") {
+      const id = sourceId(token.raw, source);
+
+      if (id !== null) {
+        named = { messageId: id, source: token.raw.trim() };
+        quotes.push({ messageId: id, scope: "passage", senderName: null, source: named.source, text: (next as { text: string }).text.trim(), note: "" });
+        at += 1;
+        continue;
+      }
     }
+
+    if (token.type === "blockquote" && named !== null) {
+      quotes.push({ messageId: named.messageId, scope: "passage", senderName: null, source: named.source, text: (token as { text: string }).text.trim(), note: "" });
+      continue;
+    }
+
+    if (quotes.length === 0) words += token.raw;
+    else quotes[quotes.length - 1]!.note += token.raw;
   }
 
   if (quotes.length === 0) return null;
@@ -124,11 +154,9 @@ export function messageQuotes(text: string, source: SourceReader): QuotedWords |
 
 // The id a line names where it is one line standing straight over a quoted block.
 function sourceId(raw: string, source: SourceReader): ExactMessageId | null {
-  const line = raw.replace(/\n$/u, "");
+  const line = raw.replace(/\n+$/u, "");
 
-  if (line.includes("\n") || !raw.endsWith("\n")) return null;
-
-  return source(line);
+  return line.includes("\n") ? null : source(line);
 }
 
 // The message's words with one of its passages given new words, or taken out where `note` is null.

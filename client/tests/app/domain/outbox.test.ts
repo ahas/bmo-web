@@ -71,7 +71,7 @@ describe("what one press of send puts up", () => {
   });
 
   test("a reply goes on the first message, the one the words go with", () => {
-    const quote = { messageId: "7", senderName: KO.line_73, text: KO.line_73_2 };
+    const quote = { messageId: "7", scope: "message" as const, senderName: KO.line_73, text: KO.line_73_2 };
 
     expect(outboxOf(KO.line_75, [], 100, quote).map((held) => held.reply)).toEqual([quote]);
     expect(outboxOf(KO.line_76, [picked("a.jpg"), picked("b.jpg")], 100, quote).map((held) => held.reply)).toEqual([quote, null]);
@@ -575,7 +575,7 @@ describe("a checked row's key", () => {
 });
 
 test("a line names the message it went out as and the one it answers, each put under its number in the room's new one", () => {
-  const [line] = outboxOf("words", [], 100, { messageId: "3973025898369060353", senderName: null, text: "" });
+  const [line] = outboxOf("words", [], 100, { messageId: "3973025898369060353", scope: "message", senderName: null, text: "" });
   const sent = { ...line!, messageId: "41" };
 
   expect(namedMessages(sent)).toEqual(["41", "3973025898369060353"]);

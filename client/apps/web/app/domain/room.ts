@@ -24,7 +24,7 @@ import type {
   MessagePage,
   MessageReaction,
   NotCarried,
-  ReplyQuote,
+  Quote,
   RoomRoundFigures,
   RoundFiguresOf,
   RoundSpend,
@@ -316,8 +316,8 @@ export interface FeedItem {
   // The words as the bubble stands them: the archive's mark for a file that stands on its own line
   // below is not said twice.
   shownText: string;
-  // The message this one answers, when it is a reply.
-  quote: ReplyQuote | null;
+  // The message this one answers or quotes, when it does.
+  quote: Quote | null;
   imageUrl: string | null;
   // Whether that picture is the sticker the message was sent as, standing in the sticker's box rather than as a
   // photo. Absent on every other row.
@@ -587,7 +587,7 @@ export interface QuoteLook {
   media: QuoteMedia | null;
 }
 
-function quoteMedia(quote: ReplyQuote): QuoteMedia | null {
+function quoteMedia(quote: Quote): QuoteMedia | null {
   const attachment = quote.attachment ?? null;
 
   if (quote.pictured === true) {
@@ -629,7 +629,7 @@ function carriedWords(t: Translate, media: QuoteMedia, text: string): string {
 // What a quote stands: who said the answered message, one line of what it said — its caption, the
 // archive's mark for what it carried taken off — and what it carried, or the archive's mark for a
 // message it no longer has.
-export function quoteText(t: Translate, quote: ReplyQuote): QuoteLook {
+export function quoteText(t: Translate, quote: Quote): QuoteLook {
   if (quote.senderName === null) {
     return { name: t("room.label.unknown_message"), words: "", media: null };
   }

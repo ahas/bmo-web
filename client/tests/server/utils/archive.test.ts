@@ -571,7 +571,7 @@ describe("a page of a room", () => {
     // Both rows wear the name the person last went by on the page, whichever of their numbers said them, and the
     // answer quoting the other number's line names the same person by it (docs/web.md, 「Profile photos」).
     expect([first?.senderName, second?.senderName]).toEqual(["Carol Kim", "Carol Kim"]);
-    expect(second?.replyQuote).toEqual({ messageId: "1", senderName: "Carol Kim", text: "words 1", pictured: false, attachment: null });
+    expect(second?.replyQuote).toEqual({ messageId: "1", scope: "message", senderName: "Carol Kim", text: "words 1", pictured: false, attachment: null });
     expect([first?.personKey, second?.personKey]).toEqual(["a8", "a8"]);
     // A sender no account holds keeps the name the archive filed their line with, and carries no key of its own.
     const unlinked = (await readMessagePage(-7, null, 100)).messages[3]!;
@@ -591,7 +591,7 @@ describe("a page of a room", () => {
     ]);
     expect(reply.expressions).toEqual([]);
     expect(reply.formats).toEqual([]);
-    expect(reply.replyQuote).toEqual({ messageId: "1", senderName: "person-a", text: "words 1", pictured: false, attachment: null });
+    expect(reply.replyQuote).toEqual({ messageId: "1", scope: "message", senderName: "person-a", text: "words 1", pictured: false, attachment: null });
     // The metadata of the person's words is asked even of a message that carries no file; an agent's answer that
     // carries none stands as its markdown and is asked nothing; the files are listed only where the page names one.
     expect(receiver.asked.filter((one) => /\/(files|metadata)$/.test(one.path)).map((one) => one.path).sort()).toEqual([

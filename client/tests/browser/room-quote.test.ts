@@ -206,7 +206,7 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
         await page.locator("[data-quote-panel]").getByRole("button", { name: say("common.action.save") }).click();
         expect(await page.locator("[data-quote-chip]").first().innerText()).toBe("How to widen the band?");
 
-        // The send: one message, the words first, each passage under the line naming the answer, as a reply to it.
+        // The send: one message, the words first, the answer named once with its passages under it, as a reply to it.
         const box = page.locator("form textarea").first();
 
         await box.fill("Two questions");
@@ -215,7 +215,7 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
         expect(sends.length).toBe(1);
         expect(sends[0]!.replyTo).toBe(ANSWER_ID);
         expect(sends[0]!.text.startsWith("Two questions\n\n")).toBe(true);
-        expect(sends[0]!.text.match(new RegExp(`#${ANSWER_ID}`, "gu"))?.length).toBe(2);
+        expect(sends[0]!.text.match(new RegExp(`#${ANSWER_ID}`, "gu"))?.length).toBe(1);
         expect(sends[0]!.text).toContain("power band becomes very narrow");
         expect(sends[0]!.text).toContain("How to widen the band?");
         expect(sends[0]!.text).toContain("How to make it last?");

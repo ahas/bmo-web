@@ -1,6 +1,6 @@
 import { TELEGRAM_CAPTION_LENGTH, TELEGRAM_MESSAGE_LENGTH } from "#shared/config";
 
-import type { ArchivedMessage, ExactMessageId, ReplyQuote, SendOutcomeRecord, SentMessage } from "#shared/types";
+import type { ArchivedMessage, ExactMessageId, Quote, SendOutcomeRecord, SentMessage } from "#shared/types";
 import type { PickedFile } from "./attachments";
 
 // One message handed to the bot and not yet standing in the archive. It goes into the feed the
@@ -25,9 +25,9 @@ export interface OutboxItem {
   reason: string | null;
   // What the bot numbered it, once the send has answered.
   messageId: ExactMessageId | null;
-  // The message it answers, when it is a reply. It stays on the row, so sending it again is the
+  // The message it answers or quotes, when it does. It stays on the row, so sending it again is the
   // same reply.
-  reply: ReplyQuote | null;
+  reply: Quote | null;
 }
 
 // A key no other row or send of any browser will draw. It is drawn from the browser's random source
@@ -39,7 +39,7 @@ export function freshKey(): string {
 // What one press of send puts up: the words as one message, or one message a file, the first
 // of them carrying the words as its caption — which is exactly what the send itself does. A reply
 // is the first message's, the one the words go with.
-export function outboxOf(text: string, files: readonly PickedFile[], now: number, reply: ReplyQuote | null = null): OutboxItem[] {
+export function outboxOf(text: string, files: readonly PickedFile[], now: number, reply: Quote | null = null): OutboxItem[] {
   const sendKey = freshKey();
 
   if (files.length === 0) {
@@ -49,7 +49,7 @@ export function outboxOf(text: string, files: readonly PickedFile[], now: number
   return files.map((file, at) => item(at === 0 ? text : "", file, now, at === 0 ? reply : null, sendKey));
 }
 
-function item(text: string, file: PickedFile | null, now: number, reply: ReplyQuote | null, sendKey: string): OutboxItem {
+function item(text: string, file: PickedFile | null, now: number, reply: Quote | null, sendKey: string): OutboxItem {
   return {
     key: `out-${freshKey()}`,
     sendKey,

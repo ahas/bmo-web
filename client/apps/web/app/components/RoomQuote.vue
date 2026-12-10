@@ -58,10 +58,10 @@ import { imageUrl } from "~/domain/urls";
 
 import { framedAddress } from "#shared/sticker-frames";
 
-import type { ExactMessageId, ReplyQuote } from "#shared/types";
+import type { ExactMessageId, Quote } from "#shared/types";
 import type { QuoteMedia } from "~/domain/room";
 
-const props = defineProps<{ quote: ReplyQuote; chatId: number }>();
+const props = defineProps<{ quote: Quote; chatId: number }>();
 
 const emit = defineEmits<{ jump: [messageId: ExactMessageId] }>();
 

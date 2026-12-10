@@ -626,7 +626,7 @@ import type {
   LiveSnapshot,
   OwnerChat,
   QueuedMessage,
-  ReplyQuote,
+  Quote,
   RoomDayStart,
   SendOutcomeRecord,
   SentAttachments,
@@ -730,7 +730,7 @@ const selected = ref<Set<string>>(new Set());
 // Where a range starts: the last message picked up by hand.
 const anchor = ref<string | null>(null);
 // The message the next send answers, and the row a pressed quote has just brought into view.
-const replyTarget = ref<ReplyQuote | null>(null);
+const replyTarget = ref<Quote | null>(null);
 const replyLine = computed(() => (replyTarget.value === null ? { name: "", words: "" } : quoteText(t, replyTarget.value)));
 // The passages quoted to go with the next message, kept for the room while the console stands (docs/web.md, the room
 // screen's section on quoting passages).
@@ -1974,9 +1974,10 @@ function startReply(key: string): void {
 }
 
 // The quote a send answering this message carries.
-function replyOf(item: ArchivedItem): ReplyQuote {
+function replyOf(item: ArchivedItem): Quote {
   return {
     messageId: item.messageId,
+    scope: "message",
     senderName: item.senderName,
     text: item.text,
     pictured: item.imageUrl !== null,
@@ -1987,7 +1988,7 @@ function replyOf(item: ArchivedItem): ReplyQuote {
 
 // The message a send of passages answers: the reply the box holds, else the one message every passage came from where
 // they all came from one.
-function quotesReply(quotes: readonly PassageQuote[]): ReplyQuote | null {
+function quotesReply(quotes: readonly PassageQuote[]): Quote | null {
   if (replyTarget.value !== null) return replyTarget.value;
 
   const sources = new Set(quotes.map((quote) => quote.messageId));
@@ -2538,7 +2539,7 @@ onScopeDispose(release);
 // afterwards, so nothing waits on the round trip. The box and the tray are emptied here
 // because what was in them is standing in the conversation now. Words the console puts in the room
 // itself go the same road and leave the box, and the reply it holds, as they stand.
-async function send(message: ComposedMessage, fromBox = true, answering: ReplyQuote | null = null): Promise<void> {
+async function send(message: ComposedMessage, fromBox = true, answering: Quote | null = null): Promise<void> {
   typingTeller.stopped();
 
   if (message.files.some((file) => file.voice !== undefined) && message.files.length > 1) {

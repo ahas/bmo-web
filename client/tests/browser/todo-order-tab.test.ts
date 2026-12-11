@@ -246,12 +246,16 @@ describe.skipIf(!origin || !touchReady())("the TODO modal's instruction tab", ()
       expect(await sheet.locator("[data-order-job]").count()).toBe(0);
 
       // The press asks again, and what comes back stands.
+      // The fetch retries a read the network dropped once on its own, so the failed reading may stand for several asks;
+      // the press adds exactly one.
+      const askedBefore = asked.length;
+
       failing = false;
       await sheet.getByRole("button", { name: wording("common.action.refresh") }).first().click();
 
       await sheet.locator("[data-order-job]").first().waitFor({ state: "visible", timeout: 30_000 });
       expect(await sheet.locator("[data-order-prompt]").innerText()).toContain(PROMPT_TEXT.split("\n")[0]);
-      expect(asked).toHaveLength(2);
+      expect(asked.length).toBe(askedBefore + 1);
     } finally {
       await context.close();
     }

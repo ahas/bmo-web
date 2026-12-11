@@ -158,7 +158,10 @@ describe.skipIf(!origin || !touchReady())("the TODO modal's active tab line when
 
         // The item opened on its progress — the row's first tab while it carries no result — which holds the line
         // with nothing pressed.
-        await dialog.getByRole("tab", { name: wording("todo.label.progress"), exact: true, selected: true }).first().waitFor({ timeout: 30_000 });
+        await dialog
+          .getByRole("tab", { name: `${wording("todo.label.progress")} · ${wording("todo.label.rejections", { n: 1 })}`, exact: true, selected: true })
+          .first()
+          .waitFor({ timeout: 30_000 });
 
         const before = await tabRows(page);
 

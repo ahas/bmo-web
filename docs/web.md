@@ -11916,8 +11916,9 @@ so a reader sees and does what their own account may alone, and the agency's wor
   letter or digit, so a separator never stands alone: `{from}: {subject}` with no subject reads as the sender
   alone. A title that comes out empty is the bundle's own screen title in its words. Notices of the same thread, or
   else of the same member, share one tag, so a later one replaces the earlier in the tray. That stream is read for nobody signed in: it is the console's own call on
-  the unit's token, carrying no `Owner-Key`, in the administrator's role the unit still reads its whole stream by
-  (`docs/boundary.md`, 「Calls the console makes」).
+  the unit's token alone, under the manifest's `apiPrefix`, carrying no `Owner-Key` and no `Owner-Role`; the unit
+  sends every event of it only where the account service says that `system:root` is a viewer of
+  `<service>/stream:events` (`docs/boundary.md`, 「Calls the console makes」).
 - **A bundle's notice rings the readers its manifest names for its kind** (bmo-ui's `docs/console-bundles.md`,
   「Who a notice rings」), as bmo-ui's `noticeReaders` reads them from the manifest and the event's member, and
   never every device:

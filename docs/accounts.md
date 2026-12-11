@@ -137,7 +137,9 @@ section states what each does.
   or unit (a system-owned node, for example).
   The object is `<service>/<kind>:<id>`, the service and kind lowercase letters, digits, `-` and `_` (for example
   `agency/supervisor:<name>`, `agency/agent:<name>`, `agency/claude-login:<name>`, `agency/key:<id>`,
-  `agency/model:<name>`, `agency/repository:<name>`, `agency/node:<name>`), or `platform:root`. The relation is
+  `agency/model:<name>`, `agency/repository:<name>`, `agency/node:<name>`, and `<service>/stream:events`, the event stream of a unit the
+  platform reads for the console's notices, on which the unit writes `system:root` as owner when it starts), or
+  `platform:root`. The relation is
   `owner`, `editor`, `viewer`, `member` or `admin`.
 - **Each is a sumida tuple on the rules' `bmo_object` kind,** the object's full name its id, the unit subject
   written as `organization:<unit>#member`. Owning and administering are also editing and viewing, and editing is

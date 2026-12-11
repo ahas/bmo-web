@@ -3,14 +3,12 @@ import { createParser } from "eventsource-parser";
 import { noticeReaders } from "bmo-ui/shared/console-manifest";
 
 import { memberOf, noticeOf } from "../utils/bundle-notices";
-import { SIDEBAR_COUNTS_WORD, dutyOf } from "../utils/bundle-streams";
+import { SIDEBAR_COUNTS_WORD, dutyOf, streamRequest } from "../utils/bundle-streams";
 import { publishConsoleEvent } from "../utils/console-events";
 import { onBundlesRead } from "../utils/console-manifests";
 import { noticeHearers } from "../utils/notice-hearers";
-import { OWNER_ROLE_HEADER } from "../utils/owner-key";
 import { ring } from "../utils/push";
 import { ringsFromThisServer } from "../utils/pushnews";
-import { unitHeaders } from "../utils/units";
 
 import type { NoticeWords } from "../utils/bundle-notices";
 import type { StreamDuty } from "../utils/bundle-streams";
@@ -45,12 +43,11 @@ async function follow(attached: AttachedBundle, duty: StreamDuty, words: NoticeW
   while (!stopping()) {
     try {
       // Nobody is signed in to this read: it is the console's own, on the unit's credential, naming no account and so
-      // carrying no `Owner-Key`, in the role the unit still reads the whole stream by; the notices it raises are each
-      // the reader's own to see, each reader's standing asked of the relation check (`NoticeHearers`).
-      const response = await roadFetch(`${unit.address}/events`, {
-        headers: { ...unitHeaders(unit), [OWNER_ROLE_HEADER]: "administrator", accept: "text/event-stream" },
-        signal: letGo
-      });
+      // carrying no `Owner-Key` and no `Owner-Role`: the unit reads it as `system:root` and sends every event where the
+      // account service says that subject views its stream; the notices it raises are each the reader's own to see,
+      // each reader's standing asked of the relation check (`NoticeHearers`).
+      const request = streamRequest(unit, bundle);
+      const response = await roadFetch(request.url, { headers: request.headers, signal: letGo });
 
       if (!response.ok || response.body === null) throw new Error(String(response.status));
 

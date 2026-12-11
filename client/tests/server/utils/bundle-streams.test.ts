@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { dutyOf } from "../../../apps/web/server/utils/bundle-streams";
+import { dutyOf, streamRequest } from "../../../apps/web/server/utils/bundle-streams";
 import { manifestOf } from "../../support/console-manifest";
 
 // What the console's server follows a bundle's event stream for (docs/web.md, 「Notifications」 and 「Sidebar」): the
@@ -24,4 +24,16 @@ test("a stream asked for neither, or a manifest that names no stream, is not fol
   expect(dutyOf(manifestOf("drive", { events: true }), words, true)).toBeNull();
   expect(dutyOf(manifestOf("mail", { events: true, pushKinds: ["message.created"] }), words, false)).toBeNull();
   expect(dutyOf(manifestOf("mail", { events: false, pushKinds: ["message.created"], ...counted }), words, true)).toBeNull();
+});
+
+test("a stream is read under the manifest's API prefix on the unit's credential alone", () => {
+  const unit = { address: "http://unit.test", token: "unit-token" };
+  const root = streamRequest(unit, manifestOf("mail", { events: true, apiPrefix: "/" }));
+  const screen = streamRequest(unit, manifestOf("mail", { events: true, apiPrefix: "/screen" }));
+
+  expect(root.url).toBe("http://unit.test/events");
+  expect(screen.url).toBe("http://unit.test/screen/events");
+  expect(screen.headers).toEqual({ Authorization: "Bearer unit-token", accept: "text/event-stream" });
+  expect(Object.keys(screen.headers).map((name) => name.toLowerCase())).not.toContain("owner-role");
+  expect(Object.keys(screen.headers).map((name) => name.toLowerCase())).not.toContain("owner-key");
 });

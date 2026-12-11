@@ -1,5 +1,8 @@
+import { unitHeaders } from "./units";
+
 import type { NoticeWords } from "./bundle-notices";
 import type { ConsoleManifest } from "bmo-ui/shared/console-manifest";
+import type { UnitAddress } from "./units";
 
 // What the console's server follows a bundle's event stream for (docs/web.md, 「Notifications」 and 「Sidebar」):
 // the kinds it rings as notices, where this server rings and the bundle gives them words, and whether any event of
@@ -25,4 +28,14 @@ export function dutyOf(manifest: ConsoleManifest, words: NoticeWords | undefined
   const counts = manifest.sidebarUnread !== undefined;
 
   return rings.size === 0 && !counts ? null : { rings, counts };
+}
+
+/** The console's own read of a bundle's event stream: the unit's address and the manifest's `apiPrefix` with `/events`
+ * under it, and the unit's credential alone, with no `Owner-Role` and no `Owner-Key`. The unit lets it read every
+ * event only where the account service answers that `system:root` is a viewer of `<service>/stream:events`. */
+export function streamRequest(unit: UnitAddress, manifest: ConsoleManifest): { url: string; headers: Record<string, string> } {
+  return {
+    url: `${unit.address}${manifest.apiPrefix.replace(/\/+$/, "")}/events`,
+    headers: { ...unitHeaders(unit), accept: "text/event-stream" }
+  };
 }

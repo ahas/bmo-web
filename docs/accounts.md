@@ -757,8 +757,8 @@ section states what each does.
   rules' `platform:root->superuser`. The caller passes as whoever has `has_admin` on it, whatever the chain says, or
   as its owner where the chain allows; no code here branches on who is an administrator. The chain's flag is
   resolved nearest first with locks, which a rule cannot say, so the service adds it to the owner's term itself. A
-  platform administrator therefore may always, for their own BMO and for any other person's, and the administrator's
-  own BMO standing from the chain's flag shows nothing of another person's.
+  platform administrator therefore may personalise their own BMO and any other person's, through the rules' `has_admin`.
+  An administrator's own profile and own-BMO screen hold only what their account owns.
 - **Who sets it:** whoever the rules give `bmo_personalize` on the unit, an organisation permission `manage |
   platform:root->superuser`: a unit's head on that unit and every unit below it, and on every person standing in one
   of them, by sumida's `manage` on the unit, and a platform administrator on every unit and person, as he writes every

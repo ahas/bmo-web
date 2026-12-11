@@ -98,6 +98,19 @@ export async function receivedMembers(roomId: number): Promise<ReceivedMembers> 
   return { members: rows.flatMap((row) => memberOf(row) ?? []), chatMembers: "listed" };
 }
 
+/** The names the room calls its members by, each under the person number the chat service lists them with: the name
+ * the owner set for them where he set one (docs/web.md, the room screen's members entry). A room with no chat-service
+ * members, or one whose list cannot be read, names nobody, and every line keeps the name it arrived with. */
+export async function memberNames(roomId: number): Promise<Map<number, string>> {
+  try {
+    const { members } = await receivedMembers(roomId);
+
+    return new Map(members.flatMap((member) => (member.person === null ? [] : [[member.person, member.name] as const])));
+  } catch {
+    return new Map();
+  }
+}
+
 /** The accounts of the members whose person number is linked to a user who may sign in, by person number. */
 async function consoleAccounts(people: readonly number[]): Promise<Map<number, string>> {
   try {

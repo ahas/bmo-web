@@ -47,6 +47,20 @@ const quotedPage = [
   message(4, { room: -26, senderId: QUOTED_TWO, senderName: "Carol Kim", replyToMessageId: 1, quotedPassage: null })
 ];
 
+// A room that calls its members by names the owner set: the account's person under one of its two numbers, and a
+// number no account holds. Each line is filed under the name its sender gave themselves.
+const ROOM_NAMED_NUMBER = 63;
+const named = [
+  message(1, { room: -30, senderId: QUOTED_ONE, senderName: "carol-chat-a" }),
+  message(2, { room: -30, senderId: QUOTED_TWO, senderName: "Carol Kim", replyToMessageId: 1, reactions: [{ emoji: "\u{1F44D}", by: String(ROOM_NAMED_NUMBER) }, { emoji: "\u{2764}", by: "64" }] }),
+  message(3, { room: -30, senderId: ROOM_NAMED_NUMBER, senderName: "self-chosen", replyToMessageId: 1 }),
+  message(4, { room: -30, senderId: 65, senderName: "self-chosen-b" }),
+  message(5, { room: -30, senderId: ROOM_NAMED_NUMBER, senderName: "agent-a", agentName: "agent-a" })
+];
+const memberRoom = [{ person: QUOTED_ONE, name: "Hana", statusMessage: null }, { person: ROOM_NAMED_NUMBER, name: "Jihwan", statusMessage: "away" }, { person: null, name: "No number" }];
+// A room whose chat service lists no members.
+const unlisted = [message(1, { room: -31, senderId: ROOM_NAMED_NUMBER, senderName: "self-chosen" })];
+
 const page = [
   message(1, { forwardedFrom: { room: -5, messageId: 3, senderName: "person-b" } }),
   message(2, { senderId: 22, senderName: "agent-a", agentName: "agent-a", answerSeconds: 4, round: "round:-7:1:1" }),
@@ -167,7 +181,7 @@ const severalPictures = [
   message(41, { room: -29, text: "", imagePath: "/kept/41.jpg", pictures: ["/kept/41.jpg"] })
 ];
 // The names the receiver says people last went by, by their numbers.
-const lastNames: Record<string, string> = { "5": "Person A", "11": "person-a", "56": "person-c" };
+const lastNames: Record<string, string> = { "5": "Person A", "11": "person-a", "56": "person-c", "64": "person-d" };
 const keptFile = (place: number, kind: string, name: string, type: string | null, size: number | null, kept = true) => ({ place, kind, name, type, size, kept });
 
 function room(id: number, over: Record<string, unknown> = {}): Record<string, unknown> {
@@ -235,6 +249,10 @@ const receiver = standIn("RECEIVER", (one) => {
   if (path === "/rooms/-17/messages") return answer({ items: held, more: false });
   if (path === "/rooms/-15/messages") return answer({ items: handedOver, more: false });
   if (path === "/rooms/-16/messages") return answer({ items: reacted, more: false });
+  if (path === "/rooms/-30/messages") return answer({ items: named, more: false });
+  if (path === "/rooms/-30/members") return answer({ members: memberRoom });
+  if (path === "/rooms/-31/messages") return answer({ items: unlisted, more: false });
+  if (path === "/rooms/-31/members") return answer({ code: "members-unlisted", error: "the chat service lists no members" }, 409);
   if (path === "/rooms/-26/messages") return answer({ items: quotedPage, more: false });
   if (path === "/rooms/-27/answerers" || path === "/rooms/-28/answerers") return answer({ default: "agent-a", voice: "agent-a", items: [{ agentName: "agent-a", defaultAnswerer: true }], more: false });
   if (path === "/rooms/-27/own-number" || path === "/rooms/-28/own-number") return answer({ number: OWN_NUMBER });
@@ -589,6 +607,24 @@ describe("a page of a room", () => {
     expect(whole?.replyQuote?.scope).toBe("message");
     expect(none?.replyQuote).toEqual(whole?.replyQuote);
     expect(whole?.replyQuote?.text).toBe("words 1");
+  });
+
+  test("names each line's sender by the name the room calls them, the person's own name only where the room has none", async () => {
+    const read = (await readMessagePage(-30, null, 100)).messages;
+
+    // The account's person stands under the room's name whichever of their numbers said the line, and so does the line
+    // quoting it; a number no account holds takes the room's name for it, and one the room does not list keeps its own.
+    expect(read.map((one) => one.senderName)).toEqual(["Hana", "Hana", "Jihwan", "self-chosen-b", "agent-a"]);
+    expect(read[1]?.replyQuote?.senderName).toBe("Hana");
+    expect(read[2]?.replyQuote?.senderName).toBe("Hana");
+    expect(read[1]?.reactions.map((one) => one.name)).toEqual(["Jihwan", "person-d"]);
+    expect(read[4]?.agent).toBe(true);
+  });
+
+  test("keeps every name as the line arrived with it where the room's chat service lists no members", async () => {
+    const read = (await readMessagePage(-31, null, 100)).messages;
+
+    expect(read.map((one) => one.senderName)).toEqual(["self-chosen"]);
   });
 
   test("carries each file a message kept, by its place, with its size and type and whether it can be received, and what a reply answers", async () => {

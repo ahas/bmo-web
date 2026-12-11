@@ -11,6 +11,7 @@ import { figuresOf } from "./runfigures";
 import { judgementsWithin, markOf } from "./gate";
 import { withOpenings } from "./openings";
 import { roomPrivacies } from "./room-privacy";
+import { memberNames } from "./room-members";
 import { roomAgentOf, roomAgents } from "./room-agents";
 import { notCarriedOf } from "./message-acts";
 import { carriesFiles, messageMedia } from "./message-media";
@@ -105,8 +106,10 @@ interface ReceivedMessage {
 export interface PagePeople {
   /** The account behind a number, as `a<account>`, and null where none stands or the row carries no number. */
   keyOf: (senderId: number | null) => string | null;
-  /** The name the person behind a key last went by on the page, and none for a key of no account. */
-  nameOf: (key: string | null) => string | undefined;
+  /** The name a row's sender stands under: the room's own name for the person behind a key, else the name that person
+   * last went by on the page; for a number of no account, the room's name for that number. None where the room and
+   * the page give none. */
+  nameOf: (key: string | null, senderId?: number | null) => string | undefined;
 }
 
 // A message as the receiver's own document answers it, read into the names the room screen stands on: its
@@ -186,13 +189,17 @@ function reactorNumber(by: string): number | null {
   return Number.isSafeInteger(number) ? number : null;
 }
 
-// The names the receiver says a page's reactors last went by, each under the text its reactions name it by, asked
-// once for the whole page.
-async function reactorNames(received: readonly ReceivedMessage[]): Promise<Map<string, string>> {
+// The names a page's reactors go by, each under the text its reactions name it by: the name the room calls them by
+// where it lists them, else what the receiver says they last went by, asked once for the whole page.
+async function reactorNames(received: readonly ReceivedMessage[], roomNames: ReadonlyMap<number, string>): Promise<Map<string, string>> {
   const numbers = [...new Set(received.flatMap((message) => message.reactions.flatMap((one) => reactorNumber(one.by) ?? [])))];
-  const named = await peopleNamed(numbers);
+  const named = await peopleNamed(numbers.filter((number) => !roomNames.has(number)));
 
-  return new Map([...named].map(([number, name]) => [String(number), name]));
+  return new Map(numbers.flatMap((number) => {
+    const name = roomNames.get(number) ?? named.get(number);
+
+    return name === undefined ? [] : [[String(number), name] as const];
+  }));
 }
 
 /** Whether a room carries no title of its own, which is how the console names a room from the person it is with and
@@ -291,11 +298,13 @@ export function agentOf(message: Pick<ReceivedMessage, "agentName">): string | u
 }
 
 /** One page's senders as people rather than as numbers: the console account behind each numbered sender, and the name
- * that person last went by on the page (docs/web.md, 「Profile photos」). A person whose words came in on two chat
- * services is one person in the line, under one name, and is found by it. Where the account service cannot answer,
- * the page's read fails with its refusal. */
+ * that person goes by (docs/web.md, 「Profile photos」): the name the room calls them by where it lists one of their
+ * numbers, else the name they last went by on the page. A person whose words came in on two chat services is one
+ * person in the line, under one name, and is found by it. A number of no account takes the room's name for it. Where
+ * the account service cannot answer, the page's read fails with its refusal. */
 export async function pagePeople(
-  messages: readonly Pick<ReceivedMessage, "senderId" | "senderName" | "sentAt" | "messageId">[]
+  messages: readonly Pick<ReceivedMessage, "senderId" | "senderName" | "sentAt" | "messageId">[],
+  roomNames: ReadonlyMap<number, string>
 ): Promise<PagePeople> {
   const accounts = await senderLinks([...new Set(messages.flatMap((message) => (message.senderId === null ? [] : [message.senderId])))])
     .then((links) => new Map(links.map((link) => [link.sender, link.user])));
@@ -304,17 +313,24 @@ export async function pagePeople(
 
     return account === undefined ? null : `a${account}`;
   };
-  const nameOf = new Map<string, string>();
+  const roomNamed = new Map<string, string>();
+  const lastNamed = new Map<string, string>();
 
   for (const message of [...messages].sort((one, other) => one.sentAt - other.sentAt || String(one.messageId).localeCompare(String(other.messageId)))) {
     const key = keyOf(message.senderId);
 
-    if (key !== null && message.senderName !== "") nameOf.set(key, message.senderName);
+    if (key === null) continue;
+
+    const room = message.senderId === null ? undefined : roomNames.get(message.senderId);
+
+    if (room !== undefined) roomNamed.set(key, room);
+    if (message.senderName !== "") lastNamed.set(key, message.senderName);
   }
 
   return {
     keyOf,
-    nameOf: (key: string | null) => (key === null ? undefined : nameOf.get(key))
+    nameOf: (key: string | null, senderId: number | null = null) =>
+      key === null ? (senderId === null ? undefined : roomNames.get(senderId)) : (roomNamed.get(key) ?? lastNamed.get(key))
   };
 }
 
@@ -356,10 +372,12 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
   // person's own BMO's private room that agent's rows stand under the name the room stands under (docs/web.md, 「An
   // agent's private room stands as its agent」). Who each reactor is, named by the receiver, so a reactor with no words
   // on the page is named all the same.
-  const [labels, reactors, standing] = await Promise.all([
+  const roomNamesAsked = memberNames(chatId);
+  const [labels, reactors, standing, roomNames] = await Promise.all([
     agentLabels(),
-    reactorNames(received),
-    roomAgentOf(chatId).catch(() => null)
+    roomNamesAsked.then((names) => reactorNames(received, names)),
+    roomAgentOf(chatId).catch(() => null),
+    roomNamesAsked
   ]);
   // Each message's files are read once, and a reply to a message the page holds quotes it from the page. A row
   // draws its words from the metadata it arrived with unless it is an agent's answer, which stands as its markdown.
@@ -387,9 +405,10 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
   };
   // The account behind a number is the person's alone: an agent's line under it lends that person no name and carries
   // no account (docs/web.md, 「One sender's run is one block」).
-  const people = await pagePeople(received.filter((message) => agents.get(message.messageId) !== true));
+  const people = await pagePeople(received.filter((message) => agents.get(message.messageId) !== true), roomNames);
   const keyed = (message: ReceivedMessage): string | null => (agents.get(message.messageId) === true ? null : people.keyOf(message.senderId));
-  const nameFor = (message: ReceivedMessage): string | undefined => people.nameOf(keyed(message));
+  const nameFor = (message: ReceivedMessage): string | undefined =>
+    agentOf(message) === undefined ? people.nameOf(keyed(message), message.senderId) : undefined;
 
   // Several replies of a page often answer one message; what it said and carried is read once.
   const quoted = new Map<ExactMessageId, Promise<Quote>>();

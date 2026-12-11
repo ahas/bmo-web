@@ -422,8 +422,8 @@ describe.skipIf(!origin || !touchReady())("one person's tabs on the people tab",
 });
 
 // The person's supply tab (docs/web.md, 「System and organisation」, the people tab): the providers their own credentials
-// serve, by name alone, and the order their runs walk, read only, on a stand-in of the account service's read; nothing
-// on it is switched or written.
+// serve, by name alone, and the order their runs walk, read only, on a stand-in of the account service's read, and the
+// monthly credit allowance on the person's own link; nothing else on it is switched or written.
 describe.skipIf(!origin || !touchReady())("one person's supply tab", () => {
   for (const [width, height] of [[1280, 900], [360, 780]] as const) {
     test(`stands the providers and the order resolved for the person, read only, at ${width}px`, async () => {
@@ -446,8 +446,14 @@ describe.skipIf(!origin || !touchReady())("one person's supply tab", () => {
         expect((await order.innerText()).trim()).toBe(
           ["supply.label.source_personal", "supply.label.source_organisation", "supply.label.source_stop"].map((key) => wording(key)).join(" › ")
         );
-        // Nothing on it is switched, written or taken away.
-        expect(await pane.locator('[role="switch"], button, input').count()).toBe(0);
+        // The monthly credit allowance stands under the order, read from the person's own link; nothing else on the pane is
+        // switched, written or taken away.
+        const allowance = pane.locator("[data-supply-credit-allowance]");
+
+        await allowance.locator("[data-supply-allowance-row]").waitFor({ timeout: 20_000 });
+        await allowance.locator("[data-supply-allowance-choice]").waitFor({ timeout: 10_000 });
+        expect(await allowance.locator("[data-supply-allowance-failure]").count()).toBe(0);
+        expect(await pane.locator('[role="switch"], button, input').count()).toBe(await allowance.locator('[role="switch"], button, input').count());
 
         // The pane stands whole inside the screen's width.
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

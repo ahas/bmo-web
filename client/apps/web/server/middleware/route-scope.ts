@@ -1,41 +1,64 @@
 import { withoutBase } from "ufo";
 
+import { shareRead } from "bmo-ui/shared/console-manifest";
+
 import { agency, agencyCall } from "../utils/agency";
+import { relayedRest } from "../utils/bundle-relay";
 import { job, jobCall } from "../utils/job";
 import { itemOfAccount } from "../utils/todo-reach";
 import { filedAccount } from "../utils/agent-ownership";
 import { readSupervisors } from "../utils/axes";
 import { notAdministrator, signedInOf } from "../utils/accounts";
-import { attachedService, readerMay } from "../utils/console-manifests";
-import { openedRoute } from "../utils/opened-routes";
+import { attachedService, bundleFile, readerMay } from "../utils/console-manifests";
+import { fail } from "../utils/fail";
+import { noSignInRoute, openedRoute } from "../utils/opened-routes";
 import { sectionAccessOf } from "../utils/section-access";
 import { mayRead, mayWrite } from "#shared/sections";
+import { wording } from "#shared/wording";
 
 import type { H3Event } from "h3";
 import type { Sealed } from "../utils/accounts";
 import type { Reader } from "../utils/console-manifests";
 
-// A user other than a platform administrator reaches only the routes opened to them, each read under its
-// scope and its console section (docs/web.md, 「Access」); every other route answers them as if nothing stood
-// there. The administrator, a console login and a request nobody signed pass on to the route itself, which
-// refuses the last as it always has. Whether the login is the administrator is the account service's word, read
-// as every route reads it, so a platform administrator the seal did not record passes and one the service no
-// longer names does not. A route is named by its path under the console's base, as its file names it. The relay
-// of a service a manifest names opens to every reader the manifest's role and owner key allow, since the service
-// guards each of its own routes by the role it is handed (docs/web.md, 「Screens a unit brings」).
+// A request nobody signed in reaches no route of the console: the door answers it 401 in one sentence from the
+// pack before any route runs, excepting the one list of calls the docs take with no sign-in, each judged by the
+// token it carries, and the relay's share reads and bundle files, which the manifest names and the relay judges
+// (docs/web.md, 「Access」 and 「Pages with no sign-in」; docs/boundary.md, 「The public address」). A console login
+// counts as signed in. A user other than a platform administrator then reaches only the routes opened to them,
+// each read under its scope and its console section (docs/web.md, 「Access」); every other route answers them as
+// if nothing stood there. The administrator passes everywhere. Whether the login is the administrator is the
+// account service's word, read as every route reads it, so a platform administrator the seal did not record
+// passes and one the service no longer names does not. A route is named by its path under the console's base, as
+// its file names it. The relay of a service a manifest names opens to every reader the manifest's role and owner
+// key allow, since the service guards each of its own routes by the role it is handed (docs/web.md, 「Screens a
+// unit brings」).
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event);
   const path = withoutBase(event.path.split("?")[0] ?? "", config.app.baseURL);
 
-  if (!path.startsWith("/api/") || !carriesSession(event)) {
+  if (!path.startsWith("/api/")) {
     return;
   }
 
-  const session = await getUserSession(event);
+  // A socket's upgrade is the relay's to judge as it opens (utils/bundle-relay.ts), as the session middlewares leave it.
+  if (getRequestHeader(event, "upgrade") !== undefined) {
+    return;
+  }
+
+  // A request carrying no cookie holds no seal to open; asking the session layer about it would mint an empty one.
+  const session = carriesSession(event) ? await getUserSession(event) : null;
+
+  // Nobody signed in: the door's refusal, or the call the docs take with no sign-in passing on to its route,
+  // which judges it by the token it carries. The scope below is a signed-in person's reach, not a visitor's.
+  if (session?.user === undefined) {
+    if (!reachedWithoutSignIn(event, path)) throw fail(401, wording("app.error.sign_in_required"));
+
+    return;
+  }
 
   if (session.sid === undefined) return;
 
-  const signed = session.user === undefined ? null : await signedInOf(session as Sealed);
+  const signed = await signedInOf(session as Sealed);
 
   if (signed?.administrator === true) return;
 
@@ -124,6 +147,28 @@ export default defineEventHandler(async (event) => {
 
   event.context.routeScope = opened.scope;
 });
+
+// Whether a request nobody signed in may reach the route at all: the one list of calls the docs take with no
+// sign-in, and the relay's share reads and bundle files — the manifest names them, and the relay judges them again
+// as it always has, so the door only asks it the same way here.
+function reachedWithoutSignIn(event: H3Event, path: string): boolean {
+  if (noSignInRoute(event.method, path) !== null) return true;
+
+  const parts = path.slice("/api/".length).split("/").filter((part) => part !== "");
+  const service = parts.shift() ?? "";
+  const rest = relayedRest(parts);
+
+  if (rest === null) return false;
+
+  const attached = attachedService(service);
+
+  if (attached === null) return false;
+
+  const asked = `/${rest}`;
+  const reading = ["GET", "HEAD"].includes(event.method.toUpperCase());
+
+  return shareRead(attached.manifest, event.method, asked) || (reading && bundleFile(attached.manifest, asked));
+}
 
 // The routes of a job's questions: the waiting list, an answer, a talk and a pause.
 const QUESTION_ROUTES = /^\/api\/(questions|question-talk|question-pause)$/;

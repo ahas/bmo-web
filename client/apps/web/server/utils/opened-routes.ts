@@ -455,3 +455,51 @@ export function openedRoute(method: string, path: string): OpenedRoute | null {
 
   return openedRoutes.find((route) => route.method === method.toUpperCase() && route.path.test(bare)) ?? null;
 }
+
+/** A call the console takes with no sign-in: its method and path, judged by what the call itself carries. */
+export interface NoSignInRoute {
+  method: string;
+  path: RegExp;
+}
+
+// The calls the console takes with no sign-in, one list beside the opened routes and held to it the same way. Each
+// stands outside the door because it is judged by the token it carries — an invitation's, a pairing's, an install
+// code's, GitHub's signature — or because it answers what stands before any login: the session the browser reads for
+// every page, and what the pages that stand with no sign-in fetch (docs/web.md, 「Access」 and 「Pages with no
+// sign-in」; docs/boundary.md, 「The public address」). Every other `/api/` call of a request nobody signed in the
+// door refuses with 401 and one sentence from the pack, before any route runs. The relay's share reads and a
+// bundle's module and stylesheet are not here: the manifest names them, and the relay judges them as it always has.
+export const noSignInRoutes: readonly NoSignInRoute[] = [
+  // The sign-in's own calls and the three pages' — a reset asked, a reset link read and used, an email's link used.
+  { method: "POST", path: /^\/api\/auth\/(?:login|second-factor)$/ },
+  { method: "POST", path: /^\/api\/auth\/password-resets$/ },
+  { method: "GET", path: /^\/api\/auth\/password-resets\/[^/]+$/ },
+  { method: "POST", path: /^\/api\/auth\/password-resets\/[^/]+$/ },
+  { method: "POST", path: /^\/api\/auth\/email-verifications\/[^/]+$/ },
+  // The session the browser reads for every page, which the sign-in's own module answers.
+  { method: "GET", path: /^\/api\/_auth\/session$/ },
+  // The join page's reads and acts, each judged by the invitation's token (docs/web.md, 「The join page」).
+  { method: "GET", path: /^\/api\/join\/[0-9a-f]+(?:\/share)?$/ },
+  { method: "POST", path: /^\/api\/join\/[0-9a-f]+\/(?:accept|connection|pair|proof|share)$/ },
+  // The desktop app's pairing asked and read, and its release read, which the app checks a server by
+  // (docs/web.md, 「Access」).
+  { method: "POST", path: /^\/api\/desktop\/pairings$/ },
+  { method: "GET", path: /^\/api\/desktop\/pairings\/[A-Za-z0-9_-]+$/ },
+  { method: "GET", path: /^\/api\/desktop\/release$/ },
+  // A node install's script, fetched by the install line (docs/web.md, 「Access」).
+  { method: "GET", path: /^\/api\/node-installs\/[^/]+\/[^/]+$/ },
+  // GitHub's webhook deliveries, judged by their signature (docs/web.md, 「Access」).
+  { method: "POST", path: /^\/api\/github\/deliveries$/ },
+  // What stands before any login: the deployment's features, the bundle a share page asked for stands under, and
+  // the icon collections the cards on no shell draw.
+  { method: "GET", path: /^\/api\/console-features$/ },
+  { method: "GET", path: /^\/api\/console-bundles$/ },
+  { method: "GET", path: /^\/api\/_nuxt_icon\/[^/]+\.json$/ }
+];
+
+/** The no-sign-in call a request asks, or null where nobody signed in may not reach it. */
+export function noSignInRoute(method: string, path: string): NoSignInRoute | null {
+  const bare = path.split("?")[0] ?? path;
+
+  return noSignInRoutes.find((route) => route.method === method.toUpperCase() && route.path.test(bare)) ?? null;
+}

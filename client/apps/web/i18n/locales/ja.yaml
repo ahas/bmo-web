@@ -41,6 +41,7 @@ app:
     wrong_credentials: ユーザー ID またはパスワードが正しくありません。
     machine_gone: このアカウントのマシン（jake）が接続されていません。マシンを再接続するとログインできます。
     accounts_down: アカウントサービスが応答しないため、現在ログインできません。
+    sign_in_required: ログインしてください。
 common:
   title:
     page_not_found: ページが見つかりません

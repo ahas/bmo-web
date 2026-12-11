@@ -41,6 +41,7 @@ app:
     wrong_credentials: The username or password is incorrect.
     machine_gone: "This account's machine (jake) isn't connected. Reconnect the machine to sign in."
     accounts_down: "The account service isn't responding, so you can't sign in right now."
+    sign_in_required: "Please sign in."
 common:
   title:
     page_not_found: Page not found

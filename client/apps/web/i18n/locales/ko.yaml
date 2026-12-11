@@ -41,6 +41,7 @@ app:
     wrong_credentials: 아이디 또는 비밀번호가 맞지 않습니다.
     machine_gone: 이 계정의 기기(jake)가 연결되어 있지 않습니다. 기기를 다시 연결하면 로그인할 수 있습니다.
     accounts_down: 계정 서비스가 응답하지 않아 지금은 로그인할 수 없습니다.
+    sign_in_required: 로그인해야 합니다.
 
 common:
   title:

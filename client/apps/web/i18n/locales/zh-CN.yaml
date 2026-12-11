@@ -41,6 +41,7 @@ app:
     wrong_credentials: 用户名或密码不正确。
     machine_gone: 此账号的设备（jake）未连接。重新连接设备后即可登录。
     accounts_down: 账号服务无响应，目前无法登录。
+    sign_in_required: 请先登录。
 common:
   title:
     page_not_found: 找不到页面

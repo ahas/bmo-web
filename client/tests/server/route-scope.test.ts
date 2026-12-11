@@ -5,10 +5,13 @@ import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import { mayRead, mayWrite } from "../../apps/web/shared/sections";
-import { openedRoute, openedRoutes } from "../../apps/web/server/utils/opened-routes";
+import { wording } from "../../apps/web/shared/wording";
+import { attachBundles } from "../../apps/web/server/utils/console-manifests";
+import { noSignInRoute, noSignInRoutes, openedRoute, openedRoutes } from "../../apps/web/server/utils/opened-routes";
 import { carriesSession } from "../../apps/web/server/utils/session-cookie";
 import { forgetSectionAccess } from "../../apps/web/server/utils/section-access";
 import { standInAccountService } from "../support/account-service";
+import { manifestOf } from "../support/console-manifest";
 import { standInHandler } from "../support/route-handler";
 
 import type { SectionAccessMap } from "../../apps/web/shared/sections";
@@ -78,13 +81,15 @@ const routes = [...routeFiles(apiRoot).map(routeOf), ...moduleRoutes];
 
 const globals: Record<string, unknown> = globalThis;
 let session: Record<string, unknown> = {};
+let cookie: string | undefined = "sealed";
 
-globalsRestoredAfter(["carriesSession", "createError", "defineEventHandler", "getCookie", "getUserSession", "useRuntimeConfig"]);
+globalsRestoredAfter(["carriesSession", "createError", "defineEventHandler", "getCookie", "getRequestHeader", "getUserSession", "useRuntimeConfig"]);
 globals.defineEventHandler = (handler: unknown) => handler;
-globals.getCookie = () => "sealed";
+globals.getCookie = () => cookie;
+globals.getRequestHeader = () => undefined;
 globals.useRuntimeConfig = () => ({ session: { name: "nuxt-session" }, app: { baseURL: "/bmo/" } });
 globals.getUserSession = async () => session;
-globals.createError = (error: { statusCode: number; statusMessage: string }) => Object.assign(new Error(error.statusMessage), error);
+globals.createError = (error: { statusCode: number; statusMessage?: string; message?: string }) => Object.assign(new Error(error.statusMessage ?? error.message), error);
 globals.carriesSession = carriesSession;
 
 const scope = standInHandler((await import("../../apps/web/server/middleware/route-scope")).default);
@@ -452,4 +457,78 @@ describe("a console route as another user meets it", () => {
         .toEqual({ opened: opened.path.source, stands: true });
     }
   });
+});
+
+// The door: a request nobody signed in (docs/web.md, 「Access」). No cookie, an empty one, a seal that opens as
+// nothing and a seal that names no user all answer 401 in the pack's sentence before any route runs, excepting
+// the one list of calls the docs take with no sign-in and the relay's share reads and bundle files, which the
+// manifest names.
+
+const UNSIGNED_STANDINGS: readonly [string, string | undefined, Record<string, unknown>][] = [
+  ["no cookie at all", undefined, {}],
+  ["an empty cookie", "", {}],
+  ["a seal that opens as nothing", "sealed", {}],
+  ["a seal with no user", "sealed", { sid: "bmo.sid=gone" }]
+];
+
+async function refusal(route: Route): Promise<{ statusCode?: number; message?: string }> {
+  try {
+    await scope({ path: `/bmo${route.path}?asked=1`, method: route.method, context: {} });
+
+    return {};
+  } catch (error) {
+    return error as { statusCode?: number; message?: string };
+  }
+}
+
+describe("a console route as nobody signed meets it", () => {
+  for (const [name, held, sealed] of UNSIGNED_STANDINGS) {
+    test(`every route but the calls the docs take with no sign-in answers 401 with ${name}`, async () => {
+      cookie = held;
+      session = sealed;
+
+      for (const route of routes) {
+        const opened = noSignInRoute(route.method, route.path) !== null;
+
+        expect({ route: route.file, status: await answer(route) }).toEqual({ route: route.file, status: opened ? 200 : 401 });
+      }
+    });
+  }
+
+  test("the refusal says the pack's sentence", async () => {
+    cookie = undefined;
+    session = {};
+
+    const error = await refusal({ file: "todos.get", method: "GET", path: "/api/todos" });
+
+    expect({ status: error.statusCode, message: error.message }).toEqual({ status: 401, message: wording("app.error.sign_in_required") });
+  });
+
+  test("every call the docs take with no sign-in names a route that stands", () => {
+    for (const asked of noSignInRoutes) {
+      expect({ route: `${asked.method} ${asked.path.source}`, stands: routes.some((route) => route.method === asked.method && asked.path.test(route.path)) })
+        .toEqual({ route: `${asked.method} ${asked.path.source}`, stands: true });
+    }
+  });
+
+  // The relay's share reads and a bundle's module and stylesheet stay decided by the manifest (docs/web.md,
+  // 「Screens a unit brings」): the door lets the named reads through for the relay to judge, and nothing else of
+  // the service or of a service no manifest names.
+  test("a share read and a bundle's files reach the relay with no sign-in, and nothing else does", async () => {
+    attachBundles([{ manifest: manifestOf("unit-a", { shareReads: ["/documents/{token}"] }), unit: { address: "http://unit.invalid", token: null }, words: {} }]);
+    cookie = undefined;
+    session = {};
+
+    for (const [route, status] of [
+      [{ file: "a share read the manifest names", method: "GET", path: "/api/unit-a/documents/abc" }, 200],
+      [{ file: "the bundle's module", method: "GET", path: "/api/unit-a/console/bundle.js" }, 200],
+      [{ file: "a share read asked as a change", method: "POST", path: "/api/unit-a/documents/abc" }, 401],
+      [{ file: "a path the manifest names no share read under", method: "GET", path: "/api/unit-a/settings" }, 401],
+      [{ file: "another service's share-shaped read", method: "GET", path: "/api/unit-b/documents/abc" }, 401]
+    ] as const) {
+      expect({ route: route.file, status: await answer(route) }).toEqual({ route: route.file, status });
+    }
+  });
+
+  afterAll(() => void attachBundles([]));
 });

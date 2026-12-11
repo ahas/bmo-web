@@ -1,6 +1,7 @@
 import { getCurrentInstance } from "vue";
 
-import { useHeldItems, waitEnded } from "~/domain/held-items";
+import { useHeldItems } from "~/domain/held-items";
+import { noticeKeys, unreadCount, useNoticeReads } from "~/domain/notice-reads";
 import { useOwnerChecks } from "~/domain/owner-checks";
 import { shareInLent } from "~/domain/side-lend";
 import { useOpenQuestions, type QuestionCard } from "~/domain/questions";
@@ -76,24 +77,42 @@ function storeSideTab(tab: SideTab): void {
 
 /** What waits on the owner (docs/web.md, 「The side panel」): the questions put to him, the checks left to him on items
  * whose work is done and the held items with what each waits for, read once for every place that shows them. The
- * count takes a held item only once every moment it waits for has ended, since then it waits on a decision alone. */
+ * count takes a held item only once every moment it waits for has ended, since then it waits on a decision alone, and
+ * only the notices the reader has not marked read. */
 export interface OwnerNotices {
   questions: ComputedRef<QuestionCard[]>;
   checks: ComputedRef<OwnerCheck[]>;
   held: ComputedRef<HeldItem[]>;
   count: ComputedRef<number>;
+  /** Whether a notice, by its key, is one the reader has not marked read. */
+  unread: (key: string) => boolean;
+  /** Marks every notice in the list read and answers how many were unread; throws where it could not be kept. */
+  readAll: () => Promise<number>;
 }
 
 export function useOwnerNotices(t: Translate): OwnerNotices {
   const { open } = useOpenQuestions(t);
   const { checks } = useOwnerChecks();
   const { held } = useHeldItems();
+  const reads = useNoticeReads();
+  const keys = computed(() => noticeKeys(open.value, checks.value, held.value));
+  const count = computed(() => unreadCount(keys.value, reads.read.value));
+
+  async function readAll(): Promise<number> {
+    const marked = count.value;
+
+    await reads.readAll(keys.value);
+
+    return marked;
+  }
 
   return {
     questions: open,
     checks,
     held,
-    count: computed(() => open.value.length + checks.value.length + held.value.filter(waitEnded).length)
+    count,
+    unread: (key) => !reads.read.value.includes(key),
+    readAll
   };
 }
 

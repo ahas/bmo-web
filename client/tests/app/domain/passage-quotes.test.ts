@@ -87,6 +87,34 @@ describe("passages quoted from a room's messages", () => {
     expect(read?.quotes[0]?.note).toBe("first\n\n- a list\n- of points");
   });
 
+  test("keep a `>` line run into the words put on a passage as those words, not as another passage", () => {
+    const quote = passageQuote(t, "5", "agent-a", "the chosen part", "I read it as\n> a line of my own\nand so on");
+    const read = messageQuotes(quotedMessage("", [quote]))!;
+
+    expect(read.words).toBe("");
+    expect(read.quotes.length).toBe(1);
+    expect(read.quotes[0]!.text).toBe("the chosen part");
+    expect(read.quotes[0]!.note).toBe("I read it as\n> a line of my own\nand so on");
+
+    // Changing those words keeps the person's own line out of the quoted blocks it is not made of.
+    const rewritten = messageQuotes(rewrittenQuote(read, 0, "changed"))!;
+
+    expect(rewritten.quotes.length).toBe(1);
+    expect(rewritten.quotes[0]!.text).toBe("the chosen part");
+    expect(rewritten.quotes[0]!.note).toBe("changed");
+  });
+
+  test("read the next passage of a source past a `>` line standing in the words on the first", () => {
+    const first = passageQuote(t, "5", "agent-a", "first chosen", "mine\n> my own line");
+    const other = passageQuote(t, "5", "agent-a", "chosen later", "");
+    const read = messageQuotes(quotedMessage("", [first, other]))!;
+
+    expect(read.quotes.map((one) => [one.messageId, one.text, one.note])).toEqual([
+      ["5", "first chosen", "mine\n> my own line"],
+      ["5", "chosen later", ""]
+    ]);
+  });
+
   test("read nothing out of words that only quote, with no line naming a message over the quote", () => {
     expect(messageQuotes("plain words")).toBeNull();
     expect(messageQuotes("as said\n\n> a quote\n\nmy answer")).toBeNull();

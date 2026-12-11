@@ -110,10 +110,12 @@ export function quotedMessage(words: string, quotes: readonly MessageQuote[]): s
 
 // A message's words read back into its passages, through the markdown reader every message is drawn with: a line
 // naming a message, with a quoted block straight under it, opens that message's passages, and every quoted block
-// under it is another passage of that message until another line names a new one. What stands before the first
-// passage is the words typed beside them, and what follows a passage is the words put on it. Both the shape a send
-// writes now, with a source named once for all its passages, and the one it wrote before, with a source over every
-// passage, read alike. A message holding none reads as null.
+// standing on its own under it — parted from what went before by a blank line, which is how a send sets each
+// passage — is another passage of that message until another line names a new one. What stands before the first
+// passage is the words typed beside them, and what follows a passage is the words put on it, a `>` line run into
+// those words among them: it quotes nothing, since the words put on a passage are the person's own. Both the shape
+// a send writes now, with a source named once for all its passages, and the one it wrote before, with a source over
+// every passage, read alike. A message holding none reads as null.
 export function messageQuotes(text: string, source: SourceReader): QuotedWords | null {
   if (!text.includes("\n>")) return null;
 
@@ -138,7 +140,9 @@ export function messageQuotes(text: string, source: SourceReader): QuotedWords |
       }
     }
 
-    if (token.type === "blockquote" && named !== null) {
+    // A block that stands on its own under a passage, parted from it by a blank line, is the next passage the send
+    // wrote; a `>` line running on from the words after a passage is one of those words.
+    if (token.type === "blockquote" && named !== null && tokens[at - 1]?.type === "space") {
       quotes.push({ messageId: named.messageId, scope: "passage", senderName: null, source: named.source, text: (token as { text: string }).text.trim(), note: "" });
       continue;
     }

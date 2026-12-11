@@ -6088,7 +6088,8 @@ Four bounds keep it from growing forever.
   - **Read back**: only a message of the reader's own is read back, and only under the exact source line one of the
     four packs writes (their shapes served by `/api/rooms/quote-sources`, so a reader who changes language keeps
     their cards and marks); anybody else's words stand as written, however they look. Such a message is read with the markdown
-    lexer, every quoted block under a source line reading as another passage of it, and the same holds for a
+    lexer, every quoted block standing on its own under a source line reading as another passage of it while a `>`
+    line run into the words put on a passage stays those words, and the same holds for a
     message sent before a source was named once, with the line over every passage. Its bubble stands its words and
     then its quotes as the same card a reply stands (`RoomQuote`), one card for each message its passages came from:
     the line the send wrote, naming its sender and the message, once over its passages and pressed to go there, with

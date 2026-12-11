@@ -15,7 +15,7 @@ export default defineEventHandler(async (event): Promise<{ ok: true }> => {
   const user = Number(signed.id);
   const standing = await standingBmoOf(user);
 
-  if (!signed.administrator && !standing.personalize) throw fail(403, wording("bmo_profile.error.withheld"));
+  if (!standing.personalize) throw fail(403, wording("bmo_profile.error.withheld"));
 
   await standSupervisor(user, { given: true });
   await standOwnBmo(user, { profile: true }).catch((error: unknown) => console.error(`account ${user}: its BMO could not take its profile: ${String(error)}`));

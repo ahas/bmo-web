@@ -13,7 +13,7 @@ export default defineEventHandler(async (event): Promise<void> => {
   const user = Number(signed.id);
   const standing = await standingBmoOf(user);
 
-  if (!signed.administrator && !standing.personalize) throw fail(403, wording("bmo_profile.error.withheld"));
+  if (!standing.personalize) throw fail(403, wording("bmo_profile.error.withheld"));
 
   await receiverCall(receiver().DELETE("/supervisors/{supervisorName}", { params: { path: { supervisorName: `u${user}` }, query: { by: signed.name } } }), {
     codes: SUPERVISOR_CODES

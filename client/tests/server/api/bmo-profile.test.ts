@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
 import { globalsRestoredAfter } from "../../support/globals";
 import { asked, routeOf } from "../../support/nitro";
@@ -27,10 +27,12 @@ const STANDING = {
   own: { name: "Kept", callNames: [], picture: false }
 };
 
+let personalizing = false;
+
 const service = standIn(
   "WEB_SERVER",
   (call) => {
-    if (call.method === "GET" && call.path === "/users/12/agent") return answer(STANDING);
+    if (call.method === "GET" && call.path === "/users/12/agent") return answer({ ...STANDING, personalize: personalizing });
     if (call.method === "PUT" && call.path === "/users/12/agent") return answer({ code: "personalize-withheld", error: "the user may not personalise their BMO" }, 403);
     if (call.method === "PUT" && call.path === "/companies/1/agent") return answer({ code: "forbidden", error: "only the administrator and the company's heads" }, 403);
 
@@ -38,6 +40,12 @@ const service = standIn(
   },
   { headers: true }
 );
+
+const receiver = standIn("RECEIVER", (call) => {
+  if (call.method === "DELETE" && call.path.startsWith("/supervisors/u12")) return new Response(null, { status: 204 });
+
+  return answer({ code: "no-route", error: "no route" }, 404);
+});
 
 standIn("AGENCY", (call) => {
   if (call.method === "GET" && call.path === "/supervisors") return answer({ items: [{ name: "u12", label: "member-d", ownerAccount: 12 }], more: false });
@@ -82,6 +90,38 @@ describe("a person's own BMO taken away or made again", () => {
       expect(refused.status).toBe(403);
       expect(refused.message).toBe(wording("bmo_profile.error.withheld"));
     }
+  });
+});
+
+describe("an administrator's own BMO taken away or made again", () => {
+  const administrator = async () => ({ id: 12, name: "member-d", administrator: true });
+  const member = globals.signedInUser;
+
+  afterEach(() => {
+    globals.signedInUser = member;
+    personalizing = false;
+  });
+
+  test("is refused where the account service's answer withholds it, the administrator's pass being the rules' to give", async () => {
+    globals.signedInUser = administrator;
+    personalizing = false;
+
+    for (const route of [addOwn, removeOwn]) {
+      const refused = await asked(route, {});
+
+      expect(refused.status).toBe(403);
+      expect(refused.message).toBe(wording("bmo_profile.error.withheld"));
+    }
+  });
+
+  test("is done where the account service's answer allows it", async () => {
+    globals.signedInUser = administrator;
+    personalizing = true;
+    receiver.asked.length = 0;
+
+    expect((await asked(addOwn, {})).status).toBe(200);
+    expect((await asked(removeOwn, {})).status).toBe(200);
+    expect(receiver.asked.some((call) => call.method === "DELETE" && call.path.startsWith("/supervisors/u12"))).toBe(true);
   });
 });
 

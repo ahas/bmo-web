@@ -10127,7 +10127,7 @@ it, are the account service's word.
   remove and a field adding the name typed on Enter, a name refused there said under the field —, and the
   persona's choice with what the units below may do with it; 저장 at the form's foot, open only while one differs,
   writes the name and the call names first and then the choices.
-- **BMO 설정 권한** is who under the node may personalise their BMO, for the administrator and a reader who heads the node: the unit's own row
+- **BMO 설정 권한** is who under the node may personalise their BMO, for a reader the account service's relation rules let set it (the platform administrator and a head of the node): the unit's own row
   first, then one row for each person standing in it, every row a choice of 허용, 막음 and 상위 조직 따름 — 전역 설정 따름
   on a company, which follows the platform's word — a row that follows saying under its name what it comes to, 상위
   조직을 따라 허용 or 상위 조직을 따라 막음, 전역 설정을 따라 허용 or 막음 on a company. A unit below is set at its own node.
@@ -10328,7 +10328,9 @@ by the agency for them; the console decides none of it.
   it (`agent-profile.personalize`, `docs/accounts.md`, 「A person's BMO profile」): its row's more-menu holds 삭제,
   asked first, and with none standing 에이전트 추가's window offers 감독관 · 내 BMO, which makes `u<user>` as their
   sign-up makes one and stands its profile on it, then saves the name typed as the BMO's own name. The console's own routes do it (`POST` and `DELETE /api/account/own-bmo`), each
-  refused 403 to a reader whose organisation withholds it.
+  refused 403 where the account service's `personalize` answer for the reader's own BMO is false. The routes make no
+  exception for the administrator: that answer is the relation rules' word for the BMO's owner, and the platform
+  administrator's pass is stated there (`docs/accounts.md`, 「A person's BMO profile」), never in the console.
 - **The platform administrator adds and removes supervisors here,** at their own node: 에이전트 추가's window offers
   감독관 and each supervisor's more-menu but their own BMO's holds 삭제 (「Agent management screen」, 「감독관」). A
   supervisor stands under an account alone, so one they add is filed under their own; any other reader makes only

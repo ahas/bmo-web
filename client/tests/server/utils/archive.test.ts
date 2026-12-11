@@ -617,7 +617,7 @@ describe("a page of a room", () => {
     expect(read.map((one) => one.senderName)).toEqual(["Hana", "Hana", "Jihwan", "self-chosen-b", "agent-a"]);
     expect(read[1]?.replyQuote?.senderName).toBe("Hana");
     expect(read[2]?.replyQuote?.senderName).toBe("Hana");
-    expect(read[1]?.reactions.map((one) => one.name)).toEqual(["Jihwan", "person-d"]);
+    expect(read[1]?.reactions?.map((one) => one.name)).toEqual(["Jihwan", "person-d"]);
     expect(read[4]?.agent).toBe(true);
   });
 

@@ -390,6 +390,22 @@ describe("the rooms", () => {
     numbered.added = false;
   });
 
+  test("a removed room stays off the list when a new message numbers it again, until the add flow adds it", async () => {
+    const listed = async () => (await listRooms()).map((one) => one.chatId);
+    const again = room(-27, { title: "Again", messageCount: 2, lastMessageAt: 160_000 });
+
+    rooms.push(again);
+
+    try {
+      expect(await listed()).not.toContain(-27);
+
+      again.added = true;
+      expect(await listed()).toContain(-27);
+    } finally {
+      rooms.splice(rooms.indexOf(again), 1);
+    }
+  });
+
   test("a room the receiver marks unlisted stays off the list, and is named still where a view asks for it", async () => {
     const framed = room(-26, { title: "Framed", lastMessageAt: 5_000, supervisors: ["agent-b"], listed: false });
 

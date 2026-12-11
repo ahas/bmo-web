@@ -12,6 +12,7 @@ import {
   buildDays,
   choosingMotion,
   copyItemOf,
+  deletedBody,
   feedRead,
   handOvers,
   keptRows,
@@ -1034,6 +1035,32 @@ describe("a message that is only what it carried", () => {
     expect(album).toHaveLength(1);
     expect(album[0]?.look.variant).toBe("soft");
     expect(captioned?.look.variant).toBe("soft");
+  });
+});
+
+describe("what a delete question shows of the message it would delete", () => {
+  const bare = { shownText: "", fileNames: [] as string[], stickerEmoji: undefined as string | undefined, imageUrl: null as string | null };
+
+  test("is its words whole, line breaks kept, before anything it carried", () => {
+    const words = "first line\nsecond line";
+
+    expect(deletedBody(wording, { ...bare, shownText: words, fileNames: ["a.pdf"], stickerEmoji: "💭", imageUrl: "/kept/1.jpg" })).toBe(words);
+  });
+
+  test("is the names of its files, joined with commas, where it has no words", () => {
+    expect(deletedBody(wording, { ...bare, shownText: "  ", fileNames: ["a.pdf", "b.txt"], imageUrl: "/kept/1.jpg" })).toBe("a.pdf, b.txt");
+  });
+
+  test("is the emoji it stands as where it has neither words nor files", () => {
+    expect(deletedBody(wording, { ...bare, stickerEmoji: "💭", imageUrl: "/kept/1.jpg" })).toBe("💭");
+  });
+
+  test("is the word for its picture where a picture is all it kept", () => {
+    expect(deletedBody(wording, { ...bare, imageUrl: "/kept/1.jpg" })).toBe(wording("room.label.quote_picture"));
+  });
+
+  test("is the mark that says it is empty where it carried nothing", () => {
+    expect(deletedBody(wording, bare)).toBe(wording("room.label.empty_message"));
   });
 });
 

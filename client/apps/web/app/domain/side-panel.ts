@@ -96,7 +96,8 @@ export function useOwnerNotices(t: Translate): OwnerNotices {
   const { held } = useHeldItems();
   const reads = useNoticeReads();
   const keys = computed(() => noticeKeys(open.value, checks.value, held.value));
-  const count = computed(() => unreadCount(keys.value, reads.read.value));
+  // Nothing is unread before the marks kept are known, so the lists that arrive first never flash the whole count.
+  const count = computed(() => (reads.settled.value ? unreadCount(keys.value, reads.read.value) : 0));
 
   async function readAll(): Promise<number> {
     const marked = count.value;
@@ -111,7 +112,7 @@ export function useOwnerNotices(t: Translate): OwnerNotices {
     checks,
     held,
     count,
-    unread: (key) => !reads.read.value.includes(key),
+    unread: (key) => reads.settled.value && !reads.read.value.includes(key),
     readAll
   };
 }

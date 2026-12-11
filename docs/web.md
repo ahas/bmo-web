@@ -7455,9 +7455,13 @@ Four bounds keep it from growing forever.
   under the notice they answer. **The held items follow,** under their own heading, each with its number and title
   as the same link, its hold's reason and the moments the hold waits for as the job service records them, each a
   link to the item waited on and marked once it came or can no longer come; a member reads the holds of their own
-  items alone. A held item is no question and carries no reply button. Their count, the questions', the checks' and
-  the held items' whose every awaited moment has ended together, stands on the tab, on the folded strip's notices
-  icon and on the narrow screen's panel button.
+  items alone. A held item is no question and carries no reply button. **Each notice not yet read wears a dot,** and the count
+  — on the tab, on the folded strip's notices icon and on the narrow screen's panel button — is the unread
+  notices alone: the questions, the checks and the held items whose every awaited moment has ended. It reads
+  nothing until the reader's kept marks have come. **A read-all button** marks every notice in the list read: the
+  dots and the count go at once, the notices stay in the list, and a notice says how many were marked.
+  The marks are kept per account in the tab state `notice-reads`, read once for the page, so another tab or
+  device shows a press made there once it is reloaded.
 - **The artifacts tab shows a share page:** a press on a link to a console share page, `<base>/<bundle>/share/<key>`, anywhere in
   the console, opens it in this tab rather than leaving the console, the drawer opened for it on a narrow screen. A
   share page lets the console alone frame it (`frame-ancestors 'self'`), as an embedded room does. Its head copies

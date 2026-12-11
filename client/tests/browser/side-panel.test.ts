@@ -57,7 +57,7 @@ afterAll(async () => {
   await browser?.close();
 }, BROWSER_HOOK_MS);
 
-async function open(width: number, height: number): Promise<BrowserContext> {
+async function open(width: number, height: number, marks: Promise<void> = Promise.resolve()): Promise<BrowserContext> {
   const phone = width < 640;
   const context = await browser!.newContext({ viewport: { width, height }, locale: "en-US", isMobile: phone, hasTouch: phone, serviceWorkers: "block", reducedMotion: "reduce" });
   const at = cookie.indexOf("=");
@@ -73,6 +73,7 @@ async function open(width: number, height: number): Promise<BrowserContext> {
 
   await context.route(/\/api\/tab-states\/notice-reads$/, async (route) => {
     if (route.request().method() === "PUT") kept = (route.request().postDataJSON() as { state: unknown }).state;
+    else await marks;
 
     await route.fulfill({ json: { state: kept } });
   });
@@ -337,6 +338,40 @@ describe.skipIf(!origin || !touchReady())("the side panel", () => {
       }
     }, 120_000);
   }
+
+  test("counts nothing until the kept read marks have come", async () => {
+    let release: () => void = () => undefined;
+    const context = await open(1280, 900, new Promise<void>((resolve) => (release = resolve)));
+
+    try {
+      const page = await context.newPage();
+
+      await page.goto(`${origin}/`, { waitUntil: "load" });
+      await stood(page);
+
+      const noticesTab = page.locator('[role="tab"]:visible', { hasText: "Notices" }).last();
+
+      await noticesTab.waitFor({ state: "visible", timeout: 20_000 });
+      await noticesTab.click();
+
+      const row = page.locator("[data-owner-question]", { has: page.getByText("question-words", { exact: true }) }).last();
+
+      await row.waitFor({ state: "visible", timeout: 20_000 });
+      expect(await row.locator("[data-notice-unread]").count()).toBe(0);
+      expect(await page.locator("[data-notice-read-all]:visible").last().isDisabled()).toBe(true);
+      expect(
+        await page.evaluate(() => [...document.querySelectorAll("[data-notice-count]")].some((one) => /·\s*\d/.test(one.getAttribute("aria-label") ?? "")))
+      ).toBe(false);
+
+      release();
+
+      await row.locator("[data-notice-unread]").waitFor({ state: "attached", timeout: 20_000 });
+      await page.waitForFunction(() => document.querySelector("[data-notice-count]")?.getAttribute("aria-label")?.endsWith("· 1") ?? false, null, { timeout: 20_000 });
+    } finally {
+      release();
+      await context.close();
+    }
+  }, 120_000);
 
   for (const one of CASES) {
     test(`marks every notice read and clears the count, ${one.width}px wide`, async () => {

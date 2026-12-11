@@ -572,6 +572,8 @@ room:
     bad_reply_id: "The number of the message to reply to isn't valid."
     bad_send_key: "The send key isn't valid."
     brain_read_failed: "Couldn't load the Brain records."
+    clear_failed: "Couldn't clear the chat history."
+    clear_round_running: A supervisor is answering in this room, so it can't be cleared now. Try again once the answer is done.
     delete_failed: "Couldn't delete the message."
     drafts_read_failed: "Couldn't load the draft records."
     edit_empty: Enter the edited message.
@@ -645,6 +647,7 @@ room:
     removal_chat: "That isn't a room number."
     removal_infrastructure: "This is an operations room named in the configuration, so it can't be deleted."
     removal_not_administrator: Only an administrator can delete a room registration.
+    removal_own_room: The default room can't be deleted. To delete it, delete the supervisor.
     removal_owners_chat: "This is the administrator's own private chat, so it can't be deleted."
     supervisors_read_failed: "Couldn't load the room's supervisors."
     supervisors_save_failed: "Couldn't change the room's supervisors."
@@ -698,6 +701,7 @@ room:
     cancel_recording: Cancel recording
     cancel_reply: Cancel reply
     choose_messages: Select messages
+    clear_record: Clear chat history
     copy_all: Copy all
     copy_ref: Copy message reference
     copy_text: Copy text only
@@ -1012,6 +1016,9 @@ room:
     owner_voice_down: "{service} can't send as you, so a supervisor without its own bot in this room can't answer here."
     owner_voice_read_only: "{service} only reads this room through your account, so a supervisor without its own bot in this room can't answer here."
     owner_voice_avatar_off: "Avatar mode is off, so a supervisor without its own bot in this room can't answer here."
+    clear_ask: Clear this room's chat history?
+    clear_note: Everyone loses this room's messages and files. The room, its members, its settings and the supervisors' sessions stay, and the chat on the chat service isn't touched.
+    cleared: Chat history cleared.
     delete_ask: Delete this message?
     forwarded: "Forwarded to the {room} room."
     id_copied: Message reference copied.

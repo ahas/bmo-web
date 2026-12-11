@@ -1,6 +1,6 @@
 <template>
   <!-- A right press or a held finger on a room of a room list stands that room's own menu (docs/web.md, 「A room's menu
-       in a room list」): its information, its supervisor's session handed over or reset, and leaving it or removing its
+       in a room list」): its information, its supervisor's session handed over or reset in its default room, the clearing of its record in any other, and leaving it or removing its
        registration, each only where the reader may. One menu serves every row the surface holds, drawn apart from the
        list; which room it was asked over is read off the press, from the row's `data-room-row`. -->
   <PointMenu ref="menu" @update:open="onMenu" />
@@ -15,19 +15,21 @@
 import { useHoldMenu } from "bmo-ui/app/domain/holdmenu";
 import { useIsland } from "bmo-ui/app/domain/island";
 import { roomMayWrite, useAdministrator, useSignedUser } from "~/domain/access";
-import { agentSessionItems } from "~/domain/agent-session";
+import { roomSessionItems } from "~/domain/agent-session";
 import { useConfirm } from "~/domain/confirm";
+import { useRoomClear } from "~/domain/room-clear";
 import { useHeldRoomList } from "~/domain/room-list";
 import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access";
 
 import type { ContextMenuItem } from "@nuxt/ui";
-import type { RoomEntry, RoomGovernance } from "#shared/types";
+import type { RoomEntry, RoomGovernance, RoomSessionActs } from "#shared/types";
 import type { AgentSessionAsk } from "~/domain/agent-session";
 
 const { t } = useI18n();
 const route = useRoute();
 const island = useIsland(t);
 const askFirst = useConfirm();
+const clearRecord = useRoomClear();
 const administrator = useAdministrator();
 const signedUser = useSignedUser();
 const access = useSectionAccess();
@@ -48,7 +50,7 @@ const removing = ref<{ chatId: number; title: string } | null>(null);
 interface RoomActs {
   entry: RoomEntry;
   governs: boolean;
-  agents: string[];
+  session: RoomSessionActs;
 }
 
 const NO_ENTRY: RoomEntry = { letIn: false, takeOut: false, messenger: false, leaves: false };
@@ -57,10 +59,10 @@ async function readActs(chatId: number): Promise<RoomActs> {
   const [entry, governance, agents] = await Promise.all([
     $fetch<RoomEntry>(`/api/rooms/${chatId}/entry`).catch(() => NO_ENTRY),
     $fetch<RoomGovernance>(`/api/rooms/${chatId}/governance`).catch(() => ({ governs: false })),
-    $fetch<string[]>(`/api/rooms/${chatId}/session-agents`).catch(() => [])
+    $fetch<RoomSessionActs>(`/api/rooms/${chatId}/session-agents`).catch((): RoomSessionActs => ({ ownRoom: false, agents: [] }))
   ]);
 
-  return { entry, governs: governance.governs, agents };
+  return { entry, governs: governance.governs, session: agents };
 }
 
 // Only the latest press opens a menu: one asked over another room while the first's reads were out wins.
@@ -107,10 +109,10 @@ function roomActs(chatId: number, acts: RoomActs): ContextMenuItem[][] {
       ? [{ label: t("room.action.remove_registration"), icon: "i-material-symbols-delete-outline", color: "error" as const, onSelect: () => openRemoval(chatId, title) }]
       : [])
   ];
-  const session = agentSessionItems(t, acts.agents, chatId, (one) => {
+  const session = roomSessionItems(t, acts.session, chatId, acts.governs && writable, (one) => {
     sessionAsk.value = one;
     sessionOpen.value = true;
-  });
+  }, () => void clearRecord(chatId, title));
 
   // The pinned order is one list for every reader, so only the administrator sets it, as on the room's own menu.
   const pinning: ContextMenuItem[] = administrator.value && roomWritable && room !== undefined

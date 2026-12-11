@@ -579,6 +579,8 @@ room:
     bad_reply_id: 답장할 메시지 번호가 올바르지 않습니다.
     bad_send_key: 전송 키가 올바르지 않습니다.
     brain_read_failed: 브레인 기록을 불러오지 못했습니다.
+    clear_failed: 대화 기록을 초기화하지 못했습니다.
+    clear_round_running: 감독관이 이 방에서 답하는 중이라 지금은 초기화할 수 없습니다. 답이 끝난 뒤 다시 시도해 주세요.
     delete_failed: 메시지를 삭제하지 못했습니다.
     drafts_read_failed: 드래프트 기록을 불러오지 못했습니다.
     edit_empty: 수정할 메시지를 입력해 주세요.
@@ -652,6 +654,7 @@ room:
     removal_chat: 방 번호가 아닙니다.
     removal_infrastructure: 설정에 적힌 운영 방이라 지울 수 없습니다.
     removal_not_administrator: 플랫폼 관리자만 방 등록을 지울 수 있습니다.
+    removal_own_room: 기본 방은 삭제할 수 없습니다. 삭제하려면 감독관을 삭제해야 합니다.
     removal_owners_chat: 플랫폼 관리자 자신의 개인 채팅이라 지울 수 없습니다.
     supervisors_read_failed: 방의 감독관 목록을 불러오지 못했습니다.
     supervisors_save_failed: 방의 감독관 목록을 바꾸지 못했습니다.
@@ -705,6 +708,7 @@ room:
     cancel_recording: 녹음 취소
     cancel_reply: 답장 취소
     choose_messages: 메시지 선택
+    clear_record: 대화 기록 초기화
     copy_all: 전체 복사
     copy_ref: 대화번호 복사
     copy_text: 텍스트만 복사
@@ -1019,6 +1023,9 @@ room:
     owner_voice_down: "{service}에서 내 계정으로 보낼 수 없어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
     owner_voice_read_only: "{service}에서 이 방은 내 계정으로 읽기만 하는 방이라, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
     owner_voice_avatar_off: "아바타 모드가 꺼져 있어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
+    clear_ask: 이 방의 대화 기록을 초기화할까요?
+    clear_note: 모두에게서 이 방의 메시지와 파일이 지워집니다. 방, 멤버, 설정과 감독관의 세션은 그대로 남고, 채팅 서비스에 있는 채팅도 건드리지 않습니다.
+    cleared: 대화 기록을 초기화했습니다.
     delete_ask: 이 메시지를 삭제할까요?
     forwarded: "{room} 방으로 전달했습니다."
     id_copied: 대화번호를 복사했습니다.

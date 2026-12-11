@@ -95,7 +95,7 @@ export function useRoomList() {
   const administrator = useAdministrator();
 
   useLiveRefresh(() => void refresh({ dedupe: "defer" }), {
-    on: ["message", "room-removed", "room-moved", "room-read"],
+    on: ["message", "room-removed", "room-cleared", "room-moved", "room-read"],
     where: (event) => movesRoomList(event, data.value, administrator.value)
   });
   // A room the reader was let into stands in the list at once, its first line counted, though the room's own news may

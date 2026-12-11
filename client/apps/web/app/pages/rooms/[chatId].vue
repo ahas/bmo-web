@@ -502,7 +502,8 @@ import { MotionConfig } from "motion-v";
 import { countText } from "~/domain/numbers";
 import { roomMayWrite, useAdministrator, useSignedUser } from "~/domain/access";
 import { keepDialogFocus } from "~/domain/menu-focus";
-import { agentSessionItems } from "~/domain/agent-session";
+import { roomSessionItems } from "~/domain/agent-session";
+import { useRoomClear } from "~/domain/room-clear";
 import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access";
 import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { POLL_INTERVAL_MS } from "#shared/config";
@@ -633,7 +634,7 @@ import type { ArchivedItem, DayGroup, FeedItem, SenderRun, Speaker, StoodTurn } 
 import type { MentionAgent } from "~/domain/mentions";
 import type { ComposerTray } from "~/domain/room-move";
 import type { ThinkingAgent, ThinkingTurn } from "~/domain/working";
-import type { AttachLimits, MessageAct, PinnedMessage, RoomAnswerers, RoomEntry, RoomFileLimit, RoomGovernance, RoomOverlay, RoomPast } from "#shared/types";
+import type { AttachLimits, MessageAct, PinnedMessage, RoomAnswerers, RoomEntry, RoomFileLimit, RoomGovernance, RoomOverlay, RoomPast, RoomSessionActs } from "#shared/types";
 import type { Point, Rect } from "~/domain/flight";
 
 // Another room is another screen; the rest of the address is not the room's, and a message it names is
@@ -1223,22 +1224,31 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
       ? { label: t("room.action.unpin"), icon: "i-material-symbols-keep-off-outline", onSelect: () => void pin(false) }
       : { label: t("room.action.pin"), icon: "i-material-symbols-keep-outline", onSelect: () => void pin(true) }] : []),
   ],
-  // The session of a supervisor answering the room, handed over or reset, in a group of its own (docs/web.md, 「A
-  // supervisor's session handed over or reset」).
+  // The session of a supervisor answering the room, handed over or reset, in its default one-to-one room alone, and in
+  // any other room the clearing of its record, in a group of its own (docs/web.md, 「A supervisor's session handed over
+  // or reset」, 「Clearing a room's record」).
   ...(sessionItems.value.length > 0 ? [sessionItems.value] : []),
   // Removing the room's registration stands last, in a group of its own (docs/web.md, the room
   // screen's registration removal).
   ...(removable.value ? [[{ label: t("room.action.remove_registration"), icon: "i-material-symbols-delete-outline", color: "error" as const, onSelect: () => { removalOpen.value = true; } }]] : [])
 ]);
 // The supervisors answering the room whose session the reader may hand over or reset, read as the screen opens.
-const { data: sessionAgents } = useFetch<string[]>(`/api/rooms/${chatId}/session-agents`, { key: `session-agents:${chatId}`, lazy: true, server: false, default: () => [] });
+const { data: sessionActs } = useFetch<RoomSessionActs>(`/api/rooms/${chatId}/session-agents`, { key: `session-agents:${chatId}`, lazy: true, server: false, default: () => ({ ownRoom: false, agents: [] }) });
 const sessionAsk = ref<AgentSessionAsk | null>(null);
 const sessionOpen = ref(false);
+const clearRecord = useRoomClear();
 const sessionItems = computed(() =>
-  agentSessionItems(t, sessionAgents.value ?? [], chatId, (ask) => {
-    sessionAsk.value = ask;
-    sessionOpen.value = true;
-  })
+  roomSessionItems(
+    t,
+    sessionActs.value ?? { ownRoom: false, agents: [] },
+    chatId,
+    governs.value,
+    (ask) => {
+      sessionAsk.value = ask;
+      sessionOpen.value = true;
+    },
+    () => void clearRecord(chatId, title.value)
+  )
 );
 // Whether the room stands in the pinned order, as the room list read it.
 const pinned = computed(() => listedRooms.value.some((room) => room.chatId === chatId && room.pinned));
@@ -3399,6 +3409,18 @@ async function refreshFeed(): Promise<void> {
 
   await followAfterRender();
 }
+
+// A room whose record was cleared, here or from another device, holds none of what the screen shows: the feed and the
+// pins are read again from nothing.
+useLiveRefresh(
+  (cause) => {
+    if (cause !== "event") return;
+
+    void roomFeed.restart();
+    void readPins();
+  },
+  { on: ["room-cleared"], where: (event) => event.chatId === chatId }
+);
 
 // The same, for the news that named one message. A reader standing back in the room is left
 // where they stand either way: what arrives is added at the end, and only a reader already at

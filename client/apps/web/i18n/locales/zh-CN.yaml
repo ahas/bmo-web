@@ -572,6 +572,8 @@ room:
     bad_reply_id: 要回复的消息编号无效。
     bad_send_key: 发送键无效。
     brain_read_failed: 无法加载 Brain 记录。
+    clear_failed: 无法清空聊天记录。
+    clear_round_running: 主管正在此房间回复，现在无法清空。请在回复结束后重试。
     delete_failed: 无法删除消息。
     drafts_read_failed: 无法加载草稿记录。
     edit_empty: 请输入修改后的消息。
@@ -645,6 +647,7 @@ room:
     removal_chat: 这不是房间编号。
     removal_infrastructure: 这是配置中写明的运维房间，无法删除。
     removal_not_administrator: 仅管理员可以删除房间登记。
+    removal_own_room: 默认房间无法删除。要删除它，请先删除主管。
     removal_owners_chat: 这是管理员自己的私人聊天，无法删除。
     supervisors_read_failed: 无法加载房间主管。
     supervisors_save_failed: 无法更改房间主管。
@@ -698,6 +701,7 @@ room:
     cancel_recording: 取消录音
     cancel_reply: 取消回复
     choose_messages: 选择消息
+    clear_record: 清空聊天记录
     copy_all: 全部复制
     copy_ref: 复制对话编号
     copy_text: 仅复制文本
@@ -1012,6 +1016,9 @@ room:
     owner_voice_down: "{service}无法用我的账号发送，因此此房间里没有自己机器人账号的主管无法回复。"
     owner_voice_read_only: "{service}只用我的账号读取此房间，因此此房间里没有自己机器人账号的主管无法回复。"
     owner_voice_avatar_off: "分身模式已关闭，因此此房间里没有自己机器人账号的主管无法回复。"
+    clear_ask: 要清空此房间的聊天记录吗？
+    clear_note: 所有人都将失去此房间的消息和文件。房间、成员、设置和主管的会话会保留，聊天服务中的聊天也不会受影响。
+    cleared: 已清空聊天记录。
     delete_ask: 要删除此消息吗？
     forwarded: "已转发到{room}房间。"
     id_copied: 已复制对话编号。

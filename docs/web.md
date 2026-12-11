@@ -4184,9 +4184,12 @@ offers them opens alike. Both act on the session alone: no message, file, minute
 hidden, and the dialog says so in so many words (대화 기록은 그대로 남습니다).
 
 - **Where they stand.**
-  - **The room's menu** carries both, in a group of their own after its first group, for the supervisors answering
-    the room — those the room names, the default answerer where it names none — that the reader may act on (below);
-    where there are none the menu holds neither. Where more than one answers, the dialog opens with a choice of which, the first chosen.
+  - **The room's menu** carries both in a supervisor's default one-to-one room alone (「A default room cannot be
+    deleted」), in a group of their own after its first group, for the supervisors answering the room — those the
+    room names, the default answerer where it names none — that the reader may act on (below); where there are none,
+    and in every other room, the menu holds neither. The receiver says which room is a default room, which
+    `GET /api/rooms/{chatId}/session-agents` answers beside the supervisors (`ownRoom`, `agents`), and a read that
+    fails offers neither the two acts nor 대화 기록 초기화. Where more than one answers, the dialog opens with a choice of which, the first chosen.
     The session acted on is the one that room goes on in: the supervisor's one session, or its session of that room
     where it keeps one in each room.
   - **설정's 내 에이전트** (「Settings」) carries a row for each supervisor filed under the reader's account, their BMO
@@ -7109,7 +7112,34 @@ Four bounds keep it from growing forever.
     does not tell that other supervisors stay or that a road can still reach the room. A removed room does not come
     back on a new message: it is listed again only once it is added (채팅 서비스 방 추가);
   - the settings naming the room that no declaration matches, listed as kept.
-- **A refused room shows the reason and no confirm;** the foot carries 닫기 alone.
+- **A refused room shows the reason and no confirm;** the foot carries 닫기 alone. The preview carries the refusal
+  the receiver names (`refused`) in the pack's sentence for its code, and the removal itself answers the same sentence
+  in a 409.
+
+#### A default room cannot be deleted
+
+- **A supervisor's default one-to-one room is the room its addition stood under the supervisor's own name,** whoever's
+  supervisor it is, the administrator's among them. The receiver judges it (its `docs/receiver.md`, 「Removing a
+  room's registration」), asking the agency whether the supervisor still stands, and refuses the preview and the
+  removal 409 `own-room`; an agency that does not answer refuses it rather than guesses.
+- **방 등록 삭제 stands in the menu as in any room,** and the dialog says 기본 방은 삭제할 수 없습니다. 삭제하려면
+  감독관을 삭제해야 합니다. with 닫기 alone. Once the supervisor is deleted the room is no default room, and it
+  is removed like any.
+
+#### 대화 기록 초기화
+
+- **Every room that is no default room carries 대화 기록 초기화** in the place of the two session acts, in the room's
+  menu and in a room list's menu, where the reader governs the room and may write in it (「Access」). It stands in
+  the room's menu in the group the session acts stand in, and in no menu of a default room.
+- **It asks first,** naming the room, and says what goes and what stays: the room's messages and files go for
+  everyone; the room, its members, its settings and the supervisors' sessions stay, and the chat on the chat service
+  is not touched, so a message the service hands over again is recorded again.
+- **Gone through, the console asks `POST /api/rooms/{chatId}/clear`,** which takes it only of a room the reader
+  governs as anyone does, refusing any other 403 `not-room-leader`, and carries it to the receiver's `DELETE
+  /rooms/{roomId}/messages` (its `docs/receiver.md`, 「Clearing a room's record」). A room with a round running is
+  refused 409 `round-running`; each refusal is said in the pack's sentence.
+- **The `room-cleared` event empties the room's screen everywhere:** a room screen open on the room reads its messages
+  and pins again from nothing, and the room lists read their last messages again.
 - **Otherwise the foot carries 취소 and 삭제,** and 삭제 is on only once the list is read. Pressed, it
   asks no further, and the dialog turns into what the removal took, with anything it could not remove: each by its
   path in the pack's sentence for the kind the receiver gives it (`RemovalLeft`), outside the data folder or not
@@ -7129,15 +7159,16 @@ Four bounds keep it from growing forever.
   rooms. A right press on a room or a held finger on it (the console's one long press) opens it at the point
   pressed, never the browser's own menu; the finger's lift does not also open the room.
 - **It reads what the reader may do in the pressed room alone,** as the menu is asked for: the room's entry, its
-  governance and the supervisors whose session the reader may hand over or reset, the same three reads the room's
+  governance and whether it is a default room with the supervisors whose session the reader may hand over or reset, the same three reads the room's
   own screen makes. A read that fails offers nothing of what it would have opened.
 - **Its groups, in order:**
   - 방 정보, always: the room's screen opens with its room information on the members tab (`?info`, which the
     screen drops from the address once the sheet stands).
   - 고정 or 고정 해제 beside it, for the administrator where he may change the room, as on the room's own menu
     (「고정」).
-  - 세션 넘기기 and 세션 초기화, where a supervisor answering the room offers them, opening the one dialog of
-    「A supervisor's session handed over or reset」.
+  - 세션 넘기기 and 세션 초기화, in a default room where a supervisor answering the room offers them, opening the
+    one dialog of 「A supervisor's session handed over or reset」; in any other room 대화 기록 초기화, where the
+    reader governs the room and may write in it (「대화 기록 초기화」).
   - What takes the room away from the reader, in the error colour: 나가기, where the reader may leave the room
     (every room but a private room or a sealed one, for a reader whose rooms section writes), and 방 등록 삭제 for
     the administrator where he governs the room (「방 등록 삭제」).

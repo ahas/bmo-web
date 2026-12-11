@@ -422,6 +422,9 @@ describe("a console route as another user meets it", () => {
       { file: "rooms/[chatId]/attach.post", method: "POST", path: "/api/rooms/-7/attach" },
       { file: "rooms/[chatId]/voice.post", method: "POST", path: "/api/rooms/-7/voice" },
       { file: "rooms/[chatId]/governance.get", method: "GET", path: "/api/rooms/-7/governance" },
+      // Clearing a room's record, which the receiver takes from whoever governs the room, and what the menu reads first.
+      { file: "rooms/[chatId]/clear.post", method: "POST", path: "/api/rooms/-7/clear" },
+      { file: "rooms/[chatId]/session-agents.get", method: "GET", path: "/api/rooms/-7/session-agents" },
       // A room's picture, which the receiver takes from whoever governs the room.
       { file: "avatars/[kind]/[id].put", method: "PUT", path: "/api/avatars/room/-7" },
       { file: "avatars/[kind]/[id].delete", method: "DELETE", path: "/api/avatars/room/-7" },

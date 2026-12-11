@@ -20,6 +20,8 @@ const origin = process.env.BMO_CONSOLE_TEST_URL;
 const ACCOUNT = { name: "session-acts", password: "fixture-password-4115" };
 const MEMBER = { name: "tester", password: "fixture-password-3766" };
 const RECORD_CHAT = -9_000_000_000_099;
+// A room that is no supervisor's default room, which the reader governs.
+const OTHER_CHAT = 46;
 
 let browser: Browser | null = null;
 let cookie = "";
@@ -137,6 +139,47 @@ describe.skipIf(!origin || !touchReady())("a supervisor's session from the room'
 
         // Nothing of the room's record moved, and nothing ran off the side.
         expect(await messages(page)).toBe(before);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      } finally {
+        await context.close();
+      }
+    }, 90_000);
+  }
+
+  for (const [width, height, phone] of [[1280, 900, false], [360, 780, true]] as const) {
+    test(`offers the session in a default room alone and the clearing of the record in any other, ${width}px wide`, async () => {
+      const context = await browser!.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, locale: "ko-KR", serviceWorkers: "block", reducedMotion: "reduce" });
+      const at = cookie.indexOf("=");
+
+      await context.addCookies([{ name: cookie.slice(0, at), value: cookie.slice(at + 1), url: origin! }]);
+
+      try {
+        const page = await context.newPage();
+        const names = async (): Promise<string[]> => (await page.getByRole("menuitem").allTextContents()).map((text) => text.trim());
+
+        // The default room offers the two session acts and no clearing.
+        await page.goto(`${origin}/rooms/${RECORD_CHAT}`, { waitUntil: "load" });
+        await page.locator("[data-message]").first().waitFor({ timeout: 30_000 });
+        await press(page, page.locator("[data-room-menu]").first(), phone);
+        await page.getByRole("menuitem", { name: wording("agent_session.action.handoff") }).waitFor({ timeout: 10_000 });
+        expect(await names()).toContain(wording("agent_session.action.reset"));
+        expect(await names()).not.toContain(wording("room.action.clear_record"));
+        await page.keyboard.press("Escape");
+
+        // Any other room offers the clearing alone, which asks first, says what goes and what stays, and goes through.
+        await page.goto(`${origin}/rooms/${OTHER_CHAT}`, { waitUntil: "load" });
+        await page.locator("[data-message]").first().waitFor({ timeout: 30_000 });
+        await press(page, page.locator("[data-room-menu]").first(), phone);
+        await page.getByRole("menuitem", { name: wording("room.action.clear_record") }).waitFor({ timeout: 10_000 });
+        expect(await names()).not.toContain(wording("agent_session.action.handoff"));
+        expect(await names()).not.toContain(wording("agent_session.action.reset"));
+        await press(page, page.getByRole("menuitem", { name: wording("room.action.clear_record") }), phone);
+
+        const dialog = page.getByRole("dialog");
+
+        await dialog.getByText(wording("room.message.clear_note"), { exact: true }).waitFor({ timeout: 10_000 });
+        await press(page, dialog.getByRole("button", { name: wording("room.action.clear_record") }), phone);
+        await page.getByText(wording("room.message.cleared"), { exact: true }).first().waitFor({ timeout: 10_000 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       } finally {
         await context.close();

@@ -668,6 +668,8 @@ const OVERLAY_CHAT = -9_003_000_000_002;
 let overlayAccount: number | null = null;
 // The account that leads the record room, so the room information's picture setting stands for it.
 let roomInfoAccount: number | null = null;
+// The account that leads the pictures room, so the room menus offer it what a room's leader may do (tests/browser/session-acts.test.ts).
+let sessionAccount: number | null = null;
 // A room only the presence fixture's people stand in, whose presence the receiver's stand-in tells as its stream opens:
 // each of the three online, written once their accounts stand. No fixture account shares the room with them.
 const PRESENCE_CHAT = -9_004_000_000_001;
@@ -1036,6 +1038,9 @@ const GATHERING_STICKER = 9;
 const GATHERING_EMOJI = "\u{1F4AD}";
 // The sender linked to the account the sticker room's file signs in with.
 const STICKERS_SENDER = 10;
+// The sender of the account that works a room's record from the room menus, who has said something in the pictures
+// room (tests/browser/session-acts.test.ts).
+const SESSION_SENDER = 31;
 // The lone picture room's messages, by message: an emoticon a chat service handed over as a plain square picture with
 // no words, a photo under its mark alone, a GIF under its mark with the shape the chat service said, a photo with no
 // words from the account that reads the room, so it stands on the right, a photo with a caption, a photo with no words
@@ -2987,7 +2992,7 @@ const UNITS: Record<string, (path: string, request: Request) => Response | null 
       return Response.json(stickerLine.find((one) => one.id === id) ?? stickerLine[0]);
     }
 
-    const loneRoom = { ...room, id: LONE_CHAT, title: "pictures-room", ownerRoom: false, workRoom: LONE_CHAT, lastMessageAt: LINE_AT - 300 };
+    const loneRoom = { ...room, id: LONE_CHAT, title: "pictures-room", ownerRoom: false, workRoom: LONE_CHAT, lastMessageAt: LINE_AT - 300, senders: [SESSION_SENDER] };
     const loneLine = Object.entries(LONE_PICTURES).map(([key, lone]) => {
       const id = Number(key);
 
@@ -3002,6 +3007,12 @@ const UNITS: Record<string, (path: string, request: Request) => Response | null 
       };
     });
 
+    // The record room is the default one-to-one room of agent-a; no other room is any supervisor's. Clearing a room's
+    // record answers what went, and a console that asked it said the room cleared (tests/browser/session-acts.test.ts).
+    const ownRoomOf = /^\/rooms\/(-?\d+)\/own-room$/.exec(path);
+
+    if (ownRoomOf !== null && request.method === "GET") return Response.json({ supervisor: Number(ownRoomOf[1]) === RECORD_CHAT ? "agent-a" : null });
+    if (request.method === "DELETE" && /^\/rooms\/-?\d+\/messages$/.test(path)) return Response.json({ messages: 1, files: 0 });
     if (path === `/rooms/${LONE_CHAT}/messages`) {
       const after = new URL(request.url).searchParams.get("after");
 
@@ -3128,7 +3139,9 @@ const UNITS: Record<string, (path: string, request: Request) => Response | null 
 
       if (!every.some((one) => one.id === id)) return Response.json({ code: "not-found", error: `no room ${id}` }, { status: 404 });
 
-      return Response.json({ room: id, leaders: id === RECORD_CHAT && roomInfoAccount !== null ? [roomInfoAccount] : [], units: [] });
+      const leader = id === RECORD_CHAT ? roomInfoAccount : id === LONE_CHAT ? sessionAccount : null;
+
+      return Response.json({ room: id, leaders: leader === null ? [] : [leader], units: [] });
     }
     // Nor has any account been let into one in the console, so the account service's let-in check reads no members; the
     // invite room keeps its own members, which its own stand-in answers below.
@@ -3851,6 +3864,8 @@ try {
 
   if (overlayPerson === undefined) throw new Error("room-overlay stands in no users list");
   overlayAccount = Number(overlayPerson.user);
+  sessionAccount = Number(users.find((user) => user.name === "session-acts")?.user ?? Number.NaN);
+  if (!Number.isSafeInteger(sessionAccount)) throw new Error("session-acts stands in no users list");
 
   const roomInfoPerson = users.find((user) => user.name === "room-info");
 
@@ -4169,7 +4184,7 @@ try {
   // The media room's reader and the sticker room's each have a sender of their own, linked as the administrator links
   // one, naming himself.
   // The invite room's leaver at the desk's width has one too, which said something in that room.
-  for (const [name, sender] of [["pictures", PICTURES_SENDER], ["stickers", STICKERS_SENDER], [INVITE_ACCOUNTS.leavers[0].name, LEAVER_SENDER]] as const) {
+  for (const [name, sender] of [["pictures", PICTURES_SENDER], ["stickers", STICKERS_SENDER], ["session-acts", SESSION_SENDER], [INVITE_ACCOUNTS.leavers[0].name, LEAVER_SENDER]] as const) {
     const reader = users.find((user) => user.name === name);
 
     if (reader === undefined) throw new Error(`${name} stands in no users list`);

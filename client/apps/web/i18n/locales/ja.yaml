@@ -572,6 +572,8 @@ room:
     bad_reply_id: 返信先のメッセージ番号が正しくありません。
     bad_send_key: 送信キーが正しくありません。
     brain_read_failed: ブレインの記録を読み込めませんでした。
+    clear_failed: 会話履歴を初期化できませんでした。
+    clear_round_running: スーパーバイザーがこのルームで返信中のため、今は初期化できません。返信が終わってからもう一度お試しください。
     delete_failed: メッセージを削除できませんでした。
     drafts_read_failed: 下書きの記録を読み込めませんでした。
     edit_empty: 編集後のメッセージを入力してください。
@@ -645,6 +647,7 @@ room:
     removal_chat: ルーム番号ではありません。
     removal_infrastructure: 設定に記載された運用ルームのため削除できません。
     removal_not_administrator: ルームの登録を削除できるのは管理者だけです。
+    removal_own_room: 既定のルームは削除できません。削除するには、スーパーバイザーを削除してください。
     removal_owners_chat: 管理者自身の個人チャットのため削除できません。
     supervisors_read_failed: ルームのスーパーバイザーを読み込めませんでした。
     supervisors_save_failed: ルームのスーパーバイザーを変更できませんでした。
@@ -698,6 +701,7 @@ room:
     cancel_recording: 録音をキャンセル
     cancel_reply: 返信をキャンセル
     choose_messages: メッセージを選択
+    clear_record: 会話履歴を初期化
     copy_all: すべてコピー
     copy_ref: 会話番号をコピー
     copy_text: テキストのみコピー
@@ -1012,6 +1016,9 @@ room:
     owner_voice_down: "{service}では自分のアカウントで送れないため、このルームにボットアカウントがない監督者は応答できません。"
     owner_voice_read_only: "{service}ではこのルームを自分のアカウントで読むだけのため、このルームにボットアカウントがない監督者は応答できません。"
     owner_voice_avatar_off: "アバターモードがオフのため、このルームにボットアカウントがない監督者は応答できません。"
+    clear_ask: このルームの会話履歴を初期化しますか？
+    clear_note: 全員から、このルームのメッセージとファイルが消えます。ルーム、メンバー、設定、スーパーバイザーのセッションは残り、チャットサービス側のチャットにも手を加えません。
+    cleared: 会話履歴を初期化しました。
     delete_ask: このメッセージを削除しますか？
     forwarded: "{room}ルームに転送しました。"
     id_copied: 会話番号をコピーしました。

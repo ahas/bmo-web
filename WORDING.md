@@ -73,6 +73,11 @@
   넘기기, 넘기기, 세션 넘기기를 요청했습니다, 인수인계 메모; start it afresh → 세션 초기화: 세션 초기화, 초기화, 새 세션으로
   시작합니다. Never 핸드오프, 세션 리셋, 세션 삭제 — neither deletes anything of a room, which every sentence about them
   keeps saying (대화 기록은 그대로 남습니다).
+- empty a room of its messages and files for everyone, the room and the sessions standing → 대화 기록 초기화: 대화 기록
+  초기화, 대화 기록을 초기화했습니다, 대화 기록을 초기화하지 못했습니다. Never 대화 삭제, 방 비우기, 리셋 — 세션 초기화
+  starts a supervisor's session afresh and touches no record, so the two stay apart.
+- the room a supervisor's addition stood under its own name → 기본 방: 기본 방은 삭제할 수 없습니다. 삭제하려면
+  감독관을 삭제해야 합니다. Never 메인 방, 개인 방 (개인 방 is a person's private room).
 - forward a message → 전달: 전달, 전달됨, 전달했습니다, 전달하지 못했습니다, 전달할 방. Never 포워딩, 넘기기,
   옮기기 — 옮기기 is moving a message's place, which this console does not do.
 - mention → 멘션: 멘션, 멘션 후보, 멘션할 이름. Never 호출, 부르기, 지칭.

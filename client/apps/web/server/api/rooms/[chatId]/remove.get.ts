@@ -1,6 +1,6 @@
 import { wording } from "#shared/wording";
 import { removalQuery } from "../../../utils/console-rooms";
-import { receiverRoute } from "../../../utils/receiver";
+import { RECEIVER_CODES, receiverRoute } from "../../../utils/receiver";
 import { removalWarnings } from "../../../utils/room-removal";
 import { governsRoom } from "../../../utils/room-governance";
 import { mayChangeRoom, requireReadableRoom } from "../../../utils/room-reach";
@@ -23,6 +23,17 @@ interface RemovalRead {
   folders?: RoomRemovalPreview["folders"];
   // Each a warning code with its fields, said here in the pack's sentence for it.
   warned?: unknown[];
+  // The code of the refusal that stops the removal, said here in the pack's sentence for it.
+  refused?: string | null;
+}
+
+// The pack's sentence for the refusal the receiver's preview names, none where it names none.
+function refusedIn(code: string | null | undefined): string | null {
+  if (typeof code !== "string") return null;
+
+  const key = Object.hasOwn(RECEIVER_CODES, code) ? RECEIVER_CODES[code] : undefined;
+
+  return wording(key ?? "room.error.receiver_conflict");
 }
 
 export default defineEventHandler(async (event): Promise<RoomRemovalPreview> => {
@@ -36,7 +47,7 @@ export default defineEventHandler(async (event): Promise<RoomRemovalPreview> => 
 
   return {
     chat: chatId,
-    refused: null,
+    refused: refusedIn(answer.refused),
     warnings: removalWarnings(answer.warned),
     goes: answer.goes ?? [],
     stays: answer.stays ?? [],

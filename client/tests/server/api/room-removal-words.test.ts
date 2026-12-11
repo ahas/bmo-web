@@ -20,6 +20,7 @@ const ENGLISH = "a sentence of the receiver's own";
 // The receiver's answers as its removal route gives them.
 let preview: Record<string, unknown> = {};
 let removal: Record<string, unknown> = {};
+let removalStatus = 200;
 
 standIn("RECEIVER", (one) => {
   const path = one.path.split("?")[0] ?? "";
@@ -29,7 +30,7 @@ standIn("RECEIVER", (one) => {
   if (one.method === "GET" && /^\/accounts\/\d+\/rooms$/.test(path)) return answer({ rooms: [] });
   // The administrator leads the room, so he governs it.
   if (one.method === "GET" && path === `/rooms/${ROOM}/leaders`) return answer({ room: ROOM, leaders: [ADMINISTRATOR], units: [] });
-  if (one.method === "DELETE" && path === `/rooms/${ROOM}`) return answer(dry ? preview : removal);
+  if (one.method === "DELETE" && path === `/rooms/${ROOM}`) return answer(dry ? preview : removal, dry ? 200 : removalStatus);
 
   return answer({ code: "failed", error: "Not served here." }, 500);
 });
@@ -104,5 +105,31 @@ describe("what the removal could not take", () => {
       wording("room.label.removal_left_other")
     ]);
     expect(JSON.stringify(read.answer)).not.toContain(ENGLISH);
+  });
+});
+
+describe("a supervisor's default room", () => {
+  test("is refused in the preview and the removal, each in the pack's sentence and never the receiver's English", async () => {
+    preview = { refused: "own-room", goes: [], stays: [], pictures: [], folders: [], warned: [], warns: [] };
+
+    const read = await asked(shown, roomOnly);
+
+    expect(read.answer?.refused).toBe(wording("room.error.removal_own_room"));
+    expect(read.answer?.refused).not.toBe(wording("room.error.receiver_conflict"));
+
+    removal = { code: "own-room", error: ENGLISH };
+    removalStatus = 409;
+
+    const refused = await asked(taken, roomOnly);
+
+    expect({ status: refused.status, message: refused.message }).toEqual({ status: 409, message: wording("room.error.removal_own_room") });
+    expect(refused.message).not.toContain(ENGLISH);
+    removalStatus = 200;
+  });
+
+  test("leaves a room the receiver refuses nothing as no refusal", async () => {
+    preview = { refused: null, goes: [], stays: [], pictures: [], folders: [], warned: [], warns: [] };
+
+    expect((await asked(shown, roomOnly)).answer?.refused).toBeNull();
   });
 });

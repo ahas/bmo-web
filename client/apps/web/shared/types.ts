@@ -1436,6 +1436,9 @@ export type BotEventType =
   // A room's registration was removed with its whole record. It names the room, which no screen
   // shows again.
   | "room-removed"
+  // A room's messages and files were cleared and the room stands. It names the room, whose screens read their messages
+  // again.
+  | "room-cleared"
   // A room was given another number and is the room under that number now. It names the number the room was under;
   // where the room is now is asked of the server, which answers whoever reads it there.
   | "room-moved"
@@ -2983,6 +2986,20 @@ export interface RoomRemovalCopy {
   path: string;
   rows: number | null;
   failure: string | null;
+}
+
+// What a room's menu offers of a supervisor's session and of clearing its record (docs/web.md, 「A supervisor's
+// session handed over or reset」, 「Clearing a room's record」): whether the room is a supervisor's default one-to-one
+// room, and, only there, the supervisors answering it whose session the reader may hand over or reset.
+export interface RoomSessionActs {
+  ownRoom: boolean;
+  agents: string[];
+}
+
+// What clearing a room's record took: how many messages and files went (docs/web.md, 「Clearing a room's record」).
+export interface RoomCleared {
+  messages: number;
+  files: number;
 }
 
 // What removing a room's registration would take and leave, nothing written yet: the refusal where

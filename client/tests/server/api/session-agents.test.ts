@@ -1,0 +1,71 @@
+import { describe, expect, test } from "bun:test";
+
+import { globalsRestoredAfter } from "../../support/globals";
+import { asked, routeOf } from "../../support/nitro";
+import { answer, standIn } from "../../support/units";
+
+import type { RoomSessionActs } from "../../../apps/web/shared/types";
+
+// What a room's menu offers of a supervisor's session (docs/web.md, 「A supervisor's session handed over or reset」): the
+// two acts stand in a supervisor's default one-to-one room alone, which the receiver names, with the supervisors
+// answering it whose session the reader may act on; any other room, and a room the receiver cannot say it of, offers
+// none, so the menu offers the clearing of its record or nothing.
+
+const ROOM = -31;
+const ADMINISTRATOR = 1;
+
+// The supervisor the receiver names as the room's, as its read answers; a status other than 200 is a read that failed.
+let own: { supervisor: string | null } = { supervisor: null };
+let ownStatus = 200;
+
+standIn("RECEIVER", (one) => {
+  const path = one.path.split("?")[0] ?? "";
+
+  if (one.method === "GET" && path === `/rooms/${ROOM}`) return answer({ id: ROOM, title: null, privateOf: null, sealed: false });
+  if (one.method === "GET" && path === `/rooms/${ROOM}/own-room`) return answer(ownStatus === 200 ? own : { code: "upstream-failed", error: "no" }, ownStatus);
+  if (one.method === "GET" && path === `/rooms/${ROOM}/answerers`) {
+    return answer({ default: "agent-a", items: [{ agentName: "agent-a", defaultAnswerer: true }], more: false, voice: "agent-a" });
+  }
+
+  return answer({ code: "failed", error: "Not served here." }, 500);
+});
+
+standIn("AGENCY", (one) => {
+  if (one.method === "GET" && one.path.split("?")[0] === "/supervisors") {
+    return answer({ items: [{ name: "agent-a", label: "Agent A", ownerAccount: ADMINISTRATOR, sessionScope: "agent" }], more: false });
+  }
+
+  return answer({ code: "failed", error: "Not served here." }, 500);
+});
+
+const globals: Record<string, unknown> = globalThis;
+
+globalsRestoredAfter(["requireReadableRoom", "requireUserSession", "signedInUser"]);
+globals.requireReadableRoom = async () => undefined;
+globals.requireUserSession = async () => ({ user: { name: "boss", id: ADMINISTRATOR }, sid: "bmo.sid=boss", administrator: true });
+globals.signedInUser = (await import("../../../apps/web/server/utils/accounts")).signedInUser;
+
+const route = await routeOf<RoomSessionActs>("../../apps/web/server/api/rooms/[chatId]/session-agents.get");
+const roomOnly = { params: { chatId: String(ROOM) }, context: { readableRooms: new Set([ROOM]) } };
+
+describe("a room's session acts", () => {
+  test("stand in a default room, with the supervisors answering it whose session the reader may act on", async () => {
+    own = { supervisor: "agent-a" };
+    ownStatus = 200;
+
+    expect((await asked(route, roomOnly)).answer).toEqual({ ownRoom: true, agents: ["agent-a"] });
+  });
+
+  test("stand in no other room", async () => {
+    own = { supervisor: null };
+
+    expect((await asked(route, roomOnly)).answer).toEqual({ ownRoom: false, agents: [] });
+  });
+
+  test("stand nowhere the receiver cannot say whether the room is a default room", async () => {
+    ownStatus = 502;
+
+    expect((await asked(route, roomOnly)).answer).toEqual({ ownRoom: false, agents: [] });
+    ownStatus = 200;
+  });
+});

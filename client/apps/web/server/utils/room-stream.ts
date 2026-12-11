@@ -45,7 +45,7 @@ interface RoomEvent {
  * open (`LiveRooms`) is read as it stands now. */
 export type ReadRooms = Pick<ReadonlySet<number>, "has">;
 
-const CARRIED: readonly BotEventType[] = ["message", "run-started", "run-progress", ...TURN_ENDED, "room-removed", "typing", "presence"];
+const CARRIED: readonly BotEventType[] = ["message", "run-started", "run-progress", ...TURN_ENDED, "room-removed", "room-cleared", "typing", "presence"];
 
 /** The console's word that an account's rooms changed, which that account's open tabs alone hear, carrying the
  * account it is said for and nothing of the room (docs/web.md, the room screen's section on opening a room and

@@ -754,6 +754,8 @@ export interface RoomFeed {
   // What the room reads when the bot says one message landed. The number is the one the news
   // carried, or null where it carried none.
   catchUp: (messageId: ExactMessageId | null) => Promise<void>;
+  // The feed emptied and the room's end read again: what a room whose record was cleared reads.
+  restart: () => Promise<void>;
   addLiveJudgement: (judgement: Judgement) => void;
 }
 
@@ -1039,6 +1041,16 @@ export function useRoomFeed(t: Translate, chatId: number, onMissing: () => void 
     }
   }
 
+  // The feed emptied before the room's end is read, since a page read joins the rows already held.
+  async function restart(): Promise<void> {
+    generation += 1;
+    messages.value = [];
+    judgements.value = [];
+    older.value = false;
+    newer.value = false;
+    await load();
+  }
+
   // Returns how many messages were added, so the view can hold its scroll position.
   async function loadOlder(): Promise<number> {
     const oldest = messages.value[0];
@@ -1263,6 +1275,7 @@ export function useRoomFeed(t: Translate, chatId: number, onMissing: () => void 
     loadAround,
     refresh,
     catchUp,
+    restart,
     addLiveJudgement
   };
 }

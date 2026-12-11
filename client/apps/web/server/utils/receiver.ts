@@ -146,6 +146,9 @@ export const RECEIVER_CODES: Readonly<Record<string, string>> = {
   // Removing a room.
   "seeded-room": "room.error.removal_seeded_room",
   infrastructure: "room.error.removal_infrastructure",
+  "own-room": "room.error.removal_own_room",
+  // Clearing a room's record.
+  "round-running": "room.error.clear_round_running",
   "owners-chat": "room.error.removal_owners_chat",
   "not-administrator": "room.error.removal_not_administrator",
   chat: "room.error.removal_chat"

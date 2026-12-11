@@ -8,7 +8,7 @@ import { streamedForm } from "./streamed-forms";
 
 import type { SignedIn } from "./accounts";
 import type { SpooledFile } from "./streamed-forms";
-import type { ExactMessageId } from "#shared/types";
+import type { ExactMessageId, TextMention } from "#shared/types";
 
 // The rooms of the console (docs/web.md, 「Access」 and the room screen's section on opening a room and letting people
 // in): a room's members are accounts, kept by the receiver, and each account speaks there under an identity of its own
@@ -262,12 +262,15 @@ export async function speakerOf(signed: SignedIn): Promise<Speaker> {
   throw fail(403, wording("room.error.no_account"));
 }
 
-/** Words said in a room by an account, filed under the account's own sender with the name it is shown by; the
- * message's exact id answers. */
-export async function sayAsAccount(room: number, speaker: Speaker, text: string, replyTo: ExactMessageId | null): Promise<ExactMessageId> {
+/** Words said in a room by an account, filed under the account's own sender with the name it is shown by, and the
+ * people the words name as spans of them; the message's exact id answers. */
+export async function sayAsAccount(room: number, speaker: Speaker, text: string, replyTo: ExactMessageId | null, mentions: readonly TextMention[] = []): Promise<ExactMessageId> {
   const said = await receiverRoute<{ id?: ExactMessageId } | null>(
     `/rooms/${room}/words`,
-    { method: "POST", body: { account: Number(speaker.account), name: speaker.name, text, ...(replyTo === null ? {} : { replyTo }) } },
+    {
+      method: "POST",
+      body: { account: Number(speaker.account), name: speaker.name, text, ...(replyTo === null ? {} : { replyTo }), ...(mentions.length === 0 ? {} : { mentions }) }
+    },
     { ...CHANGES, exactIds: MESSAGE_IDS }
   );
 

@@ -504,6 +504,7 @@ import { roomMayWrite, useAdministrator, useSignedUser } from "~/domain/access";
 import { keepDialogFocus } from "~/domain/menu-focus";
 import { roomSessionItems } from "~/domain/agent-session";
 import { useRoomClear } from "~/domain/room-clear";
+import { mentionCandidates, mentionedWords } from "~/domain/mentions";
 import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access";
 import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { POLL_INTERVAL_MS } from "#shared/config";
@@ -631,10 +632,10 @@ import type { RunState } from "~/domain/events";
 import type { LandedPicture, OutboxItem, SendOutcome } from "~/domain/outbox";
 import type { PassageQuote } from "~/domain/passage-quotes";
 import type { ArchivedItem, DayGroup, FeedItem, SenderRun, Speaker, StoodTurn } from "~/domain/room";
-import type { MentionAgent } from "~/domain/mentions";
+import type { MentionAgent, MentionPerson } from "~/domain/mentions";
 import type { ComposerTray } from "~/domain/room-move";
 import type { ThinkingAgent, ThinkingTurn } from "~/domain/working";
-import type { AttachLimits, MessageAct, PinnedMessage, RoomAnswerers, RoomEntry, RoomFileLimit, RoomGovernance, RoomOverlay, RoomPast, RoomSessionActs } from "#shared/types";
+import type { AttachLimits, MessageAct, PinnedMessage, RoomAnswerers, RoomEntry, RoomFileLimit, RoomGovernance, RoomMentionable, RoomOverlay, RoomPast, RoomSessionActs } from "#shared/types";
 import type { Point, Rect } from "~/domain/flight";
 
 // Another room is another screen; the rest of the address is not the room's, and a message it names is
@@ -1409,8 +1410,8 @@ watch(removalOpen, (open) => {
   if (!open && removed.value) leaveRemoved();
 });
 
-// Who the input box offers an @ (docs/web.md, the room screen's section on mentions): the people who spoke in this
-// room, the reader's own senders left out, and the agents answering it — every supervisor the
+// Who the input box offers an @ (docs/web.md, the room screen's section on mentions): everyone the room lists, beside
+// anyone who spoke in it that the list leaves out, the reader's own senders left out, and the agents answering it — every supervisor the
 // room names, the default answerer where it names none — each by its label. A name written into the words is what the receiver reads: a registered label or wake word.
 const { agents: catalogue } = useAgentCatalogue();
 // The room's agents for the mention list, by the names the receiver gives its answerers (docs/web.md, the room screen's
@@ -1432,13 +1433,21 @@ const { data: roomAnswerers } = useFetch<RoomAnswerers>(() => `/api/rooms/${chat
   server: false,
   default: () => ({ default: "", voice: null, agents: [] })
 });
-const mentionPeople = computed<string[]>(() =>
-  [...new Set(
-    roomFeed.messages.value
-      .filter((message) => message.agent !== true && message.notice !== true && (message.senderId === null || !owner.value.senders.includes(message.senderId)))
-      .map((message) => message.senderName)
-  )]
-);
+const { data: roomMentionable } = useFetch<RoomMentionable>(() => `/api/rooms/${chatId}/mentionable`, {
+  key: `room-mentionable-${chatId}`,
+  lazy: true,
+  server: false,
+  default: () => ({ people: [] })
+});
+const mentionPeople = computed<MentionPerson[]>(() => {
+  const listed = roomMentionable.value.people.filter((one) => one.person === null || !owner.value.senders.includes(one.person));
+  const named = new Set(listed.map((one) => one.name));
+  const spoke = roomFeed.messages.value
+    .filter((message) => message.agent !== true && message.notice !== true && (message.senderId === null || !owner.value.senders.includes(message.senderId)))
+    .map((message) => message.senderName);
+
+  return [...listed.map((one) => ({ name: one.name, person: one.person })), ...[...new Set(spoke)].filter((name) => !named.has(name)).map((name) => ({ name, person: null }))];
+});
 const mentionAgents = computed<MentionAgent[]>(() => {
   const named = roomAnswerers.value;
   const names = [...new Set([named.default, ...named.agents.map((answerer) => answerer.name)])].filter((name) => name !== "");
@@ -2622,10 +2631,13 @@ async function send(message: ComposedMessage, fromBox = true, answering: Quote |
   }
 
   // Passages quoted over the box go in the same message as the words, their reply the one message they came from.
+  // The names picked in the box lose their @ here, where the words are final, and each person among them is told by
+  // the span their name stands at; the passages quoted after the words move none.
+  const named = fromBox ? mentionedWords(message.text, mentionCandidates(mentionSources.value)) : { text: message.text, mentions: [] };
   const quotes = fromBox ? passageQuotes.value : [];
-  const text = quotes.length > 0 ? quotedMessage(message.text, quotes) : message.text;
+  const text = quotes.length > 0 ? quotedMessage(named.text, quotes) : named.text;
   const reply = !fromBox ? answering : quotes.length > 0 ? quotesReply(quotes) : replyTarget.value;
-  const fresh = outboxOf(text, message.files, toUnixSeconds(Date.now()), reply);
+  const fresh = outboxOf(text, message.files, toUnixSeconds(Date.now()), reply, named.mentions);
 
   if (fresh.length === 0) {
     return;
@@ -2905,7 +2917,7 @@ async function deliver(batch: readonly OutboxItem[]): Promise<SendOutcome | "ans
     } else {
       const said = await $fetch<SentMessage>(`/api/rooms/${chatId}/say`, {
         method: "POST",
-        body: { text: first.text, replyTo: first.reply?.messageId, key: first.sendKey }
+        body: { text: first.text, mentions: first.mentions, replyTo: first.reply?.messageId, key: first.sendKey }
       });
 
       outbox.value = withSent(outbox.value, first.key, said.messageId);

@@ -126,6 +126,8 @@ export function outboxStore(preview: (file: File) => string | null = defaultPrev
         written.set(line.key, { chatId, state: stateOf(line) });
         items.push({
           ...rest,
+          // A line kept before a send carried mentions has none.
+          mentions: line.mentions ?? [],
           file:
             file === undefined
               ? null

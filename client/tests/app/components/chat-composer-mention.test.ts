@@ -30,14 +30,14 @@ describe("the composer's mention list", () => {
     expect(composer).toContain("key: mentionKey");
   });
 
-  test("reads the caret from the box and follows what is typed, clicked and moved", () => {
+  test("reads the caret from the box, opens the list on what is typed and only follows a click or a key's release", () => {
     expect(composer).toContain("() => box.value?.textarea() ?? null");
     expect(input).toContain("textarea: () => prompt.value?.textareaRef ?? null");
     // What is typed moves the mention and, beside it, says whether the box holds words (docs/web.md, 「Presence and typing」).
     expect(template).toContain('@input="onInput"');
     expect(composer).toMatch(/function onInput\(\): void \{\n  mentionTrack\(\);\n  emit\("typing", /);
-    expect(template).toContain('@keyup="mentionTrack"');
-    expect(template).toContain('@click="mentionTrack"');
+    expect(template).toContain('@keyup="mentionFollow"');
+    expect(template).toContain('@click="mentionFollow"');
   });
 
   test("puts the list away when the keyboard or the press leaves the box", () => {
@@ -54,7 +54,10 @@ describe("the composer's mention list", () => {
 describe("the room that feeds it", () => {
   test("offers the room's people, the reader's own left out, and its agents", () => {
     expect(screen).toContain(':mention="mentionSources"');
-    expect(screen).toContain("const mentionPeople = computed<string[]>(() =>");
+    // Everyone the room lists comes from its own route, with whoever spoke in the room that the list leaves out.
+    expect(screen).toContain("`/api/rooms/${chatId}/mentionable`");
+    expect(screen).toContain("const mentionPeople = computed<MentionPerson[]>(() => {");
+    expect(screen).toContain("!owner.value.senders.includes(one.person)");
     expect(screen).toContain("!owner.value.senders.includes(message.senderId)");
     expect(screen).toContain("message.agent !== true && message.notice !== true");
     // The agents come from the room's answerers, by their own labels and pictures, never by a room's title.

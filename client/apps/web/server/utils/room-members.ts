@@ -10,7 +10,7 @@ import { roomStandingSupervisors, supervisorBotNumbers } from "./room-supervisor
 import { unitFetch } from "./units";
 
 import type { SignedIn } from "./accounts";
-import type { RoomChatMembers, RoomEntry, RoomMember, RoomMembersView } from "#shared/types";
+import type { RoomChatMembers, RoomEntry, RoomMember, RoomMembersView, RoomMentionable } from "#shared/types";
 import type { RoomMuteRead } from "./console-rooms";
 
 // A room's members (docs/web.md, the room screen's members entry; docs/boundary.md, 「Calls the console makes」), by
@@ -294,5 +294,18 @@ export async function roomMembersView(signed: SignedIn, roomId: number): Promise
     entry,
     mayMute: mutes.mayMute,
     supervisors: supervisors.filter((one) => !asMembers.has(one.name))
+  };
+}
+
+/** Whom a room offers an @: its members by either road, each by the name the room shows them by, the supervisors' own
+ * bot accounts left out. It reads neither mutes nor the right to let people in, which the members sheet needs and this
+ * list does not. */
+export async function roomMentionable(roomId: number): Promise<RoomMentionable> {
+  const [{ members }, bots] = await Promise.all([roomMembers(roomId), roomStandingSupervisors(roomId).then(supervisorBotNumbers)]);
+
+  return {
+    people: members
+      .filter((member) => member.person === null || !bots.has(String(member.person)))
+      .map((member) => ({ name: member.name, person: member.person, account: member.account }))
   };
 }

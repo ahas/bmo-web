@@ -3455,6 +3455,28 @@ export interface RoomMembersView {
   supervisors: RoomSupervisorStanding[];
 }
 
+// A person a text names: the span of the words that stands for them, in UTF-16 units, and the number their chat
+// service knows them by.
+export interface TextMention {
+  offset: number;
+  length: number;
+  person: number;
+}
+
+// One person the input box offers an @: the name the room shows them by, their number in the room's messenger where
+// the chat service gave one, and the console account they are where the account service knows one.
+export interface RoomMentionPerson {
+  name: string;
+  person: number | null;
+  account: string | null;
+}
+
+// Whom a room offers an @ (docs/web.md, the room screen's section on mentions): every person its chat service lists
+// and every account let into it, the supervisors' own bot accounts left out, since a supervisor is offered as itself.
+export interface RoomMentionable {
+  people: RoomMentionPerson[];
+}
+
 // One room, counted: the messages kept for it, the session kept for the room, and the runs made for it.
 export interface RoomSpeaker {
   name: string;

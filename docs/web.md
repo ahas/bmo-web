@@ -6029,11 +6029,20 @@ Four bounds keep it from growing forever.
     words — the record road, which keeps it in the room's own archive as the speaker's.
 - **멘션** — an @ typed in the box offers the room's people and its agents. The list stands over the box, the names
   it offers filtered by what follows the @, and it goes on filtering as those words do; the up and down arrows move
-  the choice, Enter or Tab takes it, Esc puts the list away, and a press takes the choice it stands on. What a choice
-  writes is the name itself, in place of the @ and the words after it: the receiver keeps no mention notation, so a
-  message reaches an agent because its words carry that agent's registered label or one of its wake words (the
-  receiver's `docs/wake.md`, 「The names and the window」), and a person is named as the room names them. The people
-  offered are the room's own senders, the reader's left out; the agents are the room's answerers as the receiver lists
+  the choice, Enter or Tab takes it, Esc puts the list away, and a press takes the choice it stands on. The list opens
+  by typing alone: a click or a key's release only moves a list that stands, and a list put away with Esc stays away
+  for that @ until the caret leaves it or another @ is typed. What a choice writes is the name behind its @, in place
+  of the @ and the words after it, and the @ goes when the words are sent. A person's name then stands at a span of
+  the words, counted in UTF-16 units, with the number the room's chat service knows them by, which the console hands
+  the receiver as `mentions` of the words route (the receiver's `docs/api.md`, 「Sends」); the chat service turns the
+  span into a real mention of that person where its platform has one, so the room sees their nickname as a mention and
+  not the bare letters. An agent is named by its label alone: a message reaches an agent because its words carry that
+  agent's registered label or one of its wake words (the receiver's `docs/wake.md`, 「The names and the window」). A
+  name of a person the room's list does not number, and an @ followed by a name the room does not hold, stay as
+  written, and a file's caption carries no mention. The people offered are everyone the room's chat service lists and
+  every account let into it, read from `/api/rooms/{chatId}/mentionable`, with anyone who spoke in the room that the
+  list leaves out; the reader's own senders are left out, and so are the supervisors' own bot accounts, which are
+  offered as the supervisors. The agents are the room's answerers as the receiver lists
   them, each by the agent's own label and wearing the picture the agents catalogue gives it, never by a room's title:
   a chat session registered for one room is labeled by that room, and the agent answering there is not. What is typed
   after the @ is taken as the name's start, so a name the room does not hold leaves no list and the words alone.

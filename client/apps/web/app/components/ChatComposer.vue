@@ -11,8 +11,8 @@
     @drop.prevent.stop="onDrop"
     @keydown.capture="mentionKeydown"
     @input="onInput"
-    @keyup="mentionTrack"
-    @click="mentionTrack"
+    @keyup="mentionFollow"
+    @click="mentionFollow"
     @focusout="onFocusOut"
   >
     <!-- The mention an @ starts: the room's people and agents, the choice moved by the arrows and taken by Enter,
@@ -20,7 +20,7 @@
          on mentions). -->
     <div v-if="mentionOpen" data-mentions class="mb-2 flex min-h-0 flex-col overflow-hidden rounded-md border border-default bg-elevated shadow-sm">
       <ul role="listbox" :aria-label="$t('room.aria.mention_list')" class="max-h-56 overflow-y-auto py-1">
-        <li v-for="(candidate, index) in mentionItems" :key="`${candidate.kind}:${candidate.text}`">
+        <li v-for="(candidate, index) in mentionItems" :key="`${candidate.kind}:${candidate.person ?? ''}:${candidate.text}`">
           <button
             type="button"
             role="option"
@@ -222,7 +222,7 @@ interface Props {
   attachLimits?: AttachLimits;
   // Whether the box is one line, its buttons on the words' last line (see ChatInput).
   inline?: boolean;
-  // Who the room offers an @, where the place offers one at all: the people who spoke there and the agents answering
+  // Who the room offers an @, where the place offers one at all: the people in it and the agents answering
   // it (docs/web.md, the room screen's section on mentions). A place that names none offers no mention.
   mention?: MentionSources;
   // Whether the clip offers a secret, which the place grants the administrator alone wherever it offers a clip
@@ -256,7 +256,7 @@ const typed = useDraft(props.kind, props.draftId);
 
 // The mention an @ starts in this box: the room's people and agents, and the words a pick leaves. A place that names
 // nobody to mention offers none.
-const { open: mentionOpen, items: mentionItems, active: mentionActive, track: mentionTrack, key: mentionKey, choose: chooseMention, aim: aimMention, close: closeMention } = useMentions(
+const { open: mentionOpen, items: mentionItems, active: mentionActive, track: mentionTrack, follow: mentionFollow, key: mentionKey, choose: chooseMention, aim: aimMention, close: closeMention } = useMentions(
   typed,
   () => box.value?.textarea() ?? null,
   () => props.mention ?? { people: [], agents: [] },

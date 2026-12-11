@@ -1,6 +1,6 @@
 import { TELEGRAM_CAPTION_LENGTH, TELEGRAM_MESSAGE_LENGTH } from "#shared/config";
 
-import type { ArchivedMessage, ExactMessageId, Quote, SendOutcomeRecord, SentMessage } from "#shared/types";
+import type { ArchivedMessage, ExactMessageId, Quote, SendOutcomeRecord, SentMessage, TextMention } from "#shared/types";
 import type { PickedFile } from "./attachments";
 
 // One message handed to the bot and not yet standing in the archive. It goes into the feed the
@@ -17,6 +17,9 @@ export interface OutboxItem {
   sendKey: string;
   // The words, or — for a file — the caption that goes with it.
   text: string;
+  // The people the words name, each the span of them that stands for the person, which the room's chat service makes a
+  // mention (docs/web.md, the room screen's section on mentions).
+  mentions: TextMention[];
   file: PickedFile | null;
   // When it was put up, in seconds, which is where it stands in the feed.
   startedAt: number;
@@ -39,21 +42,23 @@ export function freshKey(): string {
 // What one press of send puts up: the words as one message, or one message a file, the first
 // of them carrying the words as its caption — which is exactly what the send itself does. A reply
 // is the first message's, the one the words go with.
-export function outboxOf(text: string, files: readonly PickedFile[], now: number, reply: Quote | null = null): OutboxItem[] {
+export function outboxOf(text: string, files: readonly PickedFile[], now: number, reply: Quote | null = null, mentions: readonly TextMention[] = []): OutboxItem[] {
   const sendKey = freshKey();
 
   if (files.length === 0) {
-    return text === "" ? [] : [item(text, null, now, reply, sendKey)];
+    return text === "" ? [] : [item(text, mentions, null, now, reply, sendKey)];
   }
 
-  return files.map((file, at) => item(at === 0 ? text : "", file, now, at === 0 ? reply : null, sendKey));
+  // A file's caption names nobody: the spans stay with words sent alone.
+  return files.map((file, at) => item(at === 0 ? text : "", [], file, now, at === 0 ? reply : null, sendKey));
 }
 
-function item(text: string, file: PickedFile | null, now: number, reply: Quote | null, sendKey: string): OutboxItem {
+function item(text: string, mentions: readonly TextMention[], file: PickedFile | null, now: number, reply: Quote | null, sendKey: string): OutboxItem {
   return {
     key: `out-${freshKey()}`,
     sendKey,
     text,
+    mentions: [...mentions],
     file,
     startedAt: now,
     state: "sending",

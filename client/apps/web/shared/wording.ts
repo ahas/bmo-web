@@ -70,10 +70,3 @@ export function packEntries(from: Pack = pack as Pack, prefix = ""): [string, st
   });
 }
 
-// The keys whose words are exactly this text. A test that once looked for the words in a screen's
-// source looks for one of these keys there instead, and so still says which words stand on it.
-export function keysFor(text: string): string[] {
-  return packEntries()
-    .filter(([, value]) => value === text)
-    .map(([key]) => key);
-}

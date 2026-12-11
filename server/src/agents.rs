@@ -24,7 +24,7 @@ use sea_orm::{ConnectionTrait, QueryResult, Value};
 use sumida::api::authz::Authz;
 use sumida::api::authz::subject::SubjectSet;
 
-use crate::chain::{self, Link, Subject};
+use crate::chain::{self, Link};
 use crate::ids::shown;
 use crate::pictures::{PICTURE_MOST, picture_answer, picture_in};
 use crate::routes::{Answer, Body, user_in};
@@ -495,14 +495,6 @@ pub fn given_kind() -> ChainKind {
 /// A stored flag read as a setting's own value, none where the link follows above.
 fn flag_of(value: Option<serde_json::Value>) -> Option<bool> {
   value.and_then(|value| value.as_bool())
-}
-
-/// What a unit resolves to: the nearest setting on it or on a unit above it, up to the company, a lock above
-/// standing over what lies below it; withheld where none of them is set.
-pub async fn unit_allows<C: ConnectionTrait>(db: &C, unit: i32) -> Result<bool, Refusal> {
-  let (_, resolved) = chain::resolve(db, &personalize_kind(), Subject::Unit(unit)).await?;
-
-  Ok(flag_of(resolved.value).unwrap_or(false))
 }
 
 async fn is_administrator<C: ConnectionTrait>(db: &C, user: i32) -> Result<bool, Refusal> {

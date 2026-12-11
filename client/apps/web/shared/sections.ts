@@ -39,11 +39,6 @@ export function isConsoleSection(section: string): section is ConsoleSection {
   return (CONSOLE_SECTIONS as readonly string[]).includes(section);
 }
 
-/** Whether a section id is one of agent management's five parts. */
-export function isAgentSection(section: string): section is AgentSection {
-  return (AGENT_SECTIONS as readonly string[]).includes(section);
-}
-
 /**
  * The sections a screen's path stands under: agent management's five parts where it stands, its own page's three
  * where an agent's page stands, `monitor` for the card board's own address, and none for the console's front door,

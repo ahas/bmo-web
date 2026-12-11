@@ -296,7 +296,6 @@ control:
   status:
     checking: Loading API
   error:
-    reader_disconnected: "The reader isn't connected, so this can't be sent."
     status: "The bot control API responded with {status}."
     unreachable: "Couldn't load API"
 db:
@@ -1470,10 +1469,6 @@ todo:
     bad_strands: Invalid open issue numbers.
     bad_worker: Invalid worker name.
     hold_reason_too_long: "The reason for putting on hold is too long.\nYou can enter up to {n} characters."
-    cannot_append: "You can't add instructions to a completed item. Reopen it first."
-    cannot_finish: "An item that's already done, has a Job running, or is waiting to stop or resume can't be marked done."
-    cannot_hold: The item is completed or already on hold.
-    cannot_unappend: This instruction is already deleted. Refresh the list.
     change_failed: "Couldn't change the TODO."
     create_failed: "Couldn't create the new item."
     hold_release_failed: "Couldn't release the deploy hold."
@@ -1481,7 +1476,6 @@ todo:
     job_ended: "Job #{id} has already ended."
     job_read_failed: "Couldn't read Job #{id}."
     load_failed: "Couldn't load the TODO."
-    not_held: "The item isn't on hold."
     note_delete_failed: "Couldn't delete the instruction."
     note_empty: Enter an instruction to add.
     note_pick: "Couldn't find the instruction to delete."
@@ -1492,7 +1486,6 @@ todo:
     standing_notes_failed: "Couldn't load the other open issues."
     order_load_failed: "Couldn't load the instructions."
     order_save_failed: "Couldn't save the order."
-    queue_moved: "The queue changed in the meantime, so the order wasn't saved. Refresh and move it again."
     queue_pause_direction: Choose whether to pause or resume auto-advance.
     raise_goal_empty: Enter what the new item is to reach.
     raise_background_too_long: "Keep the background within {n} characters."

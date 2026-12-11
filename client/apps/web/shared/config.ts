@@ -49,19 +49,9 @@ export const STREAM_KEEPALIVE_MS = 5_000;
 // keepalives missed in a row is not a slow line; it is a connection that died without closing.
 export const STREAM_SILENCE_MS = STREAM_KEEPALIVE_MS * 4;
 
-
 // How many of the last runs are read for each agent. It is a glance at
 // what has just happened, not a log.
 export const STATUS_HISTORY_LIMIT = 10;
-
-// Whether a room's name already names that room's chat agent. The owner's own room does, since it is
-// the session itself rather than a room the session sits in, and so does a title that carries the
-// agent's label of its own. Every other room's session is that room's name with the label after it.
-export function namesChatAgent(title: string): boolean {
-  const { label } = chatAgent();
-
-  return title === label || title.endsWith(label);
-}
 
 // What one room reads as: the owner's own private chat, which carries no title of its own, by the
 // chat agent's label; any other room by the title the receiver recorded for it; and a chat with no
@@ -218,9 +208,6 @@ export const TODO_SEARCH_LIMIT = 200;
 export const CONTROL_CHECKING = "control.status.checking";
 export const CONTROL_UNREACHABLE = "control.error.unreachable";
 
-// What the prompt says when the bot is there but the owner's reader account is not.
-export const READER_DISCONNECTED = "control.error.reader_disconnected";
-
 // A model run is not a Telegram message. Keep the control request bounded without imposing any
 // message length on jobs, searches and gate probes.
 export const MAX_RUN_PROMPT_LENGTH = 1_000_000;
@@ -255,9 +242,6 @@ export const MAX_PASSWORD_LENGTH = 200;
 export const RUNNER_AGENTS = ["search", "browse"] as const;
 export const EDITOR_AGENTS = ["digest", "people-digest"] as const;
 export const WORKER_AGENT = "worker";
-
-export type RunnerAgent = (typeof RUNNER_AGENTS)[number];
-export type EditorAgent = (typeof EDITOR_AGENTS)[number];
 
 // A chat session keeps its log under the room it serves, and a chat number may be negative.
 const CHAT_AGENT_NAME = /^chat:-?\d+$/;
@@ -301,12 +285,6 @@ export const JOB_MODELS = [
   "claude-haiku-4-5-20251001"
 ] as const;
 
-export type JobModel = "auto" | (typeof JOB_MODELS)[number] | `${AgentProviderName}::${string}`;
-
-// What the console says when the queue moved while somebody was dragging a row. The bot refuses
-// an order that is no longer its queue rather than writing a stale one over it.
-export const QUEUE_MOVED = "todo.error.queue_moved";
-
 // How long the line that resolves an open matter may be: what makes it no longer outstanding, in a
 // sentence or two. The open matter itself stays on the row whole, so the story does not go here.
 export const RESOLUTION_LIMIT = 500;
@@ -319,15 +297,6 @@ export const RAISE_TITLE_LIMIT = 200;
 // How long a group room's name may be, as a person names it when they open it in the console.
 export const ROOM_TITLE_LIMIT = 100;
 export const RAISE_LIMIT = 2_000;
-
-// What the console says when setting one aside, or taking it back, is refused. A finished item
-// has nothing to defer; a row that is not set aside has nothing to take back.
-export const CANNOT_HOLD = "todo.error.cannot_hold";
-export const NOT_HELD = "todo.error.not_held";
-
-// What the console says when closing an item himself is refused: one already finished, one a job
-// still runs for, and one wound down or stopped, which is work they mean to have resumed.
-export const CANNOT_FINISH = "todo.error.cannot_finish";
 
 // How long the line saying why an item is set aside may be. It is required, as bmo-job requires it, and it is a
 // phrase; the same bound holds the reason an item's job notices are switched off for.
@@ -384,16 +353,6 @@ export const DOCUMENT_VIEW = {
 // stand where the instruction is meant to be read.
 export const APPEND_LIMIT = 2_000;
 
-// What the console says when the bot refused to add words to an item. A finished item is one
-// nobody is working on and nobody will be handed anything for, so what is added to it reaches
-// nobody; taking it back off done is what makes the words work again.
-export const CANNOT_APPEND = "todo.error.cannot_append";
-
-// What the console says when the bot refused to take words back. The row is marked rather than
-// deleted, so the one thing that cannot happen is taking back the same words twice — which is what
-// a screen reading a list from before somebody else's press is asking for.
-export const CANNOT_UNAPPEND = "todo.error.cannot_unappend";
-
 // The one line a question's answer comes down to: the words the owner wrote where they wrote any,
 // and the text of the option it settled on otherwise. The job reads exactly this.
 export function questionAnswerText(question: JobQuestion): string {
@@ -418,27 +377,6 @@ export const AGENT_LOG_OPENING_SIZE = 50;
 // through for that run's own before it answers with what it found and says the rest waits above.
 export const AGENT_LOG_RUN_SCAN = 2_000;
 export const AGENT_LOG_POLL_MS = 2_000;
-
-// How much of the list of searches one read carries, and the most one read may ever carry however
-// far the address asks for. The list grows only at the head, so it is read a page at a time and
-// the next page comes as the foot of it is reached.
-export const SEARCHES_PAGE_SIZE = 30;
-export const SEARCHES_MAX = 200;
-
-// How long the phrase the list of searches is searched by may be. It is a phrase to find a document
-// by, and the route reads no more of it.
-export const SEARCHES_PHRASE_LIMIT = 200;
-
-// How much of a row's one-line text stands before a hit in a searched list, so the hit is still in
-// view where a phone cuts the line short.
-export const SEARCHES_HIT_LEAD = 8;
-
-// What a document of the Archive is called: its headline, and its question where it wrote none. Both the
-// console's screens and the server naming a document for a share page read it here, since a
-// document with two names would be a document nobody could point at.
-export function searchTitle(search: { title: string | null; query: string }): string {
-  return search.title ?? search.query;
-}
 
 // The word for a link that does not end, wherever one is named or its remaining life is read.
 export const FOREVER_LABEL = "common.label.forever";
@@ -466,42 +404,12 @@ export const SHARE_SPANS = [
 
 export type ShareSpanKey = (typeof SHARE_SPANS)[number]["key"];
 
-export function isShareSpanKey(value: unknown): value is ShareSpanKey {
-  return SHARE_SPANS.some((span) => span.key === value);
-}
-
-// How long the named span lasts, and null where it does not end. The fallback is named rather
-// than reached by ??, which would read an endless span as a missing one and hand back an hour.
-export function shareSpanSeconds(key: ShareSpanKey): number | null {
-  const span = SHARE_SPANS.find((one) => one.key === key);
-
-  return span === undefined ? SHARE_SPANS[0].seconds : span.seconds;
-}
-
 // The same two for the siren's feed. The watch keeps a ring of the last few hundred requests and
 // hands back the newest of them; asking for more is how a reader reaches further back, so a page
 // here is a bigger ask rather than a cursor. The ceiling is the ring the watch itself keeps —
 // past it there is nothing left to ask for.
 export const SIREN_PAGE_SIZE = 60;
 export const SIREN_MAX = 600;
-
-// The road a kept file goes down, and what it lets the file be: the sound and the video a row
-// plays, the picture it previews, the file it hands over to keep. It goes out behind the
-// console's login, in the console's own origin, and nothing on it is ever allowed to be code.
-export const KEPT_FILE_ISOLATION = {
-  policy: [
-    "default-src 'none'",
-    "script-src 'none'",
-    "img-src 'self' data: blob:",
-    "media-src 'self' data: blob:",
-    "style-src 'self' 'unsafe-inline' data:",
-    "font-src 'self' data:",
-    "form-action 'none'",
-    "base-uri 'none'",
-    "frame-ancestors 'self'"
-  ].join("; "),
-  referrerPolicy: "no-referrer"
-} as const;
 
 // The road a kept HTML page goes down, which is the same road as every kept file: the page opens as
 // a page, with its own scripts, but in a sandbox that gives it an origin of its own — no cookie, no
@@ -514,23 +422,6 @@ export const KEPT_FILE_ISOLATION = {
 // gives the page it stands; neither grants the same origin, so the frame adds nothing the page
 // served alone would not have.
 export const HOSTED_PAGE_SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads";
-
-export const HOSTED_PAGE_ISOLATION = {
-  policy: [
-    `sandbox ${HOSTED_PAGE_SANDBOX}`,
-    "default-src 'none'",
-    "script-src 'unsafe-inline' https:",
-    "style-src 'unsafe-inline' data: https:",
-    "img-src data: blob: https:",
-    "media-src data: blob: https:",
-    "font-src data: https:",
-    "connect-src 'none'",
-    "form-action 'none'",
-    "base-uri 'none'",
-    "frame-ancestors 'self'"
-  ].join("; "),
-  referrerPolicy: "no-referrer"
-} as const;
 
 // What the DB screen holds itself to. One page of a table, the most rows a typed query is
 // allowed to answer with, how much of a long value the list carries, and how much the one-row view
@@ -547,47 +438,9 @@ export const DB_VIEW = {
 // the value alone, and it says so.
 export const DB_MASKED_TEXT = "db.label.masked";
 
-// What the code review holds itself to (the review unit's `docs/code-review.md`). How much of a file the viewer
-// carries before it says the rest was cut, how far into a file it looks for a NUL before calling it
-// binary, how many entries of one commit's tree come over at once, how many commits the picker
-// offers, what one content search may return, how much of a matched line
-// is shown, how many lines a line review may span and how much of them it keeps, how many files
-// stand open as tabs, and the width at and below which the three parts become tabs.
-export const CODE_VIEW = {
-  fileCap: 1_000_000,
-  binaryProbe: 8_000,
-  treeCap: 50_000,
-  commitCap: 100,
-  searchQueryMax: 200,
-  searchPerFile: 5,
-  searchTotal: 200,
-  // Two numbers stand for one file because the search deliberately over-matches: an expression
-  // holding every language's shapes finds, in a file of one of them, lines another language would
-  // have declared something on — a bare call at the head of a line is a shell function's own shape
-  // — and those are dropped by the file's own language afterwards. So the lines read from a file
-  // are the larger number and the definitions kept out of them the smaller one, or five lines that
-  // declare nothing would stand in for the five declarations under them.
-  definitionScanPerFile: 40,
-  definitionPerFile: 5,
-  definitionTotal: 50,
-  matchLineMax: 300,
-  reviewExcerptMax: 20_000,
-  openTabsMax: 10,
-  tabsMaxPx: 1023
-} as const;
-
-// How long a code review's title, its "what to do" and its conclusion may be when a row is filed
-// out of it.
-export const CODE_REVIEW_TITLE_LIMIT = 200;
-export const CODE_REVIEW_TODO_LIMIT = 8_000;
-export const CODE_REVIEW_CONCLUSION_LIMIT = 4_000;
-
 // How the remote desktop is drawn (the remote unit's docs/remote.md, 「Connection settings」): the quality the owner
 // picks, which the relay turns into the RDP performance flags it asks for.
 export const REMOTE_DESKTOP_QUALITIES = ["fast", "balanced", "sharp"] as const;
 
 export type RemoteDesktopQuality = (typeof REMOTE_DESKTOP_QUALITIES)[number];
 
-export function isRemoteDesktopQuality(value: unknown): value is RemoteDesktopQuality {
-  return typeof value === "string" && (REMOTE_DESKTOP_QUALITIES as readonly string[]).includes(value);
-}

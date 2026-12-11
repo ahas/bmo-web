@@ -587,28 +587,6 @@ pub async fn groups_of<C: ConnectionTrait>(db: &C, user: i32) -> Result<Vec<i64>
   .collect()
 }
 
-/// Every member of the groups a kind's rules name, by group, for resolving many people at once.
-pub async fn members_named<C: ConnectionTrait>(
-  db: &C,
-  kind: &str,
-) -> Result<HashMap<i32, Vec<i64>>, Refusal> {
-  let rows = all(
-    db,
-    r#"SELECT m."user_id"::integer AS "user", m."group_id" FROM "chain_group_members" m
-        WHERE m."group_id" IN (SELECT "who_group" FROM "chain_rules" WHERE "kind" = $1 AND "who_group" IS NOT NULL)
-        ORDER BY m."group_id""#,
-    vec![kind.into()],
-  )
-  .await?;
-  let mut out: HashMap<i32, Vec<i64>> = HashMap::new();
-
-  for row in &rows {
-    out.entry(row.try_get("", "user")?).or_default().push(row.try_get("", "group_id")?);
-  }
-
-  Ok(out)
-}
-
 /// A setting resolved for a subject as the chain now stands, with the subject's chain.
 pub async fn resolve<C: ConnectionTrait>(
   db: &C,

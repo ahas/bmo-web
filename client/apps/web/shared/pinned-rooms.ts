@@ -1,7 +1,3 @@
-// Which rooms the console stands above the rest, and in what order (docs/web.md, 「Sidebar」). It is one
-// setting in the archive holding a list of room numbers: a number keeps its room through a rename,
-// and a number the archive no longer has stands for nothing.
-export const PINNED_ROOMS_SETTING = "console_pinned_rooms";
 
 // The list as it was stored, out of whatever the setting holds. Anything that is not a list of room
 // numbers pins nothing, and a number named twice stands once, where it was first named.

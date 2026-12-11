@@ -296,7 +296,6 @@ control:
   status:
     checking: 正在加载 API
   error:
-    reader_disconnected: 读取器未连接，无法发送。
     status: "机器人控制 API 返回了 {status}。"
     unreachable: API 加载失败
 db:
@@ -1470,10 +1469,6 @@ todo:
     bad_strands: 待决事项编号无效。
     bad_worker: 工作器名称无效。
     hold_reason_too_long: "暂缓原因过长。\n最多可输入 {n} 个字符。"
-    cannot_append: 已完成的条目无法添加指示。请重新打开后再添加。
-    cannot_finish: 已完成、Job 正在运行或正在等待停止·恢复的条目无法标记为完成。
-    cannot_hold: 该条目已完成或已暂缓。
-    cannot_unappend: 该指示已被删除。请刷新列表。
     change_failed: 无法更改 TODO。
     create_failed: 无法创建新条目。
     hold_release_failed: 无法解除部署等待。
@@ -1481,7 +1476,6 @@ todo:
     job_ended: "Job #{id} 已结束。"
     job_read_failed: "无法读取 Job #{id}。"
     load_failed: 无法加载 TODO。
-    not_held: 该条目未被暂缓。
     note_delete_failed: 无法删除指示。
     note_empty: 请输入要添加的指示。
     note_pick: 未找到要删除的指示。
@@ -1492,7 +1486,6 @@ todo:
     standing_notes_failed: 无法加载其他待决事项。
     order_load_failed: 无法加载指示。
     order_save_failed: 无法保存顺序。
-    queue_moved: 期间队列已变化，无法保存顺序。请刷新后再移动。
     queue_pause_direction: 请选择暂停还是恢复自动推进。
     raise_goal_empty: 请输入新条目的目标。
     raise_background_too_long: "背景请控制在{n}字以内。"

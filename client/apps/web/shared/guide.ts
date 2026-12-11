@@ -88,11 +88,6 @@ export function supplyNeedOf(sources: SupplySourcesRead | null): SupplyNeed {
   return sources.personalOnly ? "required" : "optional";
 }
 
-/** Whether the person must bring their own before anything else opens: their own is all there is and none is on. */
-export function supplyRequiredNow(sources: SupplySourcesRead | null): boolean {
-  return supplyNeedOf(sources) === "required";
-}
-
 /**
  * The flow a reader is shown: a member's for every person with a user who is not the administrator; the
  * administrator's where one is begun and not finished, or where the platform has no working source. A platform whose

@@ -296,7 +296,6 @@ control:
   status:
     checking: API を読み込み中
   error:
-    reader_disconnected: リーダーが接続されていないため送信できません。
     status: "ボット制御 API が {status} を返しました。"
     unreachable: API を読み込めませんでした
 db:
@@ -1470,10 +1469,6 @@ todo:
     bad_strands: 未決事項の番号が正しくありません。
     bad_worker: ワーカー名が正しくありません。
     hold_reason_too_long: "保留理由が長すぎます。\n{n} 文字まで入力できます。"
-    cannot_append: 完了した項目には指示を追加できません。再度開いてから追加してください。
-    cannot_finish: すでに完了した項目、Job が実行中の項目、停止・再開待ちの項目は完了にできません。
-    cannot_hold: 完了した項目か、すでに保留した項目です。
-    cannot_unappend: すでに削除された指示です。一覧を更新してください。
     change_failed: TODO を変更できませんでした。
     create_failed: 新しい項目を作成できませんでした。
     hold_release_failed: デプロイ待ちを解除できませんでした。
@@ -1481,7 +1476,6 @@ todo:
     job_ended: "Job #{id} はすでに終了しています。"
     job_read_failed: "Job #{id} を読み込めませんでした。"
     load_failed: TODO を読み込めませんでした。
-    not_held: 保留中の項目ではありません。
     note_delete_failed: 指示を削除できませんでした。
     note_empty: 追加する指示を入力してください。
     note_pick: 削除する指示が見つかりませんでした。
@@ -1492,7 +1486,6 @@ todo:
     standing_notes_failed: ほかの未決事項を読み込めませんでした。
     order_load_failed: 指示を読み込めませんでした。
     order_save_failed: 順序を保存できませんでした。
-    queue_moved: その間に待ち行列が変わったため、順序を保存できませんでした。更新してから移動してください。
     queue_pause_direction: 自動進行を一時停止するか再開するか選んでください。
     raise_goal_empty: 新しい項目の目標を入力してください。
     raise_background_too_long: "背景は{n}字以内で入力してください。"

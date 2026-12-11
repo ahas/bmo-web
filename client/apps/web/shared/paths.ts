@@ -72,12 +72,6 @@ export function roomRoute(chatId: number): string {
   return `/rooms/${chatId}`;
 }
 
-// One message as a route inside the app: the room's own route with the message named on it, for
-// a screen sending a reader to where something was posted.
-export function messageRoute(chatId: number, messageId: ExactMessageId): string {
-  return `${roomRoute(chatId)}?at=${messageId}`;
-}
-
 // The message an address names by its exact id, for a room reading its own address back. A room numbers its
 // messages from both ends — Telegram's above zero, the archive's own below it — so either is one.
 export function messageOfQuery(value: unknown): ExactMessageId | null {

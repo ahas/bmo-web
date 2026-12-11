@@ -95,9 +95,6 @@ export interface RemovalAsk {
   withPeople?: boolean;
 }
 
-/** The name this service keeps its own result under, beside the content units'. */
-export const OWN_UNIT = "web";
-
 // The kinds the packs hold a word for, by the units' keys, each with its word's key.
 const KIND_WORDS: Readonly<Record<string, string>> = {
   "users": "removal.label.kind.users",

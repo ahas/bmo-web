@@ -40,30 +40,3 @@ impl Visitor<'_> for UserVisitor {
 pub fn user<'de, D: Deserializer<'de>>(reader: D) -> Result<i32, D::Error> {
   reader.deserialize_any(UserVisitor)
 }
-
-/// A user's id that may be missing or null, read from a string or a number.
-pub fn user_or_none<'de, D: Deserializer<'de>>(reader: D) -> Result<Option<i32>, D::Error> {
-  struct Maybe;
-
-  impl<'de> Visitor<'de> for Maybe {
-    type Value = Option<i32>;
-
-    fn expecting(&self, out: &mut std::fmt::Formatter) -> std::fmt::Result {
-      out.write_str("a user's id, or null")
-    }
-
-    fn visit_none<E: de::Error>(self) -> Result<Option<i32>, E> {
-      Ok(None)
-    }
-
-    fn visit_unit<E: de::Error>(self) -> Result<Option<i32>, E> {
-      Ok(None)
-    }
-
-    fn visit_some<D: Deserializer<'de>>(self, reader: D) -> Result<Option<i32>, D::Error> {
-      user(reader).map(Some)
-    }
-  }
-
-  reader.deserialize_option(Maybe)
-}

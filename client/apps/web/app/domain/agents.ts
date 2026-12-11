@@ -101,16 +101,6 @@ export function catalogueAgents(): readonly AgentSummary[] {
   return held.value;
 }
 
-/** The gate order the list carries. */
-export function catalogueGateOrder(): readonly GatePartView[] {
-  return heldGateOrder.value;
-}
-
-// The key of a branch's name, for a list that carries keys and puts the words on at the screen.
-export function groupLabelKey(key: AgentGroupKey): string {
-  return GROUP_LABELS[key];
-}
-
 export function groupLabel(t: Translate, key: AgentGroupKey): string {
   return t(GROUP_LABELS[key]);
 }
@@ -331,17 +321,6 @@ export function agentGroups(t: Translate, reported: AgentSummary[], rooms: RoomS
   }
 
   return groups;
-}
-
-// One entry by name, out of the branches a screen is holding.
-export function findAgent(name: string, groups: readonly AgentGroup[]): AgentMeta | null {
-  for (const group of groups) {
-    const found = group.agents.find((agent) => agent.name === name);
-
-    if (found !== undefined) return found;
-  }
-
-  return null;
 }
 
 // A chat session named on an address that the catalogue in hand says nothing about is still readable: its log is

@@ -26,8 +26,6 @@ export interface SwitchSetting extends SettingBase {
 
 export type GenerationSetting = NumberSetting | SwitchSetting;
 
-export type GenerationValue = number | boolean;
-
 export interface ModelUseView extends ModelUse {
   logTail: string[];
 }

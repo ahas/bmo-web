@@ -66,11 +66,6 @@ export const desktopWatch: WatchTimes = watchTimes();
 
 const machines = settleWatch("paired PCs", desktopWatch, async () => (await settleDesktopMachines()).waiting);
 
-/** The running watch, settled once it ends; none where none runs. */
-export function desktopRound(): Promise<void> | null {
-  return machines.round();
-}
-
 /** The paired PCs watched from now on for a while, one watch at a time; a kick while one runs lengthens it. */
 export function watchDesktopMachines(): void {
   machines.kick();

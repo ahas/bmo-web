@@ -156,22 +156,6 @@ export function useSupplyReader(): ComputedRef<SupplyReaderStanding> {
   return computed(() => ({ opens: units.value.length > 0, known: answered.value }));
 }
 
-/** A unit named for a picker: its own name with the names above it, the path the reader's list can see. */
-export function unitPathLabel(units: readonly SupplyUnit[], unit: SupplyUnit): string {
-  const byId = new Map(units.map((one) => [one.id, one]));
-  const names = [unit.name];
-  let at = unit.parent === null ? undefined : byId.get(unit.parent);
-  let guard = 0;
-
-  while (at !== undefined && guard < 20 && !names.includes(at.name)) {
-    names.unshift(at.name);
-    at = at.parent === null || at.parent === undefined ? undefined : byId.get(at.parent);
-    guard += 1;
-  }
-
-  return names.join(" › ");
-}
-
 // The settings' supply sources (docs/web.md, 「Settings」, the supply section): every source the reader's runs may go out
 // on, each standing as the view says it does.
 

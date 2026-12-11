@@ -425,21 +425,6 @@ async fn dispatch(
     .await
 }
 
-/// A notice sent beside another act: one that does not go is said on the error stream and the act stands.
-pub async fn notify(
-  service: &Service,
-  kind: MailKind,
-  to: &str,
-  language: Language,
-  marks: &[(&str, &str)],
-) {
-  if let Err(why) = send(service, kind, to, language, marks).await
-    && why.code != "mail-unset"
-  {
-    eprintln!("bmo-web-server: a {} notice was not sent: {}", kind.word(), why.detail);
-  }
-}
-
 /// A notice to `recipient` sent on their own chain's mail beside another act, standing where it does not go.
 #[allow(clippy::too_many_arguments)]
 pub async fn notify_to(

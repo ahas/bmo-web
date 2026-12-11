@@ -25,10 +25,6 @@ export interface DiffView {
   rows: DiffRow[];
 }
 
-// A diff this long is folded until it is asked for; a shorter one stands open, as the terminal
-// shows it.
-export const OPEN_DIFF_ROWS = 40;
-
 // The word the terminal heads a file tool's change with. An edit updates a file; a write names
 // itself whether it made the file or replaced it; a patch that removed a file deletes it.
 function verb(patch: AgentLogPatch): string {

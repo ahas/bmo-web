@@ -14,12 +14,6 @@ export type SecretSettingField = SecretSetting["field"];
 /** Each setting's secret by its field: a secret's name, or null for none; a field the answer lacks reads as none. */
 export type SecretSettingsView = Partial<Record<SecretSettingField, string | null>>;
 
-/** A change of one setting: its field, and the secret's name or null for none. */
-export interface SecretSettingAsk {
-  field: SecretSettingField;
-  secret: string | null;
-}
-
 export function secretSettingNamed(field: unknown): SecretSetting | undefined {
   return SECRET_SETTINGS.find((setting) => setting.field === field);
 }

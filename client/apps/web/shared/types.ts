@@ -186,25 +186,6 @@ export interface ItemTestbedTurn {
   place: number | null;
 }
 
-/** One entry of the testbed's queue for heavy commands. */
-export interface TurnEntry {
-  // The agent place of the job that started it, where one did.
-  place: string | null;
-  checkout: string;
-  command: string;
-  // When it asked for the turn, and when the turn came, in milliseconds.
-  asked: number;
-  since?: number;
-  pid: number;
-  // A place kept for a job coming back after its wait ran out.
-  kept?: boolean;
-  // A caller at the front of the line.
-  front?: boolean;
-  // A caller standing next, behind the front.
-  next?: boolean;
-}
-
-
 export interface RoomSummary {
   chatId: number;
   // The name the room is called by: an agent's private room its agent's own name (docs/web.md, 「An agent's private
@@ -1957,16 +1938,6 @@ export interface AgentSummary {
   checkouts: RepositoryCheckout[];
 }
 
-// What an agent's row names of its own thinking and effort, each null where its tier and its line
-// decide, and what of it reaches the provider and model it begins on, as that provider answers: null
-// where it begins on none.
-export interface AgentReasoningView {
-  thinking: boolean | null;
-  effort: string | null;
-  reaches: { thinking: boolean; levels: string[] } | null;
-}
-
-
 // One job of a worker's as the foot of its screen reads it, the way the CLI's own status line does:
 // which item it is, how long it went, how many tools it called and what each model it used spent.
 export interface JobLine {
@@ -2127,17 +2098,6 @@ export interface UsageView {
   contexts: AgentContext[];
   // The platform's supply, for an administrator alone; null for anyone else.
   platform: PlatformUsage | null;
-}
-
-// Every answer that depends on the bot's control API says whether the bot answered at all,
-// so the view can go read-only instead of showing an error, and — where it did not — whether it
-// took the call and was too busy to answer in time rather than being gone (`slow`).
-// One role an agent may hold, with the bundles it gives, as the bot declares them.
-// An agent the agency registered: its key, and what became of its brain — made, kept where one already stood,
-// none where it is given none, or failed (the agency's `docs/api.md`, 「agents」).
-export interface AgentRegistered {
-  name: string;
-  brain: "made" | "kept" | "none" | "failed";
 }
 
 export interface RoleView {
@@ -2360,10 +2320,6 @@ export interface AgentLogPage {
   unavailable?: true;
 }
 
-export interface WorkerChanged {
-  ok: true;
-}
-
 // One of a slot's two headline windows, as the bot picked it: its share and when it starts over.
 export interface HeadlineWindow {
   name: string;
@@ -2393,16 +2349,6 @@ export interface ClaudeLoginStarted {
   name: string;
 }
 
-// What the console may know about the warming round as a whole. Which agents are stopped one by
-// one is on the agents list, since that is where the rows are.
-export interface KeepaliveView {
-  stopped: boolean;
-}
-
-export interface KeepaliveChanged {
-  ok: true;
-}
-
 // What the bot answers when one runner is stopped from a run's row. The row is closed by the
 // runner itself once the signal reaches it, so this says only which unit was asked to end.
 /**
@@ -2429,7 +2375,6 @@ export interface RunStopAll {
   stopped: Omit<RunStopped, "ok">[];
   refused: { target: StopTarget; why: string }[];
 }
-
 
 // What a screen may know about a Claude account. It is the account's own row, its place in the
 // order the Claude road walks, one fact about its login — whether it stands, is near its end or is
@@ -2495,37 +2440,6 @@ export type LoginStanding = "none" | "standing" | "ending" | "gone";
 //   does not edit.
 export type ClaudeCredentialKind = "directory" | "token" | "api-key" | "endpoint";
 
-// The node unit's shapes, which the agency screens show of the machines their workers stand on.
-
-// One node as a screen reads it (the node unit's docs/nodes.md, 「In the console」): where it is reached, where its
-// credential is kept, and its last check in the words every list says it in. It holds no credential.
-export interface NodeView {
-  name: string;
-  label: string;
-  // The connection type, which the node's screen and the monitor show and the list does not.
-  kind: NodeKind;
-  // A jake node's agent, by the name its hub knows it by.
-  agent: string | null;
-  address: string;
-  // The place the credential is kept: a key's path, or the environment file holding a hub's token.
-  // Null where an ssh node offers whatever the account's own SSH configuration does.
-  credential: string | null;
-  // The one service the node is reserved for, or null where several may share it.
-  role: string | null;
-  state: NodeState;
-  stateWord: string;
-  tone: NodeTone;
-  detail: string | null;
-  checkedAt: number | null;
-  connectedAt: number | null;
-  // Whether the node is the machine reading the list, as that machine judges it (the node unit's docs/hardware.md,
-  // 「Which machines」). Never true for a jake node, whose hub says nothing of where its agent runs.
-  thisMachine: boolean;
-  // Whether a worker's checkout may be placed on it: another machine reached over SSH whose role
-  // allows jobs (the agency's docs/work-nodes.md, 「Which machines take work」).
-  takesJobs: boolean;
-}
-
 // What a node's last check came to, in the words every list says it in (the node unit's docs/nodes.md, 「The state
 // words」), read from the shared policy Rust reads them from too. The web console reads this file as
 // herdr's labels do, so the lists cannot say a state differently. Nothing here touches the archive or
@@ -2541,7 +2455,6 @@ export type NodeState = (typeof NODE_STATES)[number];
 
 // How a state reads at a glance: reached, not reached, or not yet asked.
 export type NodeTone = "good" | "bad" | "unknown";
-
 
 // What a gate order is: where each gate stands against a chat turn (`the gate unit's docs/gates.md`). The pre-gate
 // and post-gate parts are steps in the order a turn passes them, a step holding the gates the turn
@@ -2581,7 +2494,6 @@ export interface GatePartView {
   inTurn: boolean;
   steps: GateStepView[];
 }
-
 
 // The job screens' shapes, as bmo-job answers them (bmo-job's `docs/api.md`).
 
@@ -2944,28 +2856,6 @@ export interface DocumentTranslation {
   pending: number | null;
   failure: DocumentTranslationFailure | null;
 }
-
-// What a checkout held at one moment: its uncommitted tracked changes and the paths git has never seen.
-export interface WorktreeState {
-  // Tracked paths with uncommitted changes, each against a digest of what its own patches say.
-  // What they say is compared and not just the names: preserving somebody else's dirty file is
-  // fine; changing that same file and leaving the new patch behind is not.
-  tracked:Record<string,string>;
-  // The same paths, each with the lines its uncommitted change adds and removes, as short digests.
-  // They are what tells whose a file's change is: a line somebody else had open stays theirs however
-  // many of their neighbours were committed or edited, while a line that was not open then is the
-  // current actor's. A reading written before these were kept has none, and is compared by digest.
-  lines?:Record<string,string[]>;
-  // Paths git has never seen, by name. There is no patch to digest for one, so a path already
-  // here is somebody else's whatever its bytes now say — which costs nothing, because an
-  // untracked file refuses no job and is deployed by nothing.
-  untracked:string[];
-}
-
-/** Where a stopped order's change went. */
-export type ParkedWork =
-  | { kind: "main"; at: number; commit: string; paths: string[] }
-  | { kind: "branch"; at: number; branch: string; commit: string; paths: string[] };
 
 // The receiver screens' shapes: a room's messages and pages, its removal, its sends and the voice briefing's switch, as the console answers them
 

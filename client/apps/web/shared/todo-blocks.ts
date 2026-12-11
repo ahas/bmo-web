@@ -129,22 +129,6 @@ export function orderedSegments(segments: readonly InstructionSegment[]): Instru
   return [...segments].sort((one, other) => partRank(one) - partRank(other));
 }
 
-// An instruction written out in the reading order. Each part comes back as the instruction's own
-// text rather than as anything composed again, so a copied message is moved and never rewritten.
-export function orderedInstruction(instruction: string): string {
-  return orderedSegments(instructionSegments(instruction))
-    .map((segment) => instruction.slice(segment.start, segment.end).trim())
-    .join("\n\n");
-}
-
-// The instruction in the reading order with its copied conversation left out: the chat agent's own parts and
-// whatever else stood beside them.
-export function ownSections(instruction: string): string {
-  return orderedSegments(instructionSegments(instruction).filter((segment) => partRank(segment) !== conversationRank))
-    .map((segment) => instruction.slice(segment.start, segment.end).trim())
-    .join("\n\n");
-}
-
 // Whether a work order's draft still says only what the item itself already shows. A draft is
 // seeded out of the item's own parts, so until somebody writes it apart it is those words again:
 // printing it under the item, or standing it in a field beside them, puts the same text on the

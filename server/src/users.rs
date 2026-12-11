@@ -137,15 +137,6 @@ pub async fn users_and_senders<C: ConnectionTrait>(
   Ok(answered)
 }
 
-/// Whether a room is a user's own private room with the chat agent: its road says it is a one-to-one, with
-/// a person whose sender id is linked to a user.
-pub async fn is_private_room<C: ConnectionTrait>(db: &C, private_to: Option<i64>) -> Result<bool, Refusal> {
-  match private_to {
-    Some(person) => Ok(user_of_sender(db, person).await?.is_some()),
-    None => Ok(false),
-  }
-}
-
 /// A user's own subjects, as sumida's session would carry them: the user, their role's members and their
 /// organization's members.
 pub async fn user_subjects<C: ConnectionTrait>(

@@ -276,9 +276,3 @@ export function secretRequestOfLink(href: string, bases: readonly string[]): Sec
   return under ? secretRequestOf(Object.fromEntries(url.searchParams.entries())) : null;
 }
 
-/** The fields a request is asked in: its kind's where the kind stands among those kept, else its own. */
-export function requestedFields(request: SecretRequest, kinds: readonly SecretKind[]): { kind: SecretKind | null; fields: SecretField[] | null } {
-  const kind = request.kind === null ? null : (kinds.find((one) => one.key === request.kind) ?? null);
-
-  return { kind, fields: kind === null ? request.fields : null };
-}

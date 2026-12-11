@@ -71,8 +71,8 @@ describe.skipIf(!origin || !touchReady())("the settings' machine section", () =>
         ];
         const machine = { agent: "u9", node: "u9", mine: true, coOwned: true, attached: true, kind: "desktop", boundAt: Date.UTC(2026, 10, 18, 2, 47), left: false, default: true, nodeSettled: true, designations };
         const facts = {
-          u9: { host: "desk-host", os: "Ubuntu 24.04", cpu: "Chip 9", memoryKb: 33_554_432 },
-          "u9-1a2b3c4d": { host: "laptop-host", os: "Windows 11", cpu: null, memoryKb: null }
+          u9: { host: "desk-host", os: "Ubuntu 24.04", cpu: "Chip 9", threads: 16, memoryKb: 33_554_432 },
+          "u9-1a2b3c4d": { host: "laptop-host", os: "Windows 11", cpu: null, threads: null, memoryKb: null }
         };
 
         await page.route(/\/api\/me\/machine$/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(machine) }));
@@ -96,7 +96,7 @@ describe.skipIf(!origin || !touchReady())("the settings' machine section", () =>
         const bound = section.locator("[data-machine-bound]");
         const line = (await bound.locator("[data-machine-facts]").textContent())!;
 
-        expect(line).toContain("desk-host · Ubuntu 24.04 · Chip 9 · 32.0 GB");
+        expect(line).toContain(`desk-host · Ubuntu 24.04 · Chip 9 · ${wording("hardware.label.threads", { n: "16" })} · 32.0 GB`);
         expect(line).toContain(wording("machines.label.bound_at"));
         expect(await rows.nth(1).locator("[data-machine-facts]").textContent()).toBe("laptop-host · Windows 11");
         expect(await rows.nth(2).locator("[data-machine-facts]").count()).toBe(0);

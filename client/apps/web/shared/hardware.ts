@@ -171,11 +171,12 @@ export interface MachineHardware {
 }
 
 // What a machine's last reading says of the PC, in a line the machines list shows: the host name, the system, the
-// processor, and the memory it holds, each null where the reading does not name it.
+// processor with its thread count, and the memory it holds, each null where the reading does not name it.
 export interface MachineFacts {
   host: string | null;
   os: string | null;
   cpu: string | null;
+  threads: number | null;
   memoryKb: number | null;
 }
 

@@ -99,6 +99,7 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { formatStamp, toUnixSeconds } from "bmo-ui/app/domain/time";
 
 import { capacityText } from "~/domain/hardware";
+import { countText } from "~/domain/numbers";
 import { leaveEffectKey } from "~/domain/machine-unlink";
 import { NODE_NAME_MOST, machineText, nodeNameFits, systemMachineName } from "#shared/person-machine";
 
@@ -165,7 +166,7 @@ const KIND_LABELS: Readonly<Record<MachineKind, string>> = {
   installed: "machines.label.installed"
 };
 
-// The line under a name: the host, the system, the processor and the memory the last reading names, the host left out
+// The line under a name: the host, the system, the processor with its threads and the memory the last reading names, the host left out
 // where it is the name already.
 function factsLine(name: string, nodeName: string | null): string {
   const one = nodeName === null ? undefined : facts.value[nodeName];
@@ -174,7 +175,9 @@ function factsLine(name: string, nodeName: string | null): string {
 
   const host = one.host !== null && one.host.trim().toLowerCase() !== name.trim().toLowerCase() ? one.host : null;
 
-  return [host, one.os, one.cpu, one.memoryKb === null ? null : capacityText(one.memoryKb)].filter((part): part is string => part !== null && part !== "").join(" · ");
+  const threads = one.threads === null ? null : t("hardware.label.threads", { n: countText(one.threads) });
+
+  return [host, one.os, one.cpu, threads, one.memoryKb === null ? null : capacityText(one.memoryKb)].filter((part): part is string => part !== null && part !== "").join(" · ");
 }
 
 // The reader's machines as agency's records name them, the bound machine's first, each by its label where the node

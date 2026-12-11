@@ -215,6 +215,7 @@ export async function machineFacts(): Promise<Record<string, MachineFacts>> {
       host: read.host,
       os: read.os,
       cpu: read.cpu.model,
+      threads: read.cpu.threadCount > 0 ? read.cpu.threadCount : null,
       memoryKb: read.memory.totalKb
     };
   }

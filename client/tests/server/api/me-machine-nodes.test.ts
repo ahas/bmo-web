@@ -235,8 +235,8 @@ describe("what the readings say of the reader's machines", () => {
 
     expect(read.status).toBe(200);
     expect(read.answer).toEqual({
-      "node-u2-a": { host: "desk-host", os: "Ubuntu 24.04", cpu: "Chip 9", memoryKb: 33554432 },
-      "node-u9-x": { host: "other-host", os: "Windows 11", cpu: "Chip 1", memoryKb: 1048576 }
+      "node-u2-a": { host: "desk-host", os: "Ubuntu 24.04", cpu: "Chip 9", threads: 16, memoryKb: 33554432 },
+      "node-u9-x": { host: "other-host", os: "Windows 11", cpu: "Chip 1", threads: 4, memoryKb: 1048576 }
     });
   });
 });

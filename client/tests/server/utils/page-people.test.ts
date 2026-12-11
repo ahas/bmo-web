@@ -60,14 +60,6 @@ describe("a page's senders read as people", () => {
     expect(people.nameOf(people.keyOf(LINKED_TWO))).toBe("Carol elsewhere");
   });
 
-<<<<<<< HEAD
-  test("fail with the account service's refusal where it does not answer", async () => {
-    service.stop();
-
-    await expect(pagePeople([row(LINKED_ONE, "Carol here", 10), row(LINKED_TWO, "Carol elsewhere", 20)])).rejects.toThrow(
-      "does not answer"
-    );
-=======
   test("wear the name the room calls that person by over the name they last went by, under any of their numbers", async () => {
     const people = await pagePeople(
       [row(LINKED_ONE, "Carol here", 10), row(LINKED_TWO, "Carol elsewhere", 20)],
@@ -85,13 +77,11 @@ describe("a page's senders read as people", () => {
     expect(people.nameOf(null, 99)).toBeUndefined();
   });
 
-  test("keep every number on its own where the account service does not answer", async () => {
+  test("fail with the account service's refusal where it does not answer", async () => {
     service.stop();
 
-    const people = await pagePeople([row(LINKED_ONE, "Carol here", 10), row(LINKED_TWO, "Carol elsewhere", 20)], NO_ROOM_NAMES);
-
-    expect(people.keyOf(LINKED_ONE)).toBeNull();
-    expect(people.nameOf(null)).toBeUndefined();
->>>>>>> d1e065e6c (Show the room's own names for senders, quotes and reactors)
+    await expect(pagePeople([row(LINKED_ONE, "Carol here", 10), row(LINKED_TWO, "Carol elsewhere", 20)], NO_ROOM_NAMES)).rejects.toThrow(
+      "does not answer"
+    );
   });
 });

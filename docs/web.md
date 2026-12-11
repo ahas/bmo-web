@@ -7074,10 +7074,11 @@ Four bounds keep it from growing forever.
     the folders with their files, the brain's documents of the room and the artifact copies that hold
     it;
   - what stays: the items, jobs, job questions and searches filed from the room, and its usage;
-  - the warnings: each supervisor the room names, the open items and questions filed there,
-    another user's private chat by that user's name, and a road that can still reach the room, by its name
-    (「A chat road's name」). Each is the pack's sentence for the code the receiver gives it (the receiver's
-    `docs/codes.md`, `RoomRemovalWarning`), and a code the pack holds none for is said as one more thing to check;
+  - the warnings: another user's private chat, by that user's name. Each is the pack's sentence for the code the
+    receiver gives it (the receiver's `docs/codes.md`, `RoomRemovalWarning`), and a code the pack holds none for is
+    said as one more thing to check; the codes `answerers` and `road` are said by no sentence, since the dialog
+    does not tell that other supervisors stay or that a road can still reach the room. A removed room does not come
+    back on a new message: it is listed again only once it is added (채팅 서비스 방 추가);
   - the settings naming the room that no declaration matches, listed as kept.
 - **A refused room shows the reason and no confirm;** the foot carries 닫기 alone.
 - **Otherwise the foot carries 취소 and 삭제,** and 삭제 is on only once the list is read. Pressed, it

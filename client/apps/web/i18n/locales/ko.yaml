@@ -887,8 +887,6 @@ room:
     removal_stays: 남는 행
     removal_undeclared: 선언되지 않은 설정 (남음)
     removal_warnings: 확인할 점
-    removal_warning_answerers: "이 방에 답하는 다른 감독관이 있습니다: {names}. 감독관은 남고, 이 방에서는 더 답하지 않습니다."
-    removal_warning_road: "{road}에서 아직 이 방에 닿을 수 있어, 나중에 메시지가 오면 방이 새로 등록됩니다."
     removal_warning_private: "{user} 사용자의 개인 채팅입니다."
     removal_warning_other: "확인할 점이 하나 더 있습니다."
     removal_left_outside: "{path}: 데이터 폴더 밖에 있어 남겨 두었습니다."

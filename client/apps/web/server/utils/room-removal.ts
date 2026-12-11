@@ -1,7 +1,5 @@
 import { wording } from "#shared/wording";
 
-import { chatRoadName } from "./receiver";
-
 // How a room's removal is said in the dialog (docs/web.md, the room menu's removal of its registration): each
 // warning the receiver gives and each thing it could not remove, by the code or kind it carries (the receiver's `docs/codes.md`, `RoomRemovalWarning` and
 // `RemovalLeft`), in the pack's sentences. The receiver's English is never shown; a code the pack holds no sentence
@@ -11,12 +9,11 @@ type Fields = Record<string, unknown>;
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 
-const names = (value: unknown): string => (Array.isArray(value) ? value.filter((one) => typeof one === "string").join(", ") : "");
+// The codes the dialog says nothing for: other supervisors answering the room, and a road that can still reach it.
+const UNSAID = new Set(["answerers", "road"]);
 
 // Each warning code's sentence, from the warning's own fields.
 const WARNINGS: Readonly<Record<string, (one: Fields) => string>> = {
-  answerers: (one) => wording("room.label.removal_warning_answerers", { names: names(one.names) }),
-  road: (one) => wording("room.label.removal_warning_road", { road: chatRoadName(text(one.road)) }),
   private: (one) => wording("room.label.removal_warning_private", { user: text(one.user) })
 };
 
@@ -32,11 +29,14 @@ const fieldsOf = (value: unknown): Fields => (typeof value === "object" && value
 export function removalWarnings(warned: unknown): string[] {
   if (!Array.isArray(warned)) return [];
 
-  return warned.map((each) => {
+  return warned.flatMap((each) => {
     const one = fieldsOf(each);
+
+    if (typeof one.code === "string" && UNSAID.has(one.code)) return [];
+
     const say = typeof one.code === "string" && Object.hasOwn(WARNINGS, one.code) ? WARNINGS[one.code] : undefined;
 
-    return say === undefined ? wording("room.label.removal_warning_other") : say(one);
+    return [say === undefined ? wording("room.label.removal_warning_other") : say(one)];
   });
 }
 

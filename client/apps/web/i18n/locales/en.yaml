@@ -880,8 +880,6 @@ room:
     removal_stays: Rows that stay
     removal_undeclared: Undeclared settings (stay)
     removal_warnings: Things to check
-    removal_warning_answerers: "Other supervisors answer this room: {names}. They stay, and no longer answer here."
-    removal_warning_road: "{road} can still reach this room, so a later message registers it anew."
     removal_warning_private: "This is {user}'s private chat."
     removal_warning_other: "There is one more thing to check."
     removal_left_outside: "{path}: outside the data folder, so it was left."

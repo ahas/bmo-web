@@ -880,8 +880,6 @@ room:
     removal_stays: 保留的行
     removal_undeclared: 未声明的设置（保留）
     removal_warnings: 注意事项
-    removal_warning_answerers: "还有其他监督者回答此房间：{names}。他们会保留，但不再在此房间回答。"
-    removal_warning_road: "{road}仍可到达此房间，之后来消息时会重新登记该房间。"
     removal_warning_private: "这是用户{user}的私人聊天。"
     removal_warning_other: "还有一项需要确认。"
     removal_left_outside: "{path}：位于数据文件夹之外，已保留。"

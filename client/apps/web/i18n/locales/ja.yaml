@@ -880,8 +880,6 @@ room:
     removal_stays: 残る行
     removal_undeclared: 宣言されていない設定（残ります）
     removal_warnings: 確認事項
-    removal_warning_answerers: "このルームに答える他の監督者がいます: {names}。監督者は残り、このルームではもう答えません。"
-    removal_warning_road: "{road}からまだこのルームに届くため、後でメッセージが来るとルームが新しく登録されます。"
     removal_warning_private: "{user}さんの個人チャットです。"
     removal_warning_other: "確認すべき点がもう一つあります。"
     removal_left_outside: "{path}: データフォルダーの外にあるため残しました。"

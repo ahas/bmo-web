@@ -56,7 +56,7 @@ const taken = await routeOf<RoomRemovalAnswer>("../../apps/web/server/api/rooms/
 const roomOnly = { params: { chatId: String(ROOM) }, context: { readableRooms: new Set([ROOM]) } };
 
 describe("the preview's warnings", () => {
-  test("are read from `warned`, each said in the pack's sentence for its code, a road by its name", async () => {
+  test("are read from `warned`, each said in the pack's sentence for its code, the answerers and road codes said by none", async () => {
     preview = {
       goes: [],
       stays: [],
@@ -74,8 +74,6 @@ describe("the preview's warnings", () => {
     const read = await asked(shown, roomOnly);
 
     expect(read.answer?.warnings).toEqual([
-      wording("room.label.removal_warning_answerers", { names: "agent-a, agent-b" }),
-      wording("room.label.removal_warning_road", { road: wording("room.label.road_telegram") }),
       wording("room.label.removal_warning_private", { user: "7" }),
       wording("room.label.removal_warning_other")
     ]);

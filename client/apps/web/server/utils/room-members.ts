@@ -299,13 +299,14 @@ export async function roomMembersView(signed: SignedIn, roomId: number): Promise
 
 /** Whom a room offers an @: its members by either road, each by the name the room shows them by, the supervisors' own
  * bot accounts left out. It reads neither mutes nor the right to let people in, which the members sheet needs and this
- * list does not. */
-export async function roomMentionable(roomId: number): Promise<RoomMentionable> {
+ * list does not. The reader's own account is left out, a person never being offered themselves. */
+export async function roomMentionable(roomId: number, reader: SignedIn): Promise<RoomMentionable> {
   const [{ members }, bots] = await Promise.all([roomMembers(roomId), roomStandingSupervisors(roomId).then(supervisorBotNumbers)]);
 
   return {
     people: members
       .filter((member) => member.person === null || !bots.has(String(member.person)))
+      .filter((member) => member.account === null || reader.id === null || member.account !== String(reader.id))
       .map((member) => ({ name: member.name, person: member.person, account: member.account }))
   };
 }

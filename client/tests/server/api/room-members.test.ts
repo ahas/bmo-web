@@ -5,7 +5,7 @@ import { globalsRestoredAfter } from "../../support/globals";
 import { asked, readingIn, routeOf } from "../../support/nitro";
 import { answer, standIn } from "../../support/units";
 
-import type { RoomMembersView } from "../../../apps/web/shared/types";
+import type { RoomMembersView, RoomMentionable } from "../../../apps/web/shared/types";
 
 // A room's members (docs/web.md, the room screen's members entry), by either road: the receiver's list as the room's
 // chat service read it, each member marked with the console account they are only where the account service links
@@ -312,6 +312,40 @@ describe("a supervisor whose bot is one of a room's people", () => {
       expect(answer?.supervisors.map((one) => one.name)).toEqual(["agent-c", "agent-d", "agent-a"]);
     } finally {
       agencyAnswers = true;
+    }
+  });
+});
+
+describe("whom a room offers an @", () => {
+  const mentionable = readingIn([ROOM, -17], await routeOf<RoomMentionable>("../../apps/web/server/api/rooms/[chatId]/mentionable.get"));
+
+  test("is every member of the room and every account let in, each by name, number and account", async () => {
+    expect((await asked(mentionable, { params: { chatId: String(ROOM) } })).answer).toEqual({
+      people: [
+        { name: "member-a", person: KNOWN, account: "7" },
+        { name: "member-b", person: UNKNOWN, account: null },
+        { name: "member-c", person: GRANTED, account: null },
+        { name: "member-d", person: null, account: null },
+        { name: "person-12", person: null, account: "12" }
+      ]
+    });
+  });
+
+  test("leaves out a supervisor's own bot account, since a supervisor is offered as itself", async () => {
+    expect((await asked(mentionable, { params: { chatId: "-17" } })).answer?.people).toEqual([{ name: "member-a", person: KNOWN, account: "7" }]);
+  });
+
+  test("leaves out the reader's own account, listed by a number or let in with none", async () => {
+    globals.requireUserSession = async () => ({ user: { name: "account-12", id: 12 }, sid: "bmo.sid=12", administrator: true });
+
+    try {
+      expect((await asked(mentionable, { params: { chatId: String(ROOM) } })).answer?.people.map((one) => one.name)).toEqual(["member-a", "member-b", "member-c", "member-d"]);
+
+      globals.requireUserSession = async () => ({ user: { name: "account-7", id: 7 }, sid: "bmo.sid=7", administrator: true });
+
+      expect((await asked(mentionable, { params: { chatId: String(ROOM) } })).answer?.people.map((one) => one.name)).toEqual(["member-b", "member-c", "member-d", "person-12"]);
+    } finally {
+      globals.requireUserSession = async () => ({ user: { name: "account-1", id: 1 }, sid: "bmo.sid=1", administrator: true });
     }
   });
 });

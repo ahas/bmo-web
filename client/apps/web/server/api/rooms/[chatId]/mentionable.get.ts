@@ -1,3 +1,4 @@
+import { signedInUser } from "../../../utils/accounts";
 import { roomMentionable } from "../../../utils/room-members";
 import { requireReadableRoom } from "../../../utils/room-reach";
 
@@ -8,11 +9,11 @@ import type { RoomMentionable } from "#shared/types";
 // service knows them by, so a name picked is carried as a mention of that person. Read for whoever may read the room,
 // each time the room opens.
 export default defineEventHandler(async (event): Promise<RoomMentionable> => {
-  await requireUserSession(event);
+  const signed = await signedInUser(event);
 
   const chatId = requireChatId(event);
 
   await requireReadableRoom(event, chatId);
 
-  return await roomMentionable(chatId);
+  return await roomMentionable(chatId, signed);
 });

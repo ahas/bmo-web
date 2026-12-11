@@ -97,6 +97,47 @@ describe("a member's words", () => {
     ]);
   });
 
+  test("carry the people they name as spans of the trimmed words, the ones standing outside the words dropped", async () => {
+    session = MEMBER;
+    receiver.asked.length = 0;
+
+    await asked(say, {
+      params: { chatId: String(GROUP) },
+      body: {
+        text: "  hi @name-a and @name-b",
+        mentions: [
+          { offset: 5, length: 7, person: 101 },
+          { offset: 16, length: 7, person: 102 },
+          { offset: 30, length: 3, person: 103 },
+          { offset: 5, length: 0, person: 104 },
+          { offset: 5, length: 7, person: "x" }
+        ]
+      },
+      context: memberRooms()
+    });
+
+    expect(sends().map((one) => one.body)).toEqual([
+      {
+        account: 7,
+        name: "person-a",
+        text: "hi @name-a and @name-b",
+        mentions: [
+          { offset: 3, length: 7, person: 101 },
+          { offset: 14, length: 7, person: 102 }
+        ]
+      }
+    ]);
+  });
+
+  test("carry no mentions where none are named", async () => {
+    session = MEMBER;
+    receiver.asked.length = 0;
+
+    await asked(say, { params: { chatId: String(GROUP) }, body: { text: "hello" }, context: memberRooms() });
+
+    expect(sends().map((one) => one.body)).toEqual([{ account: 7, name: "person-a", text: "hello" }]);
+  });
+
   test("carry the member's account with their files and their voice note", async () => {
     session = MEMBER;
     receiver.asked.length = 0;

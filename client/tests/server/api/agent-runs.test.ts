@@ -35,6 +35,9 @@ const WAITING: JobWait = {
   service: null,
   question: null,
   parked: null,
+  check: null,
+  orderer: null,
+  owes: null,
   waits: [{ id: "run-a", kind: "shell", description: "photo test of the album screen", command: "bun run shot", since: 1_700_000_000_000, lastWroteAt: null, passed: null, failed: null }]
 };
 

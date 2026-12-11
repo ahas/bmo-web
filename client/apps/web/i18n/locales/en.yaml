@@ -1619,6 +1619,7 @@ todo:
     field_deploy_waits: Waiting to deploy
     field_id: No.
     field_instruction: Instruction
+    field_job_stuck: Stalled
     field_job_wait: Waiting for
     field_merged: Merged
     field_merged_into: "Merged into #{id}"
@@ -1657,6 +1658,10 @@ todo:
     held_stopping: Stopping
     item_head: "#{id} {title}"
     job_ended_at: "Ended {time}"
+    job_looping: "The same check failed {runs} times with nothing changed"
+    job_looping_changed: "checkout last changed {time}"
+    job_looping_failed: "last run failed {failed}"
+    job_stalled: No progress
     job_started_at: "Started {time}"
     job_wait_answer: Waiting for an answer
     job_wait_answer_parked: Waiting for an answer, its checkout let go
@@ -1669,8 +1674,13 @@ todo:
     job_wait_kind_workflow: Workflow
     job_wait_parts: "{n} items"
     job_wait_progress: "{passed} passed · {failed} failed"
+    job_wait_review: "Waiting for the supervisor's review"
+    job_wait_review_close: Waiting for the supervisor to hand over the merge
+    job_wait_review_live: Waiting for the supervisor to hand over the live check
+    job_wait_review_parked: "Waiting for the supervisor's review, its checkout let go"
     job_wait_road: Waiting for a model that can answer
     job_wait_seat: Waiting for an agent to free
+    job_wait_since: "since {time}"
     job_wait_supply: Waiting for model supply
     job_wait_unknown: "Waiting ({kind})"
     job_wait_wrote: "last written {time} ago"
@@ -3467,6 +3477,7 @@ agents:
     line_end: End
     line_note: Note
     line_prompt: Prompt
+    line_review: Review
     line_start: Start
     line_system_prompt: System prompt
     line_text: Text
@@ -3506,6 +3517,18 @@ agents:
     restore: Restore from demotion
     result_less: Show less
     result_more: "Show {n} more lines"
+    review_actor_owner: Owner
+    review_actor_supervisor: Supervisor
+    review_actor_verifier: Verifier
+    review_move_close_handed: Merge turn handed over
+    review_move_gave_up: Waited too long, checkout let go
+    review_move_raised: Waited long, owner told
+    review_move_ran_on: Stage ran on without a review
+    review_move_rejected_open: Rejected for files no commit took
+    review_move_retold: Supervisor told again
+    review_move_verifier_handed: Failed verification handed to the supervisor
+    review_move_verifier_passed: Verification passed
+    review_move_verifier_rejected: Rejected on a failed verification
     role_bundles_none: No feature bundles
     room_runs_last: "{n} runs · last run {time}"
     run_cache_read: "Cache read {n}"

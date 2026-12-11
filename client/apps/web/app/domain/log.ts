@@ -115,6 +115,53 @@ const SYSTEM_LOOK: KindLook = { label: "agents.label.line_system_prompt", color:
 const WORD_PROMPT = "word";
 const WORD_LOOK: KindLook = { label: "agents.label.line_word", color: "neutral", words: true };
 
+// A note that records a move of a job's review reads as that move and not as a plain note.
+const REVIEW_LOOK: KindLook = { label: "agents.label.line_review", color: "info", words: true };
+
+// The word each move of a job's review is told by, the entry words of the review's own record where it has one
+// (docs/web.md, 「Agent log」). A move the console has no word for stands as the agency's own sentence.
+const REVIEW_MOVES: Record<string, string> = {
+  handed: "todo.label.review_report",
+  "answer-handed": "todo.label.review_answer",
+  "verifier-handed": "agents.label.review_move_verifier_handed",
+  retold: "agents.label.review_move_retold",
+  raised: "agents.label.review_move_raised",
+  "gave-up": "agents.label.review_move_gave_up",
+  asked: "todo.label.review_question",
+  corrected: "todo.label.review_correction",
+  rejected: "todo.label.review_rejection",
+  "verifier-rejected": "agents.label.review_move_verifier_rejected",
+  "rejected-open": "agents.label.review_move_rejected_open",
+  passed: "todo.label.review_pass",
+  "verifier-passed": "agents.label.review_move_verifier_passed",
+  "ran-on": "agents.label.review_move_ran_on",
+  escalated: "todo.label.review_escalation",
+  ruled: "todo.label.review_ruling",
+  "close-handed": "agents.label.review_move_close_handed"
+};
+
+// Who made a move of a job's review, in the console's word for each; the agency's own moves name none.
+const REVIEW_ACTORS: Record<string, string> = {
+  supervisor: "agents.label.review_actor_supervisor",
+  owner: "agents.label.review_actor_owner",
+  verifier: "agents.label.review_actor_verifier"
+};
+
+// The move of a job's review a note records, in the console's words: where it was made (the stage and round, or the
+// final report's round), who made it unless it was the agency itself, and what the move was. Null for a note that
+// records none, and for a move whose code the console has no word for, whose own sentence then stands.
+export function reviewWords(t: Translate, line: Pick<AgentLogLine, "review">): string | null {
+  const review = line.review;
+  const move = review == null ? undefined : REVIEW_MOVES[review.code];
+
+  if (review == null || move === undefined) return null;
+
+  const where =
+    review.stage === null ? t("todo.label.review_final", { round: review.round }) : t("todo.label.review_stage", { stage: review.stage, round: review.round });
+
+  return [where, REVIEW_ACTORS[review.actor] === undefined ? null : t(REVIEW_ACTORS[review.actor]!), t(move)].filter((part): part is string => part !== null).join(" · ");
+}
+
 // What a turn was handed, in the owner's own word for each sort. They share one tone because they
 // are one thing — what went in front of the turn before it ran — and the word is what tells a
 // person book from a rulebook from the stretch of the room the turn read back.
@@ -165,7 +212,11 @@ export function kindLook(t: Translate, kind: string): KindLook {
 // How one line is shown: its kind's look, except where the name says more than the kind does — the
 // prompt a session was launched with, the owner's word to a worker, and which sort of thing a turn
 // was handed.
-export function lineLook(t: Translate, line: Pick<AgentLogLine, "kind" | "name">): KindLook {
+export function lineLook(t: Translate, line: Pick<AgentLogLine, "kind" | "name" | "review">): KindLook {
+  if (line.kind === "note" && line.review != null) {
+    return spoken(t, REVIEW_LOOK);
+  }
+
   if (line.kind === "prompt" && line.name === SYSTEM_PROMPT) {
     return spoken(t, SYSTEM_LOOK);
   }

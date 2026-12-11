@@ -40,6 +40,9 @@ const seatWait = (since: number | null): JobWait => ({
   service: null,
   question: null,
   parked: null,
+  check: null,
+  orderer: null,
+  owes: null,
   waits: []
 });
 

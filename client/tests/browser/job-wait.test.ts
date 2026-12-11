@@ -52,6 +52,9 @@ const long = (): JobWait => ({
   service: null,
   question: null,
   parked: null,
+  check: null,
+  orderer: null,
+  owes: null,
   waits: [thing(), thing({ id: "run-b", kind: "subagent", description: null, command: null, since: now() - 4 * 60 * 1_000, lastWroteAt: null, passed: null, failed: null })]
 });
 
@@ -66,6 +69,9 @@ const short = (): JobWait => ({
   service: null,
   question: null,
   parked: null,
+  check: null,
+  orderer: null,
+  owes: null,
   waits: [thing({ id: "run-c", description: null, command: "bun run shot", lastWroteAt: null, passed: null, failed: null })]
 });
 
@@ -387,6 +393,9 @@ const stood = (over: Partial<JobWait>): JobWait => ({
   service: null,
   question: null,
   parked: null,
+  check: null,
+  orderer: null,
+  owes: null,
   waits: [],
   ...over
 });
@@ -406,6 +415,8 @@ const KINDS: KindCase[] = [
   { id: 27, wait: () => stood({ for: "supply" }), head: wording("todo.label.job_wait_supply"), subject: null },
   { id: 28, wait: () => stood({ for: "card", service: "card-a" }), head: wording("todo.label.job_wait_card"), subject: "card-a" },
   { id: 30, wait: () => stood({ for: "checkout", checkout: "repo-a" }), head: wording("todo.label.job_wait_checkout"), subject: "repo-a" },
+  { id: 29, wait: () => stood({ for: "review", check: "promises", orderer: "supervisor-a" }), head: wording("todo.label.job_wait_review"), subject: "supervisor-a" },
+  { id: 32, wait: () => stood({ for: "review", owes: "close", orderer: "supervisor-a" }), head: wording("todo.label.job_wait_review_close"), subject: "supervisor-a" },
   // A kind the console has no word for yet is still a waiting line, said by the name it arrived with.
   { id: 31, wait: () => stood({ for: "moon-battery" as JobWaitKind }), head: wording("todo.label.job_wait_unknown", { kind: "moon-battery" }), subject: null }
 ];
@@ -444,7 +455,7 @@ describe.skipIf(!origin || !touchReady())("every kind of waiting, on the rows of
           if (!heads.includes(said)) heads.push(said);
         }
 
-        // No two kinds are read by the same words: each of the ten the console has words for says its own, and the
+        // No two kinds are read by the same words: each of the twelve the console has words for says its own, and the
         // kind it has none for is said by the name it arrived with, inside the frame for an unknown wait.
         expect(heads.length).toBe(KINDS.length);
 
@@ -471,6 +482,55 @@ describe.skipIf(!origin || !touchReady())("every kind of waiting, on the rows of
           await settled(page);
           await shot(page, join(shots, `kinds-${size[0]}.png`), { width: size[0] });
         }
+      } finally {
+        await context.close();
+      }
+    }, 120_000);
+  }
+});
+
+// A turn that stands without progress, and one that keeps failing the same check over a checkout that did not change,
+// each on a line of its row in the warning tone with a mark of its own (docs/web.md, the TODO panel's section).
+describe.skipIf(!origin || !touchReady())("a job that makes no progress, on the rows of the queue", () => {
+  const STUCK = [
+    { id: 41, place: () => placeOf(41, "working", { job: 410, jobStalled: { since: now() - 29 * 60 * 1_000 } }), head: wording("todo.label.job_stalled") },
+    {
+      id: 42,
+      place: () =>
+        placeOf(42, "working", {
+          job: 420,
+          jobLooping: { command: "bmo check --long-option-that-runs-past-the-edge-of-a-narrow-row", runs: 6, failed: 2, since: now() - 29 * 60 * 1_000, changedAt: now() - 40 * 60 * 1_000 }
+        }),
+      head: wording("todo.label.job_looping", { runs: 6 })
+    }
+  ];
+
+  for (const size of [[1280, 900], [360, 780]] as const) {
+    test(`says the mark in the warning tone with a glyph, within its row, ${size[0]}px wide`, async () => {
+      const { page, context } = await openRows(() => STUCK.map((one) => item(one.id, one.place())), size, true);
+
+      try {
+        for (const one of STUCK) {
+          const row = page.locator(`[data-todo-id="${one.id}"]:visible`).first();
+          const line = row.locator("[data-item-job-stuck]").first();
+
+          await line.waitFor({ timeout: 10_000 });
+          expect((await line.innerText()).replace(/\s+/g, " ").trim().startsWith(one.head)).toBe(true);
+
+          const drawn = await drawnMark(line.locator("span").first());
+
+          expect(drawn.glyph).not.toBe("none");
+
+          const box = await line.boundingBox();
+          const rowBox = await row.boundingBox();
+
+          expect(box!.x).toBeGreaterThanOrEqual(rowBox!.x - 1);
+          expect(box!.x + box!.width).toBeLessThanOrEqual(rowBox!.x + rowBox!.width + 1);
+        }
+
+        const across = await page.evaluate(() => ({ scroll: (document.scrollingElement as HTMLElement | null)?.scrollWidth ?? 0, view: window.innerWidth }));
+
+        expect(across.scroll).toBeLessThanOrEqual(across.view + 1);
       } finally {
         await context.close();
       }

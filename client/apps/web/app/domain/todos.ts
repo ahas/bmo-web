@@ -184,6 +184,7 @@ export function jobWaitLine(t: Translate, item: TodoItem, now: number): string |
     wait.head,
     wait.subject,
     wait.parts > 1 ? t("todo.label.job_wait_parts", { n: wait.parts }) : null,
+    wait.since === null ? null : t("todo.label.job_wait_since", { time: waitingMoment(wait.since) }),
     wait.since === null ? null : stoodFor(t, wait.since, now)
   ]
     .filter((part): part is string => part !== null && part !== "")
@@ -196,8 +197,36 @@ export function jobWaitLine(t: Translate, item: TodoItem, now: number): string |
 export function jobWaitDetail(t: Translate, item: TodoItem, now: number): JobWaitPart[] {
   return jobWaitParts(t, item.place.jobWaiting, {
     elapsed: (since) => stoodFor(t, since, now),
-    ago: (at) => stoodFor(t, at, now)
+    ago: (at) => stoodFor(t, at, now),
+    moment: waitingMoment
   });
+}
+
+// A job whose turn stands without progress, said on a line of its own under what it waits for: a check it keeps
+// failing again over a checkout that did not change is the sharper telling and stands first, with the command, how
+// many runs failed that way, how many cases the last one failed, since when, and when a checkout last changed; else the
+// plain mark, since when it has stood and for how long. Null where neither mark stands, which is the usual case: a
+// working job says nothing beside its at-work word (docs/web.md, the TODO panel's section).
+export function jobStuckLine(t: Translate, item: TodoItem, now: number): string | null {
+  const looping = item.place.jobLooping;
+
+  if (looping !== null && looping !== undefined) {
+    return [
+      t("todo.label.job_looping", { runs: looping.runs }),
+      looping.command,
+      looping.failed === null ? null : t("todo.label.job_looping_failed", { failed: looping.failed }),
+      t("todo.label.job_wait_since", { time: waitingMoment(looping.since) }),
+      t("todo.label.job_looping_changed", { time: waitingMoment(looping.changedAt) })
+    ]
+      .filter((part): part is string => part !== null && part !== "")
+      .join(" · ");
+  }
+
+  const stalled = item.place.jobStalled;
+
+  if (stalled === null || stalled === undefined) return null;
+
+  return [t("todo.label.job_stalled"), t("todo.label.job_wait_since", { time: waitingMoment(stalled.since) }), stoodFor(t, stalled.since, now)].join(" · ");
 }
 
 // A moment an item was set to wait for, in the reader's own date and clock to the minute: the seconds of it say
@@ -1540,6 +1569,7 @@ export function todoSearchFields(
     { label: t("todo.label.field_waiting"), text: waitingLine(t, item, now), shown: true },
     // What the job under way waits for, which the row says on a line of its own.
     { label: t("todo.label.field_job_wait"), text: jobWaitLine(t, item, now), shown: true },
+    { label: t("todo.label.field_job_stuck"), text: jobStuckLine(t, item, now), shown: true },
     // What the item waits for, read part by part in the item's window, and the note whoever set it waiting left,
     // which the row also says on its face. A row found by one of these says so under itself, the way a row found
     // in its instruction or its report does.

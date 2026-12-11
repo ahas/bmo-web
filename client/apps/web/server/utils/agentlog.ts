@@ -6,7 +6,7 @@ import { agency, agencyCall } from "./agency";
 import { unitFetch } from "./units";
 
 import type { LogLine } from "@agency/client";
-import type { AgentLogClock, AgentLogClockEvent, AgentLogLine, AgentLogPage, AgentLogPatch, AgentLogState, AgentLogTool, LogStretch } from "#shared/types";
+import type { AgentLogClock, AgentLogClockEvent, AgentLogLine, AgentLogPage, AgentLogPatch, AgentLogReview, AgentLogReviewActor, AgentLogState, AgentLogTool, LogStretch } from "#shared/types";
 
 // An agent's log as the agency's fixed API holds it (the agency's `docs/api.md`, 「log-lines」): every line the agent
 // left, across its runs, oldest line first. A screen opens on the agent's newest page, goes back by the id of the
@@ -355,7 +355,8 @@ function asLine(line: LogLine): AgentLogLine {
     truncated: fieldOf(line, "truncated", (value) => value === true) === true,
     text: line.text,
     ...patchesOf(line),
-    clock: line.kind === "note" ? clockOf(line) : null
+    clock: line.kind === "note" ? clockOf(line) : null,
+    review: line.kind === "note" ? reviewOf(line) : null
   };
 }
 
@@ -400,6 +401,28 @@ export function clockOf(line: Pick<LogLine, "fields"> & { metadata?: unknown }):
     cut: oneOf(clock.cut, CLOCK_CUTS),
     outcome: oneOf(clock.outcome, CLOCK_OUTCOMES)
   };
+}
+
+const REVIEW_ACTORS: readonly AgentLogReviewActor[] = ["supervisor", "owner", "verifier", "agency"];
+
+/**
+ * The move of a job's review a note records, as the fields the agency keeps on it (its `docs/job-review.md`, 「The
+ * record」), so a screen words the move by its code and never by the English sentence; null for a note that carries
+ * none.
+ */
+export function reviewOf(line: Pick<LogLine, "fields"> & { metadata?: unknown }): AgentLogReview | null {
+  const metadata = line.metadata ?? fieldOf(line as LogLine, "metadata", (value) => value);
+  const held = typeof metadata === "object" && metadata !== null ? (metadata as Record<string, unknown>).jobReview : null;
+
+  if (typeof held !== "object" || held === null) return null;
+
+  const move = held as Record<string, unknown>;
+  const actor = oneOf(move.actor, REVIEW_ACTORS);
+  const round = numberOr(move.round);
+
+  if (typeof move.code !== "string" || actor === null || round === null) return null;
+
+  return { code: move.code, stage: numberOr(move.stage), round, actor };
 }
 
 // The most diff lines one line's changes are sent with; a change past it stands as the ordinary result instead

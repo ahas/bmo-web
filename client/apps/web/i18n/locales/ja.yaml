@@ -1619,6 +1619,7 @@ todo:
     field_deploy_waits: デプロイ待ち
     field_id: 番号
     field_instruction: 指示
+    field_job_stuck: 停滞
     field_job_wait: 待っているもの
     field_merged: 統合
     field_merged_into: "#{id} に統合"
@@ -1657,6 +1658,10 @@ todo:
     held_stopping: 停止中
     item_head: "#{id} {title}"
     job_ended_at: "終了 {time}"
+    job_looping: "何も変更しないまま同じ検査が {runs} 回失敗"
+    job_looping_changed: "チェックアウトの最終変更 {time}"
+    job_looping_failed: "直近の実行で {failed} 件失敗"
+    job_stalled: 進捗なし
     job_started_at: "開始 {time}"
     job_wait_answer: 回答を待っています
     job_wait_answer_parked: チェックアウトを手放して回答を待っています
@@ -1669,8 +1674,13 @@ todo:
     job_wait_kind_workflow: ワークフロー
     job_wait_parts: "{n} 件"
     job_wait_progress: "{passed} 合格 · {failed} 失敗"
+    job_wait_review: 監督者の審査を待っています
+    job_wait_review_close: 監督者がマージ段階へ進めるのを待っています
+    job_wait_review_live: 監督者が本番確認の段階へ進めるのを待っています
+    job_wait_review_parked: チェックアウトを手放して監督者の審査を待っています
     job_wait_road: 応答できるモデルを待っています
     job_wait_seat: エージェントの空きを待っています
+    job_wait_since: "{time} から"
     job_wait_supply: モデルの供給を待っています
     job_wait_unknown: "{kind} を待っています"
     job_wait_wrote: "最終記録 {time} 前"
@@ -3481,6 +3491,7 @@ agents:
     line_end: 終了
     line_note: メモ
     line_prompt: プロンプト
+    line_review: 審査
     line_start: 開始
     line_system_prompt: システムプロンプト
     line_text: テキスト
@@ -3520,6 +3531,18 @@ agents:
     restore: 降格を解除
     result_less: 折りたたむ
     result_more: "さらに {n} 行表示"
+    review_actor_owner: オーナー
+    review_actor_supervisor: 監督者
+    review_actor_verifier: 検証者
+    review_move_close_handed: マージのターンを引き渡し
+    review_move_gave_up: 長く待ったためチェックアウトを手放した
+    review_move_raised: 長く待ったためオーナーに通知
+    review_move_ran_on: 審査なしで段階を進行
+    review_move_rejected_open: コミットされていないファイルがあり差し戻し
+    review_move_retold: 監督者に再通知
+    review_move_verifier_handed: 検証の失敗を監督者に報告
+    review_move_verifier_passed: 検証に合格
+    review_move_verifier_rejected: 検証の失敗で差し戻し
     role_bundles_none: 機能バンドルなし
     room_runs_last: "{n} 回 · 最終実行 {time}"
     run_cache_read: "キャッシュ読み取り {n}"

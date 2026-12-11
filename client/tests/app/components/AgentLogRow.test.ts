@@ -68,6 +68,12 @@ describe("a line that is not a call", () => {
     expect(source).toContain("jsonFields(t, value)");
   });
 
+  test("tells a note that records a move of a job's review in the console's words, ahead of its sentence", () => {
+    expect(rest).toContain('<p v-else-if="reviewLine !== null" class="text-sm" data-log-review>{{ reviewLine }}</p>');
+    expect(rest.indexOf("reviewLine !== null")).toBeLessThan(rest.indexOf('<MarkdownText v-else-if="look.words"'));
+    expect(source).toContain("reviewWords(t, line.value)");
+  });
+
   test("wears its badge off the one look every line of this screen takes", () => {
     expect(template).toContain(':label="look.label"');
     expect(source).toContain("lineLook(t, line.value)");

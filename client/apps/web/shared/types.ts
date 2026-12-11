@@ -821,7 +821,16 @@ export interface JobWaitItem {
 // machine's turn: `true` while its round rests on work its program left behind, `false` while its turn itself holds
 // commands open. A short shell command is answered no wait at all: the agency tells one only once the oldest of them
 // has stood as long as its `command_wait_seconds` asks.
-export type JobWaitKind = "background-work" | "command" | "answer" | "seat" | "road" | "card" | "supply" | "checkout";
+export type JobWaitKind =
+  | "background-work"
+  | "command"
+  | "answer"
+  | "seat"
+  | "road"
+  | "card"
+  | "supply"
+  | "checkout"
+  | "review";
 
 export interface JobWait {
   for: JobWaitKind;
@@ -837,7 +846,29 @@ export interface JobWait {
   question: number | null;
   // Whether the job gave its checkout up while that question waits.
   parked: boolean | null;
+  // The check a `review` wait stands at, the report being before its orderer for it, and the orderer it stands before.
+  check: string | null;
+  orderer: string | null;
+  // The turn a `review` wait with no check owes of its own, `close` or `live`.
+  owes: "close" | "live" | null;
   waits: JobWaitItem[];
+}
+
+// A job whose turn has made no progress for the stall span while it still works: `since` is the moment the span began,
+// in epoch milliseconds (the agency's `docs/api.md`, 「item states」).
+export interface JobStalled {
+  since: number;
+}
+
+// A job whose turn keeps running the same check over a checkout that did not change, and keeps failing it: the command,
+// how many runs failed that way, how many cases the last run failed where it said, the moment the first of them ended
+// and the moment the checkout last changed, each in epoch milliseconds.
+export interface JobLooping {
+  command: string;
+  runs: number;
+  failed: number | null;
+  since: number;
+  changedAt: number;
 }
 
 // What one item was set to wait on, as the agency read it off the item's two labels (its `docs/api.md`,
@@ -912,6 +943,10 @@ export interface ItemPlace {
   // item. The same answer `GET /jobs` gives beside the job, so a row, an item's page and an agent's row say one wait in
   // one way (`#shared/job-wait`).
   jobWaiting: JobWait | null;
+  // Whether the job's turn stands without progress, and whether it keeps failing the same check over a checkout that
+  // did not change; each null where the mark does not stand.
+  jobStalled: JobStalled | null;
+  jobLooping: JobLooping | null;
   // Whose hold is what says the item's place, where a hold says one.
   heldBy: string | null;
   // The moment that place was reached, in epoch milliseconds, where the reading holds one.
@@ -2172,7 +2207,21 @@ export interface AgentLogLine {
   // What the agency's call clock said of a tool call, on a note it wrote; absent or null on every other line (the
   // agency's `docs/agent-control.md`, 「A job turn's tool calls are held to a clock」).
   clock?: AgentLogClock | null;
+  // The move of a job's review a note records, as the fields the agency kept on it (its `docs/job-review.md`, 「The
+  // record」); absent or null on every other line.
+  review?: AgentLogReview | null;
 }
+
+// One move a job's review made, as the agency writes it down: the move's code, the stage of the plan and the round it
+// was made at (the stage null where the job runs no plan), and who made it.
+export interface AgentLogReview {
+  code: string;
+  stage: number | null;
+  round: number;
+  actor: AgentLogReviewActor;
+}
+
+export type AgentLogReviewActor = "supervisor" | "owner" | "verifier" | "agency";
 
 // What befell a call when the clock wrote: it began, it was still running, the supervisor was asked about it, kept
 // it, could not be asked, it was cut, or it ended.

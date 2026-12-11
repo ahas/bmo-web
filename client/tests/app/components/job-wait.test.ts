@@ -8,6 +8,7 @@ import { describe, expect, test } from "bun:test";
 const read = (name: string) => Bun.file(new URL(`../../../apps/web/app/components/${name}`, import.meta.url)).text();
 
 const line = await read("JobWaitLine.vue");
+const stuck = await read("JobStuckLine.vue");
 const row = await read("TodoRow.vue");
 const detail = await read("TodoItemDetail.vue");
 
@@ -16,8 +17,8 @@ describe("the wait line of a running row", () => {
     expect(row).toContain('<JobWaitLine v-if="jobWaits(item.place.jobWaiting)" key="job-wait" :item="item" :query="query" />');
     // Whether there is a wait to say at all is the shared reading's telling, so a row asks it the same way the item's
     // page does, and an answer naming none leaves no line under either.
-    expect(row).toContain('import { jobWaits } from "#shared/job-wait";');
-    expect(detail).toContain('import { jobWaits } from "#shared/job-wait";');
+    expect(row).toContain('import { jobStuck, jobWaits } from "#shared/job-wait";');
+    expect(detail).toContain('import { jobStuck, jobWaits } from "#shared/job-wait";');
     // The job's own marked wait says how long it gave itself; the agency's kind says what it waits on, and the reader
     // meets the kind first.
     expect(row.indexOf("JobWaitLine")).toBeLessThan(row.indexOf("TodoWaitLine"));
@@ -38,5 +39,23 @@ describe("the wait line of a running row", () => {
     // The row opens by its title; the line is a line of it, with no press, hover or link of its own.
     expect(line).not.toContain("@click");
     expect(line).not.toContain("<button");
+  });
+});
+
+describe("the line of a job that makes no progress", () => {
+  test("stands under the wait line on the row and in the opened item, only where the agency marks it", () => {
+    expect(row).toContain('<JobStuckLine v-if="jobStuck(item.place)" key="job-stuck" :item="item" :query="query" />');
+    expect(row.indexOf("JobWaitLine")).toBeLessThan(row.indexOf("JobStuckLine"));
+    expect(detail).toContain('<JobStuckLine v-if="openedItem !== null && jobStuck(openedItem.place)" :item="openedItem" query="" />');
+    expect(detail.indexOf("<JobWaitLine")).toBeLessThan(detail.indexOf("<JobStuckLine"));
+  });
+
+  test("wears the warning tone behind a glyph of its own, and asks nothing of a finger", () => {
+    expect(stuck).toContain("data-item-job-stuck");
+    expect(stuck).toContain("text-warning");
+    expect(stuck).toContain("i-material-symbols-warning-outline");
+    expect(stuck).not.toContain("animate-spin");
+    expect(stuck).not.toContain("@click");
+    expect(stuck).not.toContain("<button");
   });
 });

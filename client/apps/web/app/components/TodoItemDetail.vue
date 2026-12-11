@@ -99,6 +99,10 @@
                log last grew, and how long it has stood (docs/web.md, the TODO panel's section). -->
           <JobWaitLine v-if="openedItem !== null && jobWaits(openedItem.place.jobWaiting)" :item="openedItem" query="" detail />
 
+          <!-- A turn standing without progress, or one failing the same check again over a checkout that did not
+               change, on a line of its own under the wait in the warning tone. -->
+          <JobStuckLine v-if="openedItem !== null && jobStuck(openedItem.place)" :item="openedItem" query="" />
+
           <!-- What this item was set to wait for, on a line of its own under the head's state row (docs/web.md, the TODO
                modal): one line per part of the condition, in the order whoever set it waiting wrote them, the item a part
                names pressed opening that item, and the note left beside them as it was written. Its words are the
@@ -1045,7 +1049,7 @@ import {
 import { fromTodoLabel, noteStrands, sourcesOf } from "#shared/raised-from";
 import { waitingWords } from "#shared/queue-standing";
 import { UDrawer, UModal } from "#components";
-import { jobWaits } from "#shared/job-wait";
+import { jobStuck, jobWaits } from "#shared/job-wait";
 import { jobGoingOn, jobLogStands } from "#shared/item-place";
 import { useAgentCatalogue } from "~/domain/catalogue";
 import { useHeldWhileClosing } from "bmo-ui/app/domain/closing";

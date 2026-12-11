@@ -43,6 +43,9 @@
          stands before the wait the job marked for itself, whose words the job chose. -->
     <JobWaitLine v-if="jobWaits(item.place.jobWaiting)" key="job-wait" :item="item" :query="query" />
 
+    <!-- A job whose turn stands without progress, or keeps failing one check over a checkout that did not change. -->
+    <JobStuckLine v-if="jobStuck(item.place)" key="job-stuck" :item="item" :query="query" />
+
     <!-- A long wait the running job marked for itself, which reads the panel's clock on its own. -->
     <TodoWaitLine v-if="item.waiting !== null" key="waiting" :item="item" :query="query" />
 
@@ -188,7 +191,7 @@
 // only the rows handed something new (docs/web.md, the TODO panel's section).
 import { formatStamp } from "bmo-ui/app/domain/time";
 
-import { jobWaits } from "#shared/job-wait";
+import { jobStuck, jobWaits } from "#shared/job-wait";
 
 import { countText } from "~/domain/numbers";
 import { useOpenedReadings } from "~/domain/text-reading";

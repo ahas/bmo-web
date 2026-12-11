@@ -52,6 +52,8 @@ function place(id: number, state: ItemPlaceState, over: Partial<ItemPlace> = {})
     wait: null,
     waitReason: null,
     jobWaiting: null,
+    jobStalled: null,
+    jobLooping: null,
     heldBy: null,
     at: null,
     ...over

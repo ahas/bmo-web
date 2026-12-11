@@ -806,7 +806,7 @@ const STATE_WORD_ITEMS = [
 
 const PLACE_BASE = {
   job: null, stage: null, stages: null, liveStage: null, reviewWaits: null,
-  repository: null, commit: null, waitingCommits: [], wait: null, waitReason: null, jobWaiting: null, heldBy: null, at: null
+  repository: null, commit: null, waitingCommits: [], wait: null, waitReason: null, jobWaiting: null, jobStalled: null, jobLooping: null, heldBy: null, at: null
 };
 
 const STATE_WORD_PLACES: Record<number, Record<string, unknown>> = {

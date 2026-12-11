@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { asked, routeOf, testerAdministers } from "../../support/nitro";
 import { answer, standIn } from "../../support/units";
 
-import { clockOf, toolOf } from "../../../apps/web/server/utils/agentlog";
+import { clockOf, reviewOf, toolOf } from "../../../apps/web/server/utils/agentlog";
 import { AGENT_LOG_RUN_SCAN } from "../../../apps/web/shared/config";
 
 import type { AgentLogPage } from "../../../apps/web/shared/types";
@@ -487,5 +487,26 @@ describe("a call clock's note", () => {
   test("a note with no clock fields, or an event the console does not know, has no clock", () => {
     expect(clockOf({ fields: {}, metadata: null })).toBeNull();
     expect(clockOf({ fields: {}, metadata: { toolClock: { event: "paused", tool: "Bash" } } })).toBeNull();
+  });
+});
+
+describe("a job review's note", () => {
+  test("is read off the fields the agency keeps on it, never off its words", () => {
+    expect(
+      reviewOf({ fields: {}, metadata: { jobReview: { code: "rejected", stage: 2, round: 3, actor: "supervisor", extra: 1 } } })
+    ).toEqual({ code: "rejected", stage: 2, round: 3, actor: "supervisor" });
+    expect(reviewOf({ fields: {}, metadata: { jobReview: { code: "passed", stage: null, round: 1, actor: "agency" } } })).toEqual({
+      code: "passed",
+      stage: null,
+      round: 1,
+      actor: "agency"
+    });
+  });
+
+  test("a note with no review fields, or one that names no actor or round, has no review", () => {
+    expect(reviewOf({ fields: {}, metadata: null })).toBeNull();
+    expect(reviewOf({ fields: {}, metadata: { toolClock: { event: "kept", tool: "Bash" } } })).toBeNull();
+    expect(reviewOf({ fields: {}, metadata: { jobReview: { code: "passed", stage: 1, round: 1, actor: "stranger" } } })).toBeNull();
+    expect(reviewOf({ fields: {}, metadata: { jobReview: { code: "passed", stage: 1, actor: "owner" } } })).toBeNull();
   });
 });

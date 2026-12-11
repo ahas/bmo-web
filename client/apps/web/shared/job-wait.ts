@@ -1,4 +1,4 @@
-import type { JobWait, JobWaitItem } from "./types";
+import type { ItemPlace, JobWait, JobWaitItem } from "./types";
 import type { Translate } from "./wording";
 
 // What a job under way waits for, in the console's words, read the one way by the row of the queue, the item's own
@@ -16,8 +16,23 @@ const WAIT_HEADS: Record<JobWait["for"], string> = {
   road: "todo.label.job_wait_road",
   card: "todo.label.job_wait_card",
   supply: "todo.label.job_wait_supply",
-  checkout: "todo.label.job_wait_checkout"
+  checkout: "todo.label.job_wait_checkout",
+  review: "todo.label.job_wait_review"
 };
+
+// What a review owes of its own, where no check stands: the turn it has yet to hand over.
+const REVIEW_OWES: Record<"close" | "live", string> = {
+  close: "todo.label.job_wait_review_close",
+  live: "todo.label.job_wait_review_live"
+};
+
+// The head of a review wait: the report standing before its supervisor for a check, or the turn the review owes; a
+// report whose job gave its checkout up says so, as an answer owed does.
+function reviewHead(t: Translate, waiting: JobWait): string {
+  if (waiting.check === null && waiting.owes !== null) return t(REVIEW_OWES[waiting.owes]);
+
+  return waiting.parked === true ? t("todo.label.job_wait_review_parked") : t("todo.label.job_wait_review");
+}
 
 /** What a wait says in one line's worth of short words: the kind's own word, the one thing the kind names beside it
  * (the agent whose seat, the repository whose checkout, the card service, the program's own words for the work it left
@@ -36,6 +51,12 @@ export function jobWaits(waiting: JobWait | null | undefined): waiting is JobWai
   return waiting !== null && waiting !== undefined;
 }
 
+/** Whether an answer says the job's turn stands without progress, or keeps failing one check over a checkout that did
+ * not change. An agency older than the telling answers neither, which is the usual case and says nothing. */
+export function jobStuck(place: Pick<ItemPlace, "jobStalled" | "jobLooping">): boolean {
+  return (place.jobStalled ?? null) !== null || (place.jobLooping ?? null) !== null;
+}
+
 // The first thing a wait stands on, whose own words name what is running.
 function firstOf(waits: readonly JobWaitItem[]): JobWaitItem | null {
   return waits.length === 0 ? null : waits[0]!;
@@ -52,11 +73,15 @@ export function jobWaitWords(t: Translate, waiting: JobWait | null | undefined):
   return {
     // An answer owed is the one wait whose own telling matters beyond the kind: whether the job gave its checkout up
     // while it waits changes what the reader can do about it, and the console says that by a word of its own.
-    head: waiting.for === "answer" && waiting.parked === true ? t("todo.label.job_wait_answer_parked") : named,
+    head:
+      waiting.for === "answer" && waiting.parked === true ? t("todo.label.job_wait_answer_parked")
+      : waiting.for === "review" ? reviewHead(t, waiting)
+      : named,
     subject:
       waiting.for === "seat" ? waiting.seat
       : waiting.for === "checkout" ? waiting.checkout
       : waiting.for === "card" ? waiting.service
+      : waiting.for === "review" ? waiting.orderer
       : waiting.for === "background-work" || waiting.for === "command" ? (first?.description ?? first?.command ?? null)
       : null,
     parts: waiting.waits.length,
@@ -84,8 +109,9 @@ const WAIT_KIND_WORDS: Record<string, string> = {
 
 /** The whole of a wait, thing by thing, for the screen that has room for it: what each one is — the words the program
  * launched it with, or its command line where it was launched with none — beside how far its runner says it has come,
- * when its log last grew, and how long it has stood. `elapsed` and `ago` say a span of time in the reader's own words,
- * which is the screen's clock to supply; an `ago` of null leaves that saying out. */
+ * when its log last grew, when it began and how long it has stood. `elapsed` and `ago` say a span of time in the
+ * reader's own words and `moment` an instant, which is the screen's clock to supply; an `ago` of null leaves that saying
+ * out. */
 export interface JobWaitPart {
   key: string;
   what: string;
@@ -95,7 +121,7 @@ export interface JobWaitPart {
 export function jobWaitParts(
   t: Translate,
   waiting: JobWait | null | undefined,
-  times: { elapsed: (since: number) => string; ago: (at: number) => string | null }
+  times: { elapsed: (since: number) => string; ago: (at: number) => string | null; moment: (at: number) => string }
 ): JobWaitPart[] {
   if (!jobWaits(waiting)) return [];
 
@@ -104,6 +130,7 @@ export function jobWaitParts(
     const detail = [
       one.passed !== null && one.failed !== null ? t("todo.label.job_wait_progress", { passed: one.passed, failed: one.failed }) : null,
       wrote === null ? null : t("todo.label.job_wait_wrote", { time: wrote }),
+      t("todo.label.job_wait_since", { time: times.moment(one.since) }),
       times.elapsed(one.since)
     ].filter((part): part is string => part !== null && part !== "");
 

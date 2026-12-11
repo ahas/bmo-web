@@ -1619,6 +1619,7 @@ todo:
     field_deploy_waits: 等待部署
     field_id: 编号
     field_instruction: 指示
+    field_job_stuck: 停滞
     field_job_wait: 等待的内容
     field_merged: 合并
     field_merged_into: "合并到 #{id}"
@@ -1657,6 +1658,10 @@ todo:
     held_stopping: 正在停止
     item_head: "#{id} {title}"
     job_ended_at: "结束 {time}"
+    job_looping: "未作任何修改，同一检查已失败 {runs} 次"
+    job_looping_changed: "检出副本最后变更于 {time}"
+    job_looping_failed: "最近一次运行失败 {failed} 项"
+    job_stalled: 没有进展
     job_started_at: "开始 {time}"
     job_wait_answer: 正在等待答复
     job_wait_answer_parked: 已释放检出副本，正在等待答复
@@ -1669,8 +1674,13 @@ todo:
     job_wait_kind_workflow: 工作流
     job_wait_parts: "{n} 项"
     job_wait_progress: "{passed} 通过 · {failed} 失败"
+    job_wait_review: 正在等待主管审查
+    job_wait_review_close: 正在等待主管转入合并阶段
+    job_wait_review_live: 正在等待主管转入上线确认阶段
+    job_wait_review_parked: 已释放检出副本，正在等待主管审查
     job_wait_road: 正在等待可应答的模型
     job_wait_seat: 正在等待智能体空位
+    job_wait_since: "自 {time} 起"
     job_wait_supply: 正在等待模型供应
     job_wait_unknown: "正在等待（{kind}）"
     job_wait_wrote: "最后记录 {time} 前"
@@ -3481,6 +3491,7 @@ agents:
     line_end: 结束
     line_note: 备注
     line_prompt: 提示词
+    line_review: 审查
     line_start: 开始
     line_system_prompt: 系统提示词
     line_text: 文本
@@ -3520,6 +3531,18 @@ agents:
     restore: 解除降级
     result_less: 收起
     result_more: "再显示 {n} 行"
+    review_actor_owner: 所有者
+    review_actor_supervisor: 主管
+    review_actor_verifier: 验证者
+    review_move_close_handed: 已交出合并轮次
+    review_move_gave_up: 等待过久，已释放检出副本
+    review_move_raised: 等待较久，已通知所有者
+    review_move_ran_on: 未经审查直接进入下一阶段
+    review_move_rejected_open: 因有未提交的文件而退回
+    review_move_retold: 已再次通知主管
+    review_move_verifier_handed: 已将验证失败报告给主管
+    review_move_verifier_passed: 验证通过
+    review_move_verifier_rejected: 因验证失败而退回
     role_bundles_none: 没有功能包
     room_runs_last: "{n} 次 · 上次运行 {time}"
     run_cache_read: "缓存读取 {n}"

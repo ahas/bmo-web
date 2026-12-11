@@ -279,16 +279,20 @@
   written as the code itself and never as a second word for a state the row already wears: `병합 중` is the close
   taking its commit in, `배포 확인 중` is work read off the running system, `멈추는 중` is the way into a hold the
   owner asked for. Never 좌석 대기, which names the seat rather than the agent the item waits for, and never
-  검토 대기 for `reviewing`, which is being read already.
+  검토 대기 for the place `reviewing`, which is being read already; the wait line under it says what the review waits for.
 - what a job under way waits for, read off the kind the agency answers it by, said the same way on the row, the
   item's own page and the agent's row: `background-work` → 자신이 남긴 작업이 끝나기를 기다리는 중, `command` → 셸
   명령이 끝나기를 기다리는 중, `answer` → 답변을 기다리는 중, and where the job gave its checkout up while that answer
   waits → 체크아웃을 놓고 답변을 기다리는 중, `seat` → 에이전트 자리가 비기를 기다리는 중, `road` → 모델이 답할 수
   있기를 기다리는 중, `supply` → 모델 공급을 기다리는 중, `card` → 카드가 비기를 기다리는 중, `work-order` → 작업 지시가
-  준비되기를 기다리는 중, `checkout` → 체크아웃이 놓이기를 기다리는 중. Beside the kind's own word the line carries what
+  준비되기를 기다리는 중, `checkout` → 체크아웃이 놓이기를 기다리는 중, `review` → 감독관 검토를 기다리는 중 (where the job gave its
+  checkout up → 체크아웃을 놓고 감독관 검토를 기다리는 중; the turn a review owes where no check stands → 감독관이 병합 단계로
+  넘기기를 기다리는 중 or 감독관이 배포 확인 단계로 넘기기를 기다리는 중). Beside the kind's own word the line carries what
   it stands on (the words the program launched the work with, or its command line where it was launched with none),
   how far its runner says it has come as `<n>개 통과 · <m>개 실패`, when its log last grew as `마지막 기록 <시각> 전`, and
-  how long the wait has stood. A kind the console has no word for is said as `<이름> · 기다리는 중`, never left unsaid,
+  when it began as `<시각>부터`, and how long the wait has stood. A turn that stands without progress → 진척 없음, and a check
+  that keeps failing over a checkout that did not change → 같은 검사가 고친 것 없이 <n>번 실패, each with `<시각>부터`; the field that finds them → 멈춤.
+  A kind the console has no word for is said as `<이름> · 기다리는 중`, never left unsaid,
   and the agency's own English sentence is never shown. A job resting on work its program left running, or standing in
   shell commands, is told apart from 작업 중 by its line's mark, which turns none: only a run under way spins its own,
   and the hourglass stays the wait the job marked for itself. Never 대기 중 for a kind the console names, which says
@@ -932,7 +936,8 @@
   says nothing at all. Never 공수, 사용 시간 or 소모량 for the worked time, and never 호출 for the tool calls, which
   stays the mention's never-word.
 - a job's review → 보고 턴; its entries → 검수 시작, 보고, 질의, 답변, 반려, 바로잡기, 통과, 소유자 보고, 소유자 결정,
-  수락; its checks → 약속 이행, 결정 근거. Never 리젝, 거절, 컨펌, and never 수정 or 정정 for what the examiner wrote
+  수락; its checks → 약속 이행, 결정 근거. The note a review's move leaves in the job's log → badge 검토, its movers
+  → 감독관, 소유자 and 검증자. Never 리젝, 거절, 컨펌, and never 수정 or 정정 for what the examiner wrote
   again in place of the worker's words, which is 바로잡기.
 - a user's job title and contact details → 프로필: 직함, 유선 전화, 휴대전화, 이메일. Never 유선번호, 핸드폰, 메일, and never
   직책 for the free job title, which is 직함.

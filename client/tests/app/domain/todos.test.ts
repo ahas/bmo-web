@@ -73,7 +73,9 @@ import {
   approvalCells,
   instructionParts,
   jobWaitDetail,
+  jobStuckLine,
   jobWaitLine,
+  waitingMoment,
   PLACE_CODES,
   placeFace,
   jobRecordLine,
@@ -591,7 +593,7 @@ describe("where an item stands is the code the agency answers", () => {
   });
 
   test("a row whose job is at work stands above one whose job waits, whatever their places in the queue", () => {
-    const resting = { for: "background-work" as const, since: null, resting: true, seat: null, checkout: null, service: null, question: null, parked: null, waits: [] };
+    const resting = { for: "background-work" as const, since: null, resting: true, seat: null, checkout: null, service: null, question: null, parked: null, check: null, orderer: null, owes: null, waits: [] };
     const rows = [
       item(41, { place: place(41, "working", { job: 410, jobWaiting: resting }) }),
       item(42, { place: place(42, "reviewing", { job: 420 }) }),
@@ -601,6 +603,50 @@ describe("where an item stands is the code the agency answers", () => {
     ];
 
     expect(queueSection({ ...board, queue: rows }).map((one) => one.id)).toEqual([44, 45, 41, 42, 43]);
+  });
+});
+
+// A job whose turn stands without progress, or that keeps failing the same check over a checkout that did not change,
+// is said on a line of its own, the sharper telling first (docs/web.md, the TODO panel's section).
+describe("a job that makes no progress", () => {
+  const BEGIN = (NOW + 60) * 1_000;
+  const stuck = (over: Partial<ItemPlace>): TodoItem => item(5, { place: place(5, "working", { job: 91, ...over }) });
+  const moment = (at: number) => wording("todo.label.job_wait_since", { time: waitingMoment(at) });
+
+  test("says no progress, since when and for how long, and nothing where the job moves", () => {
+    expect(jobStuckLine(wording, stuck({ jobStalled: { since: BEGIN } }), NOW + 60 + 1_500)).toBe(
+      [wording("todo.label.job_stalled"), moment(BEGIN), wording("common.label.minutes", { m: 25 })].join(" · ")
+    );
+    expect(jobStuckLine(wording, stuck({}), NOW)).toBeNull();
+    expect(jobStuckLine(wording, item(6), NOW)).toBeNull();
+  });
+
+  test("says the check failing again over a checkout that did not change, ahead of the plain mark", () => {
+    const row = stuck({
+      jobStalled: { since: BEGIN },
+      jobLooping: { command: "bmo check", runs: 6, failed: 2, since: BEGIN, changedAt: BEGIN - 600_000 }
+    });
+
+    expect(jobStuckLine(wording, row, NOW + 60 + 1_500)).toBe(
+      [
+        wording("todo.label.job_looping", { runs: 6 }),
+        "bmo check",
+        wording("todo.label.job_looping_failed", { failed: 2 }),
+        moment(BEGIN),
+        wording("todo.label.job_looping_changed", { time: waitingMoment(BEGIN - 600_000) })
+      ].join(" · ")
+    );
+    // A run whose runner counts no cases says none.
+    expect(
+      jobStuckLine(wording, stuck({ jobLooping: { command: "bmo check", runs: 3, failed: null, since: BEGIN, changedAt: BEGIN } }), NOW)
+    ).not.toContain(wording("todo.label.job_looping_failed", { failed: 0 }).replace("0", ""));
+  });
+
+  test("is found by a search, in the very words the row shows", () => {
+    const row = stuck({ jobStalled: { since: BEGIN } });
+    const line = jobStuckLine(wording, row, NOW + 60);
+
+    expect(todoSearchFields(wording, row, [], NOW + 60).find((field) => field.label === wording("todo.label.field_job_stuck"))?.text).toBe(line);
   });
 });
 
@@ -2001,6 +2047,9 @@ describe("what the job under way waits for", () => {
     service: null,
     question: null,
     parked: null,
+    check: null,
+    orderer: null,
+    owes: null,
     waits: [],
     ...over
   });
@@ -2017,22 +2066,25 @@ describe("what the job under way waits for", () => {
     ...over
   });
 
+  // The moment the wait began, said as the screen says it: the reader's own date and clock.
+  const began = wording("todo.label.job_wait_since", { time: waitingMoment(BEGIN) });
+
   const waitsFor = (over: Partial<JobWait> = {}): TodoItem => item(5, { place: place(5, "working", { job: 91, jobWaiting: waiting(over) }) });
 
   test("says the kind's own word and how long the wait has stood, and nothing where the job waits on nothing", () => {
     // Half an hour on, then half a minute: the shortest true figure, whole minutes only once a minute has stood.
     expect(jobWaitLine(wording, waitsFor(), NOW + 60 + 1_800)).toBe(
-      `${wording("todo.label.job_wait_background")} · ${wording("common.label.minutes", { m: 30 })}`
+      `${wording("todo.label.job_wait_background")} · ${began} · ${wording("common.label.minutes", { m: 30 })}`
     );
     expect(jobWaitLine(wording, waitsFor({ for: "command" }), NOW + 60 + 30)).toBe(
-      `${wording("todo.label.job_wait_command")} · ${wording("common.label.seconds", { n: 30 })}`
+      `${wording("todo.label.job_wait_command")} · ${began} · ${wording("common.label.seconds", { n: 30 })}`
     );
     expect(jobWaitLine(wording, item(5, { place: place(5, "working", { job: 91 }) }), NOW)).toBeNull();
   });
 
   test("names the one thing its kind carries, and how many it stands on where the answer names more than it can show", () => {
     expect(jobWaitLine(wording, waitsFor({ for: "seat", seat: "agent-a" }), NOW + 120)).toBe(
-      `${wording("todo.label.job_wait_seat")} · agent-a · ${wording("common.label.minutes", { m: 1 })}`
+      `${wording("todo.label.job_wait_seat")} · agent-a · ${began} · ${wording("common.label.minutes", { m: 1 })}`
     );
     expect(jobWaitLine(wording, waitsFor({ for: "checkout", checkout: "repo-a" }), NOW + 60)).toContain("repo-a");
 
@@ -2043,8 +2095,17 @@ describe("what the job under way waits for", () => {
         wording("todo.label.job_wait_background"),
         "photo test of the album screen",
         wording("todo.label.job_wait_parts", { n: 2 }),
+        began,
         wording("common.label.minutes", { m: 1 })
       ].join(" · ")
+    );
+  });
+
+  test("a report before its supervisor says the review it waits for, who it stands before, and since when", () => {
+    const row = waitsFor({ for: "review", check: "promises", orderer: "supervisor-a" });
+
+    expect(jobWaitLine(wording, row, NOW + 60 + 120)).toBe(
+      [wording("todo.label.job_wait_review"), "supervisor-a", began, wording("common.label.minutes", { m: 2 })].join(" · ")
     );
   });
 
@@ -2065,6 +2126,7 @@ describe("what the job under way waits for", () => {
         detail: [
           wording("todo.label.job_wait_progress", { passed: 7, failed: 1 }),
           wording("todo.label.job_wait_wrote", { time: wording("common.label.minutes", { m: 5 }) }),
+          began,
           wording("common.label.minutes", { m: 40 })
         ].join(" · ")
       }

@@ -5,7 +5,7 @@ import { AGENT_LOG_OPENING_SIZE, AGENT_LOG_PAGE_SIZE } from "../../../apps/web/s
 
 import { computed, ref } from "vue";
 
-import { answerText, buildLog, GENERIC_TOOL_ICON, kindLook, knownKind, logFigures, lineLook, resultPreview, scopeOfPlace, toolArguments, toolCall, toolChip, useAgentLog } from "../../../apps/web/app/domain/log";
+import { answerText, buildLog, GENERIC_TOOL_ICON, kindLook, knownKind, logFigures, lineLook, resultPreview, reviewWords, scopeOfPlace, toolArguments, toolCall, toolChip, useAgentLog } from "../../../apps/web/app/domain/log";
 
 import type { AgentLogKind, AgentLogLine, AgentLogPage, AgentLogState } from "../../../apps/web/shared/types";
 import KO from "../../fixtures/app/domain/log.test.ko.json";
@@ -106,6 +106,30 @@ describe("how a line is shown", () => {
 
   test("what the owner said to a worker reads as their words, whole, and not as a prompt a run was handed", () => {
     expect(lineLook(wording, { kind: "prompt", name: "word" })).toMatchObject({ label: wording("agents.label.line_word"), words: true });
+  });
+
+  test("a note that records a move of a job's review wears the review's word and is told in the console's words", () => {
+    const move = (code: string, stage: number | null, actor: "supervisor" | "owner" | "verifier" | "agency") => ({ review: { code, stage, round: 2, actor } });
+
+    expect(lineLook(wording, { kind: "note", name: null, ...move("rejected", 2, "supervisor") })).toMatchObject({
+      label: wording("agents.label.line_review"),
+      words: true
+    });
+    // A note with no review stays a plain note.
+    expect(lineLook(wording, { kind: "note", name: null, review: null }).label).toBe(wording("agents.label.line_note"));
+
+    expect(reviewWords(wording, move("rejected", 2, "supervisor"))).toBe(
+      [wording("todo.label.review_stage", { stage: 2, round: 2 }), wording("agents.label.review_actor_supervisor"), wording("todo.label.review_rejection")].join(" · ")
+    );
+    // The agency's own moves name no actor, and a review with no stage is the final report's.
+    expect(reviewWords(wording, move("retold", null, "agency"))).toBe(
+      [wording("todo.label.review_final", { round: 2 }), wording("agents.label.review_move_retold")].join(" · ")
+    );
+    expect(reviewWords(wording, move("passed", 1, "owner"))).toContain(wording("agents.label.review_actor_owner"));
+    // A move the console has no word for, and a line that records none, stand as the sentence they were written with.
+    expect(reviewWords(wording, move("moon-battery", 1, "supervisor"))).toBeNull();
+    expect(reviewWords(wording, { review: null })).toBeNull();
+    expect(reviewWords(wording, {})).toBeNull();
   });
 
   test("each sort of thing a turn was handed wears the owner's own word for it", () => {

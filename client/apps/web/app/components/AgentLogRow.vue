@@ -44,6 +44,7 @@
     <template v-else>
       <!-- A pane program's answer stands as its words, out of the record it came in. -->
       <MarkdownText v-if="line.kind === 'answer'" :text="answerText(line.text)" class="text-sm" />
+      <p v-else-if="reviewLine !== null" class="text-sm" data-log-review>{{ reviewLine }}</p>
       <MarkdownText v-else-if="look.words" :text="line.text" class="text-sm" />
       <!-- A record that is a JSON object or list stands as its named fields, never as its text (docs/web.md, 「A
            value shown as what it is」); any other record stands whole as it was stored. -->
@@ -61,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { answerText, contextStateLook, knownKind, lineLook, toolChip } from "~/domain/log";
+import { answerText, contextStateLook, knownKind, lineLook, reviewWords, toolChip } from "~/domain/log";
 import { formatTime } from "bmo-ui/app/domain/time";
 import { jsonFields } from "~/domain/dbview";
 
@@ -82,6 +83,8 @@ const line = computed(() => props.row.line);
 const call = computed(() => line.value.kind === "tool" || props.row.clock !== undefined);
 
 const look = computed(() => lineLook(t, line.value));
+// The move of a job's review a note records, in the console's words; null where the line records none.
+const reviewLine = computed(() => reviewWords(t, line.value));
 const known = computed(() => knownKind(line.value.kind));
 // Whether a reference document went in full or as an already-loaded mark.
 const mark = computed(() => contextStateLook(t, line.value));

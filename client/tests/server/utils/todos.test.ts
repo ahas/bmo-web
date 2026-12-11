@@ -101,6 +101,8 @@ function agencyRow(id: number, state = "unread"): Record<string, unknown> {
     wait: null,
     waitReason: null,
     jobWaiting: null,
+    jobStalled: null,
+    jobLooping: null,
     heldBy: null,
     at: null
   };
@@ -445,6 +447,9 @@ describe("the lists each item stands in", () => {
       service: null,
       question: null,
       parked: null,
+      check: null,
+      orderer: null,
+      owes: null,
       waits: [{ id: "run-a", kind: "shell", description: "photo test of the album screen", command: "bun run shot", since: 1_790_000_000_000, lastWroteAt: 1_790_000_060_000, passed: 7, failed: 1 }]
     };
 
@@ -457,6 +462,53 @@ describe("the lists each item stands in", () => {
     // An item nothing answered for waits on nothing as far as the console knows, and its row says no wait of its
     // own for.
     expect((await readTodoItem(8))?.place.jobWaiting).toBeNull();
+  });
+
+  test("a review wait, a stalled job and a looping check reach every reading whole, and an older agency's answer says none", async () => {
+    const review: JobWait = {
+      for: "review",
+      since: 1_790_000_000_000,
+      resting: null,
+      seat: null,
+      checkout: null,
+      service: null,
+      question: null,
+      parked: false,
+      check: "promises",
+      orderer: "bmo",
+      owes: null,
+      waits: []
+    };
+    const stalled = { since: 1_790_000_100_000 };
+    const looping = { command: "bmo check", runs: 6, failed: 1, since: 1_790_000_000_000, changedAt: 1_789_999_000_000 };
+
+    stand([item(7, { state: "leased", leaseId: 7 }), item(8, { state: "leased", leaseId: 8 })]);
+    stands(7, "reviewing", { job: 71, jobWaiting: review, jobStalled: stalled, jobLooping: looping });
+    stands(8, "working", { job: 81 });
+    held.jobs = [
+      { itemId: 7, state: "reviewing", heldFor: null },
+      { itemId: 8, state: "running", heldFor: null }
+    ];
+
+    const marked = (await readTodoItem(7))?.place;
+
+    expect(marked?.jobWaiting).toEqual(review);
+    expect(marked?.jobStalled).toEqual(stalled);
+    expect(marked?.jobLooping).toEqual(looping);
+
+    // An agency that answers none of those keys is read as one with no mark, and a wait it tells without the review's
+    // facts is read with those facts null.
+    const older = held.places.get(8) as Record<string, unknown>;
+
+    delete older["jobStalled"];
+    delete older["jobLooping"];
+    older["jobWaiting"] = { for: "seat", since: 1, resting: null, seat: "coder", checkout: null, service: null, question: null, parked: null, waits: [] };
+
+    const plain = (await readTodoItem(8))?.place;
+
+    expect(plain?.jobStalled).toBeNull();
+    expect(plain?.jobLooping).toBeNull();
+    expect(plain?.jobWaiting).toMatchObject({ for: "seat", check: null, orderer: null, owes: null });
   });
 
   test("an item the owner stopped stands in the queue until its run has ended, and among the holds after", async () => {

@@ -1630,6 +1630,7 @@ todo:
     field_deploy_waits: 배포 대기
     field_id: 번호
     field_instruction: 지시
+    field_job_stuck: 멈춤
     field_job_wait: 기다리는 것
     field_merged: 병합
     field_merged_into: "#{id}에 병합"
@@ -1666,6 +1667,10 @@ todo:
     held_stopping: 중지 중
     item_head: "#{id} {title}"
     job_ended_at: "끝 {time}"
+    job_looping: "같은 검사가 고친 것 없이 {runs}번 실패"
+    job_looping_changed: "체크아웃 마지막 변경 {time}"
+    job_looping_failed: "마지막 실행 {failed}개 실패"
+    job_stalled: 진척 없음
     job_started_at: "시작 {time}"
     job_wait_answer: 답변을 기다리는 중
     job_wait_answer_parked: 체크아웃을 놓고 답변을 기다리는 중
@@ -1678,8 +1683,13 @@ todo:
     job_wait_kind_workflow: 워크플로
     job_wait_parts: "{n}건"
     job_wait_progress: "{passed}개 통과 · {failed}개 실패"
+    job_wait_review: 감독관 검토를 기다리는 중
+    job_wait_review_close: 감독관이 병합 단계로 넘기기를 기다리는 중
+    job_wait_review_live: 감독관이 배포 확인 단계로 넘기기를 기다리는 중
+    job_wait_review_parked: 체크아웃을 놓고 감독관 검토를 기다리는 중
     job_wait_road: 모델이 답할 수 있기를 기다리는 중
     job_wait_seat: 에이전트 자리가 비기를 기다리는 중
+    job_wait_since: "{time}부터"
     job_wait_supply: 모델 공급을 기다리는 중
     job_wait_unknown: "{kind} · 기다리는 중"
     job_wait_wrote: "마지막 기록 {time} 전"
@@ -3484,6 +3494,7 @@ agents:
     line_end: 끝
     line_note: 메모
     line_prompt: 프롬프트
+    line_review: 검토
     line_start: 시작
     line_system_prompt: 시스템 프롬프트
     line_text: 텍스트
@@ -3523,6 +3534,18 @@ agents:
     restore: 강등 복원
     result_less: 축소
     result_more: "{n}줄 더 보기"
+    review_actor_owner: 소유자
+    review_actor_supervisor: 감독관
+    review_actor_verifier: 검증자
+    review_move_close_handed: 병합 턴을 넘김
+    review_move_gave_up: 오래 기다려 체크아웃을 놓음
+    review_move_raised: 오래 기다려 소유자에게 알림
+    review_move_ran_on: 검수 없이 단계 진행
+    review_move_rejected_open: 커밋되지 않은 파일이 있어 반려
+    review_move_retold: 감독관에게 다시 알림
+    review_move_verifier_handed: 검증 실패를 감독관에게 보고
+    review_move_verifier_passed: 검증 통과
+    review_move_verifier_rejected: 검증 실패로 반려
     role_bundles_none: 기능 묶음 없음
     room_runs_last: "{n}회 · 마지막 실행 {time}"
     run_cache_read: "캐시 읽기 {n}"

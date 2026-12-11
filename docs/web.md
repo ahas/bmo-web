@@ -4309,6 +4309,14 @@ hidden, and the dialog says so in so many words (대화 기록은 그대로 남�
   record is the run's running total in the work view's head (「The work view」); how full the session stands is
   the head's context figure; the thinking and writing phases are what 지금 says. None stands as a row, and no
   field of one — its id, its moment, its call's id, whether its input was cut — is shown.
+- **A job's review moves stand as lines of their own.** The agency writes each move of a job's review (a report handed
+  to its supervisor, a question, a correction, a rejection, a pass, a ruling of the owner, a retold or raised check)
+  as a note whose `jobReview` metadata carries the move's code, the stage and round it was made at and who made it (the
+  agency's `docs/job-review.md`, 「The record」). The console words the move by its code and never by the note's English
+  sentence: the badge 검토, and 「<n>단계 · <m>차 · <누가> · <움직임>」, the actor left out for the agency's own moves, the
+  movement words being the review's own entry words (보고, 질의, 바로잡기, 반려, 통과, 소유자 보고, 소유자 결정) and
+  `agents.label.review_move_*` for the rest. A code the console has no word for stands as the note's own sentence under
+  the same badge.
 - **A call's clock lines are no line of the log either.** The agency's call clock writes a note about a job's tool
   call as it starts, again every interval while it runs past its threshold, when the supervisor is asked about it
   gone silent and idle, when the supervisor keeps it or the ask fails, when it is cut and when it ends, each
@@ -8003,14 +8011,17 @@ Four bounds keep it from growing forever.
     stands (its `docs/api.md`, 「item states」 and 「assignments and jobs」): one line under the title, above the chips,
     behind the pending mark, which stands still, in the row's quiet tone as every waiting line of it is. Only a run
     under way turns a mark of its own, so a job waiting on something is told from a job at work by its mark and not by
-    colour alone, and the hourglass stays the wait the job marked for itself two lines down. The line is 「<그 기다림의 말> · <그 것의 이름> · <기다린 시간>」. The first part is the
-    console's own word for each of the nine kinds the agency names: its own background work left running, the shell
+    colour alone, and the hourglass stays the wait the job marked for itself two lines down. The line is 「<그 기다림의 말> · <그 것의 이름> · <시작 시각>부터 · <기다린 시간>」. The first part is the
+    console's own word for each of the ten kinds the agency names: its own background work left running, the shell
     commands its turn holds open, an answer owed it (and, where it gave its checkout up while that answer waits, that
-    beside it), a seat, a road, a card, a supply, its work order, and a checkout. The name is the one thing that kind
-    carries: the agent whose seat, the repository whose checkout, the card service, or the words the program launched
-    its work with, and where the wait stands on more than one thing the line says how many. The time
-    is counted from the moment the agency says the wait began, in the shortest true figure: seconds under a minute,
-    whole minutes after. The line wraps inside the row at its spaces alone, so a figure is never parted from its unit
+    beside it), a seat, a road, a card, a supply, its work order, a checkout, and a review (a report standing before its
+    supervisor for a check, said 감독관 검토를 기다리는 중 with the supervisor's name; the turn a review owes where no check
+    stands, the merge or the live check; and, where the job gave its checkout up, that beside it). A job whose rejected
+    work waits for the seat of its rework says that seat and the moment it began, never 검토 중. The name is the one thing
+    that kind carries: the agent whose seat, the repository whose checkout, the card service, the supervisor whose review,
+    or the words the program launched its work with, and where the wait stands on more than one thing the line says how
+    many. The moment is the one the agency says the wait began, in the reader's own date and clock, and the time
+    is counted from it, in the shortest true figure: seconds under a minute, whole minutes after. The line wraps inside the row at its spaces alone, so a figure is never parted from its unit
     and a word never cut in two; a token too long for the row still breaks where it must. A command is no wait until the agency says it is one: a short command is a step of the work
     going on, and the agency tells one only once the oldest of them has stood as long as its
     `policy/machine-turn.toml` `command_wait_seconds` asks, so a job running a quick check keeps saying 진행 중 with no
@@ -8018,9 +8029,16 @@ Four bounds keep it from growing forever.
     item's page and an agent's row read the same way; the line is `data-item-job-wait`. It stands before the job's own
     marked wait below, moves on the panel's clock with no reload, and is searched like every other word on the row. In
     the opened item the same wait stands under its state word and lists each thing it stands on (`data-item-job-wait-parts`)
-    with how far that run says it has come (`<n>개 통과 · <m>개 실패`), when its log last grew (`마지막 기록 <시각> 전`) and
-    how long it has stood. That the wait began and that it ended are each said by the agency's `job.changed`, which the
+    with how far that run says it has come (`<n>개 통과 · <m>개 실패`), when its log last grew (`마지막 기록 <시각> 전`), when it
+    began and how long it has stood. That the wait began and that it ended are each said by the agency's `job.changed`, which the
     panel already reads the row again on, so no reload is asked of the reader.
+  - **A running line says a job that makes no progress,** under the wait line, in the warning tone behind a warning
+    glyph, so it is told from a plain wait by both and never by colour alone (`data-item-job-stuck`, the component
+    `JobStuckLine`, the opened item holding the same line under its wait). Where the agency answers `jobLooping`, the
+    sharper telling stands: 「같은 검사가 고친 것 없이 <n>번 실패 · <명령> · 마지막 실행 <m>개 실패 · <시각>부터 · 체크아웃 마지막 변경
+    <시각>」, the failed count left out where the runner counts none. Else, where it answers `jobStalled`, 「진척 없음 · <시각>부터 ·
+    <경과>」. Neither mark stands on a job that moves, and an agency older than the telling answers neither. The words are
+    `todo.label.job_stalled`, `job_looping*` and `job_wait_since`; the line is searched like every other word on the row.
   - **A running line says what its job is waiting on,** where the job marked a long wait (the agency's `docs/agent-control.md`, 「A
     job's own mark on a long wait」): one line under the title, above the chips, behind an hourglass, 「기다리는 중: <무엇> · <대상> ·
     <남은 시간>」, the target being 유닛 and its name or pid and its number, and the time left counted down the way

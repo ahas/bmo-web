@@ -12,7 +12,19 @@ import type { JobWait, JobWaitItem, JobWaitKind } from "../../apps/web/shared/ty
 
 const t = wording;
 
-const NO_FACTS = { since: null, resting: null, seat: null, checkout: null, service: null, question: null, parked: null, waits: [] };
+const NO_FACTS = {
+  since: null,
+  resting: null,
+  seat: null,
+  checkout: null,
+  service: null,
+  question: null,
+  parked: null,
+  check: null,
+  orderer: null,
+  owes: null,
+  waits: []
+};
 
 const wait = (over: Partial<JobWait> = {}): JobWait => ({ for: "background-work", ...NO_FACTS, ...over });
 
@@ -29,7 +41,8 @@ const thing = (over: Partial<JobWaitItem> = {}): JobWaitItem => ({
 });
 
 // How a screen's clock says a span, stood in so that what is judged here are the words and not the real time.
-const CLOCK = { elapsed: (since: number) => `stood-${since}`, ago: (at: number) => `wrote-${at}` };
+const CLOCK = { elapsed: (since: number) => `stood-${since}`, ago: (at: number) => `wrote-${at}`, moment: (at: number) => `at-${at}` };
+const BEGAN = wording("todo.label.job_wait_since", { time: "at-1700000000000" });
 
 describe("what a job under way waits for, in one line's words", () => {
   test("says nothing at all where the job waits on nothing, or where the answer named none", () => {
@@ -52,13 +65,14 @@ describe("what a job under way waits for, in one line's words", () => {
     road: "todo.label.job_wait_road",
     card: "todo.label.job_wait_card",
     supply: "todo.label.job_wait_supply",
-    checkout: "todo.label.job_wait_checkout"
+    checkout: "todo.label.job_wait_checkout",
+    review: "todo.label.job_wait_review"
   };
 
   test("words each kind the agency answers by the pack's own word for it, no two kinds sharing one word", () => {
     const kinds = Object.keys(HEADS) as JobWaitKind[];
 
-    expect(kinds.length).toBe(8);
+    expect(kinds.length).toBe(9);
 
     for (const kind of kinds) {
       expect(jobWaitWords(t, wait({ for: kind }))?.head).toBe(wording(HEADS[kind]));
@@ -73,6 +87,7 @@ describe("what a job under way waits for, in one line's words", () => {
     expect(jobWaitWords(t, wait({ for: "seat", seat: "agent-a" }))?.subject).toBe("agent-a");
     expect(jobWaitWords(t, wait({ for: "checkout", checkout: "repo-a" }))?.subject).toBe("repo-a");
     expect(jobWaitWords(t, wait({ for: "card", service: "card-a" }))?.subject).toBe("card-a");
+    expect(jobWaitWords(t, wait({ for: "review", orderer: "supervisor-a", check: "promises" }))?.subject).toBe("supervisor-a");
     // The work the job left running is named by the words its program launched it with, its command line where it was
     // launched with none.
     expect(jobWaitWords(t, wait({ waits: [thing()] }))?.subject).toBe("photo test of the album screen");
@@ -87,6 +102,22 @@ describe("what a job under way waits for, in one line's words", () => {
     expect(jobWaitWords(t, wait({ for: "answer", parked: true }))?.head).toBe(wording("todo.label.job_wait_answer_parked"));
     expect(jobWaitWords(t, wait({ for: "answer", parked: false }))?.head).toBe(wording("todo.label.job_wait_answer"));
     expect(jobWaitWords(t, wait({ for: "answer" }))?.head).toBe(wording("todo.label.job_wait_answer"));
+  });
+
+  test("says a report before its supervisor by its own word, and the turn a review owes where no check stands", () => {
+    const standing = wait({ for: "review", since: 1_700_000_000_000, orderer: "supervisor-a", check: "promises" });
+
+    expect(jobWaitWords(t, standing)).toEqual({
+      head: wording("todo.label.job_wait_review"),
+      subject: "supervisor-a",
+      parts: 0,
+      since: 1_700_000_000_000
+    });
+    expect(jobWaitWords(t, { ...standing, parked: true })?.head).toBe(wording("todo.label.job_wait_review_parked"));
+    expect(jobWaitWords(t, { ...standing, check: null, owes: "close" })?.head).toBe(wording("todo.label.job_wait_review_close"));
+    expect(jobWaitWords(t, { ...standing, check: null, owes: "live" })?.head).toBe(wording("todo.label.job_wait_review_live"));
+    // A review that names neither a check nor a turn it owes is still a review waiting, said by the plain word.
+    expect(jobWaitWords(t, wait({ for: "review" }))?.head).toBe(wording("todo.label.job_wait_review"));
   });
 
   test("a kind the console has no word for is said by the name it arrived with, under the frame for an unknown wait", () => {
@@ -135,22 +166,23 @@ describe("every thing a wait stands on, for the screen with room for it", () => 
         detail: [
           wording("todo.label.job_wait_progress", { passed: 7, failed: 1 }),
           wording("todo.label.job_wait_wrote", { time: "wrote-1700000600000" }),
+          BEGAN,
           "stood-1700000000000"
         ].join(" · ")
       },
-      { key: "run-b", what: "read the release notes", detail: "stood-1700000000000" }
+      { key: "run-b", what: "read the release notes", detail: `${BEGAN} · stood-1700000000000` }
     ]);
   });
 
   test("leaves the last saying out where the thing has written nothing yet, or where the screen has no word for how long ago", () => {
     const silent = jobWaitParts(t, wait({ waits: [thing()] }), CLOCK);
 
-    expect(silent[0]!.detail).toBe("stood-1700000000000");
+    expect(silent[0]!.detail).toBe(`${BEGAN} · stood-1700000000000`);
     expect(jobWaitParts(t, wait({ waits: [thing({ lastWroteAt: 1_700_000_600_000 })] }), { ...CLOCK, ago: () => null })[0]!.detail).toBe(
-      "stood-1700000000000"
+      `${BEGAN} · stood-1700000000000`
     );
     // A run that reports no figures says none: no count of passes and failures stands where nothing was counted.
-    expect(jobWaitParts(t, wait({ waits: [thing({ failed: null })] }), CLOCK)[0]!.detail).toBe("stood-1700000000000");
+    expect(jobWaitParts(t, wait({ waits: [thing({ failed: null })] }), CLOCK)[0]!.detail).toBe(`${BEGAN} · stood-1700000000000`);
   });
 
   test("calls a thing by the words it was launched with, its command where it has none, and its kind where it has neither", () => {

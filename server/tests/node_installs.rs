@@ -193,6 +193,73 @@ async fn an_install_line_carries_its_code_alone_and_its_script_the_accounts_mach
 }
 
 #[tokio::test]
+async fn an_install_keeps_the_name_it_was_asked_to_carry_one_line_of_at_most_48_characters() {
+  let stood = stood().await;
+  let path = format!("/users/{}/node-installs", stood.member);
+  let login = Some((stood.member, "member"));
+  let (status, install) = json_of(
+    &stood.app,
+    Method::POST,
+    &path,
+    Some(json!({ "console": CONSOLE, "label": "  Desk PC  " })),
+    login,
+  )
+  .await;
+  assert_eq!(status, StatusCode::CREATED, "{install}");
+  let agent = install["agent"].as_str().unwrap();
+
+  // The name rides with the install, trimmed, to the poll of it and to the proof the console settles by.
+  let (status, state) = json_of(&stood.app, Method::GET, &format!("{path}/{agent}"), None, login).await;
+  assert_eq!(status, StatusCode::OK, "{state}");
+  assert_eq!(state["label"], "Desk PC");
+  let (_, pending) = json_of(&stood.app, Method::POST, "/node-installs/proof", None, None).await;
+  assert_eq!(pending["items"][0]["label"], "Desk PC");
+
+  // An install asked with no name, or a blank one, carries none.
+  let bare = made(&stood, stood.member).await;
+  let (_, state) = json_of(
+    &stood.app,
+    Method::GET,
+    &format!("{path}/{}", bare["agent"].as_str().unwrap()),
+    None,
+    login,
+  )
+  .await;
+  assert!(state.get("label").is_none(), "{state}");
+  let (status, blank) = json_of(
+    &stood.app,
+    Method::POST,
+    &path,
+    Some(json!({ "console": CONSOLE, "label": "   " })),
+    login,
+  )
+  .await;
+  assert_eq!(status, StatusCode::CREATED, "{blank}");
+
+  // A name of two lines, or past the longest, is refused.
+  for label in ["Desk\nPC".to_owned(), "x".repeat(49)] {
+    let (status, _) = json_of(
+      &stood.app,
+      Method::POST,
+      &path,
+      Some(json!({ "console": CONSOLE, "label": label })),
+      login,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{label}");
+  }
+  let (status, _) = json_of(
+    &stood.app,
+    Method::POST,
+    &path,
+    Some(json!({ "console": CONSOLE, "label": "x".repeat(48) })),
+    login,
+  )
+  .await;
+  assert_eq!(status, StatusCode::CREATED);
+}
+
+#[tokio::test]
 async fn an_install_is_the_accounts_own_or_the_administrators() {
   let stood = stood().await;
   let path = format!("/users/{}/node-installs", stood.member);

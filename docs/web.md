@@ -2093,7 +2093,7 @@ Four groups.
     read only an agent's registration, the agent is not named at all; their own agents stand under their catalogue
     label, and one with none under its role's name, numbered from the second of the reader's agents of that role. A
     person's machine is named the same way: the system names their PC `u<account>`, a later one with a mark of its own
-    after it, and the settings' machine section and its default's choices call such a PC 내 PC, numbered from the
+    after it, and the settings' machine section call such a PC 내 PC, numbered from the
     second, keeping a name a person or an organisation gave a machine.
   - **The name is the agent's own, the same on every screen, and a room's wording never renames it.** A chat agent
     stands by its own catalogue label — BMO where the deployment calls it so — on the agents screen, the sidebar, the
@@ -9075,45 +9075,55 @@ screen」). The dialog is no screen of its own: `/account` takes the reader home
 
 #### 기기
 
-- **It lists the machines connected to the reader's account,** the account service's binding and agency's records
-  composed by the console's server each time the section opens (`GET /api/me/machine`, the reader's own machine alone; `docs/accounts.md`,
-  「Invitations and a person's machine」). An account is connected to one machine at most, so it shows that one or
-  none, with the further nodes agency records for the account among the default node's choices.
-- **The machine stands as a name and value list** (「Name and value lists」): 기기 이름, the node's label where the node
-  service shows it by one other than its machine name, as a PC the desktop app connected is shown by its computer
-  name, else the machine's name in the monospace face, with 공동 소유 기기 muted under it where the administrator declared it co-owned; 상태 as a chip, by whether
-  the hub holds it now and whether agency's record names it as the account's node (`docs/accounts.md`, 「Invitations
-  and a person's machine」): 연결 대기 중 while the hub holds it not, 연결 확인 중 while the hub holds it and agency's
-  record does not name it yet, and 연결됨 once it does or where agency cannot be read; while it says 연결 확인 중 the
-  section reads the machine again every few seconds until it says something else; 연결 방식, 데스크탑 앱 or 설치형 프로그램 while the hub holds it and
-  `—` while it does not; and 연결한 날짜, the moment the account was connected to it, 기록 없음 where none was
-  recorded. While it is read, the names stand and the values wait as bars.
+- **It lists the machines the reader's account stands on,** the account service's binding and agency's records composed
+  by the console's server each time the section opens (`GET /api/me/machine`, the reader's own machine alone;
+  `docs/accounts.md`, 「Invitations and a person's machine」). The machine the account is bound to stands first and the
+  further nodes agency records for it after, one line each; a list, never a select.
+- **A line names the machine, marks it and says what the PC is.** The name is the node's label where the node service
+  shows it by one other than its machine name, as a PC the desktop app connected is shown by its computer name, else the
+  system's name, which 내 PC stands for. Beside it stand chips: 연결 대기 중 while the hub holds the machine
+  not, 연결 확인 중 while the hub holds it and agency's record does not name it yet, and 연결됨 once it does or where
+  agency cannot be read; the bound machine reads again every few seconds until it says something else; 기본 노드;
+  공동 소유 기기; and, on the bound machine while the hub holds it, 데스크탑 앱 or 설치형 프로그램. Under the name one
+  muted line says the host, the system, the processor and the memory the node service's last reading of the PC names,
+  the host left out where it is the name already, and on the bound machine 연결한 날짜 with the moment; a PC not read
+  yet says no line (`GET /api/me/machine/facts`, read apart from the machines so a change of one never drops them, the
+  reader's own nodes alone). While the list is read, bars stand in its place.
+- **A line's buttons** stand at its end, as the organisation's machine dialog draws them. 기본 노드로 지정 marks the
+  node the default at once, agency clearing the mark on the others (`PUT /api/me/machine/nodes/<node>/default`), and
+  stands on a line that is not the default. 이름 변경 stands on the reader's own PCs, the nodes the node service holds as
+  personal to their account, never on a shared node or another account's PC: the name turns into a field with 저장
+  and 취소, one line of at most 48 characters, and sets the node service's label of the node at once
+  (`PUT /api/me/machine/nodes/<node>/label`), so the node is shown by it on every screen, the messengers' node choice
+  among them; a name another node holds is refused under the list. 연결 해제 stands on every line, 추가 연결 해제 on a node
+  that is not the reader's own, and is asked first as a step the line grows (below).
 - **공동 소유** stands under the list once agency's record names the bound machine, a switch with the line that other accounts can
   connect to the machine too and that each account has its own workspace, declaring the reader's own machine co-owned
-  or no longer at once, spinning while it goes (`PUT /api/me/machine/co-owned`). **기본 노드** stands under it while
-  the reader stands on any machine, a select of the bound machine and the further nodes, each by the node service's
-  label, else its node name, 없음 as its placeholder
-  where none is marked, marking the one chosen the default at once (`PUT /api/me/machine/nodes/<node>/default`).
-  Each is made in agency alone, in the reader's name; a
-  refusal is said under the rows in the error colour, naming who may.
+  or no longer at once, spinning while it goes (`PUT /api/me/machine/co-owned`). Each change is made in agency alone, in
+  the reader's name; a refusal is said under the list in the error colour, naming who may.
 - **No machine says 연결된 기기 없음,** with one line that opening the desktop app connects one and 데스크탑 앱 leading to
   the download page (「The desktop app's download page」).
 - **노드 추가 adds a PC to the reader's own account by one command,** a settings row whose outline button opens a
-  dialog of that title (`docs/accounts.md`, 「A node added by an install code」). Opened, it asks for a fresh install
-  (`POST /api/me/machine/installs`) and shows its two lines, Linux · WSL and Windows, each in the monospace face
-  breaking inside its box, with 복사 beside it; then the install's stage as a badge, 연결 대기 중 with the time left,
-  노드로 추가됨 once its machine is set as the reader's node, or 만료됨, read every five seconds
-  (`GET /api/me/machine/installs/<agent>`) while it stays open. Each opening makes a new install, and the section is
-  read again once the node is added. The lines carry the install's code alone, never a credential.
-- **기기 연결 해제 takes the reader's own machine away:** a settings row under the list while a machine is connected,
-  its 연결 해제 a ghost button in the error colour (`DELETE /api/me/machine`, the reader's own machine alone;
-  `docs/accounts.md`, 「Invitations and a person's machine」). It is asked first as a step the row grows (「Messages」,
-  what is not the pill), marked on its leading edge in the error colour: `<name> 기기 연결을 해제할까요?`, the name in
-  the monospace face; that the account's BMO and agents will no longer run there; and, where the machine is sent a
-  leave, that the desktop app will need connecting again or that the installed program is removed from it. 취소 and
-  then 연결 해제, the way through in the error colour, stand at its trailing edge, the keyboard's place handed to 취소
-  as it opens and back to the row as it closes. Once taken away the section is read again and says 연결된 기기 없음. A
-  refusal is said under the row's name in the error colour.
+  dialog of that title (`docs/accounts.md`, 「A node added by an install code」). Opened, it asks 노드 이름 first, one
+  line of at most 48 characters, and holds the install back until it is given, closing it with a name typed asking first whether to throw it away: 명령 받기 is open once the name holds
+  words. Then it asks for a fresh install carrying the name (`POST /api/me/machine/installs`, the name in the body) and
+  shows the name and the install's two lines, Linux · WSL and Windows, each in the monospace face breaking inside its box,
+  with 복사 beside it; then the install's stage as a badge, 연결 대기 중 with the time left, 노드로 추가됨 once its
+  machine is set as the reader's node, or 만료됨, read every five seconds (`GET /api/me/machine/installs/<agent>`) while
+  it stays open. Each opening asks the name again and makes a new install, and the section is read again once the node is
+  added; the node is shown by the name from then on, and the reader may change it as any of their own PCs. The lines
+  carry the install's code alone, never a credential.
+- **연결 해제 takes a line away,** asked first as a step the line grows (「Messages」, what is not the pill), marked on its
+  leading edge in the error colour: `<name> 연결을 해제할까요?`; that the account's BMO and agents will no longer run
+  there; and, where the machine is sent a leave, that the desktop app will need connecting again or that the installed
+  program is removed from it. 취소 and then 연결 해제, the way through in the error colour, stand at its trailing
+  edge, the keyboard's place handed to 취소 as it opens and back to the line's button as it closes. The bound machine goes
+  by `DELETE /api/me/machine` (the reader's own machine alone; `docs/accounts.md`, 「Invitations and a person's
+  machine」), and once taken away the section says 연결된 기기 없음 where no node stands beside it. Another node goes by
+  `DELETE /api/me/machine/nodes/<node>`: agency's record of the reader goes, and where the node is the reader's own PC
+  and no other account stands on it, its hub agent is revoked as the bound machine's is, so the PC is told to leave; the
+  default passes to the bound machine, else another record, where the node was the default. A refusal is said in the
+  question in the error colour.
 - A person connects their machine through the desktop app; connecting an account to another machine and taking
   another person's machine away are the administrator's, on 플랫폼 (「System and organisation」).
 - A read that fails says so in the section with 새로고침.

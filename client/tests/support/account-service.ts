@@ -74,6 +74,8 @@ export interface StandInInstall {
   user: string;
   agent: string;
   code: string;
+  // The name the install was asked to carry.
+  label?: string;
   closesAt: number;
   attachedAt?: number;
   settledAt?: number;
@@ -569,7 +571,7 @@ export function standInAccountService(seed: StandInSeed = {}): StandIn {
         if (request.headers.get("owner-key") !== owner && !administers(request)) return refused(403, "forbidden", "an install is the account's own");
         if (installRoute[2] === undefined && request.method === "POST") {
           const code = `${installs.length + 1}`.padStart(48, "c");
-          const made = { user: owner, agent: `u${owner}-install${installs.length + 1}`, code, closesAt: Date.now() + 86_400_000 };
+          const made: StandInInstall = { user: owner, agent: `u${owner}-install${installs.length + 1}`, code, closesAt: Date.now() + 86_400_000, ...(typeof (body as { label?: unknown } | null)?.label === "string" ? { label: (body as { label: string }).label } : {}) };
 
           installs.push(made);
 

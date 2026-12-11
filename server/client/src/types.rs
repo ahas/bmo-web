@@ -1648,11 +1648,14 @@ pub struct MessengerSet {
 }
 
 /// A node install asked for an account: the console's public address its one-line installs fetch their script
-/// under.
+/// under, and the name the machine is shown by once it is the account's node, one line of at most 48 characters,
+/// where the person chose one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct NodeInstallAsk {
   pub console: String,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub label: Option<String>,
 }
 
 /// A node install made for an account: the code its installs carry, the fresh machine name it attaches under, when
@@ -1666,13 +1669,15 @@ pub struct NodeInstall {
   pub install: Installs,
 }
 
-/// One node install as it stands: whose, its machine name, when its code closes, when the hub first held its
-/// machine and when the console set the machine as the account's node.
+/// One node install as it stands: whose, its machine name, the name it was asked to carry, when its code closes,
+/// when the hub first held its machine and when the console set the machine as the account's node.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct NodeInstallState {
   pub user: String,
   pub agent: String,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub label: Option<String>,
   pub closes_at: i64,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub attached_at: Option<i64>,

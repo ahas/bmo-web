@@ -1068,8 +1068,14 @@ section states what each does.
 
 - **A person adds a node to their own account by one line run on the PC,** never by a secret typed or a link
   made: the account asks for a node install (`POST /users/{user}/node-installs`, the account itself or the
-  administrator, with the console's public address), which names a fresh machine `u<user>-<tail>` and an open
-  code, and answers the Linux and Windows lines. The node service reads that name as the account's own node.
+  administrator, with the console's public address and, where the person named the node, its name), which names a
+  fresh machine `u<user>-<tail>` and an open code, and answers the Linux and Windows lines. The node service reads that
+  name as the account's own node.
+- **The install may carry the name its node is shown by:** one line of at most 48 characters, trimmed, an empty one
+  none, any other refused 400, kept in `node_installs.label` and read back on the install's state and the proof. The
+  console puts it on the node as its label once it sets the machine as the account's node, with a number after it where
+  another node reads alike; a name that could not be put leaves the node as the node service lists it, which the person
+  renames from the machines list.
 - **The lines carry the code alone.** Each fetches the machine's jake install script through the console by the code
   (`GET /node-install-scripts/{code}/install.sh` or `install.ps1`, no sign-in), so the credential reaches the PC
   and nowhere else; the code is 24 random bytes in hex, kept as its hash, and no answer is cached or logged.
@@ -2084,6 +2090,7 @@ is looked up by its hash, and each turns over by itself as it expires or is used
   `m20261207_000011_node_installs` adds `node_installs` (「A node added by an install code」); its way down drops it.
   `m20261208_000012_desktop_machines` adds `desktop_machines` (「Desktop pairing」); its way down drops it.
   `m20261208_000013_room_leaves` adds `web_room_leaves`; its way down drops it.
+  `m20261212_000018_node_install_label` adds `node_installs.label`; its way down drops it.
 
 Beside sumida's own, the schema holds:
 
@@ -2101,7 +2108,7 @@ Beside sumida's own, the schema holds:
 | `user_invites` | each invitation: its token, its unit, whether it makes a head, the person's name it was made for (empty where none was given), who made it, when it closes, and who used it and when |
 | `user_nodes` | the machine an account is bound to, one row an account: its hub agent, when the account was bound to it, and when it was last proven |
 | `user_nodes_retired` | every `user_nodes` row as it stood before the binding was left alone, with its designation, co-owned and default marks, and when and with what outcome the console folded it into agency's records |
-| `node_installs` | each node install: its machine's name, its code hashed, the account, when it was made and closes, and when its machine attached and it was settled |
+| `node_installs` | each node install: its machine's name, its code hashed, the account, the name its node is to be shown by where the person gave one, when it was made and closes, and when its machine attached and it was settled |
 | `desktop_machines` | each PC the desktop app was paired on: its machine name, the account, the PC's fingerprint and computer name, when it was paired, and when its machine attached and it was settled |
 | `machine_share_asks` | each invited account's ask to share a machine: the machine's name, when it was asked, whether it is asked, approved or refused, and who decided it and when |
 | `user_departures` | each account marked left: when, and by whom |

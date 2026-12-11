@@ -607,8 +607,11 @@
   추가 연결된 기기, 추가 연결, 추가 연결 해제; the machine added is named by its node's name → 노드 이름; the machine
   agency records as an account's own → 본인 기기. The machine an approval connects → 연결할 기기;
   when the account was connected to it → 연결한 날짜; how its program is connected → 연결 방식, 데스크탑 앱 or
-  설치형 프로그램 for one installed by its command; the machines in a person's own settings → 설정의 기기. Never 에이전트
-  for the installed program, which stays a role's seat, nor 페어링 날짜 or 설치 방식.
+  설치형 프로그램 for one installed by its command; the machines in a person's own settings → 설정의 기기, listed with
+  the host and PC beside each, the act on a line → 기본 노드로 지정, 이름 변경, 연결 해제 (추가 연결 해제 for a node
+  beside the account's own); a PC added by one command → 노드 추가, asked its 노드 이름 before the command is given →
+  명령 받기. Never 에이전트 for the installed program, which stays a role's seat, nor 페어링 날짜 or 설치 방식, nor
+  기본 기기 or 삭제 for the default and the taking away.
 - a node, one machine of the node service's list → 노드: 노드, 노드 삭제, 노드 없음, 찾은 노드 없음. Whether it is the platform's or a
   person's → 소유: 공용 노드, 개인 노드, 공용, 개인, 소유 변경; the account a personal node belongs to → 소유 계정, 계정 없음,
   알 수 없는 계정 {id}. A PC several accounts own together, a 공동 소유 기기 above, is a 개인 노드. Never 공유 노드, 공유 PC, 플랫폼 노드 or

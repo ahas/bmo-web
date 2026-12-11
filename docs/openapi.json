@@ -3009,10 +3009,16 @@
         "type": "object"
       },
       "NodeInstallAsk": {
-        "description": "A node install asked for an account: the console's public address its one-line installs fetch their script\nunder.",
+        "description": "A node install asked for an account: the console's public address its one-line installs fetch their script\nunder, and the name the machine is shown by once it is the account's node, one line of at most 48 characters,\nwhere the person chose one.",
         "properties": {
           "console": {
             "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -3021,7 +3027,7 @@
         "type": "object"
       },
       "NodeInstallState": {
-        "description": "One node install as it stands: whose, its machine name, when its code closes, when the hub first held its\nmachine and when the console set the machine as the account's node.",
+        "description": "One node install as it stands: whose, its machine name, the name it was asked to carry, when its code closes,\nwhen the hub first held its machine and when the console set the machine as the account's node.",
         "properties": {
           "agent": {
             "type": "string"
@@ -3036,6 +3042,12 @@
           "closesAt": {
             "format": "int64",
             "type": "integer"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "settledAt": {
             "format": "int64",

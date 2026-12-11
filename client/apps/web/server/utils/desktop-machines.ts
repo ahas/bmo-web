@@ -1,9 +1,9 @@
 import { proveDesktopMachines, settleDesktopMachine, userNode } from "./account-service";
-import { labelNode, listedNodes } from "./hardware";
-import { allRecords, codeOf, freshMarks, nodeOfAgent, putRecord, settleMachine } from "./person-node";
+import { listedNodes } from "./hardware";
+import { nameNode } from "./node-name";
+import { allRecords, freshMarks, nodeOfAgent, putRecord, settleMachine } from "./person-node";
 import { settleWatch, watchTimes } from "./settle-watch";
 
-import type { ListedNode } from "./hardware";
 import type { WatchTimes } from "./settle-watch";
 
 // The PCs the desktop app was paired on (docs/accounts.md, 「Desktop pairing」). The account service names each PC's
@@ -11,33 +11,10 @@ import type { WatchTimes } from "./settle-watch";
 // is set in agency as the account's node, as an installed node is, the account's bound machine proven as a sign-in
 // proves it, and the node shown by the PC's computer name where nobody renamed it since it was listed.
 
-/** How many labels are tried for one PC: its computer name, then the name with a number after it. */
-const LABEL_TRIES = 5;
-
 /** What one pass came to: the PCs set now, and those still waiting on their machine. */
 export interface DesktopPass {
   settled: string[];
   waiting: number;
-}
-
-/**
- * The node shown by the PC's computer name, where it still shows its machine name: the name itself, or with a number
- * after it where another node reads alike, so the node is never left unnamed for a clash.
- */
-async function nameNode(node: ListedNode, computer: string): Promise<void> {
-  if (node.label !== node.agentName && node.label !== node.name) return;
-
-  for (let tried = 1; tried <= LABEL_TRIES; tried++) {
-    const label = tried === 1 ? computer : `${computer} (${tried})`;
-
-    try {
-      await labelNode(node.name, label);
-
-      return;
-    } catch (error) {
-      if (codeOf(error) !== "label-taken") throw error;
-    }
-  }
 }
 
 /**
@@ -69,7 +46,7 @@ export async function settleDesktopMachines(): Promise<DesktopPass> {
           all.push({ owner: pc.user, node: node.name, marks });
         }
 
-        if (typeof pc.computer === "string") await nameNode(node, pc.computer);
+        if (typeof pc.computer === "string") await nameNode(node, pc.computer, true);
       } catch (error) {
         console.error(`account ${pc.user}: its paired PC ${pc.agent} could not be set as its node ${node.name}: ${String(error)}`);
         continue;

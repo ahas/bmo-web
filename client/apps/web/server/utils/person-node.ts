@@ -1,7 +1,7 @@
 import { proveNode, rebindNode, revokeMachine, unbindNode, userNode } from "./account-service";
 import { agency, agencyCall } from "./agency";
 import { fail } from "./fail";
-import { listedNodes } from "./hardware";
+import { labelNode, listedNodes } from "./hardware";
 
 import { wording } from "#shared/wording";
 
@@ -83,6 +83,11 @@ export function nodeOfAgent(nodes: readonly ListedNode[], agent: string): Listed
   return nodes.find((one) => one.agentName === agent) ?? nodes.find((one) => one.name === agent) ?? null;
 }
 
+/** Whether a listed node is the account's own PC: personal to it in the node service, not one of the shared nodes. */
+function mineOf(node: ListedNode | null | undefined, user: string): boolean {
+  return node?.ownership === "personal" && node.account === user;
+}
+
 /** The listed node the account's binding stands under, or none where it is bound to none or the list names none. */
 function boundNode(nodes: readonly ListedNode[], machine: UserNode): ListedNode | null {
   return typeof machine.agent === "string" ? nodeOfAgent(nodes, machine.agent) : null;
@@ -102,7 +107,7 @@ export async function personMachine(user: string, machine?: UserNode): Promise<P
     .map((one) => {
       const listed = nodes.find((node) => node.name === one.node);
 
-      return { node: one.node, label: listed?.label ?? null, attached: listed?.connected === true, ...one.marks };
+      return { node: one.node, label: listed?.label ?? null, attached: listed?.connected === true, mine: mineOf(listed, user), ...one.marks };
     });
   const settled = typeof binding.agent === "string" && binding.attached ? { nodeSettled: boundRecord !== undefined } : {};
 
@@ -110,6 +115,7 @@ export async function personMachine(user: string, machine?: UserNode): Promise<P
     ...binding,
     node: bound?.name ?? null,
     label: bound?.label ?? null,
+    mine: mineOf(bound, user),
     coOwned: boundRecord?.marks.coOwned ?? false,
     default: boundRecord?.marks.default ?? false,
     designations,
@@ -233,6 +239,63 @@ export async function undesignateJudged(user: string, node: string, madeFor: H3E
   if (!before.designations.some((one) => one.node === node)) throw fail(404, wording("organization.error.node_record_none"));
 
   await dropPersonNode(user, node, madeFor);
+}
+
+/**
+ * One of the account's own PCs shown by another name: the bound machine's node or a designation the node service
+ * holds as personal to the account. Another node, a shared one or another account's, is refused, and a name another
+ * node reads alike with is refused as taken.
+ */
+export async function renameNodeJudged(user: string, node: string, label: string): Promise<PersonMachine> {
+  const before = await personMachine(user);
+  const held = before.node === node ? { mine: before.mine } : before.designations.find((one) => one.node === node);
+
+  if (held === undefined) throw fail(404, wording("organization.error.node_record_none"));
+  if (!held.mine) throw fail(403, wording("machines.error.node_not_yours"));
+
+  try {
+    await labelNode(node, label);
+  } catch (error) {
+    if (codeOf(error) === "label-taken") throw fail(409, wording("machines.error.node_name_taken"));
+
+    throw error;
+  }
+
+  return await personMachine(user);
+}
+
+/**
+ * One of the account's nodes other than the bound machine taken off its list, in the name of the person signed in.
+ * Agency's record goes; where the node is the account's own PC and no other account stands on it, the machine's hub
+ * agent is revoked too, so the machine is told to leave, as it is when the bound machine is taken away. A refused
+ * revoke goes to the log, since the record is gone. Where the record was the account's default, another of its
+ * records takes the mark, the bound machine's first, so an account with nodes keeps one.
+ */
+export async function disconnectNodeJudged(user: string, node: string, madeFor: H3Event): Promise<PersonMachine> {
+  const before = await personMachine(user);
+
+  if (before.node === node) throw fail(409, wording("organization.error.designation_is_binding"));
+
+  const held = before.designations.find((one) => one.node === node);
+
+  if (held === undefined) throw fail(404, wording("organization.error.node_record_none"));
+
+  const agent = held.mine && !held.coOwned ? (await listedNodes()).find((one) => one.name === node)?.agentName : null;
+
+  await dropPersonNode(user, node, madeFor);
+
+  if (held.default) {
+    const rest = await recordsOf(user);
+    const next = rest.find((one) => one.node === before.node) ?? rest[0];
+
+    if (next !== undefined) await putRecord(user, next.node, { ...next.marks, default: true }, madeFor);
+  }
+
+  if (typeof agent === "string") {
+    await revokeMachine(agent).catch((error: unknown) => console.error(`account ${user}: its node ${node} was not revoked: ${String(error)}`));
+  }
+
+  return await personMachine(user);
 }
 
 /**

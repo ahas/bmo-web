@@ -112,6 +112,8 @@ interface Account {
 interface Node {
   node: string;
   label: string;
+  // The host name its machine last read as, where it read one.
+  host?: string | null;
 }
 
 interface Item {
@@ -226,9 +228,18 @@ function nameOf(item: Item): string {
   return item.label ?? roadName(t, item.service);
 }
 
+// A node's label with its host name after it in brackets, where the host says more than the label does.
+function shownAs(one: Node): string {
+  const host = one.host?.trim() ?? "";
+
+  return host === "" || host.toLowerCase() === one.label.trim().toLowerCase() ? one.label : t("messengers.label.node_host", { node: one.label, host });
+}
+
 // A node by the label it is shown by, or its name where the reader reaches no node of that name.
 function labelOf(node: string): string {
-  return nodes.value?.find((one) => one.node === node)?.label ?? node;
+  const found = nodes.value?.find((one) => one.node === node);
+
+  return found === undefined ? node : shownAs(found);
 }
 
 // A node an account names that the reader's nodes, read as they stand, no longer hold; never one where they could not
@@ -246,7 +257,7 @@ const goneNode = computed(() => goneFrom(editingItem.value?.account));
 
 const nodeChoices = computed(() => [
   ...(goneNode.value === null ? [] : [{ label: t("messengers.label.node_gone", { node: goneNode.value }), value: goneNode.value }]),
-  ...(nodes.value ?? []).map((one) => ({ label: one.node === editingItem.value?.startsOn ? t("messengers.label.node_default", { node: one.label }) : one.label, value: one.node }))
+  ...(nodes.value ?? []).map((one) => ({ label: one.node === editingItem.value?.startsOn ? t("messengers.label.node_default", { node: shownAs(one) }) : shownAs(one), value: one.node }))
 ]);
 
 // What a row says of its service: that the organisation does not let the reader use it, or the account set there.

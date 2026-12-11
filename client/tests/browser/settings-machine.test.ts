@@ -4,11 +4,12 @@ import { chromium } from "playwright-core";
 import { BROWSER_HOOK_MS, touchReady } from "./touch";
 import { wording } from "../../apps/web/shared/wording";
 
-import type { Browser, BrowserContext, Page } from "playwright-core";
+import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 
-// The settings' machine section (docs/web.md, 「Settings」, the machine section): it lists the reader's machine by its
-// node's label, the PC's own name, or as My PC where it carries only the system's name, or says there is none; says the
-// machine is being checked until agency takes it as the node; and takes it away once the question naming it and the app
+// The settings' machine section (docs/web.md, 「Settings」, the machine section): it lists the reader's machines, each
+// by its node's label, the PC's own name, or as My PC where it carries only the system's name, with the host and what
+// the PC is under it, or says there are none; says the machine is being checked until agency takes it as the node;
+// marks a node the default, gives the reader's own PC another name and takes a line away once the question naming it
 // has been answered. Each is read at a desk's width and a phone's, with nothing wider than the window. The test console
 // stands no jake hub, so the section's own calls are answered here.
 //
@@ -57,7 +58,7 @@ async function overflow(page: Page): Promise<number> {
 
 describe.skipIf(!origin || !touchReady())("the settings' machine section", () => {
   for (const [width, height] of [[1280, 900], [360, 780]] as const) {
-    test(`the settings list the reader's machine, and say none where there is none, at ${width}px`, async () => {
+    test(`the settings list the reader's machines with their host and PC, and say none where there is none, at ${width}px`, async () => {
       const context = await contextFor(width, height, "light", true);
 
       try {
@@ -65,42 +66,75 @@ describe.skipIf(!origin || !touchReady())("the settings' machine section", () =>
         // Named as the system names a person's machines: their account's mark, and a later PC's own mark after it. A node
         // its organisation named stands among them under that name.
         const designations = [
-          { node: "u9-1a2b3c4d", label: "u9-1a2b3c4d", attached: true, own: true, coOwned: false, default: false },
-          { node: "office-3", label: "meeting-room-pc", attached: false, own: false, coOwned: true, default: false }
+          { node: "u9-1a2b3c4d", label: "u9-1a2b3c4d", attached: true, mine: true, own: true, coOwned: false, default: false },
+          { node: "office-3", label: "meeting-room-pc", attached: false, mine: false, own: false, coOwned: true, default: false }
         ];
-        const machine = { agent: "u9", node: "u9", coOwned: true, attached: true, kind: "desktop", boundAt: Date.UTC(2026, 10, 18, 2, 47), left: false, default: true, nodeSettled: true, designations };
+        const machine = { agent: "u9", node: "u9", mine: true, coOwned: true, attached: true, kind: "desktop", boundAt: Date.UTC(2026, 10, 18, 2, 47), left: false, default: true, nodeSettled: true, designations };
+        const facts = {
+          u9: { host: "desk-host", os: "Ubuntu 24.04", cpu: "Chip 9", memoryKb: 33_554_432 },
+          "u9-1a2b3c4d": { host: "laptop-host", os: "Windows 11", cpu: null, memoryKb: null }
+        };
 
         await page.route(/\/api\/me\/machine$/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(machine) }));
+        await page.route(/\/api\/me\/machine\/facts$/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(facts) }));
 
         // Opened where the pairing page leads, at an address the member may not open, the key goes along to their home.
         await page.goto(`${origin}/rooms?settings=machine`, { waitUntil: "load" });
         await standing(page);
         const section = page.locator("[data-machines]");
+        const rows = section.locator("[data-machine-row]");
 
-        // The reader's PC is My PC, never the code the system named it by, on the row and among the default's choices.
-        await section.locator('[data-pair="name"]').getByText(wording("machines.label.own_pc"), { exact: true }).waitFor({ timeout: 30_000 });
+        // The reader's PC is My PC, never the code the system named it by; the bound one first, the rest numbered after.
+        await rows.first().locator("[data-machine-name]").getByText(wording("machines.label.own_pc"), { exact: true }).waitFor({ timeout: 30_000 });
+        expect(await rows.locator("[data-machine-name]").allInnerTexts()).toEqual([wording("machines.label.own_pc"), wording("machines.label.own_pc_numbered", { number: "2" }), "meeting-room-pc"]);
         expect(await section.innerText()).not.toMatch(/\bu9\b|u9-/);
-        await page.locator("[data-machine-default] button").first().click();
 
-        const choices = await page.getByRole("option").allInnerTexts();
+        // The machines are a list, not a choice: no select stands in the section.
+        expect(await section.getByRole("combobox").count()).toBe(0);
 
-        expect(choices.map((one) => one.trim())).toEqual([wording("machines.label.own_pc"), wording("machines.label.own_pc_numbered", { number: "2" }), "meeting-room-pc"]);
-        await page.keyboard.press("Escape");
-        await section.locator('[data-pair="name"]').getByText(wording("machines.label.co_owned"), { exact: true }).waitFor();
-        await section.locator('[data-pair="state"]').getByText(wording("machines.status.attached"), { exact: true }).waitFor();
-        expect(await section.locator('[data-pair="kind"]').textContent()).toBe(wording("machines.label.desktop"));
-        expect(await section.locator('[data-pair="bound"]').textContent()).not.toBe(wording("common.label.no_record"));
+        // Each line says its host and what its PC is, where a reading says it, and the memory in its own unit.
+        const bound = section.locator("[data-machine-bound]");
+        const line = (await bound.locator("[data-machine-facts]").textContent())!;
+
+        expect(line).toContain("desk-host · Ubuntu 24.04 · Chip 9 · 32.0 GB");
+        expect(line).toContain(wording("machines.label.bound_at"));
+        expect(await rows.nth(1).locator("[data-machine-facts]").textContent()).toBe("laptop-host · Windows 11");
+        expect(await rows.nth(2).locator("[data-machine-facts]").count()).toBe(0);
+
+        // The marks: the default and the co-owned one, the connection and how the bound machine is connected.
+        await bound.locator("[data-machine-default-state]").getByText(wording("machines.label.default_node"), { exact: true }).waitFor();
+        await bound.getByText(wording("machines.label.co_owned"), { exact: true }).waitFor();
+        await bound.locator('[data-machine-state="attached"]').getByText(wording("machines.status.attached"), { exact: true }).waitFor();
+        expect(await bound.locator("[data-machine-kind]").textContent()).toBe(wording("machines.label.desktop"));
+        await rows.nth(2).locator('[data-machine-state="waiting"]').waitFor();
+
+        // What each line offers: the default holds no button to mark it; a PC of the reader's own may be renamed, a node
+        // that is not may not; every line may be taken away.
+        expect(await bound.locator("[data-machine-make-default]").count()).toBe(0);
+        expect(await bound.locator("[data-machine-rename]").count()).toBe(1);
+        expect(await rows.nth(1).locator("[data-machine-make-default]").count()).toBe(1);
+        expect(await rows.nth(1).locator("[data-machine-rename]").count()).toBe(1);
+        expect(await rows.nth(2).locator("[data-machine-make-default]").count()).toBe(1);
+        expect(await rows.nth(2).locator("[data-machine-rename]").count()).toBe(0);
+        expect(await rows.locator("[data-machine-disconnect]").count()).toBe(3);
         expect(await overflow(page)).toBeLessThanOrEqual(0);
 
-        // A PC the desktop app connected is named by its node's label, the PC's own name, here and among the choices.
+        // A PC the desktop app connected is named by its node's label, the PC's own name.
         await page.unroute(/\/api\/me\/machine$/);
         await page.route(/\/api\/me\/machine$/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...machine, label: "OFFICE-PC" }) }));
         await page.goto(`${origin}/rooms?settings=machine`, { waitUntil: "load" });
         await standing(page);
-        await section.locator('[data-pair="name"]').getByText("OFFICE-PC", { exact: true }).waitFor({ timeout: 30_000 });
-        await page.locator("[data-machine-default] button").first().click();
-        expect((await page.getByRole("option").allInnerTexts()).map((one) => one.trim())).toEqual(["OFFICE-PC", wording("machines.label.own_pc"), "meeting-room-pc"]);
-        await page.keyboard.press("Escape");
+        await section.locator("[data-machine-bound] [data-machine-name]").getByText("OFFICE-PC", { exact: true }).waitFor({ timeout: 30_000 });
+        expect(await rows.locator("[data-machine-name]").allInnerTexts()).toEqual(["OFFICE-PC", wording("machines.label.own_pc"), "meeting-room-pc"]);
+
+        // Nodes beside no bound machine are listed all the same.
+        await page.unroute(/\/api\/me\/machine$/);
+        await page.route(/\/api\/me\/machine$/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ coOwned: false, default: false, attached: false, left: false, mine: false, node: null, designations: [designations[1]] }) }));
+        await page.goto(`${origin}/rooms?settings=machine`, { waitUntil: "load" });
+        await standing(page);
+        await rows.first().locator("[data-machine-name]").getByText("meeting-room-pc", { exact: true }).waitFor({ timeout: 30_000 });
+        expect(await rows.count()).toBe(1);
+        expect(await section.locator("[data-machines-none]").count()).toBe(0);
 
         // The member is connected to no machine, which the console's own route reads from the account service.
         await page.unroute(/\/api\/me\/machine$/);
@@ -118,7 +152,7 @@ describe.skipIf(!origin || !touchReady())("the settings' machine section", () =>
 
       try {
         const page = await context.newPage();
-        const machine = { agent: "u9", node: "node-u9", coOwned: false, attached: true, kind: "installed", boundAt: Date.UTC(2026, 10, 18, 2, 47), left: false, default: true, designations: [] };
+        const machine = { agent: "u9", node: "node-u9", mine: true, coOwned: false, attached: true, kind: "installed", boundAt: Date.UTC(2026, 10, 18, 2, 47), left: false, default: true, designations: [] };
         let reads = 0;
 
         // The node service lists the machine late: agency's record names it from the third read on.
@@ -129,13 +163,103 @@ describe.skipIf(!origin || !touchReady())("the settings' machine section", () =>
         });
         await page.goto(`${origin}/rooms?settings=machine`, { waitUntil: "load" });
         await standing(page);
-        const state = page.locator("[data-machines] [data-pair=\"state\"]");
+        const state = page.locator("[data-machines] [data-machine-bound] [data-machine-state]");
 
         await state.getByText(wording("machines.status.settling"), { exact: true }).waitFor({ timeout: 30_000 });
+        // Not yet a node of agency's, it can be neither marked the default nor renamed.
+        expect(await page.locator("[data-machine-bound] [data-machine-make-default], [data-machine-bound] [data-machine-rename]").count()).toBe(0);
         expect(await overflow(page)).toBeLessThanOrEqual(0);
         // Read again on its own while it is being checked, it says connected once agency's record names it.
         await state.getByText(wording("machines.status.attached"), { exact: true }).waitFor({ timeout: 20_000 });
         expect(reads).toBe(3);
+      } finally {
+        await context.close();
+      }
+    }, 120_000);
+
+    test(`the reader marks a node the default, gives their own PC another name and takes a node away, at ${width}px`, async () => {
+      const context = await contextFor(width, height, "light", true);
+
+      try {
+        const page = await context.newPage();
+        const designations = [
+          { node: "node-b", label: "node-b", attached: true, mine: true, own: false, coOwned: false, default: false },
+          { node: "salaryman", label: "salaryman", attached: true, mine: false, own: false, coOwned: true, default: false }
+        ];
+        const machine = () => ({ agent: "u9", node: "node-a", label: "Desk PC", mine: true, coOwned: false, attached: true, kind: "installed", left: false, default: designations.every((one) => !one.default), nodeSettled: true, designations });
+        const calls: string[] = [];
+        const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+
+        await page.route(/\/api\/me\/machine$/, (route) => json(route, machine()));
+        await page.route(/\/api\/me\/machine\/facts$/, (route) => json(route, {}));
+        await page.route(/\/api\/me\/machine\/nodes\/[^/]+(\/default|\/label)?$/, (route) => {
+          const request = route.request();
+          const [, node, what] = /nodes\/([^/]+)(\/\w+)?$/.exec(new URL(request.url()).pathname)!;
+          const found = designations.find((one) => one.node === node);
+
+          calls.push(`${request.method()} ${node}${what ?? ""}`);
+          if (what === "/default") for (const one of designations) one.default = one.node === node;
+          if (what === "/label" && found !== undefined) {
+            if ((request.postDataJSON() as { label: string }).label === "Taken") return json(route, { statusCode: 409, message: wording("machines.error.node_name_taken") }, 409);
+            found.label = (request.postDataJSON() as { label: string }).label;
+          }
+          if (request.method() === "DELETE") designations.splice(designations.findIndex((one) => one.node === node), 1);
+
+          return json(route, machine());
+        });
+        await page.goto(`${origin}/rooms?settings=machine`, { waitUntil: "load" });
+        await standing(page);
+        const section = page.locator("[data-machines]");
+        const second = section.locator('[data-machine-row="node-b"]');
+
+        await second.waitFor({ timeout: 30_000 });
+
+        // Marked the default at once: its line says so and holds no button for it, the bound one's now holds one.
+        await second.locator("[data-machine-make-default]").click();
+        await second.locator("[data-machine-default-state]").waitFor({ timeout: 10_000 });
+        expect(await second.locator("[data-machine-make-default]").count()).toBe(0);
+        expect(await section.locator('[data-machine-row="node-a"] [data-machine-make-default]').count()).toBe(1);
+
+        // Renamed in the line, the name it has now ready to change; a name another node holds is refused under the list.
+        await second.locator("[data-machine-rename]").click();
+        const input = second.locator("[data-machine-rename-input]");
+
+        expect(await input.inputValue()).toBe("node-b");
+        await input.fill("Taken");
+        await second.locator("[data-machine-rename-save]").click();
+        await section.locator("[data-machine-change-failure]").getByText(wording("machines.error.node_name_taken"), { exact: true }).waitFor({ timeout: 10_000 });
+        await input.fill("Laptop");
+        await second.locator("[data-machine-rename-save]").click();
+        await second.locator("[data-machine-name]").getByText("Laptop", { exact: true }).waitFor({ timeout: 10_000 });
+        expect(await section.locator("[data-machine-change-failure]").count()).toBe(0);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+        // A node that is not the reader's own has no rename.
+        expect(await section.locator('[data-machine-row="salaryman"] [data-machine-rename]').count()).toBe(0);
+
+        // Taken away once the question naming it is answered; the way out closes it and takes nothing.
+        const away = section.locator('[data-machine-row="salaryman"]');
+
+        await away.locator("[data-machine-disconnect]").click();
+        const question = away.locator("[data-machine-disconnect-ask]");
+
+        await question.getByText(wording("machines.title.unbind", { name: "salaryman" }), { exact: true }).waitFor();
+        expect(await question.textContent()).toContain(wording("machines.message.disconnect_other").split("\n")[0]!);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+        await question.getByRole("button", { name: wording("common.action.cancel"), exact: true }).click();
+        await question.waitFor({ state: "detached" });
+        expect(calls.some((one) => one.startsWith("DELETE"))).toBe(false);
+
+        await away.locator("[data-machine-disconnect]").click();
+        await question.locator("[data-machine-disconnect-confirm]").click();
+        await away.waitFor({ state: "detached", timeout: 10_000 });
+        expect(calls.filter((one) => one.startsWith("DELETE"))).toEqual(["DELETE salaryman"]);
+
+        // A PC of the reader's own is asked about with the PC told to leave.
+        const own = section.locator('[data-machine-row="node-b"]');
+
+        await own.locator("[data-machine-disconnect]").click();
+        expect(await own.locator("[data-machine-disconnect-ask]").textContent()).toContain(wording("machines.message.disconnect_own").split("\n")[0]!);
       } finally {
         await context.close();
       }
@@ -162,14 +286,14 @@ describe.skipIf(!origin || !touchReady())("the settings' machine section", () =>
 
         await page.goto(`${origin}/rooms?settings=machine`, { waitUntil: "load" });
         await standing(page);
-        const row = page.locator("[data-machine-unbind]");
+        const row = page.locator("[data-machine-bound]");
 
-        await row.getByText(wording("machines.action.unbind"), { exact: true }).waitFor({ timeout: 30_000 });
-        const press = row.getByRole("button", { name: wording("machines.action.unbind_confirm"), exact: true });
+        await row.locator("[data-machine-name]").getByText(wording("machines.label.own_pc"), { exact: true }).waitFor({ timeout: 30_000 });
+        const press = row.locator("[data-machine-disconnect]");
 
         // Asked on the row, the question names the machine and the app; the way out closes it and takes nothing.
         await press.click();
-        const question = row.locator("[data-machine-unbind-ask]");
+        const question = row.locator("[data-machine-disconnect-ask]");
 
         await question.getByText(wording("machines.title.unbind", { name: wording("machines.label.own_pc") }), { exact: true }).waitFor();
         expect(await row.innerText()).not.toMatch(/\bu9\b/);
@@ -181,7 +305,7 @@ describe.skipIf(!origin || !touchReady())("the settings' machine section", () =>
         expect(removals).toBe(0);
 
         await press.click();
-        await question.locator("[data-machine-unbind-confirm]").click();
+        await question.locator("[data-machine-disconnect-confirm]").click();
 
         await page.locator("[data-machines-none]").getByText(wording("machines.label.none"), { exact: true }).waitFor({ timeout: 20_000 });
         expect(removals).toBe(1);

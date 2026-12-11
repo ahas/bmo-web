@@ -3015,19 +3015,21 @@ machines:
     co_owned: "Co-owned device"
     co_owned_switch: "Co-owned"
     default_node: "Default node"
-    default_none: "None"
     bound_at: Connected on
     none: No connected devices
     install_linux: "Linux · WSL"
     install_windows: "Windows"
+    node_name: "Node name"
+    node_name_placeholder: "e.g. Office PC"
+    machine_list: "Machines"
   title:
     unbind: "Disconnect {name}?"
     add_node: "Add node"
   action:
     desktop: Desktop app
-    unbind: Disconnect device
     unbind_confirm: Disconnect
     add_node: "Add node"
+    get_command: "Get command"
   message:
     none: Open the desktop app to connect a device to this account.
     unbind: "This account's supervisor and agents will no longer run on this device."
@@ -3035,6 +3037,8 @@ machines:
     unbind_installed: "The installed program on this device will be removed, so you'll need to install it again to use it."
     add_node_row: "Add a PC to this account as a node with one install command."
     add_node: "Run one command on the PC to use as a node.\nOnce it connects, it is added as this account's node. The command works only once."
+    disconnect_own: "This account's supervisors and agents will no longer run on this device, and the device will be disconnected.\nTo use it again, reconnect it with Add node or the desktop app."
+    disconnect_other: "This account's supervisors and agents will no longer run on this device.\nThe device itself stays as it is."
   status:
     loading: Loading devices…
     attached: Connected
@@ -3052,6 +3056,11 @@ machines:
     install_failed: "The node install command could not be made."
     install_none: "This install command could not be found."
     install_closed: "This install command was already used or has expired. Get a new one from Add node."
+    node_name: "A node name is one line of at most {most} characters."
+    node_not_yours: "Only your own PC can be renamed or disconnected."
+    node_name_taken: "A device with the same name already exists."
+    rename_failed: "Could not rename the device."
+    disconnect_failed: "Could not disconnect the device."
 desktop:
   title:
     page: Desktop app
@@ -5676,6 +5685,7 @@ messengers:
     mode_node: "The account signed in on my PC"
     node: "Node to connect {service} from"
     node_default: "{node} (default)"
+    node_host: "{node} ({host})"
     node_gone: "{node} (unavailable)"
     node_summary_gone: "Signed in on {node} · node unavailable"
   message:

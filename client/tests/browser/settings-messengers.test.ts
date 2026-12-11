@@ -65,6 +65,11 @@ async function reached(page: Page, selector: string): Promise<boolean> {
   });
 }
 
+// How far the page's widest box stands past the window.
+async function overflowOf(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
 // The space between what stands for the node in the dialog and the line under it saying what the node needs.
 async function gapUnder(form: Locator, selector: string): Promise<number> {
   const above = await form.locator(selector).boundingBox();
@@ -75,7 +80,7 @@ async function gapUnder(form: Locator, selector: string): Promise<number> {
 
 describe.skipIf(!origin || !touchReady())("the settings' messengers section", () => {
   // A page of the settings at the messengers section, signed in by a cookie, at a width.
-  async function opened(signed: string, width: number, height: number, phone: boolean) {
+  async function opened(signed: string, width: number, height: number, phone: boolean, before?: (page: Page) => Promise<void>) {
     const context = await browser!.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, serviceWorkers: "block", reducedMotion: "reduce" });
     const at = signed.indexOf("=");
 
@@ -83,6 +88,7 @@ describe.skipIf(!origin || !touchReady())("the settings' messengers section", ()
 
     const page = await context.newPage();
 
+    await before?.(page);
     await page.goto(`${origin}/siren?settings=messengers`, { waitUntil: "load" });
 
     return { context, page };
@@ -236,6 +242,38 @@ describe.skipIf(!origin || !touchReady())("the settings' messengers section", ()
       }
     }, 120_000);
 
+    test(`shows each node's host name after its name where the host says more, ${width}px wide`, async () => {
+      // The console reads each node's host from the node service's last reading, which the test console holds for none
+      // of these nodes, so the console's own answer is given hosts here.
+      const { context, page } = await opened(nodesCookie, width, height, phone, async (one) => {
+        await one.route(/\/api\/account\/messengers$/, async (route) => {
+          const real = await route.fetch();
+          const body = (await real.json()) as { nodes: { node: string }[] };
+          const hosts: Record<string, string> = { "node-shared": "shared-host", "node-own": "NODE-OWN" };
+
+          await route.fulfill({ response: real, json: { ...body, nodes: body.nodes.map((one) => ({ ...one, host: hosts[one.node] ?? null })) } });
+        });
+      });
+
+      try {
+        const service = phone ? "chat-b" : "chat-a";
+        const { form } = await editing(page, service, 2);
+        const node = form.locator("[data-messenger-node]");
+        const shared = wording("messengers.label.node_host", { node: "node-shared", host: "shared-host" });
+
+        // The node the reader's runs default to stands with its host in brackets, then the mark of the default.
+        await node.waitFor({ timeout: 15_000 });
+        expect((await node.textContent())?.trim()).toBe(wording("messengers.label.node_default", { node: shared }));
+        await node.click();
+        await page.getByRole("option", { name: wording("messengers.label.node_default", { node: shared }), exact: true }).waitFor({ timeout: 10_000 });
+        // A host that is the name already, in other letters, is not said twice.
+        await page.getByRole("option", { name: "node-own", exact: true }).waitFor({ timeout: 10_000 });
+        expect(await overflowOf(page)).toBeLessThanOrEqual(0);
+      } finally {
+        await context.close();
+      }
+    }, 120_000);
+
     test(`chooses the node a node service a unit declared is read on, by the name it declares, ${width}px wide`, async () => {
       const { context, page } = await opened(nodesCookie, width, height, phone);
 
@@ -292,13 +330,16 @@ describe.skipIf(!origin || !touchReady())("the settings' messengers section", ()
         const service = phone ? "chat-b" : "chat-a";
         const { row, form } = await editing(page, service, 2);
 
-        await form.getByText(wording("messengers.message.node_only", { node: "Node A" }), { exact: true }).waitFor({ timeout: 15_000 });
+        // The node service's reading of the one node names its host, which stands after its name.
+        const named = wording("messengers.label.node_host", { node: "Node A", host: "node-a" });
+
+        await form.getByText(wording("messengers.message.node_only", { node: named }), { exact: true }).waitFor({ timeout: 15_000 });
         expect(await form.locator("[data-messenger-node]").count()).toBe(0);
         expect(await gapUnder(form, "[data-messenger-one-node]")).toBe(8);
 
         await page.locator("[data-messenger-save]").click();
         await form.waitFor({ state: "detached", timeout: 15_000 });
-        await row.getByText(wording("messengers.label.node_summary", { node: "Node A" }), { exact: true }).waitFor({ timeout: 15_000 });
+        await row.getByText(wording("messengers.label.node_summary", { node: named }), { exact: true }).waitFor({ timeout: 15_000 });
 
         const away = await editing(page, service, 0);
 

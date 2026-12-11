@@ -26,8 +26,8 @@ const service = standInAccountService({
   ],
   hub: ["u1-a", "u2-b", "u4-d"],
   installs: [
-    // Attached and listed: set as account 1's node.
-    { user: "1", agent: "u1-a", code: "a".repeat(48), closesAt: Date.now() + DAY },
+    // Attached and listed: set as account 1's node, named as it asked.
+    { user: "1", agent: "u1-a", code: "a".repeat(48), label: "Desk PC", closesAt: Date.now() + DAY },
     // Attached, but the node service lists it not yet.
     { user: "2", agent: "u2-b", code: "b".repeat(48), closesAt: Date.now() + DAY },
     // Not attached yet.
@@ -50,8 +50,21 @@ afterAll(() => {
 // The machines the node service lists, by their hub agents.
 const listed = ["u1-a", "u3-c", "u4-d"];
 
+// The labels the node service keeps, which a name change replaces; the node named "Taken" is held by another node.
+const labels = new Map<string, string>();
+
 standIn("NODE", (call) => {
-  const items = listed.map((agent) => ({ name: `node-${agent}`, label: agent, kind: "hub", agentName: agent, state: "connected" }));
+  const items = listed.map((agent) => ({ name: `node-${agent}`, label: labels.get(`node-${agent}`) ?? agent, kind: "hub", agentName: agent, state: "connected" }));
+  const named = /^\/nodes\/([^/?]+)$/.exec(call.path);
+
+  if (call.method === "PATCH" && named !== null) {
+    const label = (call.body as { label: string }).label;
+
+    if (label === "Taken") return answer({ code: "label-taken", error: "label taken" }, 409);
+    labels.set(decodeURIComponent(named[1]!), label);
+
+    return answer({ ...items[0], label });
+  }
 
   return call.method === "GET" && call.path.startsWith("/nodes") ? answer({ items, more: false }) : answer({ code: "no-route", error: "no route" }, 404);
 });
@@ -96,6 +109,11 @@ describe("the settling of node installs", () => {
       ["u4-d", true, false],
       ["u1-e", false, false]
     ]);
+  });
+
+  test("shows the node by the name its install asked for, once it is set as the account's node", () => {
+    expect(labels.get("node-u1-a")).toBe("Desk PC");
+    expect(labels.has("node-u3-c")).toBe(false);
   });
 
   test("reads each install's stage for its own account alone", async () => {

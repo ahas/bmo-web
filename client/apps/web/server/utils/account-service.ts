@@ -1294,16 +1294,16 @@ export async function proveNode(id: UserId | number, options: ServiceOptions = {
 
 /**
  * A node install made for an account, by the account itself or the administrator: a fresh machine name and an install
- * code, with the one-line installs that fetch its script from the console at `console` (docs/accounts.md, 「A node
- * added by an install code」).
+ * code, with the one-line installs that fetch its script from the console at `console`, and the name the machine is
+ * shown by once it is the account's node, where `label` is one (docs/accounts.md, 「A node added by an install code」).
  */
-export async function makeNodeInstall(id: UserId | number, console: string, caller: ProfileCaller, options: ServiceOptions = {}): Promise<NodeInstall> {
+export async function makeNodeInstall(id: UserId | number, console: string, label: string | null, caller: ProfileCaller, options: ServiceOptions = {}): Promise<NodeInstall> {
   const client = clientOf(options);
   const reply = await sent(
     options,
     client.POST("/users/{user}/node-installs", {
       params: { path: { user: userPath(id) }, header: { "Owner-Key": caller.key } },
-      body: { console }
+      body: label === null ? { console } : { console, label }
     })
   );
 

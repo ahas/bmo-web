@@ -2,6 +2,7 @@ import { joinURL } from "ufo";
 
 import { makeNodeInstall, nodeInstallState, proveNodeInstalls, settleNodeInstall } from "./account-service";
 import { listedNodes } from "./hardware";
+import { nameNode } from "./node-name";
 import { allRecords, codeOf, freshMarks, nodeOfAgent, putRecord } from "./person-node";
 import { settleWatch, watchTimes } from "./settle-watch";
 
@@ -36,9 +37,10 @@ export function consoleOf(event: H3Event): string {
   return base.replace(/\/+$/, "");
 }
 
-/** A node install made for the account, its lines fetching the script from the console `event` came to. */
-export async function makeInstall(user: string, caller: ProfileCaller, event: H3Event): Promise<NodeInstall> {
-  return await makeNodeInstall(user, consoleOf(event), caller);
+/** A node install made for the account, its lines fetching the script from the console `event` came to, the machine
+ * to be shown by `label` once it is the account's node. */
+export async function makeInstall(user: string, label: string | null, caller: ProfileCaller, event: H3Event): Promise<NodeInstall> {
+  return await makeNodeInstall(user, consoleOf(event), label, caller);
 }
 
 /** What the installs come to after one pass: those set now, and those still waiting on their machine. */
@@ -50,7 +52,8 @@ export interface SettlePass {
 /**
  * One pass over the installs: those whose machine the hub holds now are marked attached, and each attached one the
  * node service lists is set in agency as its account's node, where agency holds no record of that node for the
- * account, and marked settled. One agency refuses stays waiting and goes to the log.
+ * account, named as the install asked where it asked a name, and marked settled. One agency refuses stays waiting and
+ * goes to the log.
  */
 export async function settleInstalls(): Promise<SettlePass> {
   const pending = (await proveNodeInstalls()).items;
@@ -77,6 +80,12 @@ export async function settleInstalls(): Promise<SettlePass> {
           continue;
         }
         all.push({ owner: install.user, node: node.name, marks });
+      }
+
+      // The name the person gave the install is the node's label from now on; a name that could not be put stays
+      // as the node service lists the node, which the person renames from the machines list.
+      if (typeof install.label === "string") {
+        await nameNode(node, install.label, false).catch((error: unknown) => console.warn(`account ${install.user}: its installed node ${node.name} could not be named: ${String(error)}`));
       }
 
       await settleNodeInstall(install.agent);

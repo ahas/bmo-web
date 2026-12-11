@@ -170,6 +170,15 @@ export interface MachineHardware {
   cpuLimit: number | null;
 }
 
+// What a machine's last reading says of the PC, in a line the machines list shows: the host name, the system, the
+// processor, and the memory it holds, each null where the reading does not name it.
+export interface MachineFacts {
+  host: string | null;
+  os: string | null;
+  cpu: string | null;
+  memoryKb: number | null;
+}
+
 // Whether a node is a machine of the platform or one person's own PC (bmo-node's `docs/nodes.md`, 「A node's
 // ownership」); only a shared node is a machine the monitor reads.
 export type NodeOwnership = "shared" | "personal";

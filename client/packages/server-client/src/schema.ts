@@ -3536,14 +3536,16 @@ export interface components {
         };
         /**
          * @description A node install asked for an account: the console's public address its one-line installs fetch their script
-         *     under.
+         *     under, and the name the machine is shown by once it is the account's node, one line of at most 48 characters,
+         *     where the person chose one.
          */
         NodeInstallAsk: {
             console: string;
+            label?: string | null;
         };
         /**
-         * @description One node install as it stands: whose, its machine name, when its code closes, when the hub first held its
-         *     machine and when the console set the machine as the account's node.
+         * @description One node install as it stands: whose, its machine name, the name it was asked to carry, when its code closes,
+         *     when the hub first held its machine and when the console set the machine as the account's node.
          */
         NodeInstallState: {
             agent: string;
@@ -3551,6 +3553,7 @@ export interface components {
             attachedAt?: number | null;
             /** Format: int64 */
             closesAt: number;
+            label?: string | null;
             /** Format: int64 */
             settledAt?: number | null;
             user: string;

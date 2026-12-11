@@ -3027,19 +3027,21 @@ machines:
     co_owned: "共同所有デバイス"
     co_owned_switch: "共同所有"
     default_node: "デフォルトノード"
-    default_none: "なし"
     bound_at: 接続日
     none: 接続中のデバイスなし
     install_linux: "Linux · WSL"
     install_windows: "Windows"
+    node_name: "ノード名"
+    node_name_placeholder: "例: オフィスのPC"
+    machine_list: "デバイス一覧"
   title:
     unbind: "{name} の接続を解除しますか？"
     add_node: "ノード追加"
   action:
     desktop: デスクトップアプリ
-    unbind: デバイスの接続を解除
     unbind_confirm: 接続解除
     add_node: "ノード追加"
+    get_command: "コマンドを受け取る"
   message:
     none: デスクトップアプリを開くと、このアカウントにデバイスを接続できます。
     unbind: このアカウントのスーパーバイザーとエージェントは、このデバイスで実行されなくなります。
@@ -3047,6 +3049,8 @@ machines:
     unbind_installed: このデバイスのインストール型プログラムは削除されるため、再び使うにはもう一度インストールする必要があります。
     add_node_row: "インストールコマンド1つでPCをこのアカウントのノードとして追加します。"
     add_node: "ノードとして使うPCでコマンドを1つ実行します。\n接続されるとこのアカウントのノードとして追加されます。コマンドは1回だけ使えます。"
+    disconnect_own: "このアカウントのスーパーバイザーとエージェントは、このデバイスで実行されなくなり、デバイスの接続も切れます。\n再び使うには、ノードの追加またはデスクトップアプリで接続し直してください。"
+    disconnect_other: "このアカウントのスーパーバイザーとエージェントは、このデバイスで実行されなくなります。\nデバイス自体はそのまま残ります。"
   status:
     loading: デバイスを読み込み中…
     attached: 接続済み
@@ -3064,6 +3068,11 @@ machines:
     install_failed: "ノードのインストールコマンドを作成できませんでした。"
     install_none: "このインストールコマンドが見つかりません。"
     install_closed: "このインストールコマンドは使用済みか期限切れです。ノード追加から新しいコマンドを取得してください。"
+    node_name: "ノード名は1行、{most}文字以内で入力してください。"
+    node_not_yours: "名前の変更や接続の解除ができるのは、自分のPCだけです。"
+    node_name_taken: "同じ名前のデバイスがすでにあります。"
+    rename_failed: "デバイスの名前を変更できませんでした。"
+    disconnect_failed: "デバイスの接続を解除できませんでした。"
 desktop:
   title:
     page: デスクトップアプリ
@@ -5698,6 +5707,7 @@ messengers:
     mode_node: "自分のPCでログイン中のアカウント"
     node: "{service}に接続するノード"
     node_default: "{node}（デフォルト）"
+    node_host: "{node} ({host})"
     node_gone: "{node}（使用不可）"
     node_summary_gone: "{node}でログイン中のアカウント · 使用できないノード"
   message:

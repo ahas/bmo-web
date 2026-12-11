@@ -22,6 +22,16 @@ export function systemMachineName(name: string): boolean {
   return PERSON_MACHINE.test(name.trim());
 }
 
+/** The most characters of the name a person gives one of their machines. */
+export const NODE_NAME_MOST = 48;
+
+/** Whether `name`, trimmed, is a name a machine may be given: one line of 1 to `NODE_NAME_MOST` characters. */
+export function nodeNameFits(name: string): boolean {
+  const trimmed = name.trim();
+
+  return trimmed !== "" && !/[\r\n]/.test(trimmed) && [...trimmed].length <= NODE_NAME_MOST;
+}
+
 /** One of agency's records of an account, a node it stands on, as the screens read it. */
 export interface NodeRecordView {
   /** The node service's name of the node, which agency's record names it by. */
@@ -30,6 +40,8 @@ export interface NodeRecordView {
   label: string | null;
   /** Whether the node is connected now. */
   attached: boolean;
+  /** Whether the node is the reader's own PC to name and take off the hub: personal to their account in the node service. */
+  mine: boolean;
   own: boolean;
   coOwned: boolean;
   default: boolean;
@@ -41,6 +53,8 @@ export interface PersonNodes {
   node: string | null;
   /** The node service's label of that node, the PC's computer name for a desktop app's PC, or null while it lists none. */
   label?: string | null;
+  /** Whether the bound node is the reader's own PC to name: personal to their account in the node service. */
+  mine: boolean;
   /** Whether agency's record of the bound node is co-owned. */
   coOwned: boolean;
   /** Whether agency's record of the bound node is the account's default. */

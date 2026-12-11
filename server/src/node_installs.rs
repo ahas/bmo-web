@@ -23,6 +23,9 @@ use crate::{Refusal, Service, all, now_ms, one, run};
 /// How long an install code stays open.
 pub const LIFETIME_MS: i64 = 24 * 3_600_000;
 
+/// The most characters of the name an install carries.
+pub const LABEL_MOST: usize = 48;
+
 pub fn routes() -> Router<Service> {
   Router::new()
     .route("/users/{user}/node-installs", post(make_route))
@@ -67,10 +70,28 @@ fn console_address(console: &str) -> Result<String, Refusal> {
   }
 }
 
+/// The name an install carries as kept: trimmed, an empty one none, refused where it is not one line of at most
+/// `LABEL_MOST` characters.
+fn label_of(label: Option<&str>) -> Result<Option<String>, Refusal> {
+  let label = label.map(str::trim).unwrap_or_default();
+
+  if label.is_empty() {
+    return Ok(None);
+  }
+  if label.contains(['\n', '\r']) || label.chars().count() > LABEL_MOST {
+    return Err(Refusal::bad(format!(
+      "the name of a node is not one line of 1 to {LABEL_MOST} characters"
+    )));
+  }
+
+  Ok(Some(label.to_owned()))
+}
+
 fn state_of(row: &QueryResult) -> Result<NodeInstallState, Refusal> {
   Ok(NodeInstallState {
     user: row.try_get::<i64>("", "user_id")?.to_string(),
     agent: row.try_get("", "agent")?,
+    label: row.try_get("", "label")?,
     closes_at: row.try_get("", "closes_at")?,
     attached_at: row.try_get("", "attached_at")?,
     settled_at: row.try_get("", "settled_at")?,
@@ -78,8 +99,14 @@ fn state_of(row: &QueryResult) -> Result<NodeInstallState, Refusal> {
 }
 
 /// A node install made for an account: a fresh machine name and an open code, with the installs that carry it.
-pub async fn make<C: ConnectionTrait>(db: &C, user: i32, console: &str) -> Result<NodeInstall, Refusal> {
+pub async fn make<C: ConnectionTrait>(
+  db: &C,
+  user: i32,
+  console: &str,
+  label: Option<&str>,
+) -> Result<NodeInstall, Refusal> {
   let console = console_address(console)?;
+  let label = label_of(label)?;
 
   user_exists(db, user).await?;
   not_left(db, user).await?;
@@ -91,14 +118,15 @@ pub async fn make<C: ConnectionTrait>(db: &C, user: i32, console: &str) -> Resul
 
   run(
     db,
-    r#"INSERT INTO "node_installs" ("agent", "code_hash", "user_id", "made_at", "closes_at")
-       VALUES ($1, $2, $3::bigint, $4, $5)"#,
+    r#"INSERT INTO "node_installs" ("agent", "code_hash", "user_id", "made_at", "closes_at", "label")
+       VALUES ($1, $2, $3::bigint, $4, $5, $6)"#,
     vec![
       agent.clone().into(),
       hashed(&code).into(),
       user.into(),
       made_at.into(),
       closes_at.into(),
+      label.into(),
     ],
   )
   .await?;
@@ -169,7 +197,7 @@ pub async fn prove<C: ConnectionTrait>(db: &C, nodes: &Nodes) -> Result<NodeInst
 
   let rows = all(
     db,
-    r#"SELECT "agent", "user_id", "closes_at", "attached_at", "settled_at" FROM "node_installs"
+    r#"SELECT "agent", "user_id", "label", "closes_at", "attached_at", "settled_at" FROM "node_installs"
        WHERE "settled_at" IS NULL AND ("attached_at" IS NOT NULL OR "closes_at" > $1) ORDER BY "made_at""#,
     vec![now.into()],
   )
@@ -188,7 +216,7 @@ pub async fn state<C: ConnectionTrait>(
 ) -> Result<NodeInstallState, Refusal> {
   let row = one(
     db,
-    r#"SELECT "agent", "user_id", "closes_at", "attached_at", "settled_at" FROM "node_installs"
+    r#"SELECT "agent", "user_id", "label", "closes_at", "attached_at", "settled_at" FROM "node_installs"
        WHERE "agent" = $1 AND "user_id" = $2::bigint"#,
     vec![agent.into(), user.into()],
   )
@@ -229,7 +257,10 @@ async fn make_route(
   })?;
   hub(&service)?;
 
-  Ok((StatusCode::CREATED, Json(make(&service.db, user, &ask.console).await?)))
+  Ok((
+    StatusCode::CREATED,
+    Json(make(&service.db, user, &ask.console, ask.label.as_deref()).await?),
+  ))
 }
 
 async fn state_route(

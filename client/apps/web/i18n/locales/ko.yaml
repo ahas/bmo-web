@@ -3032,19 +3032,21 @@ machines:
     co_owned: "공동 소유 기기"
     co_owned_switch: "공동 소유"
     default_node: "기본 노드"
-    default_none: "없음"
     bound_at: 연결한 날짜
     none: 연결된 기기 없음
     install_linux: "Linux · WSL"
     install_windows: "Windows"
+    node_name: "노드 이름"
+    node_name_placeholder: "예: 사무실 PC"
+    machine_list: "기기 목록"
   title:
     unbind: "{name} 연결을 해제할까요?"
     add_node: "노드 추가"
   action:
     desktop: 데스크탑 앱
-    unbind: 기기 연결 해제
     unbind_confirm: 연결 해제
     add_node: "노드 추가"
+    get_command: "명령 받기"
   message:
     none: 데스크탑 앱을 열면 이 계정에 기기를 연결할 수 있습니다.
     unbind: 이 계정의 감독관과 에이전트는 더 이상 이 기기에서 실행되지 않습니다.
@@ -3052,6 +3054,8 @@ machines:
     unbind_installed: 이 기기의 설치형 프로그램은 제거되므로, 다시 쓰려면 다시 설치해야 합니다.
     add_node_row: "설치 명령 하나로 PC를 이 계정의 노드로 추가합니다."
     add_node: "노드로 쓸 PC에서 명령 하나를 실행합니다.\n연결되면 이 계정의 노드로 추가되고, 명령은 한 번만 쓸 수 있습니다."
+    disconnect_own: "이 계정의 감독관과 에이전트는 더 이상 이 기기에서 실행되지 않고, 기기의 연결도 끊깁니다.\n다시 쓰려면 노드 추가나 데스크탑 앱으로 다시 연결해야 합니다."
+    disconnect_other: "이 계정의 감독관과 에이전트는 더 이상 이 기기에서 실행되지 않습니다.\n기기 자체는 그대로 남습니다."
   status:
     loading: 기기 불러오는 중…
     attached: 연결됨
@@ -3069,6 +3073,11 @@ machines:
     install_failed: "노드 설치 명령을 만들지 못했습니다."
     install_none: "이 설치 명령을 찾을 수 없습니다."
     install_closed: "이 설치 명령은 이미 쓰였거나 만료되었습니다. 노드 추가에서 새 명령을 받아 주세요."
+    node_name: "노드 이름은 한 줄, {most}자 이내로 입력해 주세요."
+    node_not_yours: "내 PC만 이름을 바꾸거나 연결을 해제할 수 있습니다."
+    node_name_taken: "같은 이름의 기기가 이미 있습니다."
+    rename_failed: "기기 이름을 바꾸지 못했습니다."
+    disconnect_failed: "기기 연결을 해제하지 못했습니다."
 desktop:
   title:
     page: 데스크탑 앱
@@ -5700,6 +5709,7 @@ messengers:
     mode_node: "내 PC에 로그인된 계정"
     node: "{service}에 연결할 노드"
     node_default: "{node} (기본값)"
+    node_host: "{node} ({host})"
     node_gone: "{node} (사용할 수 없음)"
     node_summary_gone: "{node}에 로그인된 계정 · 사용할 수 없는 노드"
   message:

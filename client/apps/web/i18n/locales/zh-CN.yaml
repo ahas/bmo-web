@@ -3027,19 +3027,21 @@ machines:
     co_owned: "共同拥有的设备"
     co_owned_switch: "共同拥有"
     default_node: "默认节点"
-    default_none: "无"
     bound_at: 连接日期
     none: 没有已连接的设备
     install_linux: "Linux · WSL"
     install_windows: "Windows"
+    node_name: "节点名称"
+    node_name_placeholder: "例如：办公室电脑"
+    machine_list: "设备列表"
   title:
     unbind: "要断开设备 {name} 的连接吗？"
     add_node: "添加节点"
   action:
     desktop: 桌面应用
-    unbind: 断开设备连接
     unbind_confirm: 断开连接
     add_node: "添加节点"
+    get_command: "获取命令"
   message:
     none: 打开桌面应用即可将设备连接到此账号。
     unbind: 此账号的主管和智能体将不再在这台设备上运行。
@@ -3047,6 +3049,8 @@ machines:
     unbind_installed: 这台设备上的安装版程序将被移除，如需再次使用，需要重新安装。
     add_node_row: "用一条安装命令将 PC 添加为此账户的节点。"
     add_node: "在要用作节点的 PC 上运行一条命令。\n连接后即添加为此账户的节点。命令只能使用一次。"
+    disconnect_own: "此账户的主管和代理将不再在这台设备上运行，设备的连接也会断开。\n要再次使用，请通过添加节点或桌面应用重新连接。"
+    disconnect_other: "此账户的主管和代理将不再在这台设备上运行。\n设备本身保持不变。"
   status:
     loading: 正在加载设备…
     attached: 已连接
@@ -3064,6 +3068,11 @@ machines:
     install_failed: "无法生成节点安装命令。"
     install_none: "找不到此安装命令。"
     install_closed: "此安装命令已使用或已过期。请在添加节点中获取新命令。"
+    node_name: "节点名称为一行，最多 {most} 个字符。"
+    node_not_yours: "只有自己的电脑才能重命名或断开连接。"
+    node_name_taken: "已有同名设备。"
+    rename_failed: "无法重命名设备。"
+    disconnect_failed: "无法断开设备的连接。"
 desktop:
   title:
     page: 桌面应用
@@ -5698,6 +5707,7 @@ messengers:
     mode_node: "我电脑上已登录的账号"
     node: "{service} 连接所用的节点"
     node_default: "{node}（默认）"
+    node_host: "{node} ({host})"
     node_gone: "{node}（不可用）"
     node_summary_gone: "在 {node} 上登录的账号 · 不可用的节点"
   message:

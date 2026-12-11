@@ -4,7 +4,7 @@ import { wording } from "#shared/wording";
 import { unitFetch } from "./units";
 
 import type {
-  HistoryBand, HistoryMetric, HistoryRange, HistorySpan, LiveRange, MachineHardware, MonitorNode, NodeOwnershipChange
+  HistoryBand, HistoryMetric, HistoryRange, HistorySpan, LiveRange, MachineFacts, MachineHardware, MonitorNode, NodeOwnershipChange
 } from "#shared/hardware";
 
 // The machines and their hardware as the monitor screen reads them (docs/web.md, 「Monitor screen」), from the node
@@ -112,22 +112,31 @@ export function monitorNodeOf(node: NodeAnswer): MonitorNode {
 }
 
 /** A node of the list as a person's machines are read against it: its name, which agency's records name it by, its
- * label, the hub agent it stands under, whose name the hub's calls take, and whether it is connected now. */
+ * label, the hub agent it stands under, whose name the hub's calls take, whether it is connected now, and whose it is:
+ * shared, or one account's personal PC with the account's id. */
 export interface ListedNode {
   name: string;
   label: string;
   agentName: string | null;
   connected: boolean;
+  ownership: MonitorNode["ownership"];
+  account: string | null;
 }
 
 /** The node list, in its order, as a person's machines are read against it. */
 export async function listedNodes(): Promise<ListedNode[]> {
-  return (await nodeAnswers()).map((node) => ({
-    name: node.name,
-    label: node.label,
-    agentName: node.agentName ?? null,
-    connected: node.state === "connected"
-  }));
+  return (await nodeAnswers()).map((node) => {
+    const monitor = monitorNodeOf(node);
+
+    return {
+      name: node.name,
+      label: node.label,
+      agentName: node.agentName ?? null,
+      connected: monitor.connected,
+      ownership: monitor.ownership,
+      account: monitor.account
+    };
+  });
 }
 
 /** The node list, in its order, as far as the monitor reads it. */
@@ -188,6 +197,29 @@ export async function machineReadings(): Promise<MachineHardware[]> {
   const page = await unitFetch<Page<MachineAnswer>>(UNIT, "/machines");
 
   return (page.items ?? []).map((answer) => machineOf(answer));
+}
+
+/**
+ * What each machine's last reading says of the PC, by the node's name, read in one call; a machine not read yet, or
+ * whose reading names nothing, is left out.
+ */
+export async function machineFacts(): Promise<Record<string, MachineFacts>> {
+  const facts: Record<string, MachineFacts> = {};
+
+  for (const machine of await machineReadings()) {
+    const read = machine.hardware;
+
+    if (read === null) continue;
+
+    facts[machine.name] = {
+      host: read.host,
+      os: read.os,
+      cpu: read.cpu.model,
+      memoryKb: read.memory.totalKb
+    };
+  }
+
+  return facts;
 }
 
 /** A machine's live tracking or CPU limit changed, as the service now holds it. */

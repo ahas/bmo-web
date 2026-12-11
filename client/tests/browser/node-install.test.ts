@@ -7,8 +7,9 @@ import { wording } from "../../apps/web/shared/wording";
 import type { Browser, Page, Route } from "playwright-core";
 
 // Adding a node to one's own account from the settings' machine section (docs/web.md, 「Settings」, the machine
-// section): the add row opens a dialog that asks for a fresh install and shows its Linux and Windows lines, each with
-// its copy, the lines breaking inside their box rather than running past it; the install is read every few seconds
+// section): the add row opens a dialog that asks the node's name first and makes no install before it is given, then
+// asks for a fresh install carrying the name and shows its Linux and Windows lines, each with its copy, the lines
+// breaking inside their box rather than running past it; the install is read every few seconds
 // and the dialog says once its machine is set as the reader's node. Each is read at a desk's width and at a phone's,
 // pressed by a finger there, with nothing wider than the window. The test console stands no jake hub, so the dialog's
 // own calls are answered here; what the service decides of an install is its own tests'. The poll's beat is moved by
@@ -48,12 +49,13 @@ async function overflow(page: Page): Promise<number> {
 }
 
 // The dialog's own calls: an install made, and read as waiting until `settledFrom` reads have been made.
-async function answered(page: Page, settledFrom: number): Promise<{ made: number; reads: number }> {
-  const seen = { made: 0, reads: 0 };
+async function answered(page: Page, settledFrom: number): Promise<{ made: number; reads: number; labels: unknown[] }> {
+  const seen = { made: 0, reads: 0, labels: [] as unknown[] };
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
   await page.route(/\/api\/me\/machine\/installs$/, (route) => {
     seen.made += 1;
+    seen.labels.push((route.request().postDataJSON() as { label?: unknown } | null)?.label);
 
     return json(route, { code: CODE, agent: "u9-fresh", closesAt: Date.now() + 86_400_000, install: { linux: LINUX, windows: WINDOWS } }, 201);
   });
@@ -93,9 +95,35 @@ describe.skipIf(!origin || !touchReady())("adding a node from the settings' mach
         await press(add);
 
         const dialog = page.getByRole("dialog", { name: wording("machines.title.add_node"), exact: true });
+        const name = dialog.locator("[data-node-install-name]");
+        const submit = dialog.locator("[data-node-install-submit]");
+
+        // The name is asked before any command: no install is made, and none can be asked, until one is given.
+        await name.waitFor({ timeout: 20_000 });
+        expect(seen.made).toBe(0);
+        expect(await dialog.locator("[data-node-install-text]").count()).toBe(0);
+        expect(await submit.isDisabled()).toBe(true);
+        expect((await submit.textContent())?.trim()).toBe(wording("machines.action.get_command"));
+        await name.fill("   ");
+        expect(await submit.isDisabled()).toBe(true);
+        await name.fill("Office PC");
+        expect(await submit.isDisabled()).toBe(false);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+        // Closing with the name typed asks first; staying keeps the name as written.
+        const discard = page.getByRole("button", { name: wording("common.action.discard"), exact: true });
+
+        await press(dialog.getByRole("button", { name: wording("common.action.close"), exact: true }).last());
+        await discard.waitFor({ timeout: 10_000 });
+        await press(page.getByRole("button", { name: wording("common.action.cancel"), exact: true }).last());
+        await discard.waitFor({ state: "hidden", timeout: 10_000 });
+        expect(await name.inputValue()).toBe("Office PC");
+        await press(submit);
 
         await dialog.locator('[data-node-install-text="windows"]').waitFor({ timeout: 20_000 });
         expect(seen.made).toBe(1);
+        expect(seen.labels).toEqual(["Office PC"]);
+        expect((await dialog.locator("[data-node-install-named]").textContent())?.trim()).toBe("Office PC");
         expect(await dialog.locator('[data-node-install-text="linux"]').textContent()).toBe(LINUX);
         expect(await dialog.locator('[data-node-install-text="windows"]').textContent()).toBe(WINDOWS);
 

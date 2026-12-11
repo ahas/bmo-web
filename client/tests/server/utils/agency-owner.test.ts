@@ -18,7 +18,7 @@ globalsRestoredAfter(["requireUserSession"]);
 const agency = standIn("AGENCY", () => answer({ ok: true }), { headers: true });
 const globals: Record<string, unknown> = globalThis;
 const signedIn = globals.requireUserSession;
-const requestOf = (): H3Event => ({ context: {} }) as unknown as H3Event;
+const requestOf = (): H3Event => ({ context: {} }) as H3Event;
 
 describe("the owner a call to the agency carries", () => {
   test("a call made for a request carries the person signed in on it", async () => {

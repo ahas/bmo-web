@@ -23,7 +23,8 @@ use crate::{Refusal, Service, all, now_ms, one, run};
 /// How long an install code stays open.
 pub const LIFETIME_MS: i64 = 24 * 3_600_000;
 
-/// The most characters of the name an install carries.
+/// The most UTF-16 units of the name an install carries: the node service's own limit of a label (its
+/// `crates/store/src/nodes.rs`, `LABEL_MOST`, counted by `checked_label`), so the name put on the node is never refused.
 pub const LABEL_MOST: usize = 48;
 
 pub fn routes() -> Router<Service> {
@@ -78,9 +79,9 @@ fn label_of(label: Option<&str>) -> Result<Option<String>, Refusal> {
   if label.is_empty() {
     return Ok(None);
   }
-  if label.contains(['\n', '\r']) || label.chars().count() > LABEL_MOST {
+  if label.contains(['\n', '\r']) || label.encode_utf16().count() > LABEL_MOST {
     return Err(Refusal::bad(format!(
-      "the name of a node is not one line of 1 to {LABEL_MOST} characters"
+      "the name of a node is not one line of 1 to {LABEL_MOST} UTF-16 units"
     )));
   }
 

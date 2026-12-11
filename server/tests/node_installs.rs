@@ -236,8 +236,9 @@ async fn an_install_keeps_the_name_it_was_asked_to_carry_one_line_of_at_most_48_
   .await;
   assert_eq!(status, StatusCode::CREATED, "{blank}");
 
-  // A name of two lines, or past the longest, is refused.
-  for label in ["Desk\nPC".to_owned(), "x".repeat(49)] {
+  // A name of two lines, or past the longest, is refused; the longest is counted in UTF-16 units, as the node service
+  // counts a label, so 24 of a character of two units fit and 25 do not.
+  for label in ["Desk\nPC".to_owned(), "x".repeat(49), "😀".repeat(25)] {
     let (status, _) = json_of(
       &stood.app,
       Method::POST,
@@ -253,6 +254,15 @@ async fn an_install_keeps_the_name_it_was_asked_to_carry_one_line_of_at_most_48_
     Method::POST,
     &path,
     Some(json!({ "console": CONSOLE, "label": "x".repeat(48) })),
+    login,
+  )
+  .await;
+  assert_eq!(status, StatusCode::CREATED);
+  let (status, _) = json_of(
+    &stood.app,
+    Method::POST,
+    &path,
+    Some(json!({ "console": CONSOLE, "label": "😀".repeat(24) })),
     login,
   )
   .await;

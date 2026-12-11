@@ -1071,7 +1071,7 @@ section states what each does.
   administrator, with the console's public address and, where the person named the node, its name), which names a
   fresh machine `u<user>-<tail>` and an open code, and answers the Linux and Windows lines. The node service reads that
   name as the account's own node.
-- **The install may carry the name its node is shown by:** one line of at most 48 characters, trimmed, an empty one
+- **The install may carry the name its node is shown by:** one line of at most 48 UTF-16 units, the node service's limit of a label, trimmed, an empty one
   none, any other refused 400, kept in `node_installs.label` and read back on the install's state and the proof. The
   console puts it on the node as its label once it sets the machine as the account's node, with a number after it where
   another node reads alike; a name that could not be put leaves the node as the node service lists it, which the person

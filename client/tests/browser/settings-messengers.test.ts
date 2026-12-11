@@ -357,8 +357,15 @@ describe.skipIf(!origin || !touchReady())("the settings' messengers section", ()
         const service = phone ? "chat-b" : "chat-a";
         const row = page.locator(`[data-messenger='${service}']`);
 
-        // The row says the account's node can no longer be used, rather than standing empty.
-        await row.getByText(wording("messengers.label.node_summary_gone", { node: "node-retired" }), { exact: true }).waitFor({ timeout: 30_000 });
+        // The row says the account's node can no longer be used, rather than standing empty. The retired node is the
+        // console's fixture, which this test spends by choosing another node at its end: the fixture's reader reaches
+        // no way back to the retired one, so a console this test ran on once says so rather than timing out.
+        const gone = row.getByText(wording("messengers.label.node_summary_gone", { node: "node-retired" }), { exact: true });
+        const spent = row.getByText(wording("messengers.label.node_summary", { node: "Node B" }), { exact: true });
+
+        await gone.or(spent).first().waitFor({ timeout: 30_000 });
+        if ((await spent.count()) > 0) throw new Error("the fixture's retired node was spent by an earlier run of this test on this console: stop the console and stand up a fresh one");
+        await gone.waitFor({ timeout: 30_000 });
         expect(await reached(page, `[data-messenger='${service}'] [data-messenger-edit]`)).toBe(true);
         await row.locator("[data-messenger-edit]").click();
 

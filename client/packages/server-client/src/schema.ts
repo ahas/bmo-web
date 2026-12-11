@@ -3536,7 +3536,7 @@ export interface components {
         };
         /**
          * @description A node install asked for an account: the console's public address its one-line installs fetch their script
-         *     under, and the name the machine is shown by once it is the account's node, one line of at most 48 characters,
+         *     under, and the name the machine is shown by once it is the account's node, one line of at most 48 UTF-16 units,
          *     where the person chose one.
          */
         NodeInstallAsk: {

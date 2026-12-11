@@ -9093,7 +9093,7 @@ screen」). The dialog is no screen of its own: `/account` takes the reader home
   node the default at once, agency clearing the mark on the others (`PUT /api/me/machine/nodes/<node>/default`), and
   stands on a line that is not the default. 이름 변경 stands on the reader's own PCs, the nodes the node service holds as
   personal to their account, never on a shared node or another account's PC: the name turns into a field with 저장
-  and 취소, one line of at most 48 characters, and sets the node service's label of the node at once
+  and 취소, one line of at most 48 UTF-16 units, and sets the node service's label of the node at once
   (`PUT /api/me/machine/nodes/<node>/label`), so the node is shown by it on every screen, the messengers' node choice
   among them; a name another node holds is refused under the list. 연결 해제 stands on every line, 추가 연결 해제 on a node
   that is not the reader's own, and is asked first as a step the line grows (below).
@@ -9105,7 +9105,7 @@ screen」). The dialog is no screen of its own: `/account` takes the reader home
   the download page (「The desktop app's download page」).
 - **노드 추가 adds a PC to the reader's own account by one command,** a settings row whose outline button opens a
   dialog of that title (`docs/accounts.md`, 「A node added by an install code」). Opened, it asks 노드 이름 first, one
-  line of at most 48 characters, and holds the install back until it is given, closing it with a name typed asking first whether to throw it away: 명령 받기 is open once the name holds
+  line of at most 48 UTF-16 units, and holds the install back until it is given, closing it with a name typed asking first whether to throw it away: 명령 받기 is open once the name holds
   words. Then it asks for a fresh install carrying the name (`POST /api/me/machine/installs`, the name in the body) and
   shows the name and the install's two lines, Linux · WSL and Windows, each in the monospace face breaking inside its box,
   with 복사 beside it; then the install's stage as a badge, 연결 대기 중 with the time left, 노드로 추가됨 once its

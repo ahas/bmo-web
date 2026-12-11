@@ -22,14 +22,16 @@ export function systemMachineName(name: string): boolean {
   return PERSON_MACHINE.test(name.trim());
 }
 
-/** The most characters of the name a person gives one of their machines. */
+/** The most UTF-16 units of the name a person gives one of their machines, the node service's own limit of a label
+ * (its `crates/store/src/nodes.rs`, `LABEL_MOST`, counted by `checked_label`). */
 export const NODE_NAME_MOST = 48;
 
-/** Whether `name`, trimmed, is a name a machine may be given: one line of 1 to `NODE_NAME_MOST` characters. */
+/** Whether `name`, trimmed, is a name a machine may be given: one line of 1 to `NODE_NAME_MOST` UTF-16 units, which
+ * is how a string's `length` counts, as the node service counts a label. */
 export function nodeNameFits(name: string): boolean {
   const trimmed = name.trim();
 
-  return trimmed !== "" && !/[\r\n]/.test(trimmed) && [...trimmed].length <= NODE_NAME_MOST;
+  return trimmed !== "" && !/[\r\n]/.test(trimmed) && trimmed.length <= NODE_NAME_MOST;
 }
 
 /** One of agency's records of an account, a node it stands on, as the screens read it. */

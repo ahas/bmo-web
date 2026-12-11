@@ -168,6 +168,9 @@ describe("the reader's own PCs renamed", () => {
     expect((await rename("node-u2-b", "two\nlines")).status).toBe(400);
     expect((await rename("node-u2-b", "   ")).status).toBe(400);
     expect((await rename("node-u2-b", "x".repeat(48))).status).toBe(200);
+    // Counted in UTF-16 units, as the node service counts a label: 24 characters of two units fit, 25 do not.
+    expect((await rename("node-u2-b", "😀".repeat(25))).status).toBe(400);
+    expect((await rename("node-u2-b", "😀".repeat(24))).status).toBe(200);
 
     const taken = await rename("node-u2-b", "Taken");
 

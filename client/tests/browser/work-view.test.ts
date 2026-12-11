@@ -6,7 +6,7 @@ import { wording } from "../../apps/web/shared/wording";
 import { placeOf, withPlace } from "../support/item-place";
 
 import type { Browser, BrowserContext, Route } from "playwright-core";
-import type { AgentLogLine, AgentLogPage, ArchivedMessage, JobLine, LiveRun, StatusView, TodoBoard, TodoItem } from "../../apps/web/shared/types";
+import type { AgentList, AgentLogLine, AgentLogPage, ArchivedMessage, JobLine, LiveRun, StatusView, TodoBoard, TodoItem } from "../../apps/web/shared/types";
 import type { DraftRead, DraftRow } from "../../apps/web/shared/drafting";
 
 // The work view and what stands in it, as the browser lays it out (docs/web.md, 「The work view」, 「A tool call」,
@@ -118,6 +118,14 @@ async function open(viewport: (typeof WIDTHS)[number]): Promise<BrowserContext> 
     const status = (await (await route.fetch()).json()) as StatusView;
 
     await route.fulfill({ json: { ...status, live: [RUN] } });
+  });
+  // The stand-in files its repositories under the first fixture account, so this account's list holds none; the screen
+  // of the repository needs its row, which the list gains here.
+  await context.route(/\/api\/agents$/, async (route) => {
+    const list = (await (await route.fetch()).json()) as AgentList;
+    const template = list.agents.find((one) => one.kind === "role")!;
+
+    await route.fulfill({ json: { ...list, agents: [...list.agents, { ...template, name: REPOSITORY, kind: "repository", label: "Repository A", line: null, runs: [], checkouts: [] }] } });
   });
   await context.route(new RegExp(`/api/agents/${AGENT}/log(\\?|$)`), (route) => route.fulfill({ json: LOG }));
   // The view's log is read by the job the worker's screen stands, not by the run name either screen might carry.

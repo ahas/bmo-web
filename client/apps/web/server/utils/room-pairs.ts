@@ -5,13 +5,15 @@ import { receiverRoute } from "./receiver";
 // reads that off its store and asks no chat service, so reading it for every room is cheap.
 
 /** A room of the receiver's room list: its title, the people that have stood in it, the two people it is between where
- * it is a one-to-one, and whether it is some account's private room, sealed ones among them. */
+ * it is a one-to-one, whether it is some account's private room, sealed ones among them, and the account whose private
+ * room it is where the receiver knows it. */
 export interface RoomLine {
   id: number;
   title: string | null;
   senders: readonly number[];
   pair: readonly [number, number] | null;
   private: boolean;
+  privateOf: number | null;
 }
 
 function numberOf(value: unknown): number | null {
@@ -47,7 +49,8 @@ export async function roomLines(): Promise<RoomLine[]> {
         title: typeof view.title === "string" ? view.title : null,
         senders,
         pair: pairIn(view.pair),
-        private: numberOf(view.privateOf) !== null || view.sealed === true
+        private: numberOf(view.privateOf) !== null || view.sealed === true,
+        privateOf: numberOf(view.privateOf)
       }
     ];
   });

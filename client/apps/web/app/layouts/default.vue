@@ -496,13 +496,14 @@ function agentEntry(agent: AgentMeta): NavigationMenuItem {
 }
 
 function sessionEntry(agent: AgentMeta, session: AgentSession): NavigationMenuItem {
+  // The room's own face, as the room list draws it (docs/web.md, 「Sidebar」); a session stands under an agent only
+  // while the room list holds its room.
+  const room = rooms.value.find((one) => one.chatId === session.chatId);
+
   return {
     label: session.label,
     to: sessionLink(agent.name, session),
-    // The session is the agent serving that room, so it wears the agent's own face, never the room's picture
-    // (docs/web.md, 「Profile photos」).
-    icon: agentFace.value(agent) === undefined ? agent.icon : undefined,
-    avatar: agentFace.value(agent),
+    avatar: room === undefined ? undefined : roomFace(avatars.value, room),
     active: agentPlace.value.path === `/agents/${agent.name}` && agentPlace.value.chat === String(session.chatId)
   };
 }

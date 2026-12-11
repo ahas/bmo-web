@@ -273,8 +273,14 @@ describe("a one-to-one", () => {
     expect(await shown("room", TITLED_ROOM)).toBe("/api/avatars/room/6102?v=80");
   });
 
-  test("is never a private room, which keeps its own picture though its person set a photo", async () => {
+  test("is never a private room, which stands as its agent though its person set a photo", async () => {
     expect(await shown("person", OWNERS_ROOM)).toBe(face(300));
+    expect(await shown("room", OWNERS_ROOM, new Set([...READS, OWNERS_ROOM]))).toBeUndefined();
+  });
+
+  test("is answered for a private room only as the picture set for it in the console", async () => {
+    kept = kept.map((row) => (row.kind === "room" && row.id === OWNERS_ROOM ? { ...row, set: true } : row));
+
     expect(await shown("room", OWNERS_ROOM, new Set([...READS, OWNERS_ROOM]))).toBe("/api/avatars/room/6104?v=90");
   });
 

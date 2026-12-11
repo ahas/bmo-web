@@ -1675,7 +1675,7 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   words on the left on the left, words on the right on the right.
 - **Every chat agent stands the same way, wherever it stands.** The chat agents are equal, so each stands as its
   own face on the agents page, in the sidebar's agent branch, in the search, in its own screen's bar, in a room's
-  header, beside its bubbles and on the sidebar's session rows under it: the picture set for it in the console,
+  header and beside its bubbles: the picture set for it in the console,
   answered by the agent's name; where none is set, the first letter of its label on its identity's colour. No room's
   picture, no picture a chat service handed in and no person's picture stands for an agent.
 - **An agent's private room stands as its agent.** A room the receiver names someone's private room (its
@@ -1687,15 +1687,15 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   with the person's name. In a person's own
   BMO's room that agent's own rows stand under the same name. A private room is answered by the supervisor it names,
   the one its account holds first, and one naming none by the receiver's default answerer, else the chat agent the
-  settings name, as the receiver answers every room naming none. Its face is the one
-  that agent wears everywhere (above), its name's letter on the agent's own colour where it has no picture. The person
+  settings name, as the receiver answers every room naming none. Its picture is the one set for the room in the
+  console where one stands, else the face that agent wears everywhere (above), its name's letter on the agent's own
+  colour where it has no picture; the picture its chat service gave such a room is never answered. The person
   stands only in 방 정보's 대화상대. The receiver's own title for the room stays the person's name, which the agent's
   turns read (「The join page」).
 - **An agent's words wear the agent's face in every room.** The receiver names the agent whose words a message is
   on every send it makes, so each agent that speaks in a room — every supervisor alike — stands with its own
   face beside its lines, on a chat service's road and on the record road alike, where its words stand under no
-  number of their own. A notice the receiver says in a room's voice wears the face of the agent the room answers as. A room's own session wears its
-  agent's face. Where a chat agent stands as a mark instead, it is the mark the agency answers for its kind,
+  number of their own. A notice the receiver says in a room's voice wears the face of the agent the room answers as. Where a chat agent stands as a mark instead, it is the mark the agency answers for its kind,
   as every other agent's is (「Fonts」).
 - **A picture is set in the console as readily as a provider hands one in.** A picture is the receiver's to keep,
   filled by a chat service handing a person's or a room's photo in and by the console setting one (the receiver's
@@ -2087,7 +2087,8 @@ Four groups.
     stands by its own catalogue label — BMO where the deployment calls it so — on the agents screen, the sidebar, the
     state an agent's row reads, a room's session panel and the agents an @ offers alike; a room's own phrasing is not its name.
     A session registered for a room is that agent serving that room: it stands as the agent's own name and picture, with
-    the room it serves its own line under it.
+    the room it serves its own line under it. On the sidebar the row under a supervisor stands as the room it serves,
+    drawn as the room list draws that room (「Profile photos」), not as the supervisor.
   - **A message stands under the agent that said it.** The room view names a sender by the agent the record carries on
     the message — its `agentName` — wherever that name is, whichever voice the words went out in, and an agent's words
     the record names no agent on by the agent whose own number they went out under, where that number is no person's
@@ -2113,7 +2114,8 @@ Four groups.
   - **The picture is the agent's own.** A chat agent wears the picture set for it in the console, whichever row of
     the catalogue it stands in — its own row and a session registered for a room alike — and failing that its label's
     letter, never a room's picture. A room's picture stands only where a room is what is shown: a room's header, a
-    message's room, the room list, where an agent's private room wears its agent's face (「Profile photos」). An agent
+    message's room, the room list and the session rows under a supervisor, where an agent's private room wears the picture
+    set for it in the console, else its agent's face (「Profile photos」). An agent
     that has a picture never stands without one, and one that has none stands its mark rather than nothing.
 - The three branches stand only while the agency answers, and a branch whose list is empty does not stand. An entry
   carries its name and, at the line's end, only a role's count badge and the chevron of a row with lines under

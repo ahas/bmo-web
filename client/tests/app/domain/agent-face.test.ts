@@ -5,8 +5,8 @@ import { avatarIndex } from "../../../apps/web/app/domain/avatars";
 
 // Every chat agent stands as its own face, decided in one place (docs/web.md, 「Profile photos」): the picture set for it
 // in the console, answered by the agent's name, and where none is set its label's letter; never a room's picture, a
-// person's picture nor a mark of its own. A room's own session wears its agent's face, and every other agent its
-// group's mark.
+// person's picture nor a mark of its own. An agent's private room wears the picture set for it in the
+// console, else its agent's face, and every other agent its group's mark.
 
 const avatars = avatarIndex(
   [
@@ -56,12 +56,17 @@ describe("an agent's face", () => {
 describe("a room's face", () => {
   const faces = withAgentFaces(avatars, agentFacesOf([{ name: "agent-a", picture: SET, numbered: true }], same));
 
-  test("is its agent's face in an agent's private room, never the room's own picture", () => {
-    expect(roomFace(faces, { chatId: -900, title: "Dear", agent: "agent-a" }).src).toBe(SET);
+  test("is its agent's face in an agent's private room that the console set no picture for", () => {
+    expect(roomFace(faces, { chatId: -700, title: "Dear", agent: "agent-a" }).src).toBe(SET);
+  });
+
+  test("is the picture set for an agent's private room in the console, ahead of its agent's face", () => {
+    expect(roomFace(faces, { chatId: -900, title: "Dear", agent: "agent-a" }).src).toBe("/api/avatars/room/-900?v=1");
+    expect(roomFace(faces, { chatId: -900, title: "Dear", agent: "agent-z" }).src).toBe("/api/avatars/room/-900?v=1");
   });
 
   test("is the letter of the agent's own name where the agent has no picture", () => {
-    const face = roomFace(faces, { chatId: -900, title: "Dear", agent: "agent-z" });
+    const face = roomFace(faces, { chatId: -700, title: "Dear", agent: "agent-z" });
 
     expect(face.src).toBeUndefined();
     expect(face.text).toBe("D");

@@ -109,3 +109,12 @@ describe("the sidebar folded to its icons", () => {
     expect(layout).toContain("<UTooltip :text=\"collapsed ? $t('common.action.expand') : $t('common.action.collapse')\"");
   });
 });
+
+describe("the room rows under a supervisor in the sidebar", () => {
+  test("wear the face the room list draws their room with, never the supervisor's own face", () => {
+    const row = layout.slice(layout.indexOf("function sessionEntry"), layout.indexOf("function runEntry"));
+
+    expect(row).toContain("roomFace(avatars.value, room)");
+    expect(row).not.toContain("agentFace");
+  });
+});

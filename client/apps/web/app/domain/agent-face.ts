@@ -1,4 +1,4 @@
-import { agentKey, avatarFor, pictureMark, useAvatars } from "./avatars";
+import { agentKey, avatarFor, avatarKey, pictureMark, useAvatars } from "./avatars";
 import { chatAgent } from "#shared/agent-names";
 import { chatIdOf } from "./agents";
 import { useLiveRefresh } from "./events";
@@ -92,9 +92,14 @@ export function useAgentAvatars(): ComputedRef<AvatarIndex> {
 
 /**
  * What a room wears wherever it is drawn (docs/web.md, 「An agent's private room stands as its agent」): an agent's
- * private room the face its agent wears, under the index's agent faces, and its name's letter on the agent's own
- * colour where the agent has none; any other room its own picture.
+ * private room the picture set for it in the console, which the server answers for such a room alone, else the face its
+ * agent wears, under the index's agent faces, and its name's letter on the agent's own colour where the agent has none;
+ * any other room its own picture.
  */
 export function roomFace(avatars: AvatarIndex, room: Pick<RoomSummary, "chatId" | "title" | "agent">): AvatarProps {
-  return room.agent === null ? avatarFor(avatars, "room", room.chatId, room.title) : agentAvatar(avatars, room.agent, room.title);
+  if (room.agent === null) return avatarFor(avatars, "room", room.chatId, room.title);
+
+  const set = avatars.get(avatarKey("room", room.chatId));
+
+  return set === undefined ? agentAvatar(avatars, room.agent, room.title) : pictureMark(set, room.title);
 }

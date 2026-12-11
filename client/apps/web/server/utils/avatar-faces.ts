@@ -80,8 +80,15 @@ export async function avatarFaces(rooms: ReadonlySet<number>, own: ReadonlySet<n
   }
 
   const chosen = new Set(kept.filter((picture) => picture.kind === "room" && picture.set).map((picture) => picture.id));
+  const lines = rooms.size === 0 ? [] : (await roomLines()).filter((line) => rooms.has(line.id));
 
-  for (const [number, worn] of await oneToOnes(rooms, faces, own, spoken, refs, chosen)) {
+  // An agent's private room stands as its agent: only a picture set for it in the console is answered, ahead of the face
+  // of the agent, never its chat service's.
+  for (const line of lines) {
+    if (line.privateOf !== null && !chosen.has(line.id)) refs.delete(`room:${line.id}`);
+  }
+
+  for (const [number, worn] of oneToOnes(lines, faces, own, spoken, refs, chosen)) {
     if (worn === null) refs.delete(`room:${number}`);
     else refs.set(`room:${number}`, { kind: "room", id: number, url: worn });
   }
@@ -139,19 +146,16 @@ export function chosenPictures(
 //     who has none leaves the room as it stands, except a console user who registered none, who leaves it with none.
 //     A person a chat agent speaks under is no face, and the room stays as it stands.
 // Where the reader holds neither person, or both, no one is the other and the room stays as it stands.
-async function oneToOnes(
-  rooms: ReadonlySet<number>,
+function oneToOnes(
+  readable: readonly RoomLine[],
   faces: ReadonlyMap<number, WornPicture | null>,
   own: ReadonlySet<number>,
   spoken: ReadonlySet<number>,
   refs: ReadonlyMap<string, AvatarRef>,
   chosen: ReadonlySet<number>
-): Promise<ReadonlyMap<number, string | null>> {
+): ReadonlyMap<number, string | null> {
   const worn = new Map<number, string | null>();
-
-  if (rooms.size === 0) return worn;
-
-  const lines = (await roomLines()).filter((line) => rooms.has(line.id) && !line.private && !chosen.has(line.id));
+  const lines = readable.filter((line) => !line.private && !chosen.has(line.id));
   const byNumber = new Map<number, RoomLine>(lines.map((line) => [line.id, line]));
 
   for (const [number, face] of faces) {

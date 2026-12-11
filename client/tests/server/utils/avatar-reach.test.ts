@@ -228,7 +228,7 @@ describe("the profile pictures a member sees", () => {
   test("are those of the rooms they read and the people they share them with, and none of another company", async () => {
     expect(await subjects()).toEqual(
       [
-        `room ${MEMBERS_ROOM}`,
+        // The member's private room, which the console set no picture for, stands as its agent: no picture of it.
         `room ${GROUP}`,
         `person ${MEMBERS_SENDER}`,
         `person ${MEMBERS_OTHER_SENDER}`,

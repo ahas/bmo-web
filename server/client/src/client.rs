@@ -16,6 +16,10 @@ use crate::wire::{Answer, ClientFailure};
 /// as a decimal number.
 pub const OWNER_KEY: &str = "owner-key";
 
+/// The header a call names the key of the unit it is made by in (docs/accounts.md, 「Where it answers」): the key
+/// held in the data root's `env/identity/<namespace>.token`.
+pub const CALLER_KEY: &str = "caller-key";
+
 /// The header a write of a `json` kind's value names the unit that declared the kind in, the unit that judged the
 /// value (`docs/accounts.md`, 「A setting kind」).
 pub const DECLARED_BY: &str = "declared-by";
@@ -26,6 +30,7 @@ pub struct AccountClient {
   http: Client,
   base: Url,
   token: String,
+  caller_key: Option<String>,
 }
 
 impl AccountClient {
@@ -45,7 +50,14 @@ impl AccountClient {
       http,
       base,
       token: token.into(),
+      caller_key: None,
     })
+  }
+
+  /// The same service called under the key of the unit that calls it, which every request then carries.
+  pub fn with_caller_key(mut self, key: impl Into<String>) -> Self {
+    self.caller_key = Some(key.into());
+    self
   }
 
   /// The same service called through another HTTP client, such as one with a timeout of its own.
@@ -65,7 +77,12 @@ impl AccountClient {
   }
 
   fn request(&self, method: Method, segments: &[&str]) -> RequestBuilder {
-    self.http.request(method, self.url(segments)).bearer_auth(&self.token)
+    let request = self.http.request(method, self.url(segments)).bearer_auth(&self.token);
+
+    match &self.caller_key {
+      Some(key) => request.header(CALLER_KEY, key),
+      None => request,
+    }
   }
 
   fn session(&self, method: Method, segments: &[&str], cookie: &str) -> RequestBuilder {
@@ -306,6 +323,21 @@ impl AccountClient {
   /// `DELETE /relations`.
   pub async fn remove_relation(&self, ask: &Relation) -> Answer<()> {
     Self::nothing(self.send(Method::DELETE, &["relations"], ask)).await
+  }
+
+  /// `POST /callers/check`.
+  pub async fn check_caller(&self, ask: &CallerCheck) -> Answer<CallerAnswer> {
+    Self::answered(self.send(Method::POST, &["callers", "check"], ask)).await
+  }
+
+  /// `PUT /relations/designed`, as the unit its `with_caller_key` names.
+  pub async fn put_designed(&self, ask: &DesignedRelations) -> Answer<()> {
+    Self::nothing(self.send(Method::PUT, &["relations", "designed"], ask)).await
+  }
+
+  /// `GET /relations/designed`.
+  pub async fn designed(&self) -> Answer<DesignedList> {
+    Self::answered(self.request(Method::GET, &["relations", "designed"])).await
   }
 
   /// `POST /checks/org-memory`.

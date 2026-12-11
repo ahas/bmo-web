@@ -83,6 +83,10 @@ pub async fn stand(
     tokio::spawn(async move { crate::messengers::declare_at_start(&db, receiver.as_ref()).await });
   }
 
+  let identities = crate::verbs::data_root()
+    .map_err(|crate::verbs::Refused(why)| Refusal::new(StatusCode::SERVICE_UNAVAILABLE, why))?
+    .join(crate::callers::FOLDER);
+
   Ok(Service {
     db,
     receiver,
@@ -97,6 +101,7 @@ pub async fn stand(
     zone,
     mail: Arc::new(crate::security::mail::NoMail),
     tickets: Arc::default(),
+    identities: Arc::new(crate::callers::Identities::in_folder(identities)),
   })
 }
 
@@ -117,6 +122,7 @@ pub async fn in_force(service: Service, token: String) -> Result<Router, Refusal
   let guarded = own()
     .route_layer(from_fn_with_state(service.clone(), model_gate))
     .merge(model())
+    .route_layer(from_fn_with_state(service.clone(), crate::callers::identify))
     .route_layer(from_fn(move |request: Request, next: Next| {
       let token = token.clone();
 
@@ -271,6 +277,8 @@ fn own() -> Router<Service> {
     .merge(crate::subtree::routes())
     .merge(crate::org_memory::routes())
     .merge(crate::relations::routes())
+    .merge(crate::callers::routes())
+    .merge(crate::designed::routes())
     .merge(crate::entry::routes())
     .merge(crate::invites::routes())
     .merge(crate::machines::routes())

@@ -41,6 +41,12 @@ flowchart TD
 - **On the listen address its settings name,** over HTTP, every route under the server's bearer token
   (`docs/boundary.md`, 「Wire conventions」). The console's server, the receiver and bmo-job are its callers,
   each with the server's base address and token in its own settings.
+- **A unit may also call under a key of its own, `Caller-Key`.** The key is a file in the data root,
+  `env/identity/<namespace>.token`, and the unit it names stands as `service:<namespace>`. The service reads the
+  folder as it starts and again whenever a key it does not know arrives, so a key made later is taken at its first
+  use. A call that names no key stands on the bearer token alone, as every call did before keys; that is taken for now,
+  while the units move to keys, and a call that names a key the service does not know is refused 401. The key is
+  held as a hash and is no replacement for the bearer token, which every call still carries.
 - **No browser and no phone reaches it.** The console's server is the only caller on the web side, and sumida's
   session routes are reached through it alone.
 - **Its user unit** is the server's own, `deploy/bmo-web-server.service`, linked and restarted by the deployment
@@ -135,16 +141,27 @@ section states what each does.
   rules of its own.
 - **A relation is `{subject, relation, object}`.** The subject is `user:<id>`, `unit:<id>`, an organisation unit, or
   `system:root`, the platform's own subject, which holds `owner` alone on an object the platform keeps for no person
-  or unit (a system-owned node, for example).
+  or unit (a system-owned node, for example). It may also be `service:<namespace>`, a unit that calls under its own
+  key; an object by its own name `<service>/<kind>:<id>`, or every object of a kind by `<service>/<kind>:*`;
+  `link:<hash>`, a bearer link whose SHA-256 in 64 lowercase hex digits the unit that made it keeps, the service
+  looking at the shape alone; `user:*`, every person; and `public:anyone`, everyone. `user:*` is no sumida
+  wildcard, since that would also hold for units and services: a person is checked as `bmo_signed_in:any` besides
+  their own subjects, and every subject, of any kind, as `bmo_public:anyone`.
   The object is `<service>/<kind>:<id>`, the service and kind lowercase letters, digits, `-` and `_` (for example
   `agency/supervisor:<name>`, `agency/agent:<name>`, `agency/claude-login:<name>`, `agency/key:<id>`,
-  `agency/model:<name>`, `agency/repository:<name>`, `agency/node:<name>`, and `<service>/stream:events`, the event stream of a unit the
-  platform reads for the console's notices, on which the unit writes `system:root` as owner when it starts), or
-  `platform:root`. The relation is
-  `owner`, `editor`, `viewer`, `member` or `admin`.
+  `agency/model:<name>`, `agency/repository:<name>`, `agency/node:<name>`, and `<service>/stream:events`, the event
+  stream of a unit the platform reads for the console's notices, on which the unit writes `system:root` as owner when
+  it starts), or `platform:root`. It may be `<service>/<kind>:*`, standing for every object of the kind, which takes
+  `viewer`, `editor`, `member` and `act_for` alone, so nobody owns or administers a whole kind. The relation is
+  `owner`, `editor`, `viewer`, `member`, `admin` or `act_for`: `act_for` is the right of a service, or an object, to
+  act for the people of a kind, `service:<namespace>` on `<namespace>/user:*`, and it implies nothing.
 - **Each is a sumida tuple on the rules' `bmo_object` kind,** the object's full name its id, the unit subject
-  written as `organization:<unit>#member`. Owning and administering are also editing and viewing, and editing is
-  also viewing; `member` stands alone.
+  written as `organization:<unit>#member`, a service as `bmo_service:<namespace>`, an object as
+  `bmo_object:<name>`, a link as `bmo_link:<hash>`. Owning and administering are also editing and viewing, and
+  editing is also viewing; `member` stands alone. What the rules do not take, a subject on a relation that never
+  declared it, is refused as 400 where it is written. A tuple may end at `expiresAt`, in epoch milliseconds,
+  which a link's tuple uses, and one past its time holds nothing. A relation holds on an object if it holds on the
+  object itself or on the object standing for its kind.
 - **`admin` on an object is also held by whoever governs its owner:** every platform administrator, and a head of
   the unit an owning user stands in, or of the owning unit, or of any unit above either. So one `admin` check
   answers who may govern a room or an agent. Nobody but a written owner holds `owner`, a platform administrator
@@ -159,15 +176,35 @@ section states what each does.
   the order asked; a subject that does not stand holds nothing. **`PUT /relations`** writes one, again changing
   nothing, and **`DELETE /relations`** removes one, a relation that does not stand changing nothing. A write names
   a user or unit that stands; `system:root` always stands and takes `owner` alone.
-- **`POST /relations/subjects`** lists exactly who `POST /relations/check` answers yes for: users, then units, then
-  `system:root` where it owns the object, a unit standing for its people and the people of the units below it, owning and administering counted as editing
+- **A call writes only what a service's own people give.** An object standing for a kind, `user:*` and
+  `public:anyone` are refused 400 on both writes: only a service's declaration (below) gives them. Where the call
+  names a key, it writes on the objects named `<namespace>/…` of that key's service alone and is refused 403 on
+  any other; a call with no key is taken as before.
+- **`POST /relations/subjects`** lists exactly who `POST /relations/check` answers yes for, as each is written: users,
+  then units, services, objects, links, `user:*`, `public:anyone`, and `system:root` where it owns the object, a unit
+  standing for its people and the people of the units below it, `user:*` and `public:anyone` for everyone they hold
+  for, owning and administering counted as editing
   and viewing and editing as viewing, and for `admin`, `editor` and `viewer` the platform administrators and the
-  heads above the owner too. A unit that wants only the written owners asks for `owner`. On `platform:root` it
+  heads above the owner too. What is given for the object's whole kind is listed with the object's own. A unit that wants only the written owners asks for `owner`. On `platform:root` it
   lists every platform administrator, so a unit finds whom to tell of something the whole deployment must hear.
 - **`POST /relations/objects`** lists the objects of one kind (`<service>/<kind>`) a subject holds a relation on,
   exactly those `POST /relations/check` answers yes for, so a unit lists what a person may see without asking one
   object at a time. Where the subject is a platform administrator and the relation is `admin`, `editor` or
-  `viewer`, it answers `every` instead of a list.
+  `viewer`, or holds the relation on the object standing for the whole kind, it answers `every` instead of a list.
+- **`POST /callers/check`** is how a unit asks what the unit that called it may do, by the key that call carried:
+  `{key, relation, object, for?}` answers `{caller, holds}`. A key the service does not know answers no caller and
+  no hold. Without `for` it is whether `service:<caller>` holds the relation on the object. With `for`, a person
+  `user:<id>`, both must hold: the caller holds `act_for` on `<service>/user:<id>`, `<service>` being the object's
+  service, which `<service>/user:*` gives for every person, and the person holds the relation. A caller that acts
+  for a person is no more than that person.
+- **`PUT /relations/designed` is a service's declaration** of the relations its own design needs and why, as
+  `{relations: [{subject, relation, object, why}]}`; the whole list replaces what the service declared before.
+  It is made under the service's key and refused 401 without one. Each line's object is its own service's, in
+  `<namespace>/`, and its subject is `service:<namespace>`, `public:anyone`, `user:*`, `system:root` or an object,
+  never a person or a unit by number or a link; any other is 400, and so is a line with no why or one the rules
+  do not take. A new line is written as a tuple given by `designed` where none stands; a line the list leaves out is
+  taken away where its tuple was given by `designed` and no other service declares it, so a tuple a call wrote at
+  run time is never taken. **`GET /relations/designed`** lists every service's declaration, services in name order.
 
 ### A room's callers
 
@@ -2077,6 +2114,7 @@ Beside sumida's own, the schema holds:
 | `recovery_codes` | each account's recovery codes, hashed, and when each was used |
 | `remembered_devices` | each browser remembered for the second factor: the token hashed, the user and when it stands until |
 | `account_devices` | each session the sign-in made: its id hashed, the user, the address, the user agent, when it was made, last seen and ended |
+| `designed_relations` | each relation a service declared and why, kept so a later declaration takes away what it no longer holds and no more (「Relations」) |
 | `lent_pictures` | each company's picture once lent its people's BMOs, the bytes with their type, kept until the console has told them from the pictures set on BMOs and gone with the company (「A person's BMO profile」) |
 | `node_services` | each service a unit reads on a person's own node: its key, its name, its probe and when it was last declared (「Node services」) |
 | `unit_pictures` | each unit's own picture: the bytes with their type, and who set it and when (「A unit's picture」) |

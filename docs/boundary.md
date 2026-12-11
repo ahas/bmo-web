@@ -351,14 +351,20 @@ which the bearer token alone stands for: it reads a profile to apply it and writ
 |---|---|---|
 | `POST /relations/check` | `subject`, `relation`, `object` | `allowed`: whether the relation holds |
 | `POST /relations/checks` | `checks`: each a `subject`, `relation`, `object` | `allowed`: each answer in the order asked |
-| `POST /relations/subjects` | `relation`, `object` | `subjects`: each `user:<id>`, `unit:<id>` or `system:root` holding it, users first |
+| `POST /relations/subjects` | `relation`, `object` | `subjects`: each holder as it is written, users first, then units, services, objects, links, `user:*`, `public:anyone` and `system:root` |
 | `POST /relations/objects` | `subject`, `relation`, `kind` | `every`: whether every object of the kind is held; `objects`: those held otherwise |
-| `PUT /relations` | `subject`, `relation`, `object` | 204; 403 on `platform:root`; 404 where the user or unit does not stand |
-| `DELETE /relations` | `subject`, `relation`, `object` | 204; 403 on `platform:root` |
+| `PUT /relations` | `subject`, `relation`, `object`, `expiresAt`? | 204; 403 on `platform:root` and on an object outside the `Caller-Key`'s service; 404 where the user or unit does not stand; 400 on an object standing for a kind, `user:*` and `public:anyone` |
+| `DELETE /relations` | `subject`, `relation`, `object` | 204; 403 as the write; 400 as the write |
+| `POST /callers/check` | `key`, `relation`, `object`, `for`? | `caller`: the service the key names, null where unknown; `holds` |
+| `PUT /relations/designed` | `relations`: each a `subject`, `relation`, `object`, `why` | 204; 401 without a `Caller-Key`; 400 on an object outside the key's service |
+| `GET /relations/designed` | | `services`: each a `service` and its `relations` |
 
-- **The shapes** (`docs/accounts.md`, 「Relations」): `subject` is `user:<id>`, `unit:<id>` or `system:root`, which
-  always stands and takes `owner` alone, `relation` one of `owner`, `editor`, `viewer`, `member` and `admin`, `object`
-  `<service>/<kind>:<id>` or `platform:root`, which takes `admin` alone. Any other is 400 `bad-request`. Every route
+- **The shapes** (`docs/accounts.md`, 「Relations」): `subject` is `user:<id>`, `unit:<id>`, `system:root`, which
+  always stands and takes `owner` alone, `service:<namespace>`, `link:<sha256>`, an object's name, and in a
+  declaration `user:*` or `public:anyone`; `relation` one of `owner`, `editor`, `viewer`, `member`, `admin` and
+  `act_for`; `object` `<service>/<kind>:<id>`, `<service>/<kind>:*` in a declaration, or `platform:root`, which
+  takes `admin` alone. A call may carry the header `Caller-Key`, the key kept in the data root's
+  `env/identity/<namespace>.token`; a key not known is 401, and a call with none is taken as before. Any other is 400 `bad-request`. Every route
   is under the server's token, as the checks are.
 
 ### Phone keys

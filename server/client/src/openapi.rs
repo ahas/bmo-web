@@ -1455,7 +1455,7 @@ pub fn openapi() -> Value {
     "/relations/subjects",
     "relationSubjects",
     "Relations",
-    "The subjects holding a relation on an object, exactly those the check answers yes for: user:<id>, unit:<id> and system:root, a unit standing for its people and the units below it, owning and administering counted as editing and viewing, and the platform administrators and the heads above the owner as administering; on platform:root, every platform administrator.",
+    "The subjects holding a relation on an object, exactly those the check answers yes for: each as it is written (user:<id>, unit:<id>, service:<namespace>, an object's name, link:<hash>, user:*, public:anyone and system:root), including what is given to every object of the kind, a unit standing for its people and the units below it, owning and administering counted as editing and viewing, and the platform administrators and the heads above the owner as administering; on platform:root, every platform administrator.",
     params: vec![],
     body: Some(json!(generator.subschema_for::<RelationSubjectsAsk>())),
     answers: vec![(200, json_answer::<RelationSubjects>(&mut generator))],
@@ -1481,7 +1481,7 @@ pub fn openapi() -> Value {
     "/relations",
     "writeRelation",
     "Relations",
-    "Writes one relation on another unit's object; writing it again changes nothing.",
+    "Writes one relation on another unit's object, ending at `expiresAt` where one is given; writing it again changes nothing. An object standing for every object of a kind, user:* and public:anyone are refused: a declaration gives them. Where the call carries a Caller-Key, the object must be the key's own service's.",
     params: vec![],
     body: Some(json!(generator.subschema_for::<Relation>())),
     answers: vec![(204, no_answer())],
@@ -1499,6 +1499,45 @@ pub fn openapi() -> Value {
     body: Some(json!(generator.subschema_for::<Relation>())),
     answers: vec![(204, no_answer())],
     codes: vec!["bad-request", "forbidden", "unauthorized", "not-in-force", "database", "failed"],
+    refusal: Refusal::Wire,
+    security: bearer()
+  );
+  add!(
+    "POST",
+    "/callers/check",
+    "checkCaller",
+    "Relations",
+    "Whether the unit a Caller-Key names holds a relation on an object, as service:<namespace>; with `for`, a person user:<id>, whether it also acts for the people of the object's service and that person holds the relation. A key the service does not know answers no caller and no hold.",
+    params: vec![],
+    body: Some(json!(generator.subschema_for::<CallerCheck>())),
+    answers: vec![(200, json_answer::<CallerAnswer>(&mut generator))],
+    codes: vec!["bad-request", "unauthorized", "not-found", "not-in-force", "database", "failed"],
+    refusal: Refusal::Wire,
+    security: bearer()
+  );
+  add!(
+    "PUT",
+    "/relations/designed",
+    "putDesignedRelations",
+    "Relations",
+    "Replaces the whole list of relations the service a Caller-Key names declares on its own objects: each new line is written as a tuple given by `designed` where none stands, and each line left out is taken away unless the tuple was given another way or another service declares it. The call must carry the key.",
+    params: vec![],
+    body: Some(json!(generator.subschema_for::<DesignedRelations>())),
+    answers: vec![(204, no_answer())],
+    codes: vec!["bad-request", "unauthorized", "not-found", "not-in-force", "database", "failed"],
+    refusal: Refusal::Wire,
+    security: bearer()
+  );
+  add!(
+    "GET",
+    "/relations/designed",
+    "designedRelations",
+    "Relations",
+    "Every relation each service declares, services in name order, each with the why it gave.",
+    params: vec![],
+    body: None,
+    answers: vec![(200, json_answer::<DesignedList>(&mut generator))],
+    codes: vec!["unauthorized", "not-in-force", "database", "failed"],
     refusal: Refusal::Wire,
     security: bearer()
   );

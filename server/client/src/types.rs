@@ -24,13 +24,67 @@ pub struct ModelState {
 }
 
 /// One relation between a subject and an object (docs/accounts.md, 「Relations」): the subject `user:<id>`,
-/// `unit:<id>` or `system:root`, the relation `owner`, `editor`, `viewer`, `member` or `admin`, and the object
-/// `<service>/<kind>:<id>`, or `platform:root` for the platform administrator's standing.
+/// `unit:<id>`, `system:root`, `service:<namespace>`, `link:<sha256 in lowercase hex>`, an object's own name
+/// `<service>/<kind>:<id>`, and in a declaration `user:*` or `public:anyone`; the relation `owner`, `editor`,
+/// `viewer`, `member`, `admin` or `act_for`; and the object `<service>/<kind>:<id>`, `<service>/<kind>:*` for every
+/// object of a kind in a declaration, or `platform:root` for the platform administrator's standing. `expiresAt`, in
+/// epoch milliseconds, ends a tuple written; a tuple past it holds nothing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Relation {
   pub subject: String,
   pub relation: String,
   pub object: String,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub expires_at: Option<i64>,
+}
+
+/// A relation asked of the service a unit calls as, by the key that unit presented (docs/accounts.md, 「Relations」):
+/// the caller `key` names stands as `service:<namespace>`, alone or, where `for` names a person `user:<id>`, acting
+/// for them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CallerCheck {
+  pub key: String,
+  pub relation: String,
+  pub object: String,
+  #[serde(rename = "for", default, skip_serializing_if = "Option::is_none")]
+  pub acting_for: Option<String>,
+}
+
+/// Which service a key names and whether it holds the relation asked: `caller` is the namespace, null for a key the
+/// service does not know.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CallerAnswer {
+  pub caller: Option<String>,
+  pub holds: bool,
+}
+
+/// One relation a service declares it needs, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct DesignedRelation {
+  pub subject: String,
+  pub relation: String,
+  pub object: String,
+  pub why: String,
+}
+
+/// The whole list of relations a service declares, which replaces what it declared before.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct DesignedRelations {
+  pub relations: Vec<DesignedRelation>,
+}
+
+/// What one service declared.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct DesignedService {
+  pub service: String,
+  pub relations: Vec<DesignedRelation>,
+}
+
+/// What every service declared, services in name order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct DesignedList {
+  pub services: Vec<DesignedService>,
 }
 
 /// Whether a relation holds.
@@ -52,7 +106,8 @@ pub struct RelationSubjectsAsk {
   pub object: String,
 }
 
-/// The subjects holding a relation on an object, each `user:<id>`, `unit:<id>` or `system:root`, users first.
+/// The subjects holding a relation on an object, each as it is written: users first, then units, services,
+/// objects, links, `user:*`, `public:anyone` and `system:root`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RelationSubjects {
   pub subjects: Vec<String>,

@@ -532,3 +532,252 @@ async fn the_objects_a_subject_holds_a_relation_on_are_listed_as_the_check_answe
     assert_eq!(status, StatusCode::BAD_REQUEST, "{kind}: {said}");
   }
 }
+
+async fn declared_tuple(
+  scratch: &Scratch,
+  object: &str,
+  relation: &str,
+  subject_type: &str,
+  subject_id: &str,
+) {
+  scratch
+    .run(
+      r#"INSERT INTO "relation_tuples"
+           ("resource_type", "resource_id", "relation", "subject_type", "subject_id", "subject_relation", "created_by")
+         VALUES ('bmo_object', $1, $2, $3, $4, '', 'designed')"#,
+      vec![object.into(), relation.into(), subject_type.into(), subject_id.into()],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn everyone_and_every_person_hold_what_is_given_them_and_nobody_else_does() {
+  ready();
+  let scratch = Scratch::new().await;
+
+  scratch.console_account("boss", &console_hash("the password")).await;
+  run_move(scratch.db(), MoveAsk::default()).await.unwrap();
+
+  let company = unit(&scratch, "company-a", None).await;
+  let person = format!("user:{}", placed(&scratch, "member-a", company).await);
+  let team = format!("unit:{company}");
+  let link = format!("link:{}", "ab".repeat(32));
+  let app = in_force(scratch.service.clone(), TOKEN.into()).await.unwrap();
+
+  declared_tuple(&scratch, "svc-a/page:public", "viewer", "bmo_public", "anyone").await;
+  declared_tuple(&scratch, "svc-a/page:signed", "viewer", "bmo_signed_in", "any").await;
+
+  // Everyone reads the public page: a person, a unit, a service, a link, an object and the system, but not
+  // somebody who does not stand.
+  for subject in [
+    person.as_str(),
+    team.as_str(),
+    "system:root",
+    "service:svc-b",
+    link.as_str(),
+    "svc-b/job:1",
+    "public:anyone",
+  ] {
+    assert!(holds(&app, subject, "viewer", "svc-a/page:public").await, "{subject}");
+  }
+  assert!(!holds(&app, "user:999999", "viewer", "svc-a/page:public").await);
+  assert!(!holds(&app, "unit:999999", "viewer", "svc-a/page:public").await);
+  assert!(!holds(&app, &person, "editor", "svc-a/page:public").await);
+
+  // Every person signed in reads the other page, and no unit, service, link, object or the system does.
+  assert!(holds(&app, &person, "viewer", "svc-a/page:signed").await);
+  assert!(holds(&app, "user:*", "viewer", "svc-a/page:signed").await);
+  for subject in [
+    team.as_str(),
+    "system:root",
+    "service:svc-b",
+    link.as_str(),
+    "svc-b/job:1",
+    "public:anyone",
+  ] {
+    assert!(!holds(&app, subject, "viewer", "svc-a/page:signed").await, "{subject}");
+  }
+
+  // Each is listed as it is written, after the people and units.
+  let (status, said) = asked(
+    &app,
+    Method::POST,
+    "/relations/subjects",
+    TOKEN,
+    json!({ "relation": "viewer", "object": "svc-a/page:signed" }),
+  )
+  .await;
+  assert_eq!(status, StatusCode::OK, "{said}");
+  assert!(said["subjects"].as_array().unwrap().iter().any(|one| one == "user:*"), "{said}");
+  let (_, said) = asked(
+    &app,
+    Method::POST,
+    "/relations/subjects",
+    TOKEN,
+    json!({ "relation": "viewer", "object": "svc-a/page:public" }),
+  )
+  .await;
+  assert!(said["subjects"].as_array().unwrap().iter().any(|one| one == "public:anyone"), "{said}");
+
+  // The objects of a kind a subject holds are those the check answers yes for, the public ones among them.
+  assert_eq!(
+    objects(&app, "service:svc-b", "viewer", "svc-a/page").await,
+    json!({ "every": false, "objects": ["svc-a/page:public"] })
+  );
+  assert_eq!(
+    objects(&app, &person, "viewer", "svc-a/page").await,
+    json!({ "every": false, "objects": ["svc-a/page:public", "svc-a/page:signed"] })
+  );
+}
+
+#[tokio::test]
+async fn a_service_a_link_and_an_object_hold_what_is_written_for_them_and_a_link_ends() {
+  ready();
+  let scratch = Scratch::new().await;
+
+  scratch.console_account("boss", &console_hash("the password")).await;
+  let administrator = run_move(scratch.db(), MoveAsk::default()).await.unwrap().administrator.unwrap();
+
+  let live = format!("link:{}", "0f".repeat(32));
+  let ended = format!("link:{}", "f0".repeat(32));
+  let app = in_force(scratch.service.clone(), TOKEN.into()).await.unwrap();
+  let in_a_day = chrono::Utc::now().timestamp_millis() + 86_400_000;
+  let a_second_ago = chrono::Utc::now().timestamp_millis() - 1_000;
+
+  written(&app, Method::PUT, "service:svc-b", "viewer", "svc-a/doc:1").await;
+  written(&app, Method::PUT, "svc-b/job:1", "editor", "svc-a/doc:1").await;
+  for (link, expires_at) in [(&live, in_a_day), (&ended, a_second_ago)] {
+    let mut ask = relation(link, "viewer", "svc-a/doc:1");
+    ask["expiresAt"] = json!(expires_at);
+    let (status, said) = asked(&app, Method::PUT, "/relations", TOKEN, ask).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{said}");
+  }
+
+  assert!(holds(&app, "service:svc-b", "viewer", "svc-a/doc:1").await);
+  assert!(!holds(&app, "service:svc-c", "viewer", "svc-a/doc:1").await);
+  assert!(holds(&app, "svc-b/job:1", "editor", "svc-a/doc:1").await);
+  assert!(holds(&app, "svc-b/job:1", "viewer", "svc-a/doc:1").await);
+  assert!(!holds(&app, "svc-b/job:2", "viewer", "svc-a/doc:1").await);
+  assert!(holds(&app, &live, "viewer", "svc-a/doc:1").await);
+  assert!(!holds(&app, &ended, "viewer", "svc-a/doc:1").await);
+
+  // A tuple past its time is listed nowhere.
+  let (_, said) = asked(
+    &app,
+    Method::POST,
+    "/relations/subjects",
+    TOKEN,
+    json!({ "relation": "viewer", "object": "svc-a/doc:1" }),
+  )
+  .await;
+  assert_eq!(
+    said,
+    json!({ "subjects": [format!("user:{administrator}"), "service:svc-b", "svc-b/job:1", live.as_str()] })
+  );
+  assert_eq!(
+    objects(&app, &ended, "viewer", "svc-a/doc").await,
+    json!({ "every": false, "objects": [] })
+  );
+  assert_eq!(
+    objects(&app, &live, "viewer", "svc-a/doc").await,
+    json!({ "every": false, "objects": ["svc-a/doc:1"] })
+  );
+
+  // The removal takes the one tuple it names.
+  written(&app, Method::DELETE, "service:svc-b", "viewer", "svc-a/doc:1").await;
+  assert!(!holds(&app, "service:svc-b", "viewer", "svc-a/doc:1").await);
+  assert!(holds(&app, &live, "viewer", "svc-a/doc:1").await);
+
+  // The tuples a declaration alone gives are refused here, a write and a removal alike, and so are a link and a
+  // service out of shape; a relation a holder does not take is refused by the rules where it is written.
+  for (subject, name, object) in [
+    ("user:*", "viewer", "svc-a/doc:1"),
+    ("public:anyone", "viewer", "svc-a/doc:1"),
+    ("service:svc-b", "viewer", "svc-a/doc:*"),
+    ("link:ABCDEF", "viewer", "svc-a/doc:1"),
+    ("service:", "viewer", "svc-a/doc:1"),
+    ("link:00", "viewer", "svc-a/doc:1"),
+  ] {
+    for method in [Method::PUT, Method::DELETE] {
+      let (status, said) =
+        asked(&app, method.clone(), "/relations", TOKEN, relation(subject, name, object)).await;
+      assert_eq!(status, StatusCode::BAD_REQUEST, "{method} {subject} {name} {object}: {said}");
+    }
+  }
+  for (subject, name) in [("service:svc-b", "owner"), ("svc-b/job:1", "owner"), ("svc-b/job:1", "admin")] {
+    let (status, said) =
+      asked(&app, Method::PUT, "/relations", TOKEN, relation(subject, name, "svc-a/doc:1")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{subject} {name}: {said}");
+  }
+}
+
+#[tokio::test]
+async fn what_is_given_for_every_object_of_a_kind_is_held_on_each_and_counted_whole() {
+  ready();
+  let scratch = Scratch::new().await;
+
+  scratch.console_account("boss", &console_hash("the password")).await;
+  run_move(scratch.db(), MoveAsk::default()).await.unwrap();
+
+  let company = unit(&scratch, "company-a", None).await;
+  let reader = format!("user:{}", placed(&scratch, "member-a", company).await);
+  let other = format!("user:{}", placed(&scratch, "member-b", company).await);
+  let app = in_force(scratch.service.clone(), TOKEN.into()).await.unwrap();
+
+  declared_tuple(&scratch, "svc-a/doc:*", "viewer", "bmo_service", "svc-b").await;
+  declared_tuple(&scratch, "svc-a/doc:*", "act_for", "bmo_service", "svc-b").await;
+  written(&app, Method::PUT, &other, "viewer", "svc-a/doc:1").await;
+
+  // The service reads every document, and a document of another kind or another service is none of them.
+  assert!(holds(&app, "service:svc-b", "viewer", "svc-a/doc:1").await);
+  assert!(holds(&app, "service:svc-b", "viewer", "svc-a/doc:2").await);
+  assert!(!holds(&app, "service:svc-b", "editor", "svc-a/doc:2").await);
+  assert!(!holds(&app, "service:svc-b", "viewer", "svc-a/note:1").await);
+  assert!(!holds(&app, "service:svc-b", "viewer", "svc-c/doc:1").await);
+  assert!(!holds(&app, &reader, "viewer", "svc-a/doc:1").await);
+
+  // The act of acting is no viewing, and holds only on its own kind.
+  assert!(holds(&app, "service:svc-b", "act_for", "svc-a/doc:1").await);
+  assert!(holds(&app, "service:svc-b", "viewer", "svc-a/doc:*").await);
+
+  // The four ways to ask answer the same: the subjects of one document name the service beside the person who
+  // was given it, and the objects of the kind are every one for the service and only the one for the person.
+  let (_, said) = asked(
+    &app,
+    Method::POST,
+    "/relations/subjects",
+    TOKEN,
+    json!({ "relation": "viewer", "object": "svc-a/doc:1" }),
+  )
+  .await;
+  let mut listed: Vec<&str> =
+    said["subjects"].as_array().unwrap().iter().map(|one| one.as_str().unwrap()).collect();
+  listed.retain(|one| !one.starts_with("user:") || *one == other);
+  assert_eq!(listed, vec![other.as_str(), "service:svc-b"]);
+  assert_eq!(
+    objects(&app, "service:svc-b", "viewer", "svc-a/doc").await,
+    json!({ "every": true, "objects": [] })
+  );
+  assert_eq!(
+    objects(&app, &other, "viewer", "svc-a/doc").await,
+    json!({ "every": false, "objects": ["svc-a/doc:1"] })
+  );
+  assert_eq!(
+    objects(&app, "service:svc-b", "editor", "svc-a/doc").await,
+    json!({ "every": false, "objects": [] })
+  );
+
+  // Checked at once, the answers are the same.
+  let (status, said) = asked(
+    &app,
+    Method::POST,
+    "/relations/checks",
+    TOKEN,
+    json!({ "checks": [
+      relation("service:svc-b", "viewer", "svc-a/doc:9"),
+      relation(&other, "viewer", "svc-a/doc:9"),
+    ] }),
+  )
+  .await;
+  assert_eq!((status, said), (StatusCode::OK, json!({ "allowed": [true, false] })));
+}

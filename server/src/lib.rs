@@ -8,9 +8,11 @@ pub mod agency;
 pub mod agents;
 pub mod attributes;
 // The supply domain: what the service answers of who pays, both to the agency and to the console.
+pub mod callers;
 pub mod catalogue;
 pub mod chain;
 pub mod data_move;
+pub mod designed;
 pub mod desktop_machines;
 pub mod entry;
 pub mod history;
@@ -115,6 +117,8 @@ pub struct Service {
   pub mail: Arc<dyn security::mail::MailService>,
   /// The second factor's tickets standing, held in memory alone.
   pub tickets: Arc<security::sign_in::Tickets>,
+  /// The keys the units call under, read from the data root's `env/identity` (docs/accounts.md, 「Where it answers」).
+  pub identities: Arc<callers::Identities>,
 }
 
 impl Service {
@@ -153,6 +157,12 @@ impl Service {
   /// The same service sending the platform's own mail through `mail`.
   pub fn sending_mail(mut self, mail: Arc<dyn security::mail::MailService>) -> Self {
     self.mail = mail;
+    self
+  }
+
+  /// The same service reading the units' keys from `folder`.
+  pub fn reading_identities(mut self, folder: std::path::PathBuf) -> Self {
+    self.identities = Arc::new(callers::Identities::in_folder(folder));
     self
   }
 }

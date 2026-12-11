@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/callers/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Whether the unit a Caller-Key names holds a relation on an object, as service:<namespace>; with `for`, a person user:<id>, whether it also acts for the people of the object's service and that person holds the relation. A key the service does not know answers no caller and no hold. */
+        post: operations["checkCaller"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chain/groups": {
         parameters: {
             query?: never;
@@ -1031,7 +1048,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Writes one relation on another unit's object; writing it again changes nothing. */
+        /** Writes one relation on another unit's object, ending at `expiresAt` where one is given; writing it again changes nothing. An object standing for every object of a kind, user:* and public:anyone are refused: a declaration gives them. Where the call carries a Caller-Key, the object must be the key's own service's. */
         put: operations["writeRelation"];
         post?: never;
         /** Removes one relation on another unit's object; removing one that does not stand changes nothing. */
@@ -1075,6 +1092,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relations/designed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every relation each service declares, services in name order, each with the why it gave. */
+        get: operations["designedRelations"];
+        /** Replaces the whole list of relations the service a Caller-Key names declares on its own objects: each new line is written as a tuple given by `designed` where none stands, and each line left out is taken away unless the tuple was given another way or another service declares it. The call must carry the key. */
+        put: operations["putDesignedRelations"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/relations/objects": {
         parameters: {
             query?: never;
@@ -1101,7 +1136,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The subjects holding a relation on an object, exactly those the check answers yes for: user:<id>, unit:<id> and system:root, a unit standing for its people and the units below it, owning and administering counted as editing and viewing, and the platform administrators and the heads above the owner as administering; on platform:root, every platform administrator. */
+        /** The subjects holding a relation on an object, exactly those the check answers yes for: each as it is written (user:<id>, unit:<id>, service:<namespace>, an object's name, link:<hash>, user:*, public:anyone and system:root), including what is given to every object of the kind, a unit standing for its people and the units below it, owning and administering counted as editing and viewing, and the platform administrators and the heads above the owner as administering; on platform:root, every platform administrator. */
         post: operations["relationSubjects"];
         delete?: never;
         options?: never;
@@ -2684,6 +2719,25 @@ export interface components {
             until: number;
             user: string;
         };
+        /**
+         * @description Which service a key names and whether it holds the relation asked: `caller` is the namespace, null for a key the
+         *     service does not know.
+         */
+        CallerAnswer: {
+            caller: string | null;
+            holds: boolean;
+        };
+        /**
+         * @description A relation asked of the service a unit calls as, by the key that unit presented (docs/accounts.md, 「Relations」):
+         *     the caller `key` names stands as `service:<namespace>`, alone or, where `for` names a person `user:<id>`, acting
+         *     for them.
+         */
+        CallerCheck: {
+            for?: string | null;
+            key: string;
+            object: string;
+            relation: string;
+        };
         /** @description One entry of a catalogue as it is written: its key and its name, its place being where the list stands it. */
         CatalogueEntry: {
             key: string;
@@ -2886,6 +2940,26 @@ export interface components {
             head: boolean;
             role?: components["schemas"]["RoleRef"] | null;
             user: string;
+        };
+        /** @description What every service declared, services in name order. */
+        DesignedList: {
+            services: components["schemas"]["DesignedService"][];
+        };
+        /** @description One relation a service declares it needs, and why. */
+        DesignedRelation: {
+            object: string;
+            relation: string;
+            subject: string;
+            why: string;
+        };
+        /** @description The whole list of relations a service declares, which replaces what it declared before. */
+        DesignedRelations: {
+            relations: components["schemas"]["DesignedRelation"][];
+        };
+        /** @description What one service declared. */
+        DesignedService: {
+            relations: components["schemas"]["DesignedRelation"][];
+            service: string;
         };
         /**
          * @description A PC an account's desktop app was paired on: the account, the machine name the PC attaches under, the PC's
@@ -3749,10 +3823,15 @@ export interface components {
         };
         /**
          * @description One relation between a subject and an object (docs/accounts.md, 「Relations」): the subject `user:<id>`,
-         *     `unit:<id>` or `system:root`, the relation `owner`, `editor`, `viewer`, `member` or `admin`, and the object
-         *     `<service>/<kind>:<id>`, or `platform:root` for the platform administrator's standing.
+         *     `unit:<id>`, `system:root`, `service:<namespace>`, `link:<sha256 in lowercase hex>`, an object's own name
+         *     `<service>/<kind>:<id>`, and in a declaration `user:*` or `public:anyone`; the relation `owner`, `editor`,
+         *     `viewer`, `member`, `admin` or `act_for`; and the object `<service>/<kind>:<id>`, `<service>/<kind>:*` for every
+         *     object of a kind in a declaration, or `platform:root` for the platform administrator's standing. `expiresAt`, in
+         *     epoch milliseconds, ends a tuple written; a tuple past it holds nothing.
          */
         Relation: {
+            /** Format: int64 */
+            expiresAt?: number | null;
             object: string;
             relation: string;
             subject: string;
@@ -3787,7 +3866,10 @@ export interface components {
             relation: string;
             subject: string;
         };
-        /** @description The subjects holding a relation on an object, each `user:<id>`, `unit:<id>` or `system:root`, users first. */
+        /**
+         * @description The subjects holding a relation on an object, each as it is written: users first, then units, services,
+         *     objects, links, `user:*`, `public:anyone` and `system:root`.
+         */
         RelationSubjects: {
             subjects: string[];
         };
@@ -4931,6 +5013,39 @@ export interface operations {
                 };
             };
             /** @description A refusal or failure: bad-request, conflict, database, failed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WireError"];
+                };
+            };
+        };
+    };
+    checkCaller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallerCheck"];
+            };
+        };
+        responses: {
+            /** @description Answered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallerAnswer"];
+                };
+            };
+            /** @description A refusal or failure: bad-request, unauthorized, not-found, not-in-force, database, failed */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -7482,6 +7597,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RelationAnswers"];
                 };
+            };
+            /** @description A refusal or failure: bad-request, unauthorized, not-found, not-in-force, database, failed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WireError"];
+                };
+            };
+        };
+    };
+    designedRelations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Answered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignedList"];
+                };
+            };
+            /** @description A refusal or failure: unauthorized, not-in-force, database, failed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WireError"];
+                };
+            };
+        };
+    };
+    putDesignedRelations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesignedRelations"];
+            };
+        };
+        responses: {
+            /** @description Done; no content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description A refusal or failure: bad-request, unauthorized, not-found, not-in-force, database, failed */
             default: {

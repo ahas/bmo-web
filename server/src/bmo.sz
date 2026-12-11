@@ -32,6 +32,15 @@ definition bmo_org_memory {
   permission grant     = platform:root->superuser
 }
 
+// The holders an object takes beside people and units (docs/accounts.md, 「Relations」): `service:<ns>`, a unit that
+// calls the service under its own key; `public:anyone`, which holds a relation for every subject; `user:*`, which
+// holds it for every person, and is no sumida wildcard, since that would also hold for units and services; and
+// `link:<sha256>`, a bearer capability whose hash the unit that made it keeps.
+definition bmo_service { }
+definition bmo_public { }
+definition bmo_signed_in { }
+definition bmo_link { }
+
 // One object another unit keeps, by its full name `<service>/<kind>:<id>` (docs/accounts.md, 「Relations」): who
 // owns, edits, views, belongs to or administers it, as the unit that keeps it writes. A unit's people hold a
 // relation given to the unit as `organization#member`; the account service widens a person's subject to every unit
@@ -41,20 +50,24 @@ definition bmo_org_memory {
 // administrator, editor and viewer of it. That rule cannot be written here: sumida walks `->` only through a
 // relation read off the object's own table row, a `bmo_object` has no table, and a written relation such as
 // `owner` cannot be walked through; nor does a subject's unit membership reach upward to a head.
-// An object the platform itself keeps names `system:root` as its owner; no person or unit stands behind it.
+// An object the platform itself keeps names `system:root` as its owner; no person or unit stands behind it. An
+// object may also name another object as a holder, by its full name, and `act_for` is the relation by which a
+// service acts for the people of an object kind: `service:<ns>` on `<ns>/user:*`.
 definition bmo_object {
-  relation owner:  user | organization#member | system
-  relation editor: user | organization#member
-  relation viewer: user | organization#member
-  relation member: user | organization#member
-  relation admin:  user | organization#member
+  relation owner:   user | organization#member | system
+  relation editor:  user | organization#member | bmo_service | bmo_object | bmo_link | bmo_signed_in
+  relation viewer:  user | organization#member | bmo_service | bmo_object | bmo_link | bmo_signed_in | bmo_public
+  relation member:  user | organization#member | bmo_service | bmo_object | bmo_link | bmo_signed_in
+  relation admin:   user | organization#member
+  relation act_for: bmo_service | bmo_object
 
-  permission has_owner  = owner
-  permission has_editor = editor | owner | admin | platform:root->superuser
-  permission has_viewer = viewer | editor | owner | admin | platform:root->superuser
-  permission has_member = member
-  permission has_admin  = admin | platform:root->superuser
-  permission grant      = platform:root->superuser
+  permission has_owner   = owner
+  permission has_editor  = editor | owner | admin | platform:root->superuser
+  permission has_viewer  = viewer | editor | owner | admin | platform:root->superuser
+  permission has_member  = member
+  permission has_admin   = admin | platform:root->superuser
+  permission has_act_for = act_for
+  permission grant       = platform:root->superuser
 }
 
 // A person's own BMO, by the user's id (docs/accounts.md, 「A person's BMO profile」): every person has one, so it

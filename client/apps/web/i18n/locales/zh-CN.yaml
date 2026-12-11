@@ -5351,15 +5351,8 @@ supply:
     ledger_failed: 无法加载积分账本。
     audit_failed: 无法加载审计记录。
     forbidden: 你没有查看此信息的权限。
-    source_not_allowed: 存在未被允许的供给来源。
-    not_in_plan: 该供给来源不在套餐内。
     blocked_by_organisation: 该供给来源未获组织允许。
     blocked_by_administrator: 该供给来源未获管理员允许。
-    locked_by_platform: 由全局设置固定的供给来源或顺序无法更改。
-    plan_scope: 只有面向组织的套餐才能向组织显示。
-    unknown_plan: 找不到该套餐。
-    plan_applied: 正在应用的套餐无法隐藏。
-    plan_not_exposed: 未向此组织显示的套餐无法应用。
     not_in_force: 此部署尚未开启供给功能。
     no_agency: 此部署未指定平台，无法获知个人供给。
     upstream_failed: 其他单元无响应，无法加载供给信息。
@@ -5379,8 +5372,6 @@ supply:
     local_ai_no_port: "没有空位再连接本地 AI。"
     local_ai_gone: "该本地 AI 不存在。"
     local_ai_unchecked: "无法确认组织设置。请稍后重试。"
-    locked_by_organisation: 由组织保持的供给来源无法关闭。
-    kept_open_above: 由上级组织保持的供给来源不能从策略中移除。
 security:
   label:
     forgot: "忘记密码？"

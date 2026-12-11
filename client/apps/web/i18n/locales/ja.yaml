@@ -5351,15 +5351,8 @@ supply:
     ledger_failed: クレジット台帳を読み込めませんでした。
     audit_failed: 監査記録を読み込めませんでした。
     forbidden: この情報を閲覧する権限がありません。
-    source_not_allowed: 許可されていない供給元があります。
-    not_in_plan: プランにない供給元です。
     blocked_by_organisation: 組織で許可されていない供給元です。
     blocked_by_administrator: 管理者が許可していない供給元です。
-    locked_by_platform: 全体設定で固定された供給元や順序は変更できません。
-    plan_scope: 組織向けのプランのみ組織に公開できます。
-    unknown_plan: プランが見つかりません。
-    plan_applied: 適用中のプランは非公開にできません。
-    plan_not_exposed: この組織に公開されていないプランは適用できません。
     not_in_force: 供給機能はまだこのデプロイで有効になっていません。
     no_agency: このデプロイにはプラットフォームが指定されていないため、個人供給を確認できません。
     upstream_failed: 他のユニットが応答しなかったため、供給情報を読み込めませんでした。
@@ -5379,8 +5372,6 @@ supply:
     local_ai_no_port: "これ以上ローカルAIを接続する空きがありません。"
     local_ai_gone: "そのローカルAIはありません。"
     local_ai_unchecked: "組織の設定を確認できませんでした。しばらくしてから再試行してください。"
-    locked_by_organisation: 組織が維持している供給元はオフにできません。
-    kept_open_above: 上位組織が維持している供給元はポリシーから外せません。
 security:
   label:
     forgot: "パスワードをお忘れですか?"

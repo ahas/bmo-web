@@ -100,11 +100,8 @@ pub struct SupplyClosed {
   pub own_refused: String,
   pub no_organisation: String,
   pub organisation_refused: String,
-  pub no_lendable: String,
-  pub shared_node: String,
-  pub owned: String,
   pub model_withheld: String,
-  pub refused: String,
+  pub credential_closed: String,
   pub ran_out: String,
   /// A reason the pack holds no sentence for.
   pub other: String,

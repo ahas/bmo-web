@@ -484,11 +484,8 @@ async fn supply_closed_says_why_in_one_sentence_to_each_reason_in_every_language
     ("own-refused", &words.own_refused),
     ("no-organisation", &words.no_organisation),
     ("organisation-refused", &words.organisation_refused),
-    ("no-lendable", &words.no_lendable),
-    ("shared-node", &words.shared_node),
-    ("owned", &words.owned),
     ("model-withheld", &words.model_withheld),
-    ("refused", &words.refused),
+    ("credential-closed", &words.credential_closed),
     ("ran-out", &words.ran_out),
   ];
 

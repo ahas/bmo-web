@@ -49,6 +49,7 @@ export async function roadAdded(event: H3Event): Promise<RoadsChanged> {
       account: textOf(fields, "account"),
       effort: textOf(fields, "effort"),
       thinking: textOf(fields, "thinking"),
+      thinkingBudget: countOf(fields.thinkingBudget),
       answerTokens: countOf(fields.answerTokens),
       advisor: textOf(fields, "advisor"),
       position: countOf(fields.position)

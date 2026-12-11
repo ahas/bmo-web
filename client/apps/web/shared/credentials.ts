@@ -3,7 +3,7 @@
 // its owner and its state. No secret stands in it.
 
 /** Whose credentials a read answers: the deployment's own rows, a person's or a unit's declarations'. */
-export type CredentialHolder = "platform" | "person" | "unit";
+export type CredentialHolder = "none" | "person" | "unit";
 
 /** Who owns one credential: a person, a unit, or no one — one only the deployment's own rows name. */
 export type CredentialOwner = "none" | "person" | "unit";

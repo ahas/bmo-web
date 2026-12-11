@@ -9560,8 +9560,7 @@ settings on the research screen (「Research screen」).
   their tree at all: the address shows them the tree of 나 alone, holding their own agents, apps, secrets and supply
   (「Sidebar」). 공급 stands for
   the reader the account service's supply reach says holds any part of the supply of the organisation chosen — its
-  policy and credits, or those of a unit under it, as a credit manager or a head, or its plan, as its subscription
-  manager — for the administrator wherever it stands, and for every reader at 나; a reader the reach says nothing for
+  policy and credits, or those of a unit under it, as a credit manager or a head — for the administrator wherever it stands, and for every reader at 나; a reader the reach says nothing for
   is held the tab no longer than it says nothing. A head marks a person of their unit left as well
   (`docs/accounts.md`, 「A person who leaves」): the route stands open to every signed-in login and the account
   service refuses anyone but the person's heads, and the screen offers the act on 사용자, so a head of a unit below a
@@ -10836,9 +10835,9 @@ does not hold the people list, the head of a unit below its company.
 
 #### 공급
 
-The supply of the node chosen: what runs there go out on, the plan it stands on, and the credits that pay for them.
-Its parts stand on three pages by their kind, each reading the same routes below: the credits, the members' spend and
-the plans on 모델·공급 as 공급; 조직 공급 and the accounts' rule on 정책 as 공급 정책, the platform's credit settings
+The supply of the node chosen: what runs there go out on, and the credits that pay for them.
+Its parts stand on three pages by their kind, each reading the same routes below: the credits and the members' spend on
+모델·공급 as 공급; 조직 공급 and the accounts' rule on 정책 as 공급 정책, the platform's credit settings
 among them at 플랫폼 전체; and every login and key a road may name on 자격 증명 as 공급 로그인·키 — a unit's own supply
 keys, the reader's own logins and keys at 나, and the platform's Claude accounts and provider secrets at 플랫폼 전체. The
 policy sections and the credentials section stand for a reader holding the unit's credits, and the administrator.
@@ -10933,7 +10932,7 @@ secret value stands on it.
 ##### 플랫폼 전체
 
 With 플랫폼 전체 chosen, the tab is the platform's own supply, the administrator's: the numbers credits run on, its ledger
-and audit, the plans it sells, and its own keys and Claude accounts. Each group reads on its own.
+and audit, and its own keys and Claude accounts. Each group reads on its own.
 The providers themselves, switched on and off with what they have left, stand on this screen's 공급자 tab with 플랫폼 전체 chosen (「공급자」).
 
 - **The groups of the platform's supply** read and write `GET`/`PUT /api/supply/platform`,

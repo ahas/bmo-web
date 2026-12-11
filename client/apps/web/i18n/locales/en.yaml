@@ -5329,15 +5329,8 @@ supply:
     ledger_failed: "Couldn't load the credit ledger."
     audit_failed: "Couldn't load the audit log."
     forbidden: "You don't have permission to view this."
-    source_not_allowed: "Some supply sources aren't allowed."
-    not_in_plan: "This supply source isn't in the plan."
     blocked_by_organisation: "This supply source isn't allowed by the organization."
     blocked_by_administrator: "This supply source isn't allowed by the administrator."
-    locked_by_platform: "Supply sources or order fixed by global settings can't be changed."
-    plan_scope: Only organization plans can be shown to an organization.
-    unknown_plan: Plan not found.
-    plan_applied: "A plan in use can't be hidden."
-    plan_not_exposed: "A plan not shown to this organization can't be applied."
     not_in_force: "Supply isn't turned on for this deployment yet."
     no_agency: "No platform is set for this deployment, so personal supply can't be known."
     upstream_failed: "Another unit didn't respond, so supply info couldn't be loaded."
@@ -5357,8 +5350,6 @@ supply:
     local_ai_no_port: "There is no room to connect another local AI."
     local_ai_gone: "That local AI does not exist."
     local_ai_unchecked: "Your organization's setting could not be checked. Try again shortly."
-    locked_by_organisation: "A supply source the organization keeps on can't be turned off."
-    kept_open_above: "A supply source a parent organization keeps on can't be left out of the policy."
 security:
   label:
     forgot: "Forgot your password?"

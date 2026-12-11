@@ -134,11 +134,8 @@ pub enum SupplyShortfall {
   OwnRefused,
   NoOrganisation,
   OrganisationRefused,
-  NoLendable,
-  SharedNode,
-  Owned,
   ModelWithheld,
-  Refused,
+  CredentialClosed,
   RanOut,
   /// A reason this pack holds no sentence for, said in the general sentence.
   #[serde(other)]
@@ -156,11 +153,8 @@ impl SupplyShortfall {
       Self::OwnRefused => &words.own_refused,
       Self::NoOrganisation => &words.no_organisation,
       Self::OrganisationRefused => &words.organisation_refused,
-      Self::NoLendable => &words.no_lendable,
-      Self::SharedNode => &words.shared_node,
-      Self::Owned => &words.owned,
       Self::ModelWithheld => &words.model_withheld,
-      Self::Refused => &words.refused,
+      Self::CredentialClosed => &words.credential_closed,
       Self::RanOut => &words.ran_out,
       Self::Other => &words.other,
     }

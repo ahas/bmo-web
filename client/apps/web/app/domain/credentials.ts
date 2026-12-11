@@ -23,7 +23,7 @@ export function credentialNumbers(items: readonly CredentialView[], holder: Cred
   const logins = items.flatMap((one) => {
     if (one.provider !== CLAUDE_CODE || one.kind === "api-key" || one.name === null) return [];
     if (one.owner === "person") return [{ id: one.reference, name: one.name, userId: one.ownerAccount }];
-    if (one.owner === "none" && holder === "platform") return [{ id: one.reference, name: one.name, userId: null }];
+    if (one.owner === "none" && holder === "none") return [{ id: one.reference, name: one.name, userId: null }];
 
     return [];
   });

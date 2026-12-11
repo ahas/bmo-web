@@ -27,11 +27,8 @@ supply_closed:
   own_refused: "The provider refused your supply key, so it can't answer right now. Register a new key under Credentials in your settings."
   no_organisation: "Your organisation's supply has no key or sign-in that works right now, so it can't answer. Ask your organisation's administrator."
   organisation_refused: "Your organisation has no credits left, so it can't answer right now. Ask your organisation's administrator to grant credits."
-  no_lendable: "No Claude account can be lent to other people's agents right now, so it can't answer. Add your own Claude supply sign-in under Credentials in your settings, or ask the platform administrator."
-  shared_node: "Your PC is shared with other people, where no lent Claude account is used, so it can't answer. Add your own Claude supply sign-in under Credentials in your settings, or ask the platform administrator for a PC of your own."
-  owned: "This agent's model belongs to another person, so platform supply can't run it. Change the agent's model."
   model_withheld: "Your organisation's settings don't allow this agent's model. Change the agent's model, or ask your organisation's administrator."
-  refused: "You have no credits left, so it can't answer right now. Check your credits or change the supply order under Supply in your settings."
+  credential_closed: "The credential this agent's road names isn't in your supply order, so it can't answer right now. Choose another credential for the road, or change the supply order under Supply in your settings."
   ran_out: "The credits ran out partway through the answer, so it stopped. Check your credits or change the supply order under Supply in your settings."
   other: "No supply source is left for this agent, so it can't answer right now. Check Supply in your settings."
 

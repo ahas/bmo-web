@@ -1182,7 +1182,7 @@ section states what each does.
   - `grants`: every relation tuple on those units or naming them as subjects — head grants, org memory writers;
   - `chain-settings`: the units' links of the delegation chain, their rules, the rules naming them and the groups they
     keep with their members;
-  - `supply`: the plans exposed to them, their settled costs and the supply audit's entries about them;
+  - `supply`: their settled costs and the supply audit's entries about them;
   - `memberships`: sumida's wallets, subscriptions, purchases and coupons the units own;
   - `invitations`: the invitations into them;
   - `unit-attributes`: their kinds, short names and the units they report to;

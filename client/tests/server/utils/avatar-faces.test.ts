@@ -45,7 +45,25 @@ const SETTER = 61;
 const PLAIN = 60;
 const ADMINISTRATOR = 1;
 
+// The one-to-ones the receiver says are between two people, each titled by the person it is with: the setter with a
+// person no account holds, the same with one a chat agent speaks under, with a console user who registered nothing, with
+// a person who has no picture, and the room set in the console; and one between two people the setter is neither of, and a
+// group whose pair the receiver names none.
+const WITH_STRAY = -7_001;
+const WITH_AGENT = -7_002;
+const WITH_PLAIN = -7_003;
+const WITH_PICTURELESS = -7_004;
+const WITH_ROOM_SET = -7_005;
+const BETWEEN_OTHERS = -7_006;
+const A_GROUP = -7_007;
+const WITH_SETTER = -7_008;
+const PICTURELESS = 7_003;
+
+const PAIR_ROOMS = [WITH_STRAY, WITH_AGENT, WITH_PLAIN, WITH_PICTURELESS, WITH_ROOM_SET, BETWEEN_OTHERS, A_GROUP, WITH_SETTER];
 const READS = new Set([SETTERS_ROOM, PLAIN_ROOM, TITLED_ROOM, TEAM_ROOM]);
+const READS_PAIRS = new Set([...READS, ...PAIR_ROOMS]);
+// The numbers the setter reads as.
+const SETTERS = new Set([SETTERS_CONSOLE, SETTERS_MESSENGER, SETTERS_NEW]);
 
 interface Row {
   kind: string;
@@ -69,7 +87,15 @@ const receiver = standIn("RECEIVER", (asked) => {
         { id: PLAIN_ROOM, title: null },
         { id: TITLED_ROOM, title: "Team room" },
         { id: TEAM_ROOM, title: "Another room" },
-        { id: OWNERS_ROOM, title: null, privateOf: ADMINISTRATOR }
+        { id: OWNERS_ROOM, title: null, privateOf: ADMINISTRATOR },
+        { id: WITH_STRAY, title: "Stray", pair: [SETTERS_CONSOLE, STRAYS] },
+        { id: WITH_AGENT, title: "Agent", pair: [AGENTS, SETTERS_MESSENGER] },
+        { id: WITH_PLAIN, title: "Plain", pair: [SETTERS_NEW, PLAIN_ONE] },
+        { id: WITH_PICTURELESS, title: "Pictureless", pair: [SETTERS_CONSOLE, PICTURELESS] },
+        { id: WITH_ROOM_SET, title: "Set room", pair: [SETTERS_CONSOLE, STRAYS] },
+        { id: BETWEEN_OTHERS, title: "Others", pair: [NOBODYS, STRAYS] },
+        { id: A_GROUP, title: "Group", pair: null },
+        { id: WITH_SETTER, title: "Setter", pair: [NOBODYS, SETTERS_MESSENGER] }
       ],
       more: false
     });
@@ -132,6 +158,7 @@ beforeEach(() => {
     { kind: "room", id: PLAIN_ROOM, takenAt: 70 },
     { kind: "room", id: TITLED_ROOM, takenAt: 80 },
     { kind: "room", id: OWNERS_ROOM, takenAt: 90 },
+    ...PAIR_ROOMS.map((id, at) => ({ kind: "room", id, takenAt: 1_000 + at, set: id === WITH_ROOM_SET })),
     { kind: "person", id: SETTERS_MESSENGER, takenAt: 900 },
     { kind: "person", id: SETTERS_CONSOLE, takenAt: 600 },
     { kind: "person", id: PLAIN_ONE, takenAt: 100 },
@@ -255,12 +282,50 @@ describe("a one-to-one", () => {
     expect(await shown("room", SETTERS_ROOM, new Set([PLAIN_ROOM]))).toBe("/api/avatars/room/6101?v=60");
   });
 
-  test("asks the receiver for no room list where no room read stands under a console user's number", async () => {
+  test("asks the receiver for no room list where the reader reads no room", async () => {
     await shown("room", TEAM_ROOM);
     receiver.asked.length = 0;
 
-    expect(await shown("room", TEAM_ROOM, new Set([TEAM_ROOM]))).toBeUndefined();
+    expect(await shown("room", TEAM_ROOM, new Set())).toBeUndefined();
     expect(receiver.asked.map((one) => one.path.split("?")[0])).toEqual(["/avatars"]);
+  });
+});
+
+describe("a one-to-one the receiver says is between two people", () => {
+  const roomFace = async (id: number, own: ReadonlySet<number> = SETTERS, rooms: ReadonlySet<number> = READS_PAIRS) =>
+    (await avatarFaces(rooms, own)).find((ref) => ref.kind === "room" && ref.id === id)?.url;
+  const ownPicture = (id: number) => `/api/avatars/room/${id}?v=${1_000 + PAIR_ROOMS.indexOf(id)}`;
+
+  test("wears the chat service's picture of the person the reader is with, where it was not set for the room", async () => {
+    expect(await roomFace(WITH_STRAY)).toBe(`/api/avatars/person/${STRAYS}?v=500`);
+  });
+
+  test("wears the photo a console user registered, whoever of the two the reader is", async () => {
+    expect(await roomFace(WITH_SETTER, new Set([NOBODYS]))).toBe(face(300));
+  });
+
+  test("is told the other person by the numbers the reader holds, and no one where the reader holds neither", async () => {
+    expect(await roomFace(WITH_STRAY, new Set([STRAYS]))).toBe(face(300));
+    expect(await roomFace(BETWEEN_OTHERS)).toBe(ownPicture(BETWEEN_OTHERS));
+    expect(await roomFace(WITH_STRAY, new Set())).toBe(ownPicture(WITH_STRAY));
+  });
+
+  test("keeps the picture set in the console for the room above the person's face", async () => {
+    expect(await roomFace(WITH_ROOM_SET)).toBe(ownPicture(WITH_ROOM_SET));
+  });
+
+  test("keeps its own picture where the person has none, and where a chat agent speaks under their number", async () => {
+    expect(await roomFace(WITH_PICTURELESS)).toBe(ownPicture(WITH_PICTURELESS));
+    expect(await roomFace(WITH_AGENT)).toBe(ownPicture(WITH_AGENT));
+  });
+
+  test("wears none where the person is a console user who registered no photo, never the room's picture", async () => {
+    expect(await roomFace(WITH_PLAIN)).toBeUndefined();
+  });
+
+  test("leaves a group, whose pair the receiver names none, and a room the reader does not read, as they were", async () => {
+    expect(await roomFace(A_GROUP)).toBe(ownPicture(A_GROUP));
+    expect(await roomFace(WITH_STRAY, SETTERS, READS)).toBe(ownPicture(WITH_STRAY));
   });
 });
 

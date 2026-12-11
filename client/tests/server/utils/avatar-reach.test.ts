@@ -49,6 +49,9 @@ const WIDENERS_SENDER = 640;
 const WIDENERS_FACE = 639;
 const WIDENERS_MESSENGER = 642;
 const WIDENERS_ROOM = -9_000_000_000_600;
+// A one-to-one of the colleague with a person who has said nothing in it, which the receiver says is between the two.
+const SILENT = 750;
+const PAIR_ROOM = -9_000_000_000_700;
 
 // A photo registered with the account service: every console user's here.
 const photo = (setAt: number) => ({ setAt, type: "image/png", bytes: new Uint8Array([1]) });
@@ -73,13 +76,15 @@ const rooms = [
   { id: STRANGERS_ROOM, senders: [STRANGERS_SENDER, STRANGERS_BMO, BOSS_BMO], privateOf: STRANGER, added: false, leaders: [STRANGER] },
   { id: UNLED_ROOM, senders: [NOBODYS_SENDER, BOSS_BMO], privateOf: null, added: true, leaders: [] },
   // The widener's number stood in a room the colleague leads, and the colleague was never told of the account.
-  { id: WIDENERS_ROOM, senders: [WIDENERS_SENDER, COLLEAGUES_SENDER], privateOf: null, added: true, leaders: [COLLEAGUE] }
+  { id: WIDENERS_ROOM, senders: [WIDENERS_SENDER, COLLEAGUES_SENDER], privateOf: null, added: true, leaders: [COLLEAGUE], pair: null },
+  { id: PAIR_ROOM, senders: [COLLEAGUES_SENDER], privateOf: null, added: true, leaders: [COLLEAGUE], pair: [COLLEAGUES_SENDER, SILENT] }
 ];
 const accounts = new Map<number, number[]>([
   [MEMBERS_ROOM, [MEMBER]],
   [GROUP, [MEMBER, COLLEAGUE]],
   [STRANGERS_ROOM, [STRANGER]],
-  [WIDENERS_ROOM, [COLLEAGUE]]
+  [WIDENERS_ROOM, [COLLEAGUE]],
+  [PAIR_ROOM, [COLLEAGUE]]
 ]);
 const numbers: Record<string, number> = { bmo: BOSS_BMO, u60: MEMBERS_BMO, u61: STRANGERS_BMO };
 // The pictures set in the console on the receiver: every agent's, since an agent wears no other (docs/web.md, 「Profile
@@ -88,7 +93,7 @@ const numbers: Record<string, number> = { bmo: BOSS_BMO, u60: MEMBERS_BMO, u61: 
 const SET = new Set([BOSS_BMO, MEMBERS_BMO, STRANGERS_BMO]);
 const pictures = [
   ...rooms.map((room) => ({ kind: "room", id: room.id })),
-  ...[MEMBERS_SENDER, MEMBERS_OTHER_SENDER, COLLEAGUES_SENDER, STRANGERS_SENDER, BOSS_BMO, MEMBERS_BMO, STRANGERS_BMO, NOBODYS_SENDER, NOBODYS_LONE, WIDENERS_SENDER, WIDENERS_FACE, WIDENERS_MESSENGER].map((id) => ({
+  ...[MEMBERS_SENDER, MEMBERS_OTHER_SENDER, COLLEAGUES_SENDER, STRANGERS_SENDER, BOSS_BMO, MEMBERS_BMO, STRANGERS_BMO, NOBODYS_SENDER, NOBODYS_LONE, SILENT, WIDENERS_SENDER, WIDENERS_FACE, WIDENERS_MESSENGER].map((id) => ({
     kind: "person",
     id
   }))
@@ -119,7 +124,8 @@ const receiver = standIn("RECEIVER", (asked) => {
         registered: true,
         workRoom: 0,
         privateOf: room.privateOf,
-        sealed: false
+        sealed: false,
+        pair: room.pair ?? null
       })),
       more: false
     });
@@ -301,8 +307,22 @@ describe("the face of an account a reader met through one number", () => {
 
   test("leaves the account's other number out of the list, which holds only what the reader shares", async () => {
     expect(await subjects()).toEqual(
-      [`room ${GROUP}`, `room ${WIDENERS_ROOM}`, `person ${COLLEAGUES_SENDER}`, `person ${MEMBERS_SENDER}`, `person ${MEMBERS_OTHER_SENDER}`, `person ${WIDENERS_SENDER}`].sort()
+      [`room ${GROUP}`, `room ${WIDENERS_ROOM}`, `room ${PAIR_ROOM}`, `person ${SILENT}`, `person ${COLLEAGUES_SENDER}`, `person ${MEMBERS_SENDER}`, `person ${MEMBERS_OTHER_SENDER}`, `person ${WIDENERS_SENDER}`].sort()
     );
+  });
+});
+
+describe("the person a one-to-one is with", () => {
+  test("is seen by the reader the receiver says it is between, though they never spoke in it", async () => {
+    signedAs(COLLEAGUE, "colleague");
+
+    expect(await status("person", SILENT)).toBe(200);
+  });
+
+  test("is not seen by a reader who holds neither of the two", async () => {
+    signedAs(MEMBER, "member");
+
+    expect(await status("person", SILENT)).toBe(404);
   });
 });
 

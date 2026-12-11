@@ -2,8 +2,7 @@ import { senderLinks, userPictures, usersSenders } from "./account-service";
 import { agentNumbers, type AgentNumbers } from "./agent-numbers";
 import { untitled } from "./archive";
 import { avatarRows, pictureAddress } from "./avatars";
-import { receiver, receiverCall } from "./receiver";
-import { roomPrivacies, type RoomPrivacy } from "./room-privacy";
+import { partnerIn, roomLines, type RoomLine } from "./room-pairs";
 
 import type { AvatarRef, KeptPicture, WornPicture } from "#shared/types";
 
@@ -61,9 +60,10 @@ async function readAgentNumbers(): Promise<readonly AgentNumbers[]> {
 
 /** Every picture the console can show the reader as a room or a person: a room's own, a console user's registered
  * photo under each of their numbers, any other person's chat service picture, and the one-to-ones among `rooms`
- * wearing their console user's photo or none. A number a chat agent speaks under, and a picture the console set under
- * a person's number, stand in none of it. */
-export async function avatarFaces(rooms: ReadonlySet<number>): Promise<AvatarRef[]> {
+ * wearing the face of the person they are with, whom the reader's own numbers (`own`) tell apart from the reader. A
+ * room's picture set in the console stands above any of that; a number a chat agent speaks under, and a picture the
+ * console set under a person's number, stand in none of it. */
+export async function avatarFaces(rooms: ReadonlySet<number>, own: ReadonlySet<number> = new Set()): Promise<AvatarRef[]> {
   const kept = await avatarRows();
   const [faces, agents] = await Promise.all([wornFaces(kept), readAgentNumbers()]);
   const spoken = new Set(agents.flatMap((agent) => agent.numbers));
@@ -79,9 +79,11 @@ export async function avatarFaces(rooms: ReadonlySet<number>): Promise<AvatarRef
     if (worn !== null) refs.set(`person:${number}`, { kind: "person", id: number, url: pictureAddress("person", worn.number, worn.setAt) });
   }
 
-  for (const [number, worn] of await oneToOnes(rooms, faces)) {
+  const chosen = new Set(kept.filter((picture) => picture.kind === "room" && picture.set).map((picture) => picture.id));
+
+  for (const [number, worn] of await oneToOnes(rooms, faces, own, spoken, refs, chosen)) {
     if (worn === null) refs.delete(`room:${number}`);
-    else refs.set(`room:${number}`, { kind: "room", id: number, url: pictureAddress("person", worn.number, worn.setAt) });
+    else refs.set(`room:${number}`, { kind: "room", id: number, url: worn });
   }
 
   return [...refs.values()];
@@ -124,37 +126,51 @@ export function chosenPictures(
   return chosen;
 }
 
-// The readable rooms the console names from a person (「Sidebar」) who is a console user: no title of their own, not a
-// private room, and standing under a number of an account, the only numbers `faces` holds. Such a room stands for its
-// console user, so it wears the photo they set or none (`null`), never the picture its chat service gave the room; the
-// room list and the conversation then read alike. Where no number is a console user's nothing is asked of the
-// receiver, and every room keeps its own picture.
+// The one-to-ones among the readable rooms, each with the face it wears (`null` for none), in the order a room takes its
+// picture (docs/web.md, 「Profile photos」): the picture set for the room in the console, then the face of the person it
+// is with, then its chat service's own picture, which a room not named here keeps. A room set in the console is not
+// named here at all. A private room stands as the agent that answers it and keeps its own picture (docs/web.md, 「An
+// agent's private room stands as its agent」), whoever's it is, and a room with a title of its own is a group unless the
+// receiver names the two people it is between.
+//   - A room the console names from a console user, with no title of its own and standing under a number of an account,
+//     wears the photo that account registered or none, never the picture its chat service gave the room.
+//   - A room the receiver says is between two people wears the face of the one the reader does not hold: the console
+//     user's registered photo, or the picture a chat service handed in for anyone else, `person` in `refs`. A person
+//     who has none leaves the room as it stands, except a console user who registered none, who leaves it with none.
+//     A person a chat agent speaks under is no face, and the room stays as it stands.
+// Where the reader holds neither person, or both, no one is the other and the room stays as it stands.
 async function oneToOnes(
   rooms: ReadonlySet<number>,
-  faces: ReadonlyMap<number, WornPicture | null>
-): Promise<ReadonlyMap<number, WornPicture | null>> {
-  const worn = new Map<number, WornPicture | null>();
+  faces: ReadonlyMap<number, WornPicture | null>,
+  own: ReadonlySet<number>,
+  spoken: ReadonlySet<number>,
+  refs: ReadonlyMap<string, AvatarRef>,
+  chosen: ReadonlySet<number>
+): Promise<ReadonlyMap<number, string | null>> {
+  const worn = new Map<number, string | null>();
+
+  if (rooms.size === 0) return worn;
+
+  const lines = (await roomLines()).filter((line) => rooms.has(line.id) && !line.private && !chosen.has(line.id));
+  const byNumber = new Map<number, RoomLine>(lines.map((line) => [line.id, line]));
 
   for (const [number, face] of faces) {
-    if (rooms.has(number)) worn.set(number, face);
+    const line = byNumber.get(number);
+
+    if (line !== undefined && untitled(line.title)) worn.set(number, face === null ? null : pictureAddress("person", face.number, face.setAt));
   }
 
-  if (worn.size === 0) return worn;
+  for (const line of lines) {
+    if (worn.has(line.id) || line.pair === null) continue;
 
-  const [listed, privacies] = await Promise.all([
-    receiverCall(receiver().GET("/rooms")).then((page) => page.items, () => []),
-    roomPrivacies().catch(() => new Map<number, RoomPrivacy>())
-  ]);
-  const named = new Set<number>();
+    const partner = partnerIn(line.pair, own);
 
-  // A private room stands as the agent that answers it and keeps its own picture (docs/web.md, 「An agent's private room
-  // stands as its agent」), whoever's it is.
-  for (const room of listed) {
-    if (untitled(room.title) && !privacies.has(room.id)) named.add(room.id);
-  }
+    if (partner === null || spoken.has(partner)) continue;
 
-  for (const number of [...worn.keys()]) {
-    if (!named.has(number)) worn.delete(number);
+    const face = refs.get(`person:${partner}`);
+
+    if (face !== undefined) worn.set(line.id, face.url);
+    else if (faces.has(partner)) worn.set(line.id, null);
   }
 
   return worn;

@@ -2104,7 +2104,7 @@ Four groups.
     a group titled Design Lab lists as Design Lab. A one-to-one room stands under the other party's name and wears the other
     party's picture, taken from the messenger the room is connected through — the chat provider's own name and photo for
     that person, not a name guessed from the archive — with the initials avatar the console already draws standing where
-    the provider hands over no photo. A room the provider says nothing about keeps the title the record holds. An agent
+    the provider hands over no photo; 「Profile photos」 gives the order such a room takes its picture in. A room the provider says nothing about keeps the title the record holds. An agent
     answering a room never renames it: only a one-to-one room of that agent's own carries its name, through the
     counterpart rule.
   - **A message stands under its name alone.** No marker beside it says which account the words went out in: whoever said
@@ -12841,7 +12841,16 @@ journalctl --user -u <unit> -f
   gone and every private room excepted, 「Sidebar」) stands in the sidebar, the room list, its own bar and the rest
   under the room's number; where the person it is with is a console user, the console answers the photo they
   registered for the room, or no picture where they registered none, so the list and the conversation read alike and the picture the chat
-  service gave the room never stands for them. A one-to-one with anyone else keeps the picture its chat service gave.
+  service gave the room never stands for them.
+- **A one-to-one between two people wears the face of the person the reader is with, unless a picture was set for the
+  room.** A room the receiver says holds two people (`pair` on its room read, the two sender numbers of its last kept
+  member list) takes its picture in this order: the picture set for the room in the console, then the face of the
+  other person, the one of the two the reader holds no number of, then the picture its chat service gave the room, or
+  its letter where there is none. The person's face is the one 「Profile photos」 already answers for them: a console
+  user's registered photo, or none where they registered none, and for anyone else the picture their chat service
+  handed in. A person a chat agent speaks under is no face, a group, a private room and a room the reader holds neither
+  number of keep what they had, and the other person is among the people the reader sees though they never spoke in
+  the room.
 - **A reader sees the pictures of what they share, and no other.** Every reader, the administrator alike, sees those
   of the rooms they read (「Access」) and of the people they share one of those rooms with — every sender that has
   stood in it and every account that is its member, by the identities linked to it — beside their own identities;

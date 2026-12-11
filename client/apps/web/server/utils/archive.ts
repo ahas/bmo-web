@@ -192,8 +192,9 @@ async function reactorNames(received: readonly ReceivedMessage[]): Promise<Map<s
   return new Map([...named].map(([number, name]) => [String(number), name]));
 }
 
-/** Whether a room carries no title of its own, which is how the console knows a one-to-one: it names the room from
- * the person it is with and wears that person's own photo (docs/web.md, 「Sidebar」, 「Profile photos」). */
+/** Whether a room carries no title of its own, which is how the console names a room from the person it is with and
+ * has it wear that person's own photo (docs/web.md, 「Sidebar」, 「Profile photos」). A one-to-one that is titled is
+ * known by the receiver's `pair` instead (`room-pairs.ts`). */
 export function untitled(title: string | null): boolean {
   return title === null || title.trim() === "";
 }

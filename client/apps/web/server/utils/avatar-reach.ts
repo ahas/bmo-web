@@ -3,9 +3,9 @@ import { signedInUser } from "./accounts";
 import { consoleUserOf } from "./avatars";
 import { roomAccounts } from "./console-rooms";
 import { SENDERS_WORD, onConsoleEvent } from "./console-events";
-import { receiver, receiverCall } from "./receiver";
 import { inDirectoryOf } from "./people-faces";
 import { readableRooms } from "./room-reach";
+import { partnerIn, roomLines } from "./room-pairs";
 
 import type { SignedIn } from "./accounts";
 import type { ReadableRooms } from "./room-reach";
@@ -19,10 +19,12 @@ import type { H3Event } from "h3";
 // person linked to no account is nobody's, and he sees them only where they share a room he reads. A picture outside
 // it answers as if it did not stand, so nobody learns another company's people or rooms from the list of pictures.
 
-/** The pictures a reader sees: the rooms and the people named. */
+/** The pictures a reader sees: the rooms and the people named, and the numbers the reader holds themselves, by which a
+ * one-to-one tells the reader from the person it is with. */
 export interface AvatarReach {
   rooms: ReadonlySet<number>;
   people: ReadonlySet<number>;
+  own: ReadonlySet<number>;
 }
 
 // The people an account sees, kept a short while for the rooms it was read for, since every picture a screen draws
@@ -35,14 +37,22 @@ async function sendersOf(account: number): Promise<readonly number[]> {
   return (await userOf(account).catch(() => null))?.senders ?? [];
 }
 
-/** The people `account` shares something with: every sender that has stood in a room of `rooms`, the identities of
- * every account a member of one of them, and its own identities. */
+/** The people `account` shares something with: every sender that has stood in a room of `rooms`, the other person of a
+ * one-to-one among them, the identities of every account a member of one of them, and its own identities. */
 export async function peopleSeenBy(account: number, rooms: ReadonlySet<number>): Promise<ReadonlySet<number>> {
-  const [listed, own] = await Promise.all([receiverCall(receiver().GET("/rooms")).then((page) => page.items, () => []), sendersOf(account)]);
+  const [listed, own] = await Promise.all([roomLines(), sendersOf(account)]);
   const people = new Set<number>(own);
+  const mine = new Set<number>(own);
 
   for (const room of listed) {
-    if (rooms.has(room.id)) for (const sender of room.senders) people.add(sender);
+    if (!rooms.has(room.id)) continue;
+
+    for (const sender of room.senders) people.add(sender);
+
+    // The other person of a one-to-one the reader reads, who may never have spoken in it.
+    const partner = room.pair === null || room.private ? null : partnerIn(room.pair, mine);
+
+    if (partner !== null) people.add(partner);
   }
 
   const members = new Set<number>();
@@ -86,7 +96,9 @@ onConsoleEvent((event) => {
 
 /** The pictures a signed-in user sees, given the rooms they read: what they share, the administrator as anyone. */
 export async function avatarReachOf(signed: SignedIn, rooms: ReadableRooms): Promise<AvatarReach> {
-  return { rooms, people: await peopleSeen(signed, rooms) };
+  const [people, own] = await Promise.all([peopleSeen(signed, rooms), signed.id === null ? [] : sendersOf(signed.id)]);
+
+  return { rooms, people, own: new Set(own) };
 }
 
 /** The pictures the request's signed-in user sees. */

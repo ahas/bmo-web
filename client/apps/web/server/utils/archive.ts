@@ -62,6 +62,8 @@ interface ReceivedMessage {
   // How many pictures the record keeps of the message.
   pictures: number;
   replyToMessageId: ExactMessageId | null;
+  // The part of the answered message a chat service's reply chose to quote, or null where the reply answers the whole.
+  quotedPassage: string | null;
   answerSeconds: number | null;
   round: string | null;
   album: ExactMessageId | null;
@@ -110,7 +112,7 @@ export interface PagePeople {
 // A message as the receiver's own document answers it, read into the names the room screen stands on: its
 // every message id in it is exact, and the room it stands in is its own.
 function receivedOf(message: ExactMessage): ReceivedMessage {
-  const sent = message as ExactMessage & { voice?: SentVoice | null; readerAccount?: number | null; undelivered?: NotCarried[]; readCount?: number | null };
+  const sent = message as ExactMessage & { voice?: SentVoice | null; readerAccount?: number | null; undelivered?: NotCarried[]; readCount?: number | null; quotedPassage?: string | null };
   const moment = (ms: number | null | undefined): number | null => (ms == null ? null : seconds(ms));
 
   return {
@@ -123,6 +125,7 @@ function receivedOf(message: ExactMessage): ReceivedMessage {
     imagePath: message.imagePath,
     pictures: (message.pictures ?? []).length,
     replyToMessageId: message.replyToMessageId,
+    quotedPassage: sent.quotedPassage ?? null,
     answerSeconds: message.answerSeconds,
     round: message.round,
     album: message.album,
@@ -404,6 +407,14 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
     return held;
   };
 
+  // A reply that chose a passage stands as a quote of that passage alone; the cached quote is shared by every reply
+  // to the message, so the passage's is a copy.
+  const replyQuote = async (messageId: ExactMessageId, passage: string | null): Promise<Quote> => {
+    const whole = await quote(messageId);
+
+    return passage === null || passage.trim() === "" ? whole : { ...whole, scope: "passage", text: passage };
+  };
+
   const built: ArchivedMessage[] = await Promise.all(
     received.map(async (message) => {
       const agent = agents.get(message.messageId) === true;
@@ -438,7 +449,7 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
         attachments: files.attachments,
         expressions: files.expressions,
         formats: files.formats,
-        replyQuote: message.replyToMessageId === null ? null : await quote(message.replyToMessageId),
+        replyQuote: message.replyToMessageId === null ? null : await replyQuote(message.replyToMessageId, message.quotedPassage),
         ...(message.forwardedFrom === null ? {} : { forwardedFrom: message.forwardedFrom }),
         ...(message.situation == null ? {} : { situation: message.situation }),
         transcript: message.transcript,

@@ -314,6 +314,7 @@
                   @pick="pick"
                   @reply="startReply"
                   @quote="startQuote"
+                  @unquote="stopQuote"
                   @copy="copyOne"
                   @copy-body="copyBody"
                   @copy-ref="copyRef"
@@ -484,7 +485,7 @@
        message menu). -->
   <!-- Words chosen in a bubble quoted with words of the reader's own, and the marks every quoted passage leaves
        (docs/web.md, the room screen's section on quoting passages). -->
-  <RoomQuoting v-if="writable" v-model:quotes="passageQuotes" :root="feedRef?.$el" :items="items" @send="sendQuote" @rewrite="rewriteQuote" />
+  <RoomQuoting v-if="writable" v-model:quotes="passageQuotes" :root="feedRef?.$el" :items="items" @send="sendQuote" @rewrite="rewriteQuote" @close="stopQuote" />
 
   <RoomMessageEditDialog v-model:open="editingOpen" :text="editing?.text ?? ''" :description="editing?.senderName ?? ''" :save="saveEdit" />
 
@@ -1965,18 +1966,68 @@ function startReply(key: string): void {
 // The menu's quote: the message's words are opened to the browser's own selection, so the reader picks the part to
 // quote on any screen; a finger's hold there selects rather than choosing. The hint names the next step, since a
 // selection made on a phone shows nothing until it is read.
+const QUOTE_HINT_KEY = "room-quote-choose-words";
+
 function startQuote(key: string): void {
   if (selecting.value) stopSelecting();
 
   quotingKey.value = key;
-  island.say({ title: t("room.status.quote_choose_words") });
+  island.say({
+    key: QUOTE_HINT_KEY,
+    title: t("room.status.quote_choose_words"),
+    duration: null,
+    actions: [{ label: t("common.action.cancel"), press: stopQuote }]
+  });
 }
+
+// The one way out of asking to quote: the row goes back to what it was and the hint comes down with it.
+function stopQuote(): void {
+  quotingKey.value = null;
+  island.settle(QUOTE_HINT_KEY);
+}
+
+// A press outside the row asked to quote, the box and the hint, or Esc where no box stands, gives the asking up; a
+// selection standing means words are being chosen, which the press may be adjusting.
+function onQuotePress(event: MouseEvent): void {
+  const target = event.target;
+
+  if (
+    target instanceof Element &&
+    target.closest("[data-quoting], [data-quote-panel], [data-quote-note], [role='status']") === null &&
+    (getSelection()?.isCollapsed ?? true)
+  ) {
+    stopQuote();
+  }
+}
+
+function onQuoteKey(event: KeyboardEvent): void {
+  if (event.key === "Escape" && document.querySelector("[data-quote-panel]") === null) {
+    stopQuote();
+  }
+}
+
+watch(quotingKey, (key, before) => {
+  if (key !== null && before === null) {
+    document.addEventListener("click", onQuotePress, true);
+    document.addEventListener("keydown", onQuoteKey);
+  } else if (key === null) {
+    document.removeEventListener("click", onQuotePress, true);
+    document.removeEventListener("keydown", onQuoteKey);
+  }
+});
+
+onScopeDispose(() => {
+  if (import.meta.client) {
+    document.removeEventListener("click", onQuotePress, true);
+    document.removeEventListener("keydown", onQuoteKey);
+  }
+});
 
 // A passage added to the box ends the asking: the part was chosen, and the row goes back to what it was.
 watch(
   () => passageQuotes.value.length,
   (now, before) => {
-    if (now > before) quotingKey.value = null;
+    if (now > before) stopQuote();
   }
 );
 
@@ -2010,7 +2061,7 @@ function quotesReply(quotes: readonly PassageQuote[]): Quote | null {
 function sendQuote(quote: PassageQuote): void {
   const item = items.value.find((held): held is ArchivedItem => held.messageId === quote.messageId);
 
-  quotingKey.value = null;
+  stopQuote();
   void send({ text: quotedMessage("", [quote]), files: [] }, false, item === undefined ? null : replyOf(item));
 }
 
@@ -2139,7 +2190,7 @@ async function onScroll(): Promise<void> {
 
 // The menu's select starts choosing, with the message it was opened on already picked.
 function startAt(key: string): Promise<void> {
-  quotingKey.value = null;
+  stopQuote();
 
   return keepFeedStill(() => {
     selecting.value = true;
@@ -2374,7 +2425,7 @@ onBeforeUnmount(clearFound);
 // nor where the keyboard is.
 function startSelecting(): void {
   closeFind();
-  quotingKey.value = null;
+  stopQuote();
   void keepFeedStill(() => {
     selecting.value = true;
     selected.value = new Set();
@@ -2599,7 +2650,7 @@ async function send(message: ComposedMessage, fromBox = true, answering: Quote |
   if (fromBox) {
     composer.value?.clear({ keepPreviews: true });
     replyTarget.value = null;
-    quotingKey.value = null;
+    stopQuote();
     passageQuotes.value = [];
   }
 

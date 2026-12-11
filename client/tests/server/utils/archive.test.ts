@@ -42,7 +42,9 @@ const QUOTED_ONE = 61;
 const QUOTED_TWO = 62;
 const quotedPage = [
   message(1, { room: -26, senderId: QUOTED_ONE, senderName: "carol-chat-a" }),
-  message(2, { room: -26, senderId: QUOTED_TWO, senderName: "Carol Kim", replyToMessageId: 1 })
+  message(2, { room: -26, senderId: QUOTED_TWO, senderName: "Carol Kim", replyToMessageId: 1 }),
+  message(3, { room: -26, senderId: QUOTED_TWO, senderName: "Carol Kim", replyToMessageId: 1, quotedPassage: "ords" }),
+  message(4, { room: -26, senderId: QUOTED_TWO, senderName: "Carol Kim", replyToMessageId: 1, quotedPassage: null })
 ];
 
 const page = [
@@ -578,6 +580,15 @@ describe("a page of a room", () => {
 
     expect(unlinked.replyQuote?.senderName).toBe("person-a");
     expect(unlinked.personKey).toBeUndefined();
+  });
+
+  test("stands a reply that chose a passage as a quote of that passage alone, and one that chose none as the whole message", async () => {
+    const [, whole, passage, none] = (await readMessagePage(-26, null, 100)).messages;
+
+    expect(passage?.replyQuote).toEqual({ messageId: "1", scope: "passage", senderName: "Carol Kim", text: "ords", pictured: false, attachment: null });
+    expect(whole?.replyQuote?.scope).toBe("message");
+    expect(none?.replyQuote).toEqual(whole?.replyQuote);
+    expect(whole?.replyQuote?.text).toBe("words 1");
   });
 
   test("carries each file a message kept, by its place, with its size and type and whether it can be received, and what a reply answers", async () => {

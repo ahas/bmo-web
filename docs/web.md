@@ -6065,6 +6065,9 @@ Four bounds keep it from growing forever.
     part chosen from it where it is quoted, each naming the message it came from and standing in the one card
     (`RoomQuote`). Quotes from one message stand under one source — its sender and, for a sent passage, the line naming
     it — and quotes from different messages each stand as a card of their own.
+  - **A reply that quoted a part in Telegram stands as that part alone**: the archive carries the passage a chat
+    service's reply chose (`quotedPassage`), and the card stands it as a passage of the answered message, under that
+    message's sender, in place of the whole message.
 - **Quoting passages** — words dragged across inside one message's words raise a small box beside them
   (`RoomQuoting`): a field for words to put on the passage, 「메시지에 추가」 and 「답장 보내기」 (Ctrl+Enter). Enter adds,
   Shift+Enter breaks the line, Esc closes. While the box is open the chosen words stay marked. The box stands inside
@@ -6074,7 +6077,9 @@ Four bounds keep it from growing forever.
     selection without entering choosing first, and says to pick the part. A hold on the words is then the browser's
     own selection, which raises the box as a drag does; while the row is asked its message menu stands aside, so the
     hold selects and never opens the menu over the box, and the box takes the press the hold ends in. Adding the
-    passage ends the asking and the row goes back to what it was. The top bar's choosing works as before, its own
+    passage ends the asking and the row goes back to what it was, and so does giving it up: the hint's 취소, a press
+    outside the row and the box, and Esc where no box stands, and the box closed with nothing added. Pressing the
+    asked message itself with no words chosen in it gives the asking up and opens its menu at once. The top bar's choosing works as before, its own
     hold on a chosen message still selecting its words.
   - **메시지에 추가** stands the passage as a chip at the head of the input box, its words or else the passage on one
     line, pressed to go to its message, with an x taking it out. The whole reply's chip stands in the same row, so

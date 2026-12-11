@@ -82,7 +82,12 @@ const quotes = defineModel<PassageQuote[]>("quotes", { required: true });
 
 // `send` is a passage sent at once as a reply; `rewrite` a passage of the reader's own sent message given new words,
 // or taken out where they are null.
-const emit = defineEmits<{ send: [quote: PassageQuote]; rewrite: [rowKey: string, at: number, note: string | null] }>();
+// `close` is the box given up with no passage added, which ends the asking that opened it.
+const emit = defineEmits<{
+  send: [quote: PassageQuote];
+  rewrite: [rowKey: string, at: number, note: string | null];
+  close: [];
+}>();
 
 const { t } = useI18n();
 
@@ -131,7 +136,12 @@ const guard = useCloseGuard(
   computed({
     get: () => open.value !== null,
     set: (value) => {
-      if (!value) close();
+      if (value) return;
+
+      const asking = open.value?.mode === "new";
+
+      close();
+      if (asking) emit("close");
     }
   }),
   () => typed.value,

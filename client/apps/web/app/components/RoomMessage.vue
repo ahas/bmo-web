@@ -913,6 +913,9 @@ const emit = defineEmits<{
   reply: [key: string];
   // The reader asked to quote a part of this message: its words are opened to selection.
   quote: [key: string];
+  // The reader pressed the message they had asked to quote with no words chosen in it: the asking is over and the
+  // menu opens as it does on any message.
+  unquote: [];
   copy: [key: string];
   copyBody: [key: string];
   copyRef: [key: string];
@@ -1025,6 +1028,24 @@ function openMenu(element: HTMLElement, at: { x: number; y: number }): void {
   );
 }
 
+// Whether a press is the one that gives up asking to quote and wants the menu: on the message itself, in the row asked
+// to quote, with none of its words chosen.
+function askedMenu(event: MouseEvent): boolean {
+  if (!props.quoting || !onMessageItself(event.target)) {
+    return false;
+  }
+
+  const chosen = getSelection();
+
+  return chosen === null || chosen.isCollapsed || !(event.currentTarget as HTMLElement).contains(chosen.anchorNode);
+}
+
+// The menu stays off while the row is asked to quote, so it opens once the page has taken the asking away.
+function reopenMenu(row: HTMLElement, at: { x: number; y: number }): void {
+  emit("unquote");
+  void nextTick(() => openMenu(row, at));
+}
+
 // What a press on the row leaves to itself: a link, a button, a picture, a card.
 function onControl(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest("button, a, [role='button']") !== null;
@@ -1053,6 +1074,13 @@ function onContextMenu(event: MouseEvent): void {
     }
 
     event.stopPropagation();
+
+    return;
+  }
+
+  if (event.isTrusted && askedMenu(event)) {
+    event.preventDefault();
+    reopenMenu(event.currentTarget as HTMLElement, { x: event.clientX, y: event.clientY });
 
     return;
   }
@@ -1135,6 +1163,14 @@ function onClick(event: MouseEvent): void {
   // away from the browser could not.
   if (touched && onControl(event.target)) {
     releaseFocusOutside(event.currentTarget as HTMLElement);
+
+    return;
+  }
+
+  // A tap on the message asked to quote, where no words are chosen in it, gives the asking up and opens the menu.
+  if (touched && askedMenu(event)) {
+    event.preventDefault();
+    reopenMenu(event.currentTarget as HTMLElement, { x: event.clientX, y: event.clientY });
 
     return;
   }

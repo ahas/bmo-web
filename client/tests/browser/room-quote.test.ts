@@ -481,6 +481,51 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
     }
   }, 120_000);
 
+  // A row asked to quote can be given up on, and its menu — the reply with it — opens again: by the hint's cancel, a
+  // press elsewhere, Esc where there is a keyboard, and the same message pressed once more, which opens the menu at once.
+  for (const phone of [true, false]) {
+    const ways = ["the hint's cancel", "a press elsewhere", "the message pressed again", ...(phone ? [] : ["Esc"])];
+
+    for (const way of ways) {
+      test(`gives up asking to quote by ${way} and opens the message's menu again on ${phone ? "a phone" : "a desktop"}`, async () => {
+        const { context } = await roomContext(phone ? { ...devices["Pixel 5"] } : { viewport: { width: 1280, height: 900 } });
+
+        try {
+          const page = await openRoom(context);
+          const bubble = page.locator(`[data-message="m${ANSWER_ID}"] [data-bubble]`).first();
+          const reply = page.getByRole("menuitem", { name: say("room.action.reply") });
+          const press = async (): Promise<void> => {
+            if (phone) await bubble.tap();
+            else await bubble.click({ button: "right", force: true });
+          };
+
+          await press();
+          await page.getByRole("menuitem", { name: say("room.action.quote") }).click();
+          await page.locator(`[data-message="m${ANSWER_ID}"][data-quoting]`).waitFor({ timeout: 10_000 });
+          await page.getByText(say("room.status.quote_choose_words")).waitFor({ timeout: 10_000 });
+          await page.locator('[role="menu"]').waitFor({ state: "detached", timeout: 10_000 });
+
+          if (way === "the message pressed again") {
+            await press();
+          } else {
+            if (way === "the hint's cancel") await page.locator('[role="status"]').getByRole("button", { name: say("common.action.cancel") }).click();
+            else if (way === "a press elsewhere") await page.locator("textarea").last().click();
+            else await page.keyboard.press("Escape");
+
+            await page.locator(`[data-message="m${ANSWER_ID}"][data-quoting]`).waitFor({ state: "detached", timeout: 10_000 });
+            await page.getByText(say("room.status.quote_choose_words")).waitFor({ state: "detached", timeout: 10_000 });
+            await press();
+          }
+
+          await reply.waitFor({ timeout: 10_000 });
+          await page.locator(`[data-message="m${ANSWER_ID}"][data-quoting]`).waitFor({ state: "detached", timeout: 10_000 });
+        } finally {
+          await context.close();
+        }
+      }, 120_000);
+    }
+  }
+
   test("stands the whole reply and the chosen passages in one row of chips over the box", async () => {
     const { context } = await roomContext({ viewport: { width: 1280, height: 900 } });
 

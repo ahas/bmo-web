@@ -746,8 +746,8 @@ the unit judges by the key, asking this service's relation check, and not by the
 check's own answer for that user (`admin` on `platform:root`), kept only while a unit still reads it; a check
 that cannot be asked gives `member`. The tool host's list and cancel of running calls carry the reader who keeps a
 room's list, and the receiver's BMO picture the person whose BMO it is, each with that person's own role: which
-calls a member sees and cancels, and whose BMO picture a member's key sets, is the unit's to judge by the key. A call made for nobody signed in, as the console's read of a unit's event stream, is the console's
-own on the unit's token and carries no key.
+calls a member sees and cancels, and whose BMO picture a member's key sets, is the unit's to judge by the key. A call made for a request nobody signed in is refused before it goes out. A call made for no request, as the console's
+read of a unit's event stream, is the console's own on the unit's token and carries no key.
 
 The console calls bmo-job for the person whose request it serves (bmo-job's `docs/api.md`, 「Access」): every call
 made while a signed-in login's request runs, and every read relayed to a unit the console calls directly, carries

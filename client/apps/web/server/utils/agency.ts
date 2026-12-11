@@ -42,7 +42,7 @@ const AGENCY_PASSED: readonly number[] = [403];
 // Whom a call acts for (the agency's `docs/api.md`, 「Who a caller acts for」; docs/boundary.md, 「Calls the console
 // makes」). A call handed the request it is made for carries the person signed in on it, read once for the request,
 // so the agency keeps a member to their own supply and to the parts of agent management their console sections
-// grant; a request with nobody signed in hands on none. A call handed no request is the deployment's own and carries
+// grant; a request with nobody signed in is refused before the call goes out. A call handed no request is the deployment's own and carries
 // no owner: the console's own bookkeeping and set-up, which no person's sections bound.
 const OWNER = "agencyOwner";
 
@@ -51,8 +51,7 @@ async function ownerOf(event: H3Event): Promise<Record<string, string>> {
 
   if (held !== undefined) return held;
 
-  const signed = await signedInUser(event).catch(() => null);
-  const headers = signed === null ? {} : ownerHeaders(signed);
+  const headers = ownerHeaders(await signedInUser(event));
 
   event.context[OWNER] = headers;
 

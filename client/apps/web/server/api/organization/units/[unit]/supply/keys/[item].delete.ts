@@ -6,6 +6,8 @@ import { orgAgentsFailure, removeKey } from "../../../../../../utils/organisatio
 // One of the unit's keys taken away (docs/web.md, 「System and organisation」, the agents tab); its secret stays in the unit's
 // space.
 export default defineEventHandler(async (event): Promise<{ ok: true }> => {
+  await requireUserSession(event);
+
   const unit = unitNumber(getRouterParam(event, "unit"));
   const item = String(getRouterParam(event, "item") ?? "");
 

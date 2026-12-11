@@ -490,9 +490,8 @@ export const noSignInRoutes: readonly NoSignInRoute[] = [
   { method: "GET", path: /^\/api\/node-installs\/[^/]+\/[^/]+$/ },
   // GitHub's webhook deliveries, judged by their signature (docs/web.md, 「Access」).
   { method: "POST", path: /^\/api\/github\/deliveries$/ },
-  // What stands before any login: the deployment's features, the bundle a share page asked for stands under, and
-  // the icon collections the cards on no shell draw.
-  { method: "GET", path: /^\/api\/console-features$/ },
+  // What stands before any login: the bundle a share page asked for stands under, and the icon collections the
+  // cards on no shell draw.
   { method: "GET", path: /^\/api\/console-bundles$/ },
   { method: "GET", path: /^\/api\/_nuxt_icon\/[^/]+\.json$/ }
 ];

@@ -1,23 +1,35 @@
 import { describe, expect, test } from "bun:test";
 
+import { fail } from "../../../apps/web/server/utils/fail";
 import { WORKER_WORD_FILE_BYTES, WORKER_WORD_FILES } from "../../../apps/web/shared/config";
 import { fileSizeText } from "../../../apps/web/shared/file-sizes";
 import { wording } from "../../../apps/web/shared/wording";
-import { asked, routeOf } from "../../support/nitro";
+import { globalsRestoredAfter } from "../../support/globals";
+import { asked, routeOf, testerAdministers } from "../../support/nitro";
 import { answer, standIn } from "../../support/units";
 
 // The console's own road for a word said to a worker. It launches nothing: the screen's worker is the repository
 // whose worker the words are for, and the agency hands them to that worker's own session (the agency's `docs/api.md`,
 // `POST /repositories/{repositoryName}/words`). Who may send them is the route scope's to judge, by the agent page's
-// section.
+// section. The call carries the person who says them, so the agency judges that person's rights over the repository,
+// and a request nobody signed in is refused before the agency is asked anything.
+
+testerAdministers();
+globalsRestoredAfter(["requireUserSession"]);
 
 let said: "delivered" | "waiting" | "refused" = "delivered";
 let reason: string | null = null;
 let tooLarge = false;
-const agency = standIn("AGENCY", () =>
-  tooLarge
-    ? answer({ code: "too-large", error: "the files are too large" }, 413)
-    : answer({ said, reason })
+let forbidden = false;
+const agency = standIn(
+  "AGENCY",
+  () =>
+    forbidden
+      ? answer({ code: "forbidden", error: "not yours to write" }, 403)
+      : tooLarge
+        ? answer({ code: "too-large", error: "the files are too large" }, 413)
+        : answer({ said, reason }),
+  { headers: true }
 );
 
 const handler = await routeOf<{ ok: true }>("../../apps/web/server/api/worker-word.post");
@@ -36,13 +48,49 @@ describe("a word from the console to one worker", () => {
       status: 200,
       answer: { ok: true }
     });
-    expect(agency.asked).toEqual([
+    expect(agency.asked).toMatchObject([
       {
         method: "POST",
         path: "/repositories/worker-b/words",
         body: { words: "stop what you are doing and report", text: "stop what you are doing and report", by: "owner", files: [] }
       }
     ]);
+  });
+
+  test("carries the person who says them", async () => {
+    agency.asked.length = 0;
+    said = "delivered";
+
+    await asked(handler, { body: { worker: "worker-b", text: "go on" } });
+
+    expect(agency.asked[0]!.headers).toMatchObject({ "owner-key": "1", "owner-role": "administrator" });
+  });
+
+  test("refuses a request nobody signed in and asks the agency nothing", async () => {
+    agency.asked.length = 0;
+    const signedIn = (globalThis as Record<string, unknown>).requireUserSession;
+
+    (globalThis as Record<string, unknown>).requireUserSession = async () => {
+      throw fail(401, wording("app.error.sign_in_required"));
+    };
+
+    try {
+      expect(await asked(handler, { body: { worker: "worker-b", text: "go on" } })).toMatchObject({ status: 401 });
+      expect(agency.asked).toEqual([]);
+    } finally {
+      (globalThis as Record<string, unknown>).requireUserSession = signedIn;
+    }
+  });
+
+  test("hands back the agency's refusal of a person who may not write to the repository", async () => {
+    agency.asked.length = 0;
+    forbidden = true;
+
+    expect(await asked(handler, { body: { worker: "worker-b", text: "go on" } })).toMatchObject({
+      status: 403,
+      message: wording("agents.error.agency_forbidden")
+    });
+    forbidden = false;
   });
 
   test("hands the files as base64 beside the words", async () => {

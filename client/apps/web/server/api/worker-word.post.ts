@@ -63,8 +63,11 @@ async function readWord(event: H3Event): Promise<{ body: WordBody; files: WordFi
 // middle of, or into a turn of its own where nothing is running — and the words and what it
 // answers stand in that worker's own log, on the screen they were typed on. The agency takes them as words
 // from the console, its `by` `owner` (its `docs/api.md`, words said to a repository's worker), and a worker's turn reads
-// them so. Whoever writes an agent's page sends them, as the console's route scope judges (docs/web.md, 「Access」).
+// them so. Whoever writes an agent's page sends them, as the console's route scope judges (docs/web.md, 「Access」),
+// and the call carries that person, so the agency judges their rights over the repository.
 export default defineEventHandler(async (event): Promise<WorkerWordSent> => {
+  await requireUserSession(event);
+
   const { body, files } = await readWord(event);
   const text = typeof body.text === "string" ? body.text.trim() : "";
   const worker = typeof body.worker === "string" ? body.worker.trim() : "";
@@ -92,12 +95,18 @@ export default defineEventHandler(async (event): Promise<WorkerWordSent> => {
   // The screen's worker is the repository whose worker the words are for, and the words go to that worker's own
   // session: the agency hands them over, holds them while a turn runs, or refuses them (the agency's `docs/api.md`,
   // `POST /repositories/{repositoryName}/words`).
-  const answer = await agencyRoute<WordAnswer>("POST", `/repositories/${encodeURIComponent(worker)}/words`, {
-    words: text,
-    text,
-    by: "owner",
-    files: files.map((file) => ({ name: file.name, type: file.type, data: Buffer.from(file.data).toString("base64") }))
-  });
+  const answer = await agencyRoute<WordAnswer>(
+    "POST",
+    `/repositories/${encodeURIComponent(worker)}/words`,
+    {
+      words: text,
+      text,
+      by: "owner",
+      files: files.map((file) => ({ name: file.name, type: file.type, data: Buffer.from(file.data).toString("base64") }))
+    },
+    {},
+    event
+  );
 
   if (answer.said === "refused") {
     throw fail(502, wording("common.error.not_sent"));

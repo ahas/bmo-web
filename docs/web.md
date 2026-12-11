@@ -360,7 +360,10 @@ console runs, from the manifest that unit answers (「Screens a unit brings」).
 
 The owner alone sees it. Without logging in, no screen and no API open. The agent log holds a room's
 conversation and the credentials handed to the seeker as they are, so the log stands behind
-this rule alone and goes nowhere else.
+this rule alone and goes nowhere else. A request nobody signed in is answered 401 before any route runs, except the
+calls this section and 「Pages with no sign-in」 name, which are judged by the token they carry or answer what stands
+before a login; and a call the console makes on such a request's behalf is refused before it goes out, never made as
+the deployment's own.
 
 - **The agency keeps no copy of the organisation.** What it needs of the organisation and the delegation chain — who
   heads a unit, the units under it, a setting's value for a person or a unit — it asks the account service when a
@@ -383,7 +386,7 @@ this rule alone and goes nowhere else.
   agency's. A repository's removal is no section's: the console takes it under the administrator's name alone, so no
   other login reaches its routes and no screen offers it (「Agent management screen」, 저장소).
 
-- **GitHub's deliveries are the one call taken with no sign-in.** GitHub posts an organisation's webhook
+- **GitHub's deliveries are taken with no sign-in.** GitHub posts an organisation's webhook
   deliveries to `api/github/deliveries` under the console's base path, and nobody signs in to post them. The
   console takes that one path for `POST` alone, and a body of at most 1 MB, and hands it on unchanged to the
   agency's `POST /github/deliveries` with its `Content-Type`, `X-GitHub-Event`, `X-GitHub-Delivery` and
@@ -4584,7 +4587,7 @@ hidden, and the dialog says so in so many words (대화 기록은 그대로 남�
   never becomes something the chat agent said there.
 - **A word to a worker is sent by whoever writes the agent's page.** The agency takes it as the console's (its `by` is
   `owner`) and the worker's turn reads it so; the route scope refuses anyone the section does not open before anything
-  reaches the agency.
+  reaches the agency, and the call carries that person, so the agency judges their rights over the repository.
 - **This box is the room's own box** (「Room screen」): the same Enter rule, growth, draft, long-paste marks and
   attachment tray, from one component. On a worker's screen it takes files too — by the clip, a paste or a drop,
   up to ten at 8 MiB each, the most the agency takes with one word (its `policy/worker-words.toml`), a file past

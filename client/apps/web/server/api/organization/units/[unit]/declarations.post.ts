@@ -6,6 +6,8 @@ import { declare, orgAgentsFailure } from "../../../../utils/organisation-supply
 
 // An agent of a role declared for a unit's people (docs/web.md, 「System and organisation」, the agents tab): `role`.
 export default defineEventHandler(async (event): Promise<{ ok: true }> => {
+  await requireUserSession(event);
+
   const unit = unitNumber(getRouterParam(event, "unit"));
   const body = await readBody<{ role?: unknown }>(event).catch(() => ({}) as Record<string, unknown>);
   const role = typeof body?.role === "string" && body.role !== "" ? body.role : undefined;

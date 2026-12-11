@@ -6,6 +6,8 @@ import type { OwnModel } from "#shared/own-agents";
 // The models a road of a unit's declaration may name on one provider (docs/web.md, 「System and organisation」, the
 // agents tab), for a reader who speaks for the unit.
 export default defineEventHandler(async (event): Promise<OwnModel[]> => {
+  await requireUserSession(event);
+
   const unit = unitNumber(getRouterParam(event, "unit"));
 
   try {

@@ -12,6 +12,8 @@ import type { DeclarationChange } from "../../../../../utils/organisation-supply
 // and an effort, or null to follow the asker —, `enabled`, `fixed`, the groups its people may not change, and `locked`, whether it locks its role
 // against the links below, any of them.
 export default defineEventHandler(async (event): Promise<{ ok: true }> => {
+  await requireUserSession(event);
+
   const unit = unitNumber(getRouterParam(event, "unit"));
   const name = getRouterParam(event, "name") ?? "";
   const body = await readBody<{ road?: unknown; enabled?: unknown; fixed?: unknown; locked?: unknown }>(event).catch(() => ({}) as Record<string, unknown>);

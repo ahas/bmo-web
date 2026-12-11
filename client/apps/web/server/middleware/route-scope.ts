@@ -21,8 +21,8 @@ import type { Sealed } from "../utils/accounts";
 import type { Reader } from "../utils/console-manifests";
 
 // A request nobody signed in reaches no route of the console: the door answers it 401 in one sentence from the
-// pack before any route runs, excepting the one list of calls the docs take with no sign-in, each judged by the
-// token it carries, and the relay's share reads and bundle files, which the manifest names and the relay judges
+// pack before any route runs, excepting the one list of calls the docs take with no sign-in, which are judged by
+// the token they carry or answer what stands before a login, and the relay's share reads and bundle files, which the manifest names and the relay judges
 // (docs/web.md, 「Access」 and 「Pages with no sign-in」; docs/boundary.md, 「The public address」). A console login
 // counts as signed in. A user other than a platform administrator then reaches only the routes opened to them,
 // each read under its scope and its console section (docs/web.md, 「Access」); every other route answers them as

@@ -4,6 +4,8 @@ import { orgAgentsFailure, removeDeclaration } from "../../../../../utils/organi
 // A unit's declaration removed (docs/web.md, 「System and organisation」, the agents tab); the agents given of it stay
 // their people's.
 export default defineEventHandler(async (event): Promise<{ ok: true }> => {
+  await requireUserSession(event);
+
   const unit = unitNumber(getRouterParam(event, "unit"));
 
   try {

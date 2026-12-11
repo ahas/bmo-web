@@ -351,6 +351,10 @@ describe("a console route as another user meets it", () => {
 
     expect(await answer({ file: "me/machine/index.get", method: "GET", path: "/api/me/machine" })).toBe(200);
     expect(await answer({ file: "me/machine/index.delete", method: "DELETE", path: "/api/me/machine" })).toBe(200);
+    expect(await answer({ file: "me/machine/facts.get", method: "GET", path: "/api/me/machine/facts" })).toBe(200);
+    expect(await answer({ file: "me/machine/nodes/[node]/default.put", method: "PUT", path: "/api/me/machine/nodes/n2/default" })).toBe(200);
+    expect(await answer({ file: "me/machine/nodes/[node]/label.put", method: "PUT", path: "/api/me/machine/nodes/n2/label" })).toBe(200);
+    expect(await answer({ file: "me/machine/nodes/[node]/index.delete", method: "DELETE", path: "/api/me/machine/nodes/n2" })).toBe(200);
   });
 
   // docs/accounts.md, 「A node added by an install code」: every signed-in person adds a node to their own account

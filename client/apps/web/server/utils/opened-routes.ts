@@ -254,10 +254,13 @@ export const openedRoutes: readonly OpenedRoute[] = [
   { method: "GET", path: /^\/api\/desktop\/release$/, scope: "user" },
   { method: "POST", path: /^\/api\/me\/machine\/proof$/, scope: "user" },
   // The reader's own machine, which the settings' machine section reads and takes away, declares co-owned and marks
-  // the default node among, agency judging the last two in the reader's name.
+  // the default node among, agency judging the last two in the reader's name; the readings of its nodes, a node of
+  // theirs shown by another name and a node beside the bound machine taken off the list are the reader's own too.
   { method: "GET", path: /^\/api\/me\/machine$/, scope: "user" },
   { method: "DELETE", path: /^\/api\/me\/machine$/, scope: "user" },
-  { method: "PUT", path: /^\/api\/me\/machine\/(?:co-owned|nodes\/[^/]+\/default)$/, scope: "user" },
+  { method: "GET", path: /^\/api\/me\/machine\/facts$/, scope: "user" },
+  { method: "PUT", path: /^\/api\/me\/machine\/(?:co-owned|nodes\/[^/]+\/(?:default|label))$/, scope: "user" },
+  { method: "DELETE", path: /^\/api\/me\/machine\/nodes\/[^/]+$/, scope: "user" },
   // A node added to the reader's own account by an install line, its state polled, and the script the line fetches,
   // read with or without a session (docs/accounts.md, 「A node added by an install code」).
   { method: "POST", path: /^\/api\/me\/machine\/installs$/, scope: "user" },

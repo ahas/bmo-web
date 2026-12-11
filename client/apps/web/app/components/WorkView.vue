@@ -99,8 +99,8 @@
     </div>
 
     <!-- The stages and what the job left, at the top of the body the log scrolls in. -->
-    <div v-if="(props.stepper && (stages.length > 0 || stagesPending)) || $slots.result || selectedStage !== null" class="flex flex-col gap-4 px-4 pt-4 sm:px-6">
-      <section v-if="props.stepper && (stages.length > 0 || stagesPending)" class="flex min-w-0 flex-col gap-1" data-work-stages>
+    <div v-if="(props.stepper && (stages.length > 0 || stagesPending || stagesFailed)) || $slots.result || selectedStage !== null" class="flex flex-col gap-4 px-4 pt-4 sm:px-6">
+      <section v-if="props.stepper && (stages.length > 0 || stagesPending || stagesFailed)" class="flex min-w-0 flex-col gap-1" data-work-stages>
         <div class="flex min-w-0 items-center gap-2">
           <h3 class="min-w-0 truncate text-sm font-medium text-muted">{{ $t("agents.title.work_stages") }}</h3>
           <!-- The way back to the whole job's log while the reader stands within one stage's lines. -->
@@ -116,10 +116,11 @@
             @click="selected = null"
           />
         </div>
-        <div v-if="stages.length === 0" class="flex flex-col gap-1" data-stage-skeleton>
+        <p v-if="stagesFailed" class="text-sm text-error" data-work-stages-failed>{{ $t("agents.error.job_stages_failed") }}</p>
+        <div v-if="stages.length === 0 && !stagesFailed" class="flex flex-col gap-1" data-stage-skeleton>
           <ProgressStepSkeleton v-for="one in 3" :key="one" detail />
         </div>
-        <StageStepper v-else :stages="stages" :selected="selectedStage === null ? null : `job-${selectedStage.n}`" :label="$t('agents.title.work_stages')" @open="openStage" />
+        <StageStepper v-else-if="stages.length > 0" :stages="stages" :selected="selectedStage === null ? null : `job-${selectedStage.n}`" :label="$t('agents.title.work_stages')" @open="openStage" />
       </section>
 
       <section v-if="$slots.result || selectedStage !== null" class="flex min-w-0 flex-col gap-1" data-work-result>
@@ -213,7 +214,7 @@ const running = computed(() => job.value !== null && job.value.finishedAt === nu
 // the progress stepper's place, and the plan the worker laid out with its tool stands wherever they are none
 // (docs/web.md, 「The work view」).
 const stagesJobId = computed(() => (props.stepper ? jobId.value : null));
-const { stages: jobStages, asking: stagesAsking, readAt: stagesReadAt } = useJobStages(stagesJobId, running);
+const { stages: jobStages, failed: stagesFailed, asking: stagesAsking, readAt: stagesReadAt } = useJobStages(stagesJobId, running);
 const usingJobStages = computed(() => jobStages.value.length >= 2);
 
 // The stage the reader pressed, whose report stands in the result place and whose stretch of the job's lines the
@@ -318,10 +319,13 @@ const plan = computed(() => {
   return null;
 });
 
-// The stepper's stages: the job's own where it ran a plan of them, else the newest plan the worker laid out.
-const stages = computed<Stage[]>(() =>
-  usingJobStages.value ? jobStageSteps(t, jobStages.value, Math.max(0, clock.value - stagesReadAt.value)) : planStages(t, plan.value?.steps ?? [], props.agent)
-);
+// The stepper's stages: the job's own where it ran a plan of them, else the newest plan the worker laid out — unless
+// the read of the job's stages failed, which is said in the place and answered with no other plan in its stead.
+const stages = computed<Stage[]>(() => {
+  if (usingJobStages.value) return jobStageSteps(t, jobStages.value, Math.max(0, clock.value - stagesReadAt.value));
+
+  return stagesFailed.value ? [] : planStages(t, plan.value?.steps ?? [], props.agent);
+});
 
 // The stepper's first-read placeholder: step heads stand while the job's stages are being read for the first
 // time and nothing else has come to the place yet; a re-read keeps the stages on the screen (docs/web.md,

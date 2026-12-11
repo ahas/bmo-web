@@ -96,7 +96,7 @@ afterAll(async () => {
   await browser?.close();
 }, BROWSER_HOOK_MS);
 
-async function open(stages: JobStages | null = null, logRequests: string[] = [], phone = false): Promise<BrowserContext> {
+async function open(stages: JobStages | null = null, logRequests: string[] = [], phone = false, stagesUnread = false): Promise<BrowserContext> {
   const context = await browser!.newContext({
     viewport: phone ? { width: 360, height: 780 } : { width: 1280, height: 900 },
     ...(phone ? { isMobile: true, hasTouch: true } : {}),
@@ -127,7 +127,9 @@ async function open(stages: JobStages | null = null, logRequests: string[] = [],
     return route.fulfill({ json: logOf(job) });
   });
   if (stages !== null) {
-    await context.route(new RegExp(`/api/jobs/${stages.job}/stages(\\?|$)`), (route) => route.fulfill({ json: stages }));
+    await context.route(new RegExp(`/api/jobs/${stages.job}/stages(\\?|$)`), (route) =>
+      stagesUnread ? route.fulfill({ status: 503, json: { statusCode: 503, message: "unread" } }) : route.fulfill({ json: stages })
+    );
   }
 
   return context;
@@ -162,6 +164,23 @@ describe.skipIf(!origin || !touchReady())("a finished item's jobs and steps", ()
 
       await lines.nth(1).click();
       await page.getByText(`fixture-line-of-${OLDER}`).first().waitFor({ timeout: 10_000 });
+    } finally {
+      await context.close();
+    }
+  }, 60_000);
+
+  test("a job whose stages cannot be read says so and stands no plan in their place", async () => {
+    const context = await open(STAGES, [], false, true);
+
+    try {
+      const page = await opened(context);
+
+      await page.locator("[data-item-job-record]:visible [data-item-job-line]").nth(1).click();
+      await page.locator("[data-work-stages-failed]:visible").waitFor({ timeout: 20_000 });
+
+      expect(await page.locator("[data-work-stages-failed]:visible").innerText()).toBe(wording("agents.error.job_stages_failed"));
+      expect(await page.locator("[data-work-stages]:visible [data-stage]").count()).toBe(0);
+      expect(await page.locator("[data-stage-skeleton]:visible").count()).toBe(0);
     } finally {
       await context.close();
     }

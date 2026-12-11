@@ -64,10 +64,10 @@ describe("a job's own stages on the work view's stepper", () => {
     expect(one.seconds).toBe(127);
   });
 
-  test("a stage of a kind the console has no word for is named by its place in the plan, and one with no sentence by nothing else", () => {
+  test("a stage of a kind the console has no word for stands as the generic stage word, and one with no sentence by nothing else", () => {
     const one = jobStageSteps(wording, [stage({ n: 3, seat: seat({ key: "sentry" }), label: null })], 0)[0]!;
 
-    expect(one.title).toBe(wording("agents.label.stage_numbered", { n: 3 }));
+    expect(one.title).toBe(wording("room.label.stage_other"));
     // The seat still speaks who and what it ran on.
     expect([one.owner, one.model]).toEqual(["agent-a", "model-a"]);
   });

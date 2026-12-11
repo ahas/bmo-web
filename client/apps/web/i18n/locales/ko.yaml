@@ -3323,6 +3323,7 @@ agents:
     chat_document_action: 저장하거나 되돌릴 동작이 필요합니다.
     field_refused: 받아들여지지 않은 값입니다.
     job_prompt_failed: 프롬프트를 불러오지 못했습니다.
+    job_stages_failed: "작업 단계를 불러오지 못했습니다."
     launch_empty: 작업 지시를 입력해 주세요.
     launch_failed: 실행하지 못했습니다.
     log_read_failed: 로그를 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.
@@ -3490,7 +3491,6 @@ agents:
     stage_investigation: 조사
     stage_implementation: 구현
     stage_verification: 검증
-    stage_numbered: "단계 {n}"
     stage_state_waiting: 시작 전
     key: 키
     chat_document_opening: 프롬프트 여는 글

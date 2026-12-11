@@ -3306,6 +3306,7 @@ agents:
     chat_document_action: An action to save or revert is required.
     field_refused: "This value wasn't accepted."
     job_prompt_failed: "Couldn't load the prompt."
+    job_stages_failed: "Couldn't load the job's stages."
     launch_empty: Enter a work order.
     launch_failed: "Couldn't run."
     log_read_failed: "Couldn't read the log. Try again in a moment."
@@ -3473,7 +3474,6 @@ agents:
     stage_investigation: Investigation
     stage_implementation: Implementation
     stage_verification: Verification
-    stage_numbered: "Stage {n}"
     stage_state_waiting: Not started
     key: Key
     chat_document_opening: Prompt opening

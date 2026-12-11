@@ -4518,7 +4518,9 @@ hidden, and the dialog says so in so many words (대화 기록은 그대로 남�
      `GET /api/jobs/{jobId}/stages` (「Where the log comes from」) and re-read while the job runs: each on the
      stepper with the kind it is (조사, 구현, 검증) and its part among the parts, the plan's own sentence for it,
      the agent and the model its turn took, the time it took and the times its work was sent back. Elsewhere — the
-     job is a co-work item, or the worker laid out a plan of its own — the plan's steps stand, as before. Pressing a
+     job is a co-work item, or the worker laid out a plan of its own — the plan's steps stand, as before. A read of the
+     job's stages that fails says so in the stages' place (작업 단계를 불러오지 못했습니다) and stands no other plan in
+     their place. A stage whose kind the console has no word for stands as 기타 단계. Pressing a
      stage of the job's plan holds it open: its newest report stands in **결과** whole, with who wrote it and when
      above it, and the log narrows to the stretch of the job's lines that stage wrote, which is what every stage
      view does (「The co-work step dialog」); **전체 로그**, standing beside the stages' title while one is held
@@ -4663,7 +4665,8 @@ hidden, and the dialog says so in so many words (대화 기록은 그대로 남�
   bound the stretch — the turn before reported at one end, its own report at the other, and no end while its turn
   runs on; where neither speaks, or the work has not come to the stage, it is answered with no stretch, and the
   screen reads the job whole rather than a span the console made up. A job of one stage runs no plan of stages and
-  is answered with none.
+  is answered with none. A run ledger or an item's review that cannot be read fails the whole read with the unit's
+  own refusal; the stages are never answered without the spans and reports only it holds.
 - **A turn picked up across the agency's restart is logged as it goes.** The agency files what its program's
   record gained while the turn was carried, so the log a screen follows follows that turn rather than standing
   at the last line the process before it wrote. A line of the log marks where the agency takes the turn up, and

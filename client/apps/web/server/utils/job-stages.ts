@@ -157,15 +157,11 @@ export function jobStagesOf(job: AgencyJob, runs: readonly LedgerRun[], reviews:
 
 /**
  * The stages of one job the reader has already been held to: its runs read from the ledger by its run's one name,
- * and its item's review read afresh. A ledger or a review that cannot answer leaves the stages without what only
- * it could have said — a span, a report — rather than failing the list, since the job's own record still stands
- * every stage of its plan.
+ * and its item's review read afresh. A ledger or a review that cannot answer fails the read with its own refusal,
+ * since stages answered without the spans or the reports only it holds would stand as if the job had none.
  */
 export async function readJobStages(job: AgencyJob): Promise<JobStages> {
-  const [runs, reviews] = await Promise.all([
-    ledgerRuns([jobRunName(job)]).catch(() => [] as LedgerRun[]),
-    job.itemId > 0 ? readTodoReviews(job.itemId).catch(() => [] as TodoReview[]) : Promise.resolve([] as TodoReview[])
-  ]);
+  const [runs, reviews] = await Promise.all([ledgerRuns([jobRunName(job)]), job.itemId > 0 ? readTodoReviews(job.itemId) : Promise.resolve([] as TodoReview[])]);
 
   return jobStagesOf(job, runs, reviews, Date.now());
 }

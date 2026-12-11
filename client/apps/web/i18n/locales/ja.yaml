@@ -3320,6 +3320,7 @@ agents:
     chat_document_action: 保存または元に戻す操作が必要です。
     field_refused: 受け付けられなかった値です。
     job_prompt_failed: プロンプトを読み込めませんでした。
+    job_stages_failed: "ジョブのステージを読み込めませんでした。"
     launch_empty: 作業指示を入力してください。
     launch_failed: 実行できませんでした。
     log_read_failed: ログを読み取れませんでした。しばらくしてからもう一度お試しください。
@@ -3487,7 +3488,6 @@ agents:
     stage_investigation: 調査
     stage_implementation: 実装
     stage_verification: 検証
-    stage_numbered: "ステージ {n}"
     stage_state_waiting: 開始前
     key: キー
     chat_document_opening: プロンプトの冒頭

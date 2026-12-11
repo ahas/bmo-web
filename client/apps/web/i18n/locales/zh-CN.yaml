@@ -3320,6 +3320,7 @@ agents:
     chat_document_action: 需要保存或恢复操作。
     field_refused: 此值未被接受。
     job_prompt_failed: 无法加载提示词。
+    job_stages_failed: "无法加载作业的阶段。"
     launch_empty: 请输入工作指令。
     launch_failed: 无法运行。
     log_read_failed: 无法读取日志。请稍后重试。
@@ -3487,7 +3488,6 @@ agents:
     stage_investigation: 调查
     stage_implementation: 实现
     stage_verification: 验证
-    stage_numbered: "阶段 {n}"
     stage_state_waiting: 未开始
     key: 密钥
     chat_document_opening: 提示词开头

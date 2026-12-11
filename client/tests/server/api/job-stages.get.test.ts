@@ -63,6 +63,7 @@ let job = jobRow();
 let runs: Record<string, unknown>[] = [];
 let reviews: Record<string, unknown>[] = [];
 let reviewsFail = false;
+let runsFail = false;
 
 const agency = standIn("AGENCY", (one) => {
   const url = new URL(one.path, "http://agency");
@@ -72,7 +73,7 @@ const agency = standIn("AGENCY", (one) => {
   if (url.pathname === "/roles") return answer({ roles: [{ name: "coder", agents: [{ name: "coder-07", ownerAccount: 1 }] }], bundles: [], lines: [] });
 
   if (url.pathname === "/jobs/77") return answer(job);
-  if (url.pathname === "/runs") return answer({ items: runs, more: false });
+  if (url.pathname === "/runs") return runsFail ? answer({ code: "internal-server-error", error: "the ledger does not answer" }, 500) : answer({ items: runs, more: false });
 
   return answer({ code: "not-found", error: "no route" }, 404);
 });
@@ -210,7 +211,7 @@ describe("the stages of a job", () => {
     expect(read.answer).toEqual({ job: 77, stages: [] });
   });
 
-  test("answers the plan from the ledger when the item's review cannot be read", async () => {
+  test("fails the read, as the unit refused it, when the item's review cannot be read", async () => {
     job = jobRow();
     runs = [runRow(11, 1, at + 1_000, at + 31_000)];
     reviews = [];
@@ -219,11 +220,26 @@ describe("the stages of a job", () => {
     try {
       const read = await asked(stages, { params: { id: "77" } });
 
-      expect(read.status).toBe(200);
-      expect(read.answer?.stages.length).toBe(3);
-      expect(read.answer?.stages[0]).toMatchObject({ state: "done", seconds: 30, report: null, stretch: { from: 1_790_000_001, to: 1_790_000_031 } });
+      expect(read.status).toBeGreaterThanOrEqual(500);
+      expect(read.answer).toBeNull();
     } finally {
       reviewsFail = false;
+    }
+  });
+
+  test("fails the read, as the unit refused it, when the run ledger cannot be read", async () => {
+    job = jobRow();
+    runs = [];
+    reviews = [];
+    runsFail = true;
+
+    try {
+      const read = await asked(stages, { params: { id: "77" } });
+
+      expect(read.status).toBeGreaterThanOrEqual(500);
+      expect(read.answer).toBeNull();
+    } finally {
+      runsFail = false;
     }
   });
 

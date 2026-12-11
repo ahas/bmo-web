@@ -13,7 +13,7 @@ import type { Ref } from "vue";
 // place's; the dots are the stepper's (「The progress stepper」).
 
 // The kinds the agency's plan runs its stages under, in the console's word for each (WORDING.md). A stage of a
-// kind the console has no word for is named by its place in the plan, never by the key.
+// kind the console has no word for stands as the pack's generic word for a stage, never by the key.
 const KIND_WORDS: Record<string, string> = {
   investigation: "agents.label.stage_investigation",
   implementation: "agents.label.stage_implementation",
@@ -36,11 +36,12 @@ function partText(seat: JobStage["seat"]): string {
 }
 
 // The stage's line: the kind it is with its part among the parts, then the plan's own sentence for it. Where the
-// answer names no kind its place in the plan names it, and where the plan left no sentence the kind says all there is.
+// answer names no kind the pack's generic word for a stage stands, and where the plan left no sentence the kind says
+// all there is.
 function titleOf(t: Translate, stage: JobStage): string {
   const key = stage.seat?.key ?? null;
   const kind = key === null ? undefined : KIND_WORDS[key];
-  const named = `${kind === undefined ? t("agents.label.stage_numbered", { n: stage.n }) : t(kind)}${partText(stage.seat)}`;
+  const named = `${kind === undefined ? t("room.label.stage_other") : t(kind)}${partText(stage.seat)}`;
 
   return stage.label === null ? named : `${named} · ${stage.label}`;
 }
@@ -74,8 +75,10 @@ export function jobStageSteps(t: Translate, stages: readonly JobStage[], sinceRe
 
 export interface JobStageRead {
   // The stages as the last read answered them, in the plan's order; empty where the screen stands no job, where
-  // the read failed, or where the job runs no plan of stages — which is what a job of one stage does.
+  // no read has answered yet, or where the job runs no plan of stages — which is what a job of one stage does.
   stages: Ref<JobStage[]>;
+  // Whether the last read of the job standing now failed: the place says so, and shows no other plan in its stead.
+  failed: Ref<boolean>;
   // Whether the first read of the job standing now is out: the place keeps its step heads while it is, and a
   // re-read keeps the stages it already has on the screen.
   asking: Ref<boolean>;
@@ -86,11 +89,12 @@ export interface JobStageRead {
 /**
  * The stages of the job the screen stands, read while it stands one: once as it opens, again the moment the
  * stream says a run, a turn or a job moved, and on the clock while the job runs, since a stage's state, its
- * seconds and its stretch move with no event of their own. A read that cannot answer leaves the stages standing
- * as they were rather than emptying the place.
+ * seconds and its stretch move with no event of their own. A read that cannot answer sets `failed` and leaves the
+ * stages already read standing beside it.
  */
 export function useJobStages(jobId: Readonly<Ref<number | null>>, live: Readonly<Ref<boolean>>, everyMs: number = POLL_INTERVAL_MS): JobStageRead {
   const stages = ref<JobStage[]>([]);
+  const failed = ref(false);
   const asking = ref(false);
   const readAt = ref(Math.floor(Date.now() / 1000));
 
@@ -108,9 +112,10 @@ export function useJobStages(jobId: Readonly<Ref<number | null>>, live: Readonly
       if (jobId.value !== job) return;
 
       stages.value = answer.stages;
+      failed.value = false;
       readAt.value = Math.floor(Date.now() / 1000);
     } catch {
-      return;
+      if (jobId.value === job) failed.value = true;
     } finally {
       if (jobId.value === job) asking.value = false;
     }
@@ -121,6 +126,7 @@ export function useJobStages(jobId: Readonly<Ref<number | null>>, live: Readonly
       jobId,
       () => {
         stages.value = [];
+        failed.value = false;
         void read();
       },
       { immediate: true }
@@ -132,5 +138,5 @@ export function useJobStages(jobId: Readonly<Ref<number | null>>, live: Readonly
     if (live.value) void read();
   }, everyMs);
 
-  return { stages, asking, readAt };
+  return { stages, failed, asking, readAt };
 }

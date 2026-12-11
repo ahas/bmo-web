@@ -316,9 +316,9 @@ describe("a supervisor whose bot is one of a room's people", () => {
   });
 });
 
-describe("whom a room offers an @", () => {
-  const mentionable = readingIn([ROOM, -17], await routeOf<RoomMentionable>("../../apps/web/server/api/rooms/[chatId]/mentionable.get"));
+const mentionable = readingIn([ROOM, -17], await routeOf<RoomMentionable>("../../apps/web/server/api/rooms/[chatId]/mentionable.get"));
 
+describe("whom a room offers an @", () => {
   test("is every member of the room and every account let in, each by name, number and account", async () => {
     expect((await asked(mentionable, { params: { chatId: String(ROOM) } })).answer).toEqual({
       people: [

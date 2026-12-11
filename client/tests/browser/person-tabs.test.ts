@@ -21,8 +21,8 @@ const HEAD = { name: "person-tabs-head", password: "fixture-password-3364" };
 const SUBJECT = "person-tabs-subject";
 const RUN = Date.now().toString(36);
 
-const ADMINISTRATOR_TABS = ["settings.label.account", "people.label.organization", "settings.label.bmo", "agents.label.column_agent", "settings.label.permissions", "supply.label.tab", "roster.label.activity"];
-const HEAD_TABS = ["settings.label.account", "people.label.organization", "settings.label.bmo", "settings.label.permissions"];
+const ADMINISTRATOR_TABS = ["settings.label.account", "people.label.organization", "settings.label.bmo", "agents.label.column_agent", "settings.label.permissions", "roster.label.machine", "supply.label.tab", "roster.label.activity"];
+const HEAD_TABS = ["settings.label.account", "people.label.organization", "settings.label.bmo", "settings.label.permissions", "roster.label.machine"];
 // Each tab's key in the address, the first standing as none, and what it shows once open.
 const PANES: readonly { key: string | null; label: string; shows: string }[] = [
   { key: null, label: "settings.label.account", shows: "[data-person-account]" },
@@ -30,6 +30,7 @@ const PANES: readonly { key: string | null; label: string; shows: string }[] = [
   { key: "bmo", label: "settings.label.bmo", shows: "[data-person-bmo]" },
   { key: "agents", label: "agents.label.column_agent", shows: "[data-person-agents]" },
   { key: "permissions", label: "settings.label.permissions", shows: "[data-permissions-table]" },
+  { key: "machines", label: "roster.label.machine", shows: "[data-person-machines]" },
   { key: "activity", label: "roster.label.activity", shows: "[data-roster-runs], [data-person-activity] p" }
 ];
 
@@ -449,6 +450,50 @@ describe.skipIf(!origin || !touchReady())("one person's supply tab", () => {
         expect(await pane.locator('[role="switch"], button, input').count()).toBe(0);
 
         // The pane stands whole inside the screen's width.
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      } finally {
+        await context.close();
+      }
+    }, 120_000);
+  }
+});
+
+// The person's machines tab (docs/web.md, 「System and organisation」, the people tab): the rows the console's route
+// answers, read only, on a stand-in of that route; nothing on it is switched or written.
+describe.skipIf(!origin || !touchReady())("one person's machines tab", () => {
+  for (const [width, height] of [[1280, 900], [360, 780]] as const) {
+    test(`stands the person's machines with their marks, read only, at ${width}px`, async () => {
+      const context = await contextFor(ADMINISTRATOR.name, width, height);
+
+      try {
+        const page = await context.newPage();
+        const row = { label: null, attached: true, bound: false, kind: null, pending: false, own: false, coOwned: false, default: false };
+
+        await page.route(new RegExp(`/api/organization/people/${subject}/machines$`), async (route) => {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify([
+              { ...row, name: "node-a", label: "Label A", bound: true, kind: "desktop", own: true, default: true },
+              { ...row, name: "node-b", attached: false, coOwned: true },
+              { ...row, name: "u-pending", bound: true, pending: true }
+            ])
+          });
+        });
+        await page.goto(`${origin}/organization?tab=people&company=${company}&user=${subject}&pane=machines`, { waitUntil: "load" });
+        await standing(page);
+
+        const pane = page.locator("[data-person-machines]");
+
+        await pane.locator("[data-person-machine]").first().waitFor({ timeout: 20_000 });
+        expect(await pane.locator("[data-person-machine]").evaluateAll((all) => all.map((one) => one.getAttribute("data-person-machine")))).toEqual(["node-a", "node-b", "u-pending"]);
+        expect(await pane.locator("[data-person-machine-state]").allInnerTexts()).toEqual(
+          [wording("machines.status.attached"), wording("machines.status.waiting"), wording("machines.status.settling")]
+        );
+        expect(await pane.locator("[data-person-machine-default]").count()).toBe(1);
+        expect(await pane.locator("[data-person-machine-co-owned]").count()).toBe(1);
+        // Nothing on it is switched, written or taken away.
+        expect(await pane.locator('[role="switch"], button, input').count()).toBe(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       } finally {
         await context.close();

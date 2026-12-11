@@ -236,6 +236,9 @@ export const openedRoutes: readonly OpenedRoute[] = [
   // and runs are the administrator's alone.
   { method: "GET", path: /^\/api\/organization\/people(?:\/companies)?$/, scope: "user" },
   { method: "GET", path: /^\/api\/organization\/people\/\d+(?:\/bmo(?:\/picture)?)?$/, scope: "user" },
+  // A person's machines, read-only: the roster's reach decides whose, and each row stays where the reader holds `admin`
+  // on its node in the account service's relations.
+  { method: "GET", path: /^\/api\/organization\/people\/\d+\/machines$/, scope: "user" },
   // A unit's picture, which every list that shows or chooses units draws for whoever reads it (docs/web.md, 「Profile
   // photos」); setting and deleting it stay the administrator's.
   { method: "GET", path: /^\/api\/organization\/units\/\d+\/picture$/, scope: "user" },

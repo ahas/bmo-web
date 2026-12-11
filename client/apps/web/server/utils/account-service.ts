@@ -351,6 +351,24 @@ export async function relationHolds(subject: string, relation: string, object: s
   return allowedOf(reply);
 }
 
+/** Whether each relation holds, answered in the order asked, in one call (`POST /relations/checks`); an answer that
+ * does not say one boolean for each is a refusal, so a check never opens on an answer it cannot read. */
+export async function relationsHold(
+  checks: readonly { subject: string; relation: string; object: string }[],
+  options: ServiceOptions = {}
+): Promise<boolean[]> {
+  if (checks.length === 0) return [];
+
+  const client = clientOf(options);
+  const said = answered(await sent(options, client.POST("/relations/checks", { body: { checks: [...checks] } })));
+
+  if (said.allowed.length !== checks.length || said.allowed.some((one) => typeof one !== "boolean")) {
+    throw new AccountRefusal(200, "failed", "the account service's checks answered no allowed for each");
+  }
+
+  return said.allowed;
+}
+
 /** Whether a user is a platform administrator: `admin` on `platform:root`, the one relation that standing is. */
 export async function platformAdministrator(user: UserId | number, options: ServiceOptions = {}): Promise<boolean> {
   return await relationHolds(`user:${user}`, "admin", "platform:root", options);

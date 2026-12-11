@@ -2063,6 +2063,7 @@ roster:
     no_agents: 无智能体
     no_sessions: 无会话
     no_runs: 无最近活动
+    no_machines: 无设备
   placeholder:
     search: 按姓名、用户名、组织搜索
   action:
@@ -2085,6 +2086,7 @@ roster:
     agents_loading: 正在加载智能体…
     sessions_loading: 正在加载会话…
     runs_loading: 正在加载最近活动…
+    machines_loading: 正在加载设备…
     none: 无用户
     no_results: 无搜索结果
     end: 已到列表末尾
@@ -2102,6 +2104,7 @@ roster:
     agents_read_failed: 无法加载智能体。
     sessions_read_failed: 无法加载会话。
     runs_read_failed: 无法加载最近活动。
+    machines_read_failed: 无法加载设备。
 permissions:
   label:
     administrator: 平台管理员可以读写所有板块。

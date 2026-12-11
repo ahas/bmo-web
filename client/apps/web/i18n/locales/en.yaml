@@ -2059,6 +2059,7 @@ roster:
     no_agents: No agents
     no_sessions: No sessions
     no_runs: No recent activity
+    no_machines: No machines
   placeholder:
     search: "Search by name, user ID or organization"
   action:
@@ -2081,6 +2082,7 @@ roster:
     agents_loading: Loading agents…
     sessions_loading: Loading sessions…
     runs_loading: Loading recent activity…
+    machines_loading: Loading machines…
     none: No users
     no_results: No results
     end: End of list
@@ -2098,6 +2100,7 @@ roster:
     agents_read_failed: "Couldn't load agents."
     sessions_read_failed: "Couldn't load sessions."
     runs_read_failed: "Couldn't load recent activity."
+    machines_read_failed: "Couldn't load machines."
 permissions:
   label:
     administrator: Platform administrators can read and write every section.

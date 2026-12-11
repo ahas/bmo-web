@@ -794,7 +794,8 @@
   선택해 주세요, 찾은 사용자 {n}명; where an account stands → 상태: 활성, 기기 연결 대기, 탈퇴; when it was made → 만든
   날짜; when it last signed in → 최근 로그인; a person's latest runs → 최근 활동; the menu of what may be done for one →
   관리, its acts 조직 이동, 기기 연결, 프로필 변경, 감독관 설정 권한, 탈퇴 처리; one person's tabs → 계정, 조직, 권한, 감독관 and
-  활동, 조직 holding the groups 소속, 겸직 and 이력, and 활동 holding their rooms, agents, sessions and latest runs.
+  활동, 조직 holding the groups 소속, 겸직 and 이력, and 활동 holding their rooms, agents, sessions and latest runs; the tab of a
+  person's machines → 기기, saying 기기 없음 where none stands.
   Never 회원, 계정 목록, 마지막 접속, 활동 내역.
 - a person in the console's directory → 사람: 사람, 같은 조직의 사람. Never 사용자 for a person found by search; 사용자 stays for a login or an account.
 - the name people read a person by → 이름: 이름, 이름을 입력해 주세요. The sign-in name is 아이디. A screen names a person

@@ -65,6 +65,8 @@ export const PERSON_PANES: readonly PersonPane[] = [
   // administrator's alone, since a log quotes what was said in the person's rooms.
   { value: "agents", label: "agents.label.column_agent", opens: administratorOpens, load: () => import("~/components/PersonAgents.vue") },
   { value: "permissions", label: "settings.label.permissions", opens: everyReaderOpens, load: () => import("~/components/PersonPermissionsPane.vue") },
+  // The person's connected machine and agency's nodes of theirs, read-only, each row the reader holds `admin` on.
+  { value: "machines", label: "roster.label.machine", opens: everyReaderOpens, load: () => import("~/components/PersonMachines.vue") },
   { value: "supply", label: "supply.label.tab", opens: supplyReaderOpens, load: () => import("~/components/PersonSupply.vue") },
   { value: "activity", label: "roster.label.activity", opens: administratorOpens, load: () => import("~/components/PersonActivity.vue") }
 ];

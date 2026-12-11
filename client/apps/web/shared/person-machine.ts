@@ -50,3 +50,22 @@ export interface PersonNodes {
   /** Whether agency's record names the bound machine, read while the hub holds it. */
   nodeSettled?: boolean;
 }
+
+/** One machine of a person on the people tab's machines tab: a connection of theirs, read-only. */
+export interface PersonMachineRow {
+  /** The node service's name of the machine where it lists it, else the name it is connected under. */
+  name: string;
+  /** The node service's label of it, the PC's own name for a desktop app's PC, or null where it lists none. */
+  label: string | null;
+  /** Whether it is connected now. */
+  attached: boolean;
+  /** Whether it is the machine the account is bound to. */
+  bound: boolean;
+  /** How the bound machine is connected, while the hub holds it; null on any other row. */
+  kind: "desktop" | "installed" | null;
+  /** Whether agency holds no record of it yet: a connection that waits to be set as a node. */
+  pending: boolean;
+  own: boolean;
+  coOwned: boolean;
+  default: boolean;
+}

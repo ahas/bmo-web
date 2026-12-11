@@ -2063,6 +2063,7 @@ roster:
     no_agents: エージェントなし
     no_sessions: セッションなし
     no_runs: 最近のアクティビティなし
+    no_machines: デバイスなし
   placeholder:
     search: 名前、ユーザーID、組織で検索
   action:
@@ -2085,6 +2086,7 @@ roster:
     agents_loading: エージェントを読み込み中…
     sessions_loading: セッションを読み込み中…
     runs_loading: 最近のアクティビティを読み込み中…
+    machines_loading: デバイスを読み込み中…
     none: ユーザーなし
     no_results: 検索結果なし
     end: リストの終わり
@@ -2102,6 +2104,7 @@ roster:
     agents_read_failed: エージェントを読み込めませんでした。
     sessions_read_failed: セッションを読み込めませんでした。
     runs_read_failed: 最近のアクティビティを読み込めませんでした。
+    machines_read_failed: デバイスを読み込めませんでした。
 permissions:
   label:
     administrator: プラットフォーム管理者はすべてのセクションを閲覧・編集できます。

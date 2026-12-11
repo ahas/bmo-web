@@ -9677,12 +9677,12 @@ account's rooms or agents (「Access」).
     so another part is always one press away. Where the tabs are wider than the region, at a phone's width or with the
     region dragged narrow, they keep one line and scroll sideways, the open tab scrolled into view whenever it
     changes.
-  - **The tabs, in order:** 계정, 조직, BMO, 에이전트, 권한, 공급 and 활동. 계정,
-    조직, BMO and 권한 stand for every reader of the person; 에이전트 and 활동 for the administrator alone; 공급 for a reader
+  - **The tabs, in order:** 계정, 조직, BMO, 에이전트, 권한, 기기, 공급 and 활동. 계정,
+    조직, BMO, 권한 and 기기 stand for every reader of the person; 에이전트 and 활동 for the administrator alone; 공급 for a reader
     who may set the person's supply — the administrator, and the head or the credit manager of the unit the person
     stands in (below, and 「공급」 of this screen). A part the reader may not open stands as no tab at all. With no
     tab named the person opens at 계정.
-  - **The address carries the tab open** as `pane=`, with `organization`, `bmo`, `agents`, `permissions`, `supply` and
+  - **The address carries the tab open** as `pane=`, with `organization`, `bmo`, `agents`, `permissions`, `machines`, `supply` and
     `activity`,
     계정 being the person's own address, so a shared link opens the same person at the same tab. Moving
     between tabs is a step of the history, as the screen's tabs are. Choosing another person in the list keeps the tab
@@ -9742,6 +9742,17 @@ account's rooms or agents (「Access」).
   person's own credentials serve, by their names alone — never a credential, a secret's name or a value — and 개인
   공급 없음 where they bring nothing; where the deployment names no agency the read itself is refused and the pane says
   so in one line rather than fail. And their resolved order as one line of the sources in order, read only.
+- **기기** is the person's machines, read only (`GET /api/organization/people/{user}/machines`, which answers a person
+  outside the reader's reach as the people routes do, nothing found). One settings table whose rows are the machine the
+  person's account is bound to, first and once even where the node service lists none, and agency's other records of
+  the person, each joined to the node list: 기기 이름 (the node's label, the PC's own name, else its name in the code
+  face, with 본인 기기, 공동 소유 기기 and 기본 노드 as small marks), 상태 (연결됨, 연결 대기 중, or 연결 확인 중 for a
+  bound machine agency holds no record of yet) and 연결 방식 (데스크탑 앱 or 설치형 프로그램, for the bound machine).
+  A row stays only where the reader holds `admin` on its node, `agency/node:<name>`, asked of the account service
+  for every row in one call (`POST /relations/checks`): the platform administrator holds it on every node, and the
+  heads above the machine's owner on the owner's, since agency writes the owner's relation for each record. So a head
+  reads their people's machines, and anyone else reads none. A person with none says 기기 없음. Nothing on it is
+  changed; 관리 → 기기 연결 stays where a machine is bound or taken off.
 - **에이전트**, the administrator's alone, is where he reads and removes the agents of any account: one settings table of
   the agents filed under the person's account, their supervisors and then their role agents, read through `GET
   /api/organization/people/{user}/agents`. A row's cells are 에이전트 (a supervisor's picture, a role agent's mark, and
@@ -9762,7 +9773,7 @@ account's rooms or agents (「Access」).
     ran for none, the run's own name — never the ledger's row name, which stands the checkout before it — how long
     it took and how it ended. A row opens the log of the run it names: at the job where the run is a job's, and at
     the moment it began for every other run.
-- **A head reads their people's 계정 without the contact details, 조직 and BMO,** and no 에이전트 or 활동: their rooms, agents,
+- **A head reads their people's 계정 without the contact details, 조직, BMO and 기기,** and no 에이전트 or 활동: their rooms, agents,
   sessions and runs quote what a person said in their own rooms, which nobody but the person and the administrator
   reads (「Access」).
 

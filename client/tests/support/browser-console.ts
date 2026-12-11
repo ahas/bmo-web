@@ -100,6 +100,7 @@ const ACCOUNTS: readonly [string, string][] = [
   ["todo-form-box", "fixture-password-3767"],
   ["todo-tabs-line", "fixture-password-3849"],
   ["todo-order-handle", "fixture-password-3961"],
+  ["todo-order-tab", "fixture-password-4835"],
   ["topbar-square", "fixture-password-1444"],
   ["desktop-window", "fixture-password-3811"],
   // One signed in on the desktop app's window who asks the login for another account (tests/browser/login-desktop.test.ts).
@@ -3813,6 +3814,13 @@ try {
 
   for (const { name, password } of MEMBERS) {
     await run("bun", ["scripts/user.ts", "set", name, password], userEnv, CONSOLE_DIR);
+  }
+
+  // The app's tsconfig.json refers to the project configs Nuxt generates into `.nuxt`, and the dev server's transform
+  // reads them for every file it compiles: a tree holding none yet, as a new worktree does after its install, answers
+  // every page with a 500 until one is prepared (docs/checks.md, 「The console's production build」).
+  if (!existsSync(join(CONSOLE_DIR, ".nuxt", "tsconfig.app.json"))) {
+    await run("bun", ["--bun", "nuxi", "prepare"], { ...consoleEnv, BMO_WEB_BUILD_DIR: ".nuxt" }, CONSOLE_DIR);
   }
 
   const scoped = inMemoryScope("bun", ["--bun", "nuxi", "dev", "--port", String(consolePort), "--host", "127.0.0.1"]);

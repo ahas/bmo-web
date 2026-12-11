@@ -6041,7 +6041,7 @@ Four bounds keep it from growing forever.
   name of a person the room's list does not number, and an @ followed by a name the room does not hold, stay as
   written, and a file's caption carries no mention. The people offered are everyone the room's chat service lists and
   every account let into it, read from `/api/rooms/{chatId}/mentionable`, with anyone who spoke in the room that the
-  list leaves out; the reader's own senders are left out, and so are the supervisors' own bot accounts, which are
+  list leaves out; the reader's own senders and own account are left out, and so are the supervisors' own bot accounts, which are
   offered as the supervisors. The agents are the room's answerers as the receiver lists
   them, each by the agent's own label and wearing the picture the agents catalogue gives it, never by a room's title:
   a chat session registered for one room is labeled by that room, and the agent answering there is not. What is typed

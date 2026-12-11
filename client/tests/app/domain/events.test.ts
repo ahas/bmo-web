@@ -966,6 +966,59 @@ describe("the chat agent's turn as the receiver names it", () => {
     expect(asked.some((run) => run.answer === "42")).toBe(true);
   });
 
+  // A round that answers and goes on, as the receiver told it in a group room: the turn sends its first answer and
+  // keeps working, two messages of the owner's are queued into the same round with no start of their own, and the
+  // round sends its second answer. Its picture is dated from the round's start throughout.
+  test("a round that took in a message after its answer stands its block again until its next answer", async () => {
+    const round = (messageId: string) => picture([chatTurn({ speaker: tagged, messageId })]);
+    const working: RunProgress = {
+      phase: "tool",
+      tool: "Bash",
+      thinkingTokens: null,
+      contextTokens: null,
+      cacheReadTokens: null,
+      requestId: null,
+      spent: null,
+      writtenTokens: 1_200,
+      actions: [],
+      droppedActions: 0,
+      droppedContext: 0
+    };
+
+    await watching(-1003, async (screen) => {
+      screen.write("live", round("41"));
+      screen.write("bot", botEvent({ type: "run-started", messageId: "41", speaker: tagged }));
+      screen.write("bot", botEvent({ type: "sent", messageId: "42", speaker: tagged }));
+      await screen.finishRead();
+      await nextTick();
+
+      // The round still holds the turn that answered, and that turn stays over.
+      screen.write("live", round("41"));
+
+      expect(screen.runs()).toEqual([]);
+
+      // The owner's message pushed into the round is a later turn of it.
+      screen.write("bot", botEvent({ type: "queued", messageId: "43", speaker: tagged }));
+      screen.write("live", round("43"));
+
+      expect(screen.runs().map((run) => run.messageId)).toEqual(["43"]);
+
+      screen.write("bot", botEvent({ type: "run-progress", messageId: "41", progress: working, speaker: tagged }));
+
+      expect(screen.run()?.progress?.writtenTokens).toBe(1_200);
+
+      // Its own answer ends it, and the round's picture after it stands nothing again.
+      screen.write("bot", botEvent({ type: "sent", messageId: "44", speaker: tagged }));
+      await screen.finishRead();
+      await nextTick();
+      screen.write("live", round("43"));
+
+      expect(screen.runs()).toEqual([]);
+
+      screen.write("live", picture([]));
+    }, (run) => run.answer === "42" || run.answer === "44");
+  });
+
   // A round handing over to the next registers that one before it lets go of its own, so one picture holds both.
   test("a turn begun in the same second as the last one's ending stands from its start, the picture holding both", async () => {
     const both = () => picture([chatTurn({ speaker: tagged }), chatTurn({ speaker: tagged, since: 1_788_490_000 })]);

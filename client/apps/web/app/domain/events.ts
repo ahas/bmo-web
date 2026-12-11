@@ -200,7 +200,7 @@ const SILENT_LOOKS = STREAM_SILENCE_MS / STREAM_KEEPALIVE_MS;
 // yet; what a screen reads is a ref over it, made the first time one asks.
 let turnsNow: ReadonlyMap<number, RunState[]> = new Map();
 // The turns the stream said were over, which the bot's picture may still hold (`stepEndedTurns`).
-let endedNow: ReadonlyMap<string, number> = new Map();
+let endedNow: ReadonlyMap<string, TurnEnding> = new Map();
 // The record as the screens were last handed it (docs/web.md, 「What the stream costs a tab」). A turn's progress
 // reaches them at most once a frame, however many pictures came in it; a turn beginning, ending or moving on
 // reaches them at once, with whatever progress came before it.
@@ -333,7 +333,7 @@ function hand(event: BotEvent): void {
 
   const next = stepRoomTurns(turnsNow, event, endedNow);
 
-  endedNow = stepEndedTurns(endedNow, event);
+  endedNow = stepEndedTurns(endedNow, event, turnsNow);
 
   if (next !== turnsNow) {
     setTurns(next, event.type === "run-progress");
@@ -1083,14 +1083,15 @@ function withRoom(rooms: ReadonlyMap<number, RunState[]>, chatId: number, runs: 
 // began, keeping what the events last said of it, and a turn it has let go of is over. The message a
 // turn reads last is the picture's where it names one, since a message pushed into the round moves
 // it on with no event of its own, and the turn's start is not the only screen that needs it.
-function picturedTurns(rooms: ReadonlyMap<number, RunState[]>, turns: ChatTurn[], ended: ReadonlyMap<string, number>): ReadonlyMap<number, RunState[]> {
+function picturedTurns(rooms: ReadonlyMap<number, RunState[]>, turns: ChatTurn[], ended: ReadonlyMap<string, TurnEnding>): ReadonlyMap<number, RunState[]> {
   const next = new Map<number, RunState[]>();
 
   for (const turn of turns) {
     const over = ended.get(endedKey(turn.chatId, turn.speaker));
 
-    // A turn its speaker's ending in this room already closed, which the picture holds until its round lets go.
-    if (over !== undefined && turn.since <= over) continue;
+    // A turn its speaker's ending in this room already closed, which the picture holds until its round lets go. A
+    // round that has taken in a message since reads past that ending, so it is a later turn and stands.
+    if (over !== undefined && turn.since <= over.at && (turn.messageId == null || turn.messageId === over.read)) continue;
 
     const key = runKey(turn.speaker);
     const was = rooms.get(turn.chatId)?.find((run) => runKey(run.speaker) === key);
@@ -1134,7 +1135,7 @@ function sameRoomsKept(before: ReadonlyMap<number, RunState[]>, next: Map<number
 // bot's own picture, which is what a tab has when it was not there for the beginning. A room two supervisors
 // answer can have a turn of each going at once, one to a speaker. An event
 // that moves nothing hands the same record back.
-export function stepRoomTurns(rooms: ReadonlyMap<number, RunState[]>, event: BotEvent, ended: ReadonlyMap<string, number> = new Map()): ReadonlyMap<number, RunState[]> {
+export function stepRoomTurns(rooms: ReadonlyMap<number, RunState[]>, event: BotEvent, ended: ReadonlyMap<string, TurnEnding> = new Map()): ReadonlyMap<number, RunState[]> {
   if (event.type === "live") {
     // A bot that says nothing about its turns leaves the record to the events alone.
     const turns = event.live?.turns;
@@ -1215,15 +1216,26 @@ function endedKey(chatId: number, speaker: TurnSpeaker | null | undefined): stri
   return `${chatId} ${runKey(speaker)}`;
 }
 
-// The turns the stream said were over, by room and speaker, each with the moment it said so, after one event
-// (docs/web.md, 「A turn the bot said is over stays over」). The bot keeps a round in its picture until the round lets
-// go of the room, which is after its answer went out — the voice briefing's summary of a notice asked of the same
-// session, a fold, the round's own bookkeeping — so a picture taken in between still holds the turn the events
-// closed, and the record would take it back and stand its block again under the answer. A turn of the picture that
-// began no later than the mark is that turn. The speaker's next start lets the mark go, and so does a picture holding
-// no turn of that speaker in that room, the round having let go. An event that moves nothing hands the same marks
-// back.
-export function stepEndedTurns(ended: ReadonlyMap<string, number>, event: BotEvent): ReadonlyMap<string, number> {
+// A turn the stream said was over: the moment it said so, and the message the turn read last as the record held it.
+export interface TurnEnding {
+  at: number;
+  read: ExactMessageId | null;
+}
+
+// The turns the stream said were over, by room and speaker, each with the moment it said so and the message it read
+// last, after one event (docs/web.md, 「A turn the bot said is over stays over」). The bot keeps a round in its picture
+// until the round lets go of the room, which is after its answer went out — the voice briefing's summary of a notice
+// asked of the same session, a fold, the round's own bookkeeping — so a picture taken in between still holds the turn
+// the events closed, and the record would take it back and stand its block again under the answer. A turn of the
+// picture that began no later than the mark and reads the same message is that turn; one reading a message pushed
+// into the round since is a later turn of it. The speaker's next start lets the mark go, and so does a picture
+// holding no turn of that speaker in that room, the round having let go. An event that moves nothing hands the same
+// marks back.
+export function stepEndedTurns(
+  ended: ReadonlyMap<string, TurnEnding>,
+  event: BotEvent,
+  rooms: ReadonlyMap<number, RunState[]> = new Map()
+): ReadonlyMap<string, TurnEnding> {
   if (event.type === "live") {
     const turns = event.live?.turns;
 
@@ -1247,7 +1259,11 @@ export function stepEndedTurns(ended: ReadonlyMap<string, number>, event: BotEve
     return next;
   }
 
-  return TURN_ENDED.includes(event.type) ? new Map(ended).set(key, toUnixSeconds(event.at)) : ended;
+  if (!TURN_ENDED.includes(event.type)) return ended;
+
+  const read = rooms.get(event.chatId)?.find((run) => runKey(run.speaker) === runKey(event.speaker))?.messageId ?? null;
+
+  return new Map(ended).set(key, { at: toUnixSeconds(event.at), read });
 }
 
 // How long the reason for a silent run stays on the screen.

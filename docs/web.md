@@ -6410,16 +6410,24 @@ Four bounds keep it from growing forever.
     - A turn still running after its answer stands — an answer in parts, more work after the words — stands its
       block again under the answer at the turn's next word of itself.
     - **The answer is the turn's own line.** Once the ending says the turn sent, it is the message the ending
-      names. Before that it is the newest line of the turn's agent since the turn began, a system notice and a
-      voice briefing aside. A line is the agent's by the agent the receiver names on every send, and by the
+      names. Before that it is the newest line of the turn's agent since the turn began and after the message
+      the turn reads last, a system notice and a voice briefing aside. A later turn of a round is dated from the
+      round's start, so the round's earlier answer stands before what that turn reads and never takes its place.
+      A line is the agent's by the agent the receiver names on every send, and by the
       number its words stand under only where a line names none, since on the record road an agent's words
       stand under no number of their own.
     - **A turn the bot said is over stays over, though the bot's picture still holds it.** The bot keeps a round
       in its picture until the round lets go of the room, which is after its answer went out: the voice
       briefing's summary of a notice asked of the same session, a fold, the round's own bookkeeping. A turn the
-      picture holds that began no later than its speaker's ending in that room is that turn, and nothing it
-      still does stands the block again under the answer. The console keeps that ending until the speaker's next
-      start there, or until a picture holds no turn of that speaker in that room.
+      picture holds that began no later than its speaker's ending in that room and reads the message the ended
+      turn read is that turn, and nothing it still does stands the block again under the answer. The console
+      keeps that ending, with the message the turn read last, until the speaker's next start there, or until a
+      picture holds no turn of that speaker in that room.
+    - **A round that takes in a message after its answer is a later turn, and stands its block.** A message
+      that comes while a round still holds the room is queued into that round with no start of its own, and the
+      round answers it in the same session. The picture then names the new message as the one the round reads
+      last, and from that picture the block stands again, with the round's progress and its 사용 토큰 chip, until
+      that turn's own answer takes its place.
   A verdict attaches
   to that message before the archive is re-read. A turn ended with no answer shows its reason briefly and
   disappears — when it waited expecting more words, when the run failed, when the agency's restart or the rest

@@ -1446,6 +1446,20 @@ describe("a running row handing its place over", () => {
     expect(turnAnswer(named, null, [line, another])).toBe(line);
   });
 
+  // A round answers and goes on: a message pushed into it after its first answer is what its later turn reads, and
+  // that turn began with the round, before the first answer.
+  test("a later turn of a round that already answered reads past that answer, which is not its own", () => {
+    const later = { ...run, messageId: "3" };
+    const row = runItem(later, { id: 87, name: "agent-a" }, { alt: "agent-a" });
+    const first = { ...answer, sentAt: 1_788_000_020 };
+    const asked = { ...archived(3, KO.line_924), sentAt: 1_788_000_030 };
+    const second = { ...answer, messageId: "4", sentAt: 1_788_000_040 };
+
+    expect(turnAnswer(later, 87, [archived(1, KO.line_925), first, asked])).toBeUndefined();
+    expect(standingRuns([row], handOvers([row], [archived(1, KO.line_925), first, asked], new Map()))).toEqual([row]);
+    expect(turnAnswer(later, 87, [archived(1, KO.line_925), first, asked, second])).toBe(second);
+  });
+
   test("a system notice and a voice briefing are never the answer", () => {
     const notice = { ...answer, messageId: "3", notice: true };
     const briefing = { ...answer, messageId: "4", briefs: "2" };

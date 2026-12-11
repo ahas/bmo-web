@@ -1644,19 +1644,23 @@ function turnSaid(run: RunState): string {
 }
 
 // The answer a turn's row gives its place to, or undefined while none is in the feed: the message the turn's ending
-// named where it said it sent, and otherwise the newest line of the turn's own agent since the turn began, a system
-// notice and a voice briefing aside, since neither stands as the answer's row (docs/web.md, 「The answer is the turn's
-// own line」). A line is the agent's by the agent the receiver names on it, and by the number its words stand under
-// only where it names none: on the record road an agent's words stand under no number at all.
+// named where it said it sent, and otherwise the newest line of the turn's own agent since the turn began and after
+// the message it reads last, a system notice and a voice briefing aside, since neither stands as the answer's row
+// (docs/web.md, 「The answer is the turn's own line」). A later turn of a round that already answered began with the
+// round, so that earlier answer stands before what the later turn reads and is not its answer. A line is the agent's by
+// the agent the receiver names on it, and by the number its words stand under only where it names none: on the record
+// road an agent's words stand under no number at all.
 export function turnAnswer(run: RunState, senderId: number | null, messages: readonly ArchivedMessage[]): ArchivedMessage | undefined {
   const named = run.answer === undefined ? undefined : messages.find((message) => message.messageId === run.answer);
 
   if (named !== undefined) return named;
 
   const agent = run.speaker?.name ?? defaultAnswererName();
+  const read = run.messageId === null ? -1 : messages.findIndex((message) => message.messageId === run.messageId);
 
   return messages.findLast(
-    (message) =>
+    (message, at) =>
+      at > read &&
       message.agent === true &&
       message.notice !== true &&
       message.briefs == null &&

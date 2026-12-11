@@ -1012,6 +1012,7 @@ room:
     room_open_missed_one: "{names}: {reason}"
     owner_voice_down: "{service}では自分のアカウントで送れないため、このルームにボットアカウントがない監督者は応答できません。"
     owner_voice_read_only: "{service}ではこのルームを自分のアカウントで読むだけのため、このルームにボットアカウントがない監督者は応答できません。"
+    owner_voice_avatar_off: "アバターモードがオフのため、このルームにボットアカウントがない監督者は応答できません。"
     delete_ask: このメッセージを削除しますか？
     delete_note: メッセージの内容は消えますが、その場所は残ります。
     forwarded: "{room}ルームに転送しました。"
@@ -2514,6 +2515,7 @@ members:
     no_wake: このユーザーのメッセージでは起動しない
     supervisor: スーパーバイザー
     answers: メッセージに応答する
+    avatar_off: "アバターモードがオフのため応答できません。"
   status:
     loading: メンバーを読み込み中…
   action:
@@ -2539,6 +2541,8 @@ room_info:
   title:
     sheet: ルーム情報
   label:
+    avatar_mode_hint: "オンにすると、スーパーバイザーが自分のアカウントでこのルームに返信します。\nオフにするとボットアカウントでのみ返信します。"
+    avatar_mode: "アバターモード"
     members: メンバー
     media: メディア
     files: ファイル
@@ -2562,6 +2566,7 @@ room_info:
     music_loading: 音楽を読み込み中…
     voice_loading: 音声メッセージを読み込み中…
   error:
+    avatar_mode_failed: "アバターモードを切り替えられませんでした。"
     media_failed: メディアを読み込めませんでした。
     files_failed: ファイルを読み込めませんでした。
     links_failed: リンクを読み込めませんでした。

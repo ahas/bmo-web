@@ -687,8 +687,13 @@
   파일, 링크, 음악, 음성, 상황, 세션 정보, 채팅 서비스. Never 방 설정, 채팅방 정보, 방 서랍.
 - why a supervisor with no bot account in a room cannot answer it in the person's account, said once on 대화상대 추가 →
   one line naming the chat service: {service}에서 내 계정으로 보낼 수 없어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다, or
-  {service}에서 이 방은 내 계정으로 읽기만 하는 방이라, …. A room has no mode for this: never 아바타 모드, 기록 전용 or a
-  switch for it.
+  {service}에서 이 방은 내 계정으로 읽기만 하는 방이라, …. Never 기록 전용.
+- a room's switch that lets supervisors answer it in a person's own messenger account, set on 방 정보's 대화상대 tab by
+  whoever governs the room → 아바타 모드, its line under it 켜면 감독관이 내 계정으로 이 방에 답합니다. 끄면 봇 계정으로만
+  답합니다.; a write that fails → 아바타 모드를 켜거나 끄지 못했습니다. 아바타 here is the owner's own word for answering
+  in a person's account and never a picture, which stays 사진 (below). Where it is off, a supervisor with no bot account in
+  the room says why on its row in 대화상대, 아바타 모드가 꺼져 있어서 답할 수 없습니다., and the 대화상대 추가 line is 아바타 모드가
+  꺼져 있어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다.
 - who may call their own supervisor into a room is no setting: every member may, so no screen names a 호출 권한 or 호출
   허용. Letting a member in that fails to give that right → 이 방에서 자기 감독관을 부를 수 있게 하지 못했습니다. The
   supervisors a room names (부를 수 있는 감독관 above) are the room's choice of agents, never a person's right, and they
@@ -1139,6 +1144,7 @@
 - 지정된 체크아웃 → the named checkout / 指定したチェックアウト / 指定的检出.
 - 판정 → verdict / 判定 / 判定.
 - 방 → room / ルーム / 房间.
+- 아바타 모드 → Avatar mode / アバターモード / 分身模式.
 - 대화 기록 (the record road) → Room record / 会話記録 / 对话记录.
 - 항목 → item / 項目 / 条目.
 - 사용량 항목 → usage item / 使用量項目 / 用量条目.

@@ -74,7 +74,7 @@ describe("a member of a room", () => {
   });
 
   test("who is a supervisor's bot carries the supervisor mark, before the console user's mark where it has both", async () => {
-    const supervisor = { name: "agent-c", label: "Agent C", named: false, byAccount: true, on: true, voice: "own-account" as const };
+    const supervisor = { name: "agent-c", label: "Agent C", named: false, byAccount: true, on: true, voice: "own-account" as const, voiceless: null };
     const html = await rendered({ person: 9_000_000_000_105, name: "bot-c", status: null, account: "8", inConsole: false, muted: null, supervisor });
     const marks = [...html.matchAll(/<span data-badge[^>]*>([^<]*)<\/span>/g)].map((mark) => mark[1]);
 

@@ -6864,6 +6864,11 @@ Four bounds keep it from growing forever.
 
 - **방 정보 carries 대화상대, for everyone signed in,** as its first tab, which the view opens on the first time
   (「방 정보」); the presence dot on the room's picture opens the view on it.
+- **아바타 모드 stands at the head of 대화상대, for whoever governs the room, where a chat service carries it:** on,
+  supervisors may answer the room in a person's own messenger account; off, only in a bot account, and nothing is
+  said in a person's account there (the receiver's `docs/receiver.md`, 「A room's avatar switch」). It is set as it is
+  pressed (`PUT /rooms/{roomId}/avatar-mode`), stands as the receiver answers, and a refusal springs it back with its
+  reason under it.
 - **Membership is the call right.** Every member of a room — a console member, and a chat service's member whose
   sender is linked to an account — calls their own BMO into the room by its name, though the room does not name it
   (the receiver's `docs/wake.md`, 「Who reaches the session」; the account service's `docs/accounts.md`, 「A room's
@@ -7010,7 +7015,9 @@ Four bounds keep it from growing forever.
     organisations at all, and the choice is supervisors alone.
   - **Every candidate would answer in the owner's own account;** where that account cannot answer the room, the
     receiver's `ownerVoice` says why (its `docs/api.md`, 「Rooms」), every candidate stands disabled, and the reason
-    stands as one line in the dialog.
+    stands as one line in the dialog; where the cause is the room's avatar mode being off, the reason is that one.
+  - **A supervisor with no voice because the avatar mode is off** (the answerer's `voice` is `none`, its `voiceless`
+    `avatar-off`) carries one line under its row in 대화상대, for every reader; turning the switch reads the list again.
   - The words searched for are marked where a row shows them, as every list's search marks them (「List search」), and a
     row found by what it does not show — a person's title, rank, position, duty or contact, an organisation's short
     name — names that field at the end of the line under it, the match marked.

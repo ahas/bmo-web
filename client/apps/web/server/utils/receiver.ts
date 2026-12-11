@@ -1,7 +1,7 @@
 import createClient, { type Client } from "openapi-fetch";
 
 import { CONTROL_UNREACHABLE } from "#shared/config";
-import { roadName } from "#shared/roads";
+import { RECORD_ROAD, roadName } from "#shared/roads";
 import { wording } from "#shared/wording";
 
 import { exactJson, exactJsonText } from "./exact-json";
@@ -9,7 +9,7 @@ import { roadFetch } from "./road";
 import { unitAt, unitFetch } from "./units";
 import { answered } from "./unit-answer";
 
-import type { ExactMessageId, FileLimit, MovedRoom, RoomHolding, RoomProvidersView } from "#shared/types";
+import type { ExactMessageId, FileLimit, MovedRoom, RoomAvatarMode, RoomHolding, RoomProvidersView } from "#shared/types";
 import type { components, paths } from "@bmo/receiver-client/schema";
 import type { WithExactIds } from "./exact-json";
 import type { UnitAnswerCall } from "./unit-answer";
@@ -30,9 +30,10 @@ const HISTORY = "history";
 /** What the receiver answers: its health, and every row it keeps. */
 export type ReceiverHealth = Schemas["Health"];
 export type ReceiverOwner = Schemas["Owner"];
-// `listed` is the receiver's mark of a room kept off the room list; the vendored client predates it, so it stands
-// optional here and a receiver that does not answer it lists the room.
-export type ReceiverRoom = Schemas["Room"] & { listed?: boolean };
+// `listed` is the receiver's mark of a room kept off the room list, and `avatarMode` its avatar switch; the vendored
+// client predates both, so they stand optional here: a receiver that does not answer `listed` lists the room, and one
+// that does not answer `avatarMode` has the switch off.
+export type ReceiverRoom = Schemas["Room"] & { listed?: boolean; avatarMode?: boolean };
 export type ReceiverPage<T> = { items: T[]; more: boolean };
 export type ReceiverMessage = Schemas["Message"];
 export type ReceiverKeptFile = Schemas["KeptFile"];
@@ -301,6 +302,16 @@ export async function roomPastReaders(roomId: number): Promise<string[]> {
 
     return provider?.can.includes(HISTORY) === true ? [chatRoadName(provider.key)] : [];
   });
+}
+
+/** A room's avatar switch as the receiver keeps it, and whether a chat service carries the room beside the record. */
+export async function roomAvatarMode(roomId: number): Promise<RoomAvatarMode> {
+  const [room, roads] = await Promise.all([
+    receiverCall(receiver().GET("/rooms/{roomId}", { params: { path: { roomId } } })) as Promise<ReceiverRoom>,
+    roomRoads(roomId)
+  ]);
+
+  return { on: room.avatarMode === true, chatService: roads.some((road) => road !== RECORD_ROAD) };
 }
 
 /** The keys of the chat roads a room stands on, in the receiver's order (its `docs/api.md`, 「Rooms」): the record the

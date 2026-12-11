@@ -129,6 +129,9 @@
             @click="void unname(supervisor.name)"
           />
         </div>
+        <p v-if="supervisor.voiceless === 'avatar-off'" class="pb-1 pl-12 text-xs text-dimmed" data-room-supervisor-voiceless>
+          {{ $t("members.label.avatar_off") }}
+        </p>
         <RoomSupervisorAnswers
           v-if="props.manages"
           :supervisor="supervisor"
@@ -189,6 +192,8 @@ const ROW = "flex min-h-12 min-w-0 items-start gap-3 rounded-md px-2 py-2";
 const props = defineProps<Props>();
 // The reader's own row is left from rather than taken out of, and the room screen goes home once they have left.
 const emit = defineEmits<{ left: [] }>();
+
+defineExpose({ read });
 
 const { t } = useI18n();
 const access = useSectionAccess();

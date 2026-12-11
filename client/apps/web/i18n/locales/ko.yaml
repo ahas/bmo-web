@@ -1019,6 +1019,7 @@ room:
     room_open_missed_one: "{names}: {reason}"
     owner_voice_down: "{service}에서 내 계정으로 보낼 수 없어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
     owner_voice_read_only: "{service}에서 이 방은 내 계정으로 읽기만 하는 방이라, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
+    owner_voice_avatar_off: "아바타 모드가 꺼져 있어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
     delete_ask: 이 메시지를 삭제할까요?
     delete_note: 메시지의 말은 지워지고, 있던 자리는 남습니다.
     forwarded: "{room} 방으로 전달했습니다."
@@ -2523,6 +2524,7 @@ members:
     no_wake: 이 사용자의 메시지로는 깨우지 않기
     supervisor: 감독관
     answers: 메시지에 응답하기
+    avatar_off: "아바타 모드가 꺼져 있어서 답할 수 없습니다."
   status:
     loading: 대화상대 불러오는 중…
   action:
@@ -2548,6 +2550,8 @@ room_info:
   title:
     sheet: 방 정보
   label:
+    avatar_mode_hint: "켜면 감독관이 내 계정으로 이 방에 답합니다.\n끄면 봇 계정으로만 답합니다."
+    avatar_mode: "아바타 모드"
     members: 대화상대
     media: 미디어
     files: 파일
@@ -2571,6 +2575,7 @@ room_info:
     music_loading: 음악 불러오는 중…
     voice_loading: 음성 메시지 불러오는 중…
   error:
+    avatar_mode_failed: "아바타 모드를 켜거나 끄지 못했습니다."
     media_failed: 미디어를 불러오지 못했습니다.
     files_failed: 파일을 불러오지 못했습니다.
     links_failed: 링크를 불러오지 못했습니다.

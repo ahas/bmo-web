@@ -135,7 +135,9 @@ const ownerVoiceText = computed<string>(() => {
 
   if (blocked == null) return "";
 
-  return t(blocked.why === "read-only" ? "room.message.owner_voice_read_only" : "room.message.owner_voice_down", { service: blocked.service });
+  const key = { "read-only": "room.message.owner_voice_read_only", "avatar-off": "room.message.owner_voice_avatar_off", "service-down": "room.message.owner_voice_down" }[blocked.why];
+
+  return t(key, { service: blocked.service });
 });
 const listed = computed<RoomChoice[]>(() => {
   if (chosen.value.length > 0) return chosen.value;

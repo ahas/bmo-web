@@ -128,7 +128,13 @@ interface RoomSetUp {
     ownerVoice?: RoomOwnerVoice | null;
     // The member number each supervisor's bot stands under among the room's people, where its bot is one of them.
     bots?: Record<string, number>;
+    // Whether the named supervisors and the owner's voice follow the avatar switch: where it is off they have no voice,
+    // the receiver's `avatar-off`, and where it is on they answer in the owner's account.
+    followsAvatar?: boolean;
   };
+  // Whether the reader governs the room, and its avatar mode as the server answers it: whether a chat service carries
+  // the room, the switch as it stands, each write it was asked with, and whether the next write is refused.
+  avatar?: { governs: boolean; chatService: boolean; on: boolean; writes: boolean[]; refusing?: boolean };
 }
 
 // The room open at a width, every tab's read answered here, and the number of the room's newest message.
@@ -177,6 +183,7 @@ async function roomOpen(width: number, height: number, phone: boolean, setUp: Ro
 
     // The supervisors standing in the room as the receiver would answer them: the named ones in the owner's account,
     // then the ones by their own accounts, each on unless turned off.
+    const avatarOff = (): boolean => services.followsAvatar === true && setUp.avatar?.on === false;
     const standing = (): RoomSupervisorStanding[] => [
       ...services.supervisors!.map((name) => ({
         name,
@@ -184,7 +191,7 @@ async function roomOpen(width: number, height: number, phone: boolean, setUp: Ro
         named: true,
         byAccount: false,
         on: !services.off!.includes(name),
-        voice: "owner-account" as const
+        ...(avatarOff() ? { voice: "none" as const, voiceless: "avatar-off" } : { voice: "owner-account" as const, voiceless: null })
       })),
       ...services.byAccount!.map((one) => ({ ...one, on: !services.off!.includes(one.name) }))
     ];
@@ -203,7 +210,7 @@ async function roomOpen(width: number, height: number, phone: boolean, setUp: Ro
       const held = standing();
       const candidates = services.candidates!.filter((one) => !held.some((stood) => stood.name === one.name));
 
-      await route.fulfill({ json: { supervisors: services.supervisors, candidates, standing: held, ownerVoice: services.ownerVoice ?? null } });
+      await route.fulfill({ json: { supervisors: services.supervisors, candidates, standing: held, ownerVoice: avatarOff() ? { why: "avatar-off", service: PROVIDER_A.label } : (services.ownerVoice ?? null) } });
     });
     await page.route(`**/api/rooms/${RECORD_CHAT}/supervisors/*/answering`, async (route) => {
       const name = decodeURIComponent(new URL(route.request().url()).pathname.split("/").at(-2) ?? "");
@@ -212,6 +219,25 @@ async function roomOpen(width: number, height: number, phone: boolean, setUp: Ro
       services.turned!.push({ name, on });
       services.off = on ? services.off!.filter((one) => one !== name) : [...services.off!, name];
       await route.fulfill({ json: { name, on } });
+    });
+  }
+  if (setUp.avatar) {
+    const avatar = setUp.avatar;
+
+    await page.route(`**/api/rooms/${RECORD_CHAT}/governance`, (route) => route.fulfill({ json: { governs: avatar.governs } }));
+    await page.route(`**/api/rooms/${RECORD_CHAT}/avatar-mode`, async (route) => {
+      if (route.request().method() !== "PUT") return await route.fulfill({ json: { on: avatar.on, chatService: avatar.chatService } });
+
+      const on = (route.request().postDataJSON() as { on: boolean }).on;
+
+      avatar.writes.push(on);
+      if (avatar.refusing) {
+        const refusal = wording("room.error.not_room_leader");
+
+        return await route.fulfill({ status: 403, json: { statusCode: 403, statusMessage: refusal, message: refusal } });
+      }
+      avatar.on = on;
+      await route.fulfill({ json: { on } });
     });
   }
   await page.route("**/api/images/**", (route) => route.fulfill({ contentType: "image/png", body: PIXEL }));
@@ -376,7 +402,7 @@ describe.skipIf(!origin || !touchReady())("the room information", () => {
         providers: { on: [PROVIDER_A] },
         supervisors: ["agent-a"],
         labels: { "agent-a": "Agent A", "agent-b": "Agent B" },
-        byAccount: [{ name: "agent-c", label: "Agent C", named: false, byAccount: true, on: true, voice: "own-account" }],
+        byAccount: [{ name: "agent-c", label: "Agent C", named: false, byAccount: true, on: true, voice: "own-account", voiceless: null }],
         bots: { "agent-c": 9_000_000_000_131 }
       };
       const { page, close } = await roomOpen(width, height, phone, { services });
@@ -453,12 +479,158 @@ describe.skipIf(!origin || !touchReady())("the room information", () => {
       }
     }, 90_000);
 
+    test(`stands the avatar mode at the head of the members tab for whoever governs a messenger's room, sets it as pressed and springs back a refusal, ${width}px wide`, async () => {
+      const avatar: NonNullable<RoomSetUp["avatar"]> = { governs: true, chatService: true, on: false, writes: [] };
+      const { page, close } = await roomOpen(width, height, phone, { services: { providers: { on: [PROVIDER_A, RECORD] } }, avatar });
+
+      try {
+        const sheet = await openRoomInfo(page, wording("room_info.label.members"));
+        const row = sheet.locator("[data-room-avatar-mode]");
+        const switching = row.getByRole("switch", { name: wording("room_info.label.avatar_mode") });
+
+        await switching.waitFor({ timeout: 10_000 });
+        expect(await row.innerText()).toContain(wording("room_info.label.avatar_mode"));
+        // Its line under it breaks after each sentence, and it stands above the members' list.
+        expect((await row.innerText()).split("\n")).toEqual(expect.arrayContaining(wording("room_info.label.avatar_mode_hint").split("\n")));
+        expect(await row.evaluate((node) => node.compareDocumentPosition(document.querySelector("[data-room-members]")!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+        expect(await switching.getAttribute("aria-checked")).toBe("false");
+        expect(await standsOnTop(switching)).toBe(true);
+
+        // The whole row stands inside the width the view gives it.
+        const [box, view] = await Promise.all([row.boundingBox(), sheet.locator("[data-room-info-body]").boundingBox()]);
+
+        expect(box!.x).toBeGreaterThanOrEqual(view!.x);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(view!.x + view!.width + 0.5);
+
+        await press(switching, phone);
+        await until(async () => await switching.getAttribute("aria-checked"), (checked) => checked === "true");
+        expect(avatar.writes).toEqual([true]);
+
+        // A refused write springs back and says the refusal under it.
+        avatar.refusing = true;
+        await press(switching, phone);
+        await row.getByRole("alert").waitFor({ timeout: 10_000 });
+        expect(await row.getByRole("alert").innerText()).toBe(wording("room.error.not_room_leader"));
+        expect(await switching.getAttribute("aria-checked")).toBe("true");
+        expect(avatar.writes).toEqual([true, false]);
+      } finally {
+        await close();
+      }
+    }, 90_000);
+
+    test(`stands no avatar mode for a reader who does not govern the room, nor in a room on the record alone, ${width}px wide`, async () => {
+      for (const avatar of [
+        { governs: false, chatService: true, on: true, writes: [] },
+        { governs: true, chatService: false, on: false, writes: [] }
+      ]) {
+        const { page, close } = await roomOpen(width, height, phone, { avatar });
+
+        try {
+          const sheet = await openRoomInfo(page, wording("room_info.label.members"));
+
+          await sheet.locator("[data-room-members]").waitFor({ timeout: 10_000 });
+          expect(await sheet.locator("[data-room-avatar-mode]").count()).toBe(0);
+        } finally {
+          await close();
+        }
+      }
+    }, 90_000);
+
+    test(`says under a supervisor's row why it cannot answer while the avatar mode is off, and says nothing once it is on, ${width}px wide`, async () => {
+      const avatar: NonNullable<RoomSetUp["avatar"]> = { governs: true, chatService: true, on: false, writes: [] };
+      const services: NonNullable<RoomSetUp["services"]> = {
+        providers: { on: [PROVIDER_A, RECORD] },
+        supervisors: ["agent-a"],
+        labels: { "agent-a": "Agent A" },
+        followsAvatar: true
+      };
+      const { page, close } = await roomOpen(width, height, phone, { services, avatar });
+
+      try {
+        const sheet = await openRoomInfo(page, wording("room_info.label.members"));
+        const reason = sheet.locator('[data-room-members] [data-room-supervisor="agent-a"] [data-room-supervisor-voiceless]');
+        const switching = sheet.locator("[data-room-avatar-mode]").getByRole("switch", { name: wording("room_info.label.avatar_mode") });
+
+        // Off: the row says why, in the pack's sentence, to a reader who governs the room.
+        await reason.waitFor({ timeout: 10_000 });
+        expect(await reason.innerText()).toBe(wording("members.label.avatar_off"));
+        expect(await standsOnTop(reason)).toBe(true);
+
+        // On: the list is read again and the reason is gone.
+        await press(switching, phone);
+        await until(async () => await reason.count(), (count) => count === 0);
+        expect(avatar.writes).toEqual([true]);
+
+        // Off again: it returns.
+        await press(switching, phone);
+        await reason.waitFor({ timeout: 10_000 });
+        expect(avatar.writes).toEqual([true, false]);
+      } finally {
+        await close();
+      }
+    }, 90_000);
+
+    test(`says the reason to a reader who does not govern the room, and none where the avatar mode is on, ${width}px wide`, async () => {
+      for (const on of [false, true]) {
+        const avatar: NonNullable<RoomSetUp["avatar"]> = { governs: false, chatService: true, on, writes: [] };
+        const services: NonNullable<RoomSetUp["services"]> = {
+          providers: { on: [PROVIDER_A, RECORD] },
+          supervisors: ["agent-a"],
+          labels: { "agent-a": "Agent A" },
+          followsAvatar: true
+        };
+        const { page, close } = await roomOpen(width, height, phone, { services, avatar });
+
+        try {
+          const sheet = await openRoomInfo(page, wording("room_info.label.members"));
+
+          await sheet.locator('[data-room-members] [data-room-supervisor="agent-a"]').waitFor({ timeout: 10_000 });
+          expect(await sheet.locator("[data-room-supervisor-voiceless]").count()).toBe(on ? 0 : 1);
+          expect(await sheet.locator("[data-room-avatar-mode]").count()).toBe(0);
+        } finally {
+          await close();
+        }
+      }
+    }, 90_000);
+
+    test(`says on the add-dialog that the avatar mode is off while it is, and offers none to name, ${width}px wide`, async () => {
+      const avatar: NonNullable<RoomSetUp["avatar"]> = { governs: true, chatService: true, on: false, writes: [] };
+      const services: NonNullable<RoomSetUp["services"]> = {
+        providers: { on: [PROVIDER_A, RECORD] },
+        supervisors: ["agent-a"],
+        labels: { "agent-a": "Agent A" },
+        followsAvatar: true
+      };
+      const { page, close } = await roomOpen(width, height, phone, { services, avatar });
+
+      try {
+        const sheet = await openRoomInfo(page, wording("room_info.label.members"));
+
+        await sheet.locator('[data-room-members] [data-room-supervisor="agent-a"]').waitFor({ timeout: 10_000 });
+        await press(sheet.locator("[data-room-let-in]"), phone);
+
+        const dialog = page.getByRole("dialog", { name: wording("members.title.let_in") });
+
+        await dialog.waitFor({ timeout: 10_000 });
+        expect(await dialog.locator("[data-let-in-owner-voice]").innerText()).toBe(wording("room.message.owner_voice_avatar_off", { service: PROVIDER_A.label }));
+        await press(dialog.getByLabel(wording("members.label.choice"), { exact: true }).first(), phone);
+
+        const options = page.getByRole("option");
+
+        await options.first().waitFor({ timeout: 10_000 });
+        expect(await options.evaluateAll((all) => all.every((one) => one.getAttribute("aria-disabled") === "true" || one.hasAttribute("data-disabled")))).toBe(true);
+        expect(services.writes).toEqual([]);
+      } finally {
+        await close();
+      }
+    }, 90_000);
+
     test(`says on the add-dialog why a supervisor without its own bot in the room cannot answer, and offers none to name, ${width}px wide`, async () => {
       const services: NonNullable<RoomSetUp["services"]> = {
         providers: { on: [PROVIDER_A] },
         supervisors: ["agent-a"],
         labels: { "agent-a": "Agent A" },
-        byAccount: [{ name: "agent-c", label: "Agent C", named: false, byAccount: true, on: true, voice: "own-account" }],
+        byAccount: [{ name: "agent-c", label: "Agent C", named: false, byAccount: true, on: true, voice: "own-account", voiceless: null }],
         ownerVoice: { why: "service-down", service: PROVIDER_A.label }
       };
       const { page, close } = await roomOpen(width, height, phone, { services });

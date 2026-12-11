@@ -20,6 +20,8 @@ let named = ["agent-a"];
 // The voice the receiver names for the room's named supervisors: the owner's account, or the record's in a room on the
 // record alone.
 let namedVoice = "owner-account";
+// Why the named supervisors have no voice, where the receiver says they have none.
+let namedVoiceless: string | undefined;
 let ownerVoice: { code: string; provider: string; label: string; reason: string | null } | null = null;
 
 const agency = standIn("AGENCY", (one) =>
@@ -48,7 +50,7 @@ const receiver = standIn("RECEIVER", (one) => {
       default: "agent-a",
       voice: "agent-a",
       items: [
-        ...named.map((name) => ({ agentName: name, defaultAnswerer: name === "agent-a", named: true, byAccount: false, on: true, voice: namedVoice })),
+        ...named.map((name) => ({ agentName: name, defaultAnswerer: name === "agent-a", named: true, byAccount: false, on: true, voice: namedVoice, voiceless: namedVoiceless })),
         { agentName: "agent-d", defaultAnswerer: false, named: false, byAccount: true, on: false, voice: "own-account" }
       ],
       more: false,
@@ -109,7 +111,23 @@ describe("a room's supervisors", () => {
 
     ownerVoice = { code: "room-read-only", provider: "service-a", label: "Service A", reason: null };
     expect((await asked(read, { params: { chatId: "-7" } })).answer?.ownerVoice?.why).toBe("read-only");
+
+    ownerVoice = { code: "avatar-off", provider: "service-a", label: "Service A", reason: null };
+    expect((await asked(read, { params: { chatId: "-7" } })).answer?.ownerVoice).toEqual({
+      why: "avatar-off",
+      service: wording("room.label.road_other", { key: "service-a" })
+    });
     ownerVoice = null;
+  });
+
+  test("says a supervisor with no voice because the avatar mode is off, and none where it has one", async () => {
+    namedVoice = "none";
+    namedVoiceless = "avatar-off";
+    expect((await asked(read, { params: { chatId: "-7" } })).answer?.standing[0]).toMatchObject({ voice: "none", voiceless: "avatar-off" });
+
+    namedVoice = "owner-account";
+    namedVoiceless = undefined;
+    expect((await asked(read, { params: { chatId: "-7" } })).answer?.standing[0]).toMatchObject({ voice: "owner-account", voiceless: null });
   });
 
   test("says a supervisor of a room on the record alone answers as itself", async () => {
@@ -122,8 +140,8 @@ describe("a room's supervisors", () => {
     named = ["agent-a"];
 
     expect((await asked(read, { params: { chatId: "-7" } })).answer?.standing).toEqual([
-      { name: "agent-a", label: "Agent A", named: true, byAccount: false, on: true, voice: "owner-account" },
-      { name: "agent-d", label: "Agent D", named: false, byAccount: true, on: false, voice: "own-account" }
+      { name: "agent-a", label: "Agent A", named: true, byAccount: false, on: true, voice: "owner-account", voiceless: null },
+      { name: "agent-d", label: "Agent D", named: false, byAccount: true, on: false, voice: "own-account", voiceless: null }
     ]);
   });
 

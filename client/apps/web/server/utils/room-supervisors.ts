@@ -4,7 +4,9 @@ import { chatRoadName, receiver, receiverCall } from "./receiver";
 import type { components as ReceiverComponents } from "@bmo/receiver-client/schema";
 import type { RoomOwnerVoice, RoomSupervisorOption, RoomSupervisorStanding, RoomSupervisorsView } from "#shared/types";
 
-type ReceiverAnswerer = ReceiverComponents["schemas"]["Answerer"];
+// The vendored client predates `voiceless`, the receiver's code for why an answerer has no voice, so it stands
+// optional here.
+type ReceiverAnswerer = ReceiverComponents["schemas"]["Answerer"] & { voiceless?: string | null };
 
 // The supervisors a room names and the ones it may still be told to call (docs/web.md, the room screen's members tab):
 // the list the room stands on, the supervisors standing in it as the receiver answers them, and the candidates, the
@@ -31,7 +33,9 @@ function names(held: unknown): string[] {
 function ownerVoiceOf(blocked: { code: string; provider: string } | null | undefined): RoomOwnerVoice | null {
   if (blocked === null || blocked === undefined) return null;
 
-  return { why: blocked.code === "room-read-only" ? "read-only" : "service-down", service: chatRoadName(blocked.provider) };
+  const why = blocked.code === "room-read-only" ? "read-only" : blocked.code === "avatar-off" ? "avatar-off" : "service-down";
+
+  return { why, service: chatRoadName(blocked.provider) };
 }
 
 /** The supervisors standing in a room, named or by their own accounts, as the receiver answers them, each called by
@@ -45,7 +49,8 @@ function standingOf(answerers: readonly ReceiverAnswerer[], supervisors: readonl
     named: answerer.named,
     byAccount: answerer.byAccount,
     on: answerer.on,
-    voice: answerer.voice === "own-account" || answerer.voice === "record" ? answerer.voice : "owner-account"
+    voice: answerer.voice === "own-account" || answerer.voice === "record" || answerer.voice === "none" ? answerer.voice : "owner-account",
+    voiceless: answerer.voice === "none" ? (answerer.voiceless ?? null) : null
   }));
 }
 

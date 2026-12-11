@@ -60,8 +60,15 @@
         data-room-info-tabs
       />
       <div class="min-h-0 flex-1 overflow-y-auto p-4" data-room-info-body>
+        <RoomAvatarModeSwitch
+          v-if="props.governs && shown.has('members')"
+          v-show="tab === 'members'"
+          :chat-id="props.chatId"
+          @turned="void membersPanel?.read()"
+        />
         <RoomMembersPanel
           v-if="shown.has('members')"
+          ref="membersPanel"
           v-show="tab === 'members'"
           :chat-id="props.chatId"
           :title="props.title"
@@ -121,6 +128,8 @@ interface Props {
   // Whether the room's own picture is the reader's to set here: a room they govern and write in that stands as no
   // agent, since an agent's private room wears its agent's picture, set on the agent's page.
   pictureSettable: boolean;
+  // Whether the reader governs the room, who sets its avatar mode.
+  governs: boolean;
 }
 
 // The sheet as wide as its whole row of tabs, and the drawer at one height whichever tab stands; the tabs stand
@@ -152,6 +161,9 @@ const open = defineModel<boolean>("open", { required: true });
 const tab = defineModel<RoomInfoTab>("tab", { required: true });
 // The members tab's dialog that lets people in, which the room's menu opens over the tab.
 const letIn = defineModel<boolean>("letIn", { default: false });
+
+// The members tab, read again where the avatar mode switch is turned, since the reason a supervisor cannot answer follows it.
+const membersPanel = useTemplateRef<{ read: () => Promise<void> }>("membersPanel");
 const emit = defineEmits<{ left: []; show: [messageId: ExactMessageId]; remove: [] }>();
 
 const { t } = useI18n();

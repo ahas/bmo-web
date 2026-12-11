@@ -3192,10 +3192,10 @@ export interface RoomSupervisorsView {
 }
 
 // Why the owner's account cannot answer a room on one of its chat services, by the service's name in the pack:
-// the service's mode for the owner's account does not stand, or the service reads the room in the owner's account
-// alone.
+// the service's mode for the owner's account does not stand, the service reads the room in the owner's account
+// alone, or the room's avatar mode is off.
 export interface RoomOwnerVoice {
-  why: "service-down" | "read-only";
+  why: "service-down" | "read-only" | "avatar-off";
   service: string;
 }
 
@@ -3209,7 +3209,9 @@ export interface RoomSupervisorStanding {
   named: boolean;
   byAccount: boolean;
   on: boolean;
-  voice: "own-account" | "owner-account" | "record";
+  voice: "own-account" | "owner-account" | "record" | "none";
+  // Why the supervisor has no voice in the room, as the receiver's code says it, where `voice` is `none`; null otherwise.
+  voiceless: string | null;
 }
 
 // A supervisor turned off or on in a room, as the receiver now holds it.
@@ -3416,6 +3418,14 @@ export interface RoomEntry {
 // leading it, or the administrator in a room no account and no unit leads (docs/web.md, 「Access」).
 export interface RoomGovernance {
   governs: boolean;
+}
+
+// A room's avatar mode (docs/web.md, the room information's avatar mode): whether a supervisor's words may go out in a
+// person's own messenger account in the room, and whether a chat service carries the room at all, which a room on the
+// record alone has none of.
+export interface RoomAvatarMode {
+  on: boolean;
+  chatService: boolean;
 }
 
 // A room's members, what its chat service gave of them, what the reader may do to them, whether the reader may

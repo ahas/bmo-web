@@ -47,6 +47,9 @@ const agencyUnit = standIn("AGENCY", (one) => {
   return answer({ code: "failed", error: "Not served here." }, 500);
 });
 
+// Whether -17's named supervisor has no voice because the room's avatar mode is off.
+let avatarOff = false;
+
 const receiver = standIn("RECEIVER", (one) => {
   // The supervisors standing in -12, a room on the record alone: the one it names, and one more it names, turned off.
   if (one.path === "/rooms/-12/answerers") {
@@ -71,7 +74,7 @@ const receiver = standIn("RECEIVER", (one) => {
       items: [
         { agentName: "agent-c", defaultAnswerer: false, named: false, byAccount: true, on: true, voice: "own-account" },
         { agentName: "agent-d", defaultAnswerer: false, named: false, byAccount: true, on: false, voice: "own-account" },
-        { agentName: "agent-a", defaultAnswerer: true, named: true, byAccount: false, on: true, voice: "owner-account" }
+        { agentName: "agent-a", defaultAnswerer: true, named: true, byAccount: false, on: true, ...(avatarOff ? { voice: "none", voiceless: "avatar-off" } : { voice: "owner-account" }) }
       ],
       more: false,
       ownerVoice: null
@@ -208,10 +211,22 @@ describe("a room's members", () => {
       entry: { letIn: true, takeOut: true, messenger: false, leaves: true },
       mayMute: false,
       supervisors: [
-        { name: "agent-a", label: "Agent A", named: true, byAccount: false, on: true, voice: "record" },
-        { name: "agent-b", label: "agent-b", named: true, byAccount: false, on: false, voice: "record" }
+        { name: "agent-a", label: "Agent A", named: true, byAccount: false, on: true, voice: "record", voiceless: null },
+        { name: "agent-b", label: "agent-b", named: true, byAccount: false, on: false, voice: "record", voiceless: null }
       ]
     });
+  });
+
+  test("say why a supervisor with no voice has none where the avatar mode is off, and no reason where it is on", async () => {
+    const named = async () => (await asked(read, { params: { chatId: "-17" } })).answer?.supervisors.find((one) => one.name === "agent-a");
+
+    avatarOff = true;
+    try {
+      expect(await named()).toMatchObject({ voice: "none", voiceless: "avatar-off" });
+    } finally {
+      avatarOff = false;
+    }
+    expect(await named()).toMatchObject({ voice: "owner-account", voiceless: null });
   });
 
   test("stand the supervisors by their names where the agency does not answer, and none where the receiver does not", async () => {
@@ -271,7 +286,7 @@ describe("a supervisor whose bot is one of a room's people", () => {
     agencyUnit.asked.length = 0;
 
     const { answer } = await asked(read, { params: { chatId: "-17" } });
-    const agentC = { name: "agent-c", label: "Agent C", named: false, byAccount: true, on: true, voice: "own-account" as const };
+    const agentC = { name: "agent-c", label: "Agent C", named: false, byAccount: true, on: true, voice: "own-account" as const, voiceless: null };
 
     expect(answer?.members).toEqual([
       { person: KNOWN, name: "member-a", status: null, account: "7", inConsole: false, muted: null, supervisor: null },

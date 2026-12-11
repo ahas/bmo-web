@@ -1012,6 +1012,7 @@ room:
     room_open_missed_one: "{names}: {reason}"
     owner_voice_down: "{service} can't send as you, so a supervisor without its own bot in this room can't answer here."
     owner_voice_read_only: "{service} only reads this room through your account, so a supervisor without its own bot in this room can't answer here."
+    owner_voice_avatar_off: "Avatar mode is off, so a supervisor without its own bot in this room can't answer here."
     delete_ask: Delete this message?
     delete_note: "The message's words are removed, and its place stays."
     forwarded: "Forwarded to the {room} room."
@@ -2502,6 +2503,7 @@ members:
     no_wake: Don't wake on this user's messages
     supervisor: Supervisor
     answers: Answer messages
+    avatar_off: "Can't answer: avatar mode is off."
   status:
     loading: Loading members…
   action:
@@ -2527,6 +2529,8 @@ room_info:
   title:
     sheet: Room info
   label:
+    avatar_mode_hint: "When on, supervisors answer this room in your own account.\nWhen off, they answer only through a bot account."
+    avatar_mode: "Avatar mode"
     members: Members
     media: Media
     files: Files
@@ -2550,6 +2554,7 @@ room_info:
     music_loading: Loading music…
     voice_loading: Loading voice messages…
   error:
+    avatar_mode_failed: "Could not turn avatar mode on or off."
     media_failed: "Couldn't load media."
     files_failed: "Couldn't load files."
     links_failed: "Couldn't load links."

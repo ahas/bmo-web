@@ -128,6 +128,7 @@
                 :manages="manages"
                 :removable="removable"
                 :picture-settable="governs && roomAgent === null"
+                :governs="governs"
                 @left="void roomLeft()"
                 @remove="removalOpen = true"
                 @show="showInMessage"

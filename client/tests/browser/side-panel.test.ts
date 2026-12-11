@@ -387,6 +387,13 @@ describe.skipIf(!origin || !touchReady())("the side panel", () => {
 
         expect(tabs.length).toBeGreaterThan(0);
         for (const text of tabs) expect(text).not.toMatch(/\d/);
+
+        // The count stood on the open button below the width and on the strip beside the page: no label carries it now.
+        await page.waitForFunction(
+          () => [...document.querySelectorAll("[data-notice-count]")].every((one) => !/·\s*\d/.test(one.getAttribute("aria-label") ?? "")),
+          null,
+          { timeout: 20_000 }
+        );
       } finally {
         await context.close();
       }

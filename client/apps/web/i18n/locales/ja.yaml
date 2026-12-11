@@ -215,7 +215,7 @@ common:
     bmo_answering: チャットエージェントが返信を書いています…
     brightness: "明るさ {n}%"
     copied: コピーしました
-    item_moved: "{name}、{n}件中{place}番目"
+    item_moved: "{name}、{count}件中{place}番目"
     item_picked: "{name}を持ち上げました"
     item_put_back: "{name}を元の位置に戻しました"
     item_set_down: "{name}を{place}番目に置きました"
@@ -1011,7 +1011,7 @@ room:
     leave_ask: このルームから退出しますか？
     leave_note: ルーム一覧から消え、再びメンバーに追加されるまでこのルームは見られません。会話の記録はそのまま残ります。
     left: ルームから退出しました。
-    room_open_missed: "ルームを作成しましたが、{n}人を追加できませんでした。"
+    room_open_missed: "ルームを作成しましたが、{count}人を追加できませんでした。"
     room_open_missed_one: "{names}: {reason}"
     owner_voice_down: "{service}では自分のアカウントで送れないため、このルームにボットアカウントがない監督者は応答できません。"
     owner_voice_read_only: "{service}ではこのルームを自分のアカウントで読むだけのため、このルームにボットアカウントがない監督者は応答できません。"
@@ -1377,8 +1377,8 @@ screens:
     tab_state_too_large: タブの状態が大きすぎます。
   aria:
     room_typing: 入力中
-    room_unread: "未読メッセージ {n} 件"
-    screen_unread: "{name} 未読 {n} 件"
+    room_unread: "未読メッセージ {count} 件"
+    screen_unread: "{name} 未読 {count} 件"
 siren:
   error:
     load_failed: サイレンを読み込めませんでした。
@@ -1417,7 +1417,7 @@ siren:
     new_tokens: 直近1分の新規トークン
     new_tokens_of: "新規 {tokens}"
     no_known_cause: 記録された原因なし
-    note_burst: "{seconds}秒間にリクエスト {n} 件"
+    note_burst: "{seconds}秒間にリクエスト {count} 件"
     note_compact: 圧縮
     note_effort_model: モデル・強度の変更
     note_image: 画像
@@ -2074,7 +2074,7 @@ roster:
     belonging: 所属
     private_room: 個人トーク
     group_room: グループ
-    message_count: "メッセージ {n}件"
+    message_count: "メッセージ {count}件"
     context: "{carried}/{window} {share}%"
     no_rooms: ルームなし
     no_agents: エージェントなし
@@ -2089,7 +2089,7 @@ roster:
     profile: プロフィールを変更
     add_post: 兼務を追加
   aria:
-    count: "見つかったユーザー {n}人"
+    count: "見つかったユーザー {count}人"
     person_tabs: ユーザー情報タブ
   status:
     active: 有効
@@ -2169,7 +2169,7 @@ organization:
     heads: 組織長
     no_heads: 組織長なし
     no_members: メンバーなし
-    members: "メンバー {n}人"
+    members: "メンバー {count}人"
     left_member: "{name}（退会）"
     machine: "{name}のデバイス"
     machine_none: 接続されたデバイスなし
@@ -2186,7 +2186,7 @@ organization:
     unit_machines_person: "メンバー"
     linux: Linux·WSL
     windows: Windows
-    chosen: "{n}人を選択"
+    chosen: "{count}人を選択"
     move_to: 異動先の組織
     role: 役割
     role_head: 組織長
@@ -2214,7 +2214,7 @@ organization:
     acting_person: 代行者
     acting_end: 終了日
     acting_replaces: "現在代行中の{name}の職務代行は終了します。"
-    posts: "兼務 {n}人"
+    posts: "兼務 {count}人"
     no_posts: 兼務なし
     post_mark: 兼務
     post_person: 対象者
@@ -2343,7 +2343,7 @@ org_memory:
     choose_unit: 組織一覧から記憶を書き込める組織を選択してください。
     own: この組織の記憶
     no_memories: 記憶なし
-    proposals: "提案 {n}件"
+    proposals: "提案 {count}件"
     no_proposals: 提案なし
     proposed_by: "{name} · {when}"
     inherited: 上位組織の記憶
@@ -2376,7 +2376,7 @@ org_memory:
     layer_organisation: "組織の記憶を読む"
     base: "全体の記憶"
     base_none: "全体の記憶なし"
-    review: "レビュー {n}件"
+    review: "レビュー {count}件"
     review_none: "レビューする候補なし"
     review_source: "{brain} · 記憶 {id}"
     type_tip: "ヒント"
@@ -2518,7 +2518,7 @@ members:
     unlisted: チャットサービスがメンバー一覧を提供していません。
     person: メンバー
     unit: 組織
-    unit_people: "メンバー {n}人"
+    unit_people: "メンバー {count}人"
     agent: エージェント
     choice: メンバー
     find: 名前・組織・監督者で検索
@@ -2773,7 +2773,7 @@ org_agents:
     tab: エージェント設定
     instructions_own: 指針
     instructions_none: 指針なし
-    instructions_above: "上位組織の指針 {n} 件が先に適用されます。"
+    instructions_above: "上位組織の指針 {count} 件が先に適用されます。"
     instructions_note: この組織と下位組織の人のエージェントが、すべての会話で従います。
     persona_own: ペルソナを使う
     persona_none: ペルソナなし
@@ -2877,7 +2877,7 @@ own_agents:
     organisation_first: "自分の指示より先に適用されます。"
     all_agents: "すべてのエージェント"
     instructions_note: "ロールの後、ペルソナの前で従い、組織の指示が先に適用されます。"
-    characters: "{n} / {most} 文字"
+    characters: "{count} / {most} 文字"
   action:
     add: "エージェントを追加"
     back: "元に戻す"
@@ -2967,7 +2967,7 @@ org_mail:
     outgoing: 送信サーバー
     incoming_none: 受信サーバーなし
     outgoing_none: 送信サーバーなし
-    accounts: "アカウント {n}件"
+    accounts: "アカウント {count}件"
     protocol: プロトコル
     protocol_imap: IMAP
     protocol_pop3: POP3
@@ -3413,7 +3413,7 @@ agents:
     account_secret: "保存したシークレット"
     account_workspace: "ワークスペース"
     account_workspace_named: "ワークスペース {workspace}"
-    account_roads: "{n} 件の経路が使用中"
+    account_roads: "{count} 件の経路が使用中"
     roads: "経路"
     provider_key: "API キー"
     sleep_on: "毎晩眠る"
@@ -3800,7 +3800,7 @@ agents:
     provider_custom: "手動で追加"
     provider_models: "モデル · {models}"
     provider_no_models: "モデルなし"
-    most_runs: "同時リクエスト {n}"
+    most_runs: "同時リクエスト {count}"
     most_runs_none: "同時リクエスト制限なし"
     sleep_loading: "睡眠の設定を読み込み中"
     call_running: 実行中
@@ -4940,7 +4940,7 @@ app_catalogue:
     version: バージョン
     shared: 共有日時
     installs: インストール
-    installs_count: "{n}人がインストール"
+    installs_count: "{count}人がインストール"
     targets: 共有先
     permissions: 要求する権限
     review: レビュー報告
@@ -5387,7 +5387,7 @@ security:
     second_factor: "2段階認証"
     factor_on: "使用中"
     factor_off: "未使用"
-    codes_left: "リカバリーコード残り {n} 個"
+    codes_left: "リカバリーコード残り {count} 個"
     required_by_org: "組織が必須にしています"
     devices: "ログイン中の端末"
     this_device: "この端末"
@@ -5524,7 +5524,7 @@ removal:
     login: "ユーザー ID {login}"
     home: "組織 {unit}"
     home_in: "組織 {unit}（{company}）"
-    people: "メンバー{n}人"
+    people: "メンバー{count}人"
     with_people: メンバーも完全に削除
     left_person: "{name}（退職）"
     confirm: 名前の確認
@@ -5647,7 +5647,7 @@ removal:
     script_needs_yes: 端末のない実行は --yes なしでは削除しません。
     script_ask: "削除するには名前をそのまま入力してください（{name}）:"
     script_account: "アカウント {user} · {name} · {login}"
-    script_unit: "組織 {unit} · {name} · {n}組織"
+    script_unit: "組織 {unit} · {name} · {count}組織"
     script_person: "メンバー {user} · {name}"
     script_stopped: "止まりました。\n同じコマンドを再実行すると止まったところから続けて削除します。"
     missing_name: 名前を入力してください。

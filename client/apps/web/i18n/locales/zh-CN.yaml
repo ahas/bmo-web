@@ -215,7 +215,7 @@ common:
     bmo_answering: 聊天智能体正在撰写回复…
     brightness: "亮度 {n}%"
     copied: 已复制
-    item_moved: "{name}，第 {place} 个，共 {n} 个"
+    item_moved: "{name}，第 {place} 个，共 {count} 个"
     item_picked: "已拿起 {name}"
     item_put_back: "{name} 已放回原处"
     item_set_down: "{name} 已放到第 {place} 个"
@@ -1011,7 +1011,7 @@ room:
     leave_ask: 要退出此房间吗？
     leave_note: 它会从房间列表中消失，在再次被添加为成员之前无法查看此房间。聊天记录会保留。
     left: 已退出房间。
-    room_open_missed: "已创建房间，但有 {n} 人未能添加。"
+    room_open_missed: "已创建房间，但有 {count} 人未能添加。"
     room_open_missed_one: "{names}：{reason}"
     owner_voice_down: "{service}无法用我的账号发送，因此此房间里没有自己机器人账号的主管无法回复。"
     owner_voice_read_only: "{service}只用我的账号读取此房间，因此此房间里没有自己机器人账号的主管无法回复。"
@@ -1377,8 +1377,8 @@ screens:
     tab_state_too_large: 标签页状态过大。
   aria:
     room_typing: 正在输入
-    room_unread: "{n} 条未读消息"
-    screen_unread: "{name} 未读 {n} 条"
+    room_unread: "{count} 条未读消息"
+    screen_unread: "{name} 未读 {count} 条"
 siren:
   error:
     load_failed: 无法加载警报。
@@ -1417,7 +1417,7 @@ siren:
     new_tokens: 最近 1 分钟新 token
     new_tokens_of: "新 {tokens}"
     no_known_cause: 无记录的原因
-    note_burst: "{seconds} 秒内请求 {n} 次"
+    note_burst: "{seconds} 秒内请求 {count} 次"
     note_compact: 压缩
     note_effort_model: 模型·强度变更
     note_image: 图片
@@ -2074,7 +2074,7 @@ roster:
     belonging: 所属
     private_room: 私聊
     group_room: 群组
-    message_count: "{n} 条消息"
+    message_count: "{count} 条消息"
     context: "{carried}/{window} {share}%"
     no_rooms: 无房间
     no_agents: 无智能体
@@ -2089,7 +2089,7 @@ roster:
     profile: 编辑个人资料
     add_post: 添加兼职
   aria:
-    count: "找到 {n} 位用户"
+    count: "找到 {count} 位用户"
     person_tabs: 用户信息标签页
   status:
     active: 已激活
@@ -2169,7 +2169,7 @@ organization:
     heads: 负责人
     no_heads: 无负责人
     no_members: 无成员
-    members: "{n} 名成员"
+    members: "{count} 名成员"
     left_member: "{name}（已离职）"
     machine: "{name}的设备"
     machine_none: 未连接设备
@@ -2186,7 +2186,7 @@ organization:
     unit_machines_person: "成员"
     linux: Linux·WSL
     windows: Windows
-    chosen: "已选择 {n} 人"
+    chosen: "已选择 {count} 人"
     move_to: 调往的组织
     role: 角色
     role_head: 负责人
@@ -2214,7 +2214,7 @@ organization:
     acting_person: 代理人
     acting_end: 结束日期
     acting_replaces: "当前由{name}代理的职务将结束。"
-    posts: "{n} 人兼职"
+    posts: "{count} 人兼职"
     no_posts: 无兼职
     post_mark: 兼职
     post_person: 对象
@@ -2343,7 +2343,7 @@ org_memory:
     choose_unit: 请从组织列表中选择可以写入记忆的组织。
     own: 本组织的记忆
     no_memories: 无记忆
-    proposals: "{n} 条提议"
+    proposals: "{count} 条提议"
     no_proposals: 无提议
     proposed_by: "{name} · {when}"
     inherited: 上级组织的记忆
@@ -2376,7 +2376,7 @@ org_memory:
     layer_organisation: "读取组织记忆"
     base: "全局记忆"
     base_none: "没有全局记忆"
-    review: "待审 {n} 条"
+    review: "待审 {count} 条"
     review_none: "没有待审候选"
     review_source: "{brain} · 记忆 {id}"
     type_tip: "提示"
@@ -2518,7 +2518,7 @@ members:
     unlisted: 聊天服务未提供成员列表。
     person: 人员
     unit: 组织
-    unit_people: "{n} 名成员"
+    unit_people: "{count} 名成员"
     agent: 智能体
     choice: 成员
     find: 按姓名、组织或主管搜索
@@ -2773,7 +2773,7 @@ org_agents:
     tab: 智能体设置
     instructions_own: 指引
     instructions_none: 无指引
-    instructions_above: "上级组织的 {n} 条指引优先适用。"
+    instructions_above: "上级组织的 {count} 条指引优先适用。"
     instructions_note: 此组织及下级组织成员的智能体在所有对话中都会遵循。
     persona_own: 使用人设
     persona_none: 不使用人设
@@ -2877,7 +2877,7 @@ own_agents:
     organisation_first: "先于我的指示适用。"
     all_agents: "所有智能体"
     instructions_note: "在角色之后、人设之前遵循，组织指示先适用。"
-    characters: "{n} / {most} 字"
+    characters: "{count} / {most} 字"
   action:
     add: "添加智能体"
     back: "还原"
@@ -2967,7 +2967,7 @@ org_mail:
     outgoing: 发件服务器
     incoming_none: 没有收件服务器
     outgoing_none: 没有发件服务器
-    accounts: "{n} 个账户"
+    accounts: "{count} 个账户"
     protocol: 协议
     protocol_imap: IMAP
     protocol_pop3: POP3
@@ -3413,7 +3413,7 @@ agents:
     account_secret: "已保存的密钥"
     account_workspace: "工作区"
     account_workspace_named: "工作区 {workspace}"
-    account_roads: "有 {n} 条路径在使用"
+    account_roads: "有 {count} 条路径在使用"
     roads: "路径"
     provider_key: "API 密钥"
     sleep_on: "每晚睡眠"
@@ -3800,7 +3800,7 @@ agents:
     provider_custom: "手动添加"
     provider_models: "模型 · {models}"
     provider_no_models: "未选择模型"
-    most_runs: "并发请求 {n}"
+    most_runs: "并发请求 {count}"
     most_runs_none: "并发请求不限"
     sleep_loading: "正在读取睡眠设置"
     call_running: 运行中
@@ -4940,7 +4940,7 @@ app_catalogue:
     version: 版本
     shared: 共享时间
     installs: 安装
-    installs_count: "{n} 人已安装"
+    installs_count: "{count} 人已安装"
     targets: 共享对象
     permissions: 所需权限
     review: 审查报告
@@ -5387,7 +5387,7 @@ security:
     second_factor: "两步验证"
     factor_on: "已开启"
     factor_off: "未开启"
-    codes_left: "剩余 {n} 个恢复码"
+    codes_left: "剩余 {count} 个恢复码"
     required_by_org: "组织要求"
     devices: "已登录设备"
     this_device: "此设备"
@@ -5524,7 +5524,7 @@ removal:
     login: "用户名 {login}"
     home: "组织 {unit}"
     home_in: "组织 {unit}（{company}）"
-    people: "成员{n}人"
+    people: "成员{count}人"
     with_people: 同时永久删除成员
     left_person: "{name}（已离职）"
     confirm: 确认名称
@@ -5647,7 +5647,7 @@ removal:
     script_needs_yes: 没有终端的运行在没有 --yes 时不会删除。
     script_ask: "要删除，请原样输入名称（{name}）:"
     script_account: "账号 {user} · {name} · {login}"
-    script_unit: "组织 {unit} · {name} · 共{n}个组织"
+    script_unit: "组织 {unit} · {name} · 共{count}个组织"
     script_person: "成员 {user} · {name}"
     script_stopped: "已停止。\n再次运行相同命令将从停止处继续删除。"
     missing_name: 请输入名称。

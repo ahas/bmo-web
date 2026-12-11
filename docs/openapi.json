@@ -13716,7 +13716,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Sets the permission to personalise one's BMO on a unit, inherit removing it; for a head of the unit.",
+        "summary": "Sets the permission to personalise one's BMO on a unit, inherit removing it; for a head of the unit and a platform administrator.",
         "tags": [
           "BMO profiles"
         ],
@@ -13781,7 +13781,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The permission to personalise one's BMO across a unit: the unit and every unit below it, each after its parent, and every person standing in one of them, each with its setting and what it resolves to; for a head of the unit.",
+        "summary": "The permission to personalise one's BMO across a unit: the unit and every unit below it, each after its parent, and every person standing in one of them, each with its setting and what it resolves to; for a head of the unit and a platform administrator.",
         "tags": [
           "BMO profiles"
         ],
@@ -15660,7 +15660,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Replaces a person's own name, call names and persona for their BMO, by the user themselves where they may personalise it; answers the profile as it stands.",
+        "summary": "Replaces a person's own name, call names and persona for their BMO, by whoever may personalise it: the user themselves where the permission allows, or a platform administrator whatever it says, the parts then taking effect only where the person's own permission allows; answers the profile as it stands.",
         "tags": [
           "BMO profiles"
         ],
@@ -15729,7 +15729,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Sets the permission to personalise one's BMO on a person, inherit removing it; for a head of the person's unit.",
+        "summary": "Sets the permission to personalise one's BMO on a person, inherit removing it; for a head of the person's unit and a platform administrator.",
         "tags": [
           "BMO profiles"
         ],
@@ -15786,7 +15786,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Takes a person's own picture for their BMO away, by the user themselves where they may personalise it.",
+        "summary": "Takes a person's own picture for their BMO away, by whoever may personalise that BMO: the user themselves where the permission allows, or a platform administrator.",
         "tags": [
           "BMO profiles"
         ],
@@ -15916,7 +15916,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Sets a person's own picture for their BMO from the body's bytes, a PNG, JPEG, WebP or GIF of at most 10 MB, by the user themselves where they may personalise it.",
+        "summary": "Sets a person's own picture for their BMO from the body's bytes, a PNG, JPEG, WebP or GIF of at most 10 MB, by whoever may personalise that BMO: the user themselves where the permission allows, or a platform administrator.",
         "tags": [
           "BMO profiles"
         ],

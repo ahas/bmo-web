@@ -22,13 +22,14 @@ use bmo_web_client::{
 };
 use sea_orm::{ConnectionTrait, QueryResult, Value};
 use sumida::api::authz::Authz;
+use sumida::api::authz::subject::SubjectSet;
 
 use crate::chain::{self, Link, Subject};
 use crate::ids::shown;
 use crate::pictures::{PICTURE_MOST, picture_answer, picture_in};
 use crate::routes::{Answer, Body, user_in};
 use crate::unit_pictures;
-use crate::units::{company_of, heads, path_of, unit_of_user};
+use crate::units::{UNIT, company_of, heads, path_of, unit_of_user};
 use crate::users::user_subject;
 use crate::{Refusal, Service, all, now_ms, one, run};
 
@@ -93,10 +94,28 @@ async fn heads_unit<C: ConnectionTrait>(db: &C, caller: &Caller, unit: i32) -> R
   }
 }
 
-/// Whether the caller sets who may personalise their BMO on a unit or a person of it: the platform administrator, who
-/// writes every link of the delegation chain, or a head of the unit.
+/// What the caller's user is checked as, none for a call naming no user or one naming a user who does not stand.
+async fn caller_subject<C: ConnectionTrait>(
+  db: &C,
+  caller: &Caller,
+) -> Result<Option<SubjectSet>, Refusal> {
+  let Some(user) = caller.user else {
+    return Ok(None);
+  };
+
+  match user_subject(db, user).await {
+    Err(refusal) if refusal.status == StatusCode::NOT_FOUND => Ok(None),
+    subject => subject.map(Some),
+  }
+}
+
+/// Whether the caller sets who may personalise their BMO on a unit or a person of it: whoever holds the rules'
+/// `bmo_personalize` on the unit, a head of it or a platform administrator.
 async fn sets_permission<C: ConnectionTrait>(db: &C, caller: &Caller, unit: i32) -> Result<bool, Refusal> {
-  Ok(administers(db, caller).await? || heads_unit(db, caller, unit).await?)
+  match caller_subject(db, caller).await? {
+    Some(subject) => Ok(Authz::check(UNIT, unit, SET_PERMISSION, &subject, db).await?),
+    None => Ok(false),
+  }
 }
 
 /// Whether the caller reads what stands on a unit: the deployment's own call, or a head of the unit.
@@ -442,7 +461,7 @@ pub fn personalize_kind() -> ChainKind {
     default: Some(serde_json::Value::Bool(false)),
     rules: false,
     levels: vec![ChainLevel::Platform, ChainLevel::Unit, ChainLevel::Person],
-    unit_permission: crate::units::HEADS.to_owned(),
+    unit_permission: SET_PERMISSION.to_owned(),
     person_writer: ChainPersonWriter::Heads,
     person_raises: false,
     titles: Default::default(),
@@ -490,18 +509,44 @@ async fn is_administrator<C: ConnectionTrait>(db: &C, user: i32) -> Result<bool,
   Ok(Authz::is_superuser(&user_subject(db, user).await?, db).await?)
 }
 
-/// Whether a person standing in `unit` may personalise their BMO: always for a platform administrator, else as the
-/// chain resolves for them, their own setting first.
-pub async fn may_personalize<C: ConnectionTrait>(db: &C, user: i32, unit: i32) -> Result<bool, Refusal> {
-  if is_administrator(db, user).await? {
-    return Ok(true);
-  }
+/// A person's own BMO as the rules know it, named by its owner's user id (`bmo.sz`).
+const OWN_BMO: &str = "bmo_own_agent";
 
+/// The organisation permission that sets whether the people of a unit may personalise their BMO (`bmo.sz`).
+const SET_PERMISSION: &str = "bmo_personalize";
+
+/// Whether the delegation chain lets a person standing in `unit` personalise their BMO, their own setting first.
+async fn chain_allows<C: ConnectionTrait>(db: &C, user: i32, unit: i32) -> Result<bool, Refusal> {
   let kind = personalize_kind();
   let path = chain::Path::of_person(chain::units_down_to(db, unit).await?, user);
   let held = chain::entries(db, &kind.key, Some(&path.links)).await?;
 
   Ok(flag_of(chain::resolve_on(&kind, &path, &held, &[]).value).unwrap_or(false))
+}
+
+/// Whether the rules give the caller `permission` on the BMO the user `owner` owns.
+async fn holds_on_own_bmo<C: ConnectionTrait>(
+  db: &C,
+  caller: &SubjectSet,
+  owner: i32,
+  permission: &str,
+) -> Result<bool, Refusal> {
+  Ok(Authz::check(OWN_BMO, owner, permission, caller, db).await?)
+}
+
+/// Whether the caller may personalise the BMO the user `owner` owns, given `allowed`, what the chain resolves for the
+/// owner: whoever administers it, which the rules give the platform administrator whatever the chain says, or its
+/// owner where the chain allows.
+pub async fn may_personalize<C: ConnectionTrait>(
+  db: &C,
+  caller: &SubjectSet,
+  owner: i32,
+  allowed: bool,
+) -> Result<bool, Refusal> {
+  Ok(
+    holds_on_own_bmo(db, caller, owner, "has_admin").await?
+      || (allowed && holds_on_own_bmo(db, caller, owner, "has_owner").await?),
+  )
 }
 
 async fn set_permission<C: ConnectionTrait>(
@@ -534,7 +579,8 @@ struct Standing {
 
 impl Standing {
   async fn of<C: ConnectionTrait>(db: &C, user: i32, unit: i32) -> Result<Self, Refusal> {
-    let personalize = may_personalize(db, user, unit).await?;
+    let allowed = chain_allows(db, user, unit).await?;
+    let personalize = may_personalize(db, &user_subject(db, user).await?, user, allowed).await?;
     let company = path_of(db, unit).await?.into_iter().next();
     let path = chain::Path::of_person(chain::units_down_to(db, unit).await?, user);
     let nearest = |key: &'static str| {
@@ -730,7 +776,8 @@ async fn profile_read_by<C: ConnectionTrait>(
   Ok((user, unit))
 }
 
-/// The person a change of their own profile names, once the caller is found to be them and permitted.
+/// The person a change of their own profile names, once the caller is found to be permitted: the person where the
+/// chain allows, or the platform administrator.
 async fn own_set_by<C: ConnectionTrait>(
   db: &C,
   path: &str,
@@ -738,16 +785,25 @@ async fn own_set_by<C: ConnectionTrait>(
 ) -> Result<(i32, i32), Refusal> {
   let (user, unit) = person_in(db, path).await?;
 
-  if caller(headers).user != Some(user) {
-    return Err(Refusal::forbidden("a person's own BMO profile is set by the person themselves"));
+  let Some(subject) = caller_subject(db, &caller(headers)).await? else {
+    return Err(Refusal::forbidden(
+      "a person's own BMO profile is set by the person or the administrator",
+    ));
+  };
+  let allowed = chain_allows(db, user, unit).await?;
+
+  if may_personalize(db, &subject, user, allowed).await? {
+    return Ok((user, unit));
   }
-  if !may_personalize(db, user, unit).await? {
+  if holds_on_own_bmo(db, &subject, user, "has_owner").await? {
     return Err(
       Refusal::forbidden("the person may not personalise their BMO").coded("personalize-withheld"),
     );
   }
 
-  Ok((user, unit))
+  Err(Refusal::forbidden(
+    "a person's own BMO profile is set by the person or the administrator",
+  ))
 }
 
 async fn profile_route(
@@ -918,8 +974,8 @@ pub async fn permissions<C: ConnectionTrait>(db: &C, unit: i32) -> Result<AgentP
     let user: i32 = row.try_get("", "id")?;
     let stands_in: i32 = row.try_get("", "organization_id")?;
     let path = chain::Path::of_person(paths.get(&stands_in).cloned().unwrap_or_default(), user);
-    let allowed = is_administrator(db, user).await?
-      || flag_of(chain::resolve_on(&kind, &path, &held, &[]).value).unwrap_or(false);
+    let chained = flag_of(chain::resolve_on(&kind, &path, &held, &[]).value).unwrap_or(false);
+    let allowed = may_personalize(db, &user_subject(db, user).await?, user, chained).await?;
 
     people.push(AgentPermissionPerson {
       user: shown(user),

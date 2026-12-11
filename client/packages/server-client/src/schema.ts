@@ -1532,7 +1532,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Sets the permission to personalise one's BMO on a unit, inherit removing it; for a head of the unit. */
+        /** Sets the permission to personalise one's BMO on a unit, inherit removing it; for a head of the unit and a platform administrator. */
         put: operations["setUnitAgentPermission"];
         post?: never;
         delete?: never;
@@ -1548,7 +1548,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The permission to personalise one's BMO across a unit: the unit and every unit below it, each after its parent, and every person standing in one of them, each with its setting and what it resolves to; for a head of the unit. */
+        /** The permission to personalise one's BMO across a unit: the unit and every unit below it, each after its parent, and every person standing in one of them, each with its setting and what it resolves to; for a head of the unit and a platform administrator. */
         get: operations["agentPermissions"];
         put?: never;
         post?: never;
@@ -1897,7 +1897,7 @@ export interface paths {
         };
         /** The BMO profile standing for a user, each part with where it came from, whether they may personalise it, and their own parts as kept; for the user themselves and a head of the user's unit. */
         get: operations["userAgent"];
-        /** Replaces a person's own name, call names and persona for their BMO, by the user themselves where they may personalise it; answers the profile as it stands. */
+        /** Replaces a person's own name, call names and persona for their BMO, by whoever may personalise it: the user themselves where the permission allows, or a platform administrator whatever it says, the parts then taking effect only where the person's own permission allows; answers the profile as it stands. */
         put: operations["setUserAgent"];
         post?: never;
         delete?: never;
@@ -1914,7 +1914,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Sets the permission to personalise one's BMO on a person, inherit removing it; for a head of the person's unit. */
+        /** Sets the permission to personalise one's BMO on a person, inherit removing it; for a head of the person's unit and a platform administrator. */
         put: operations["setUserAgentPermission"];
         post?: never;
         delete?: never;
@@ -1932,10 +1932,10 @@ export interface paths {
         };
         /** The bytes of the picture standing for a user's BMO, their own, with their type; 404 where none stands. */
         get: operations["userAgentPicture"];
-        /** Sets a person's own picture for their BMO from the body's bytes, a PNG, JPEG, WebP or GIF of at most 10 MB, by the user themselves where they may personalise it. */
+        /** Sets a person's own picture for their BMO from the body's bytes, a PNG, JPEG, WebP or GIF of at most 10 MB, by whoever may personalise that BMO: the user themselves where the permission allows, or a platform administrator. */
         put: operations["setUserAgentPicture"];
         post?: never;
-        /** Takes a person's own picture for their BMO away, by the user themselves where they may personalise it. */
+        /** Takes a person's own picture for their BMO away, by whoever may personalise that BMO: the user themselves where the permission allows, or a platform administrator. */
         delete: operations["deleteUserAgentPicture"];
         options?: never;
         head?: never;

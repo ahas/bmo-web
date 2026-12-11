@@ -328,7 +328,7 @@ async fn the_permission_is_read_nearest_first_and_withheld_where_none_is_set() {
     );
   }
 
-  // The administrator may always, with nothing set on them or their company.
+  // The administrator may always, with nothing set on them or their company: the rules say it, not the flag.
   assert!(tree.personalizes(tree.admin).await);
 
   // Across the company: each unit after its parent with its setting and what it resolves to, and each person.
@@ -606,6 +606,96 @@ async fn the_administrator_reads_and_sets_the_permission_where_he_heads_no_unit(
 
   assert_eq!(said["units"][0]["setting"], "allow", "{said}");
   assert!(tree.personalizes(tree.outsider).await);
+}
+
+#[tokio::test]
+async fn the_administrator_passes_from_the_rules_whatever_the_flag_says() {
+  ready();
+  let tree = tree().await;
+  let app = &tree.app;
+  let person = tree.person;
+  let own = format!("/users/{}/agent", person.0);
+  let own_picture = format!("/users/{}/agent/picture", person.0);
+
+  // The flag denied on the administrator himself does not bind him: the rules give him the pass.
+  tree.permit(None, Some(tree.admin.0), "deny").await;
+
+  assert!(tree.personalizes(tree.admin).await);
+
+  let (status, said) = asked(
+    app,
+    Method::PUT,
+    &format!("/users/{}/agent", tree.admin.0),
+    Some(json!({ "name": "Boss" })),
+    tree.admin,
+  )
+  .await;
+
+  assert_eq!(status, StatusCode::OK, "{said}");
+  assert_eq!(said["name"], json!({ "from": "own", "name": "Boss" }), "{said}");
+
+  // Another person's parts, whom the flag withholds from: the administrator writes them, they are kept, and none takes
+  // effect.
+  assert!(!tree.personalizes(person).await);
+
+  let (status, said) = asked(app, Method::PUT, &own, Some(json!({ "name": "Theirs" })), tree.admin).await;
+
+  assert_eq!(status, StatusCode::OK, "{said}");
+  assert_eq!(said["personalize"], false, "{said}");
+  assert_eq!(said["own"]["name"], "Theirs", "{said}");
+
+  // The profile standing for the person, read as its owner, carries no part of the administrator's writing.
+  assert_eq!(tree.profile(person).await["name"], json!({ "from": "deployment" }));
+  assert_eq!(
+    sent(app, Method::PUT, &own_picture, Some(("image/jpeg", JPEG.to_vec())), tree.admin)
+      .await
+      .0,
+    StatusCode::NO_CONTENT
+  );
+  assert_eq!(tree.picture().await, Err(StatusCode::NOT_FOUND));
+
+  // The person's own flag now allows it, and what the administrator wrote stands.
+  tree.permit(None, Some(person.0), "allow").await;
+
+  let said = tree.profile(person).await;
+
+  assert_eq!(said["name"], json!({ "from": "own", "name": "Theirs" }), "{said}");
+  assert_eq!(said["picture"]["from"], "own", "{said}");
+  assert_eq!(
+    sent(app, Method::DELETE, &own_picture, None, tree.admin).await.0,
+    StatusCode::NO_CONTENT
+  );
+
+  // Across the unit he stands in, his own row is allowed under his own deny.
+  let (_, home) = asked(app, Method::GET, &format!("/users/{}/unit", tree.admin.0), None, tree.admin).await;
+  let (status, said) = asked(
+    app,
+    Method::GET,
+    &format!("/units/{}/agent-permissions", home["company"]["id"]),
+    None,
+    tree.admin,
+  )
+  .await;
+  let admin_id = tree.admin.0.to_string();
+  let admin = said["people"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .find(|row| row["user"].as_str() == Some(&admin_id));
+
+  assert_eq!(status, StatusCode::OK, "{said}");
+  assert_eq!(
+    admin.map(|admin| (admin["setting"].as_str(), admin["allowed"].as_bool())),
+    Some((Some("deny"), Some(true))),
+    "{said}"
+  );
+
+  // Nobody else stands in for another's own: a head of the person's unit and a stranger are refused.
+  for login in [tree.centre_head, tree.outsider] {
+    let (status, said) = asked(app, Method::PUT, &own, Some(json!({ "name": "Theirs" })), login).await;
+
+    assert_eq!((status, said["code"].as_str()), (StatusCode::FORBIDDEN, Some("forbidden")));
+  }
 }
 
 #[tokio::test]

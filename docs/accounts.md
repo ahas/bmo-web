@@ -734,7 +734,7 @@ section states what each does.
   names, the default of every company that sets none, are the platform administrator's, on the platform's route
   below.
 - **A person may set their own,** where they may personalise their BMO: a name, the names that call it and a
-  picture. Each part may stand empty. What they set is kept whether or not they may use it, so a permission taken
+  picture. Each part may stand empty. What is set is kept whether or not it may be used, so a permission taken
   away and given back finds it as it was.
 - **Each part of the profile stands by one order:**
   1. the person's own part, where they may personalise their BMO and the part is set;
@@ -742,7 +742,7 @@ section states what each does.
   3. the deployment's own: the name the language pack gives a BMO, the label alone and no further names to call it by.
   The picture stands by the person's own alone: their own where they may personalise their BMO and set one, and none
   otherwise, the BMO then shown by its letter; an organisation's picture never stands in.
-  The account's administrators are no exception for their own BMO, and nothing of one person's profile reaches another.
+  Nothing of one person's profile reaches another.
 - **Whether a person is given a BMO as they sign up is set on a unit or for the platform.** It is the delegation
   chain's `agent-profile.given`, a flag resolved nearest first down the person's path, given where nothing is set, so an
   organisation's table of the supervisors its people are given may stand empty: the console makes no BMO at the
@@ -751,10 +751,18 @@ section states what each does.
 - **Whether a person may personalise their BMO is set as 허용 or 막음 on a person, on a unit or for the platform.** It
   is the delegation chain's `agent-profile.personalize` (「The delegation chain」), a flag resolved nearest first: the
   person's own setting, then their unit's, then each unit above it up to the company, then the platform's own. Where
-  none of them is set it is withheld: nothing is open until it is granted. A platform administrator may always.
-- **Who sets it:** a platform administrator on every link, the platform's, every unit's and every person's, as he
-  writes every link of the delegation chain; a unit's head on that unit and every unit below it, and on every person
-  standing in one of them, by sumida's `manage` on the unit. Standing is sumida's word on the user
+  none of them is set it is withheld: nothing is open until it is granted. The question is asked of the rules
+  (`bmo.sz`), of whether a caller may personalise the BMO a user owns: that BMO is a kind of its own keyed by the
+  users row, so every person has one with nothing written for it, its owner is the user, and `has_admin` is the
+  rules' `platform:root->superuser`. The caller passes as whoever has `has_admin` on it, whatever the chain says, or
+  as its owner where the chain allows; no code here branches on who is an administrator. The chain's flag is
+  resolved nearest first with locks, which a rule cannot say, so the service adds it to the owner's term itself. A
+  platform administrator therefore may always, for their own BMO and for any other person's, and the administrator's
+  own BMO standing from the chain's flag shows nothing of another person's.
+- **Who sets it:** whoever the rules give `bmo_personalize` on the unit, an organisation permission `manage |
+  platform:root->superuser`: a unit's head on that unit and every unit below it, and on every person standing in one
+  of them, by sumida's `manage` on the unit, and a platform administrator on every unit and person, as he writes every
+  link of the delegation chain, the platform's own too. Standing is sumida's word on the user
   `Owner-Key` names, never the role a call claims. A setting is taken away by setting it to follow the unit above,
   which removes it. Where a unit above locks the setting on the chain, a change below the lock is refused 409
   `locked`, whoever makes it, and what was set below it stands unread.
@@ -782,8 +790,10 @@ section states what each does.
     `not-found` where none stands, for the same callers.
   - **`PUT /users/{user}/agent`** with `name?` and `callNames` replaces the person's own parts and answers
     the profile as it stands; **`PUT` and `DELETE /users/{user}/agent/picture`** set and take away their own picture
-    as the company's are. For the user themselves alone, 403 `personalize-withheld` where they may not personalise
-    their BMO, so nothing is kept for a person who may not.
+    as the company's are. For whoever may personalise that BMO: the user themselves where the chain allows, or a
+    platform administrator whatever it says, who may so set another person's own parts. Those parts are kept, and
+    take effect only where the person's own flag allows. Any other caller is refused 403 `forbidden`, and the user
+    themselves where the chain withholds it 403 `personalize-withheld`, so nothing is kept for them.
   - **`GET /units/{unit}/agent-permissions`** answers `units`, the unit and every unit below it, each after its
     parent, each with its `id`, `name`, `picture?` (「A unit's picture」), `parent?` (absent for a company alone),
     `setting` (`allow`, `deny` or

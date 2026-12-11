@@ -56,3 +56,21 @@ definition bmo_object {
   permission has_admin  = admin | platform:root->superuser
   permission grant      = platform:root->superuser
 }
+
+// A person's own BMO, by the user's id (docs/accounts.md, 「A person's BMO profile」): every person has one, so it
+// stands on the users row and nothing is written for it. The person is its owner, and the platform administrator
+// administers it. Whether the owner may personalise it is a flag resolved nearest first down the owner's path with
+// locks, which a rule cannot say; the account service asks `has_owner` and adds that flag itself, and the
+// administrator passes by `has_admin` whatever the flag says.
+definition bmo_own_agent on users.id int {
+  relation owner: user = column(users.id -> user)
+
+  permission has_owner = owner
+  permission has_admin = platform:root->superuser
+}
+
+// Who sets whether the people of a unit may personalise their BMO, on the unit or on a person standing in it: a head
+// of the unit or of one above it, and the platform administrator.
+extend organization {
+  permission bmo_personalize = manage | platform:root->superuser
+}

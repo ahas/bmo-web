@@ -625,7 +625,7 @@ describe("a round's figures", () => {
   });
 
   test("stand on the round's last answer, which is marked while they are on their way", () => {
-    const figures = new Map([["round-a", { messageId: "3", round: "round-a", spend, actions }]]);
+    const figures = new Map([["round-a", { messageId: "3", round: "round-a", settled: true, spend, actions }]]);
     const placed = withRoundFigures(rows, figures, new Set(["round-b"]));
 
     expect(placed.map((one) => [one.messageId, one.spend ?? null, one.actions ?? null, one.figuring ?? false])).toEqual([
@@ -639,7 +639,7 @@ describe("a round's figures", () => {
   });
 
   test("move to a newer answer of the round when it arrives", () => {
-    const figures = new Map([["round-b", { messageId: "4", round: "round-b", spend, actions }]]);
+    const figures = new Map([["round-b", { messageId: "4", round: "round-b", settled: true, spend, actions }]]);
     const placed = withRoundFigures([...withRoundFigures(rows, figures, new Set()), inRound(5, "agent-a", "round-b")], figures, new Set());
 
     expect(placed.filter((one) => one.spend != null).map((one) => one.messageId)).toEqual(["5"]);

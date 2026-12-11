@@ -303,8 +303,17 @@ const agency = standIn("AGENCY", (one) => {
   if (url.pathname === "/runs" && url.searchParams.get("names") === "round:-7:1:1") {
     return answer({
       items: [
-        { id: 41, agentName: "agent-a", unitName: "chat:-7:1", usage: usage(10) },
-        { id: 42, agentName: "agent-a", unitName: "chat:-7:2", usage: usage(5) }
+        { id: 41, agentName: "agent-a", unitName: "chat:-7:1", state: "closed", usage: usage(10) },
+        { id: 42, agentName: "agent-a", unitName: "chat:-7:2", state: "closed", usage: usage(5) }
+      ],
+      more: false
+    });
+  }
+  if (url.pathname === "/runs" && url.searchParams.get("names") === "round:-7:2:1") {
+    return answer({
+      items: [
+        { id: 51, agentName: "agent-a", unitName: "chat:-7:3", state: "closed", usage: usage(10) },
+        { id: 52, agentName: "agent-a", unitName: "chat:-7:4", state: "open" }
       ],
       more: false
     });
@@ -368,6 +377,7 @@ function profileNamed(name: Record<string, unknown>): Record<string, unknown> {
 
 const { listRooms, readDayStart, readMessagePage, readMessagesAfter, readOneMessage, readWholeJudgements, roundFigures, roomTitleOf } = await import("../../../apps/web/server/utils/archive");
 const { registerChatAgent } = await import("../../../apps/web/shared/agent-names");
+const { figuresOf } = await import("../../../apps/web/server/utils/runfigures");
 
 registerChatAgent({ name: "agent-a", label: "Agent A" });
 
@@ -775,9 +785,14 @@ describe("a round's figures", () => {
     const read = await roundFigures(-7, ["2", "1", "99"]);
 
     expect(read).toHaveLength(1);
-    expect(read[0]).toMatchObject({ messageId: "2", round: "round:-7:1:1", spend: { inputTokens: 15, outputTokens: 4, measured: 2 } });
+    expect(read[0]).toMatchObject({ messageId: "2", round: "round:-7:1:1", settled: true, spend: { inputTokens: 15, outputTokens: 4, measured: 2 } });
     expect(read[0]!.actions).toMatchObject({ agent: "agent-a", runs: ["chat:-7:1", "chat:-7:2"], tools: 1 });
     expect(agency.asked.filter((one) => one.path.startsWith("/runs?")).map((one) => one.path)).toEqual(["/runs?names=round%3A-7%3A1%3A1&limit=50"]);
     expect(agency.asked.filter((one) => one.path.startsWith("/log-lines?")).map((one) => new URL(one.path, "http://agency").searchParams.get("runId")).sort()).toEqual(["41", "42"]);
+  });
+
+  test("stand settled once every run of the round has closed, and not while one is still open", async () => {
+    expect((await figuresOf("round:-7:1:1"))?.settled).toBe(true);
+    expect((await figuresOf("round:-7:2:1"))?.settled).toBe(false);
   });
 });

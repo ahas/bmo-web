@@ -1,6 +1,7 @@
 import { markWords, MEDIA_LABELS, MEDIA_MARKS, VOICE_MARK } from "#shared/text-marks";
-import { PAGING, POLL_INTERVAL_MS, ROUND_FIGURES_AT_ONCE } from "#shared/config";
+import { PAGING, POLL_INTERVAL_MS, ROUND_FIGURES_AGAIN_MS, ROUND_FIGURES_AT_ONCE, ROUND_FIGURES_UNTIL_MS } from "#shared/config";
 import { chatAgent } from "#shared/agent-names";
+import { onScopeDispose } from "vue";
 import { SKIPPED_STAGE } from "#shared/types";
 import { agentRowName, bmoLabel, otherAnswererOf, defaultAnswererName } from "./agents";
 import { agentKey, avatarFor, hueOf, pictureMark } from "./avatars";
@@ -907,6 +908,10 @@ export function useRoomFeed(t: Translate, chatId: number, onMissing: () => void 
   const figures = new Map<string, RoundFiguresOf>();
   const asked = new Map<string, ExactMessageId>();
   const reading = new Set<string>();
+  // A round with a run still open is asked about again every ROUND_FIGURES_AGAIN_MS: the reads it has had so far, and
+  // the clocks waiting to ask.
+  const retries = new Map<string, number>();
+  const timers = new Set<ReturnType<typeof setTimeout>>();
   let figuresDue = false;
 
   function placeFigures(): void {
@@ -928,6 +933,7 @@ export function useRoomFeed(t: Translate, chatId: number, onMissing: () => void 
 
       for (const [round, messageId] of wanted) {
         asked.set(round, messageId);
+        retries.delete(round);
         reading.add(round);
       }
 
@@ -940,6 +946,8 @@ export function useRoomFeed(t: Translate, chatId: number, onMissing: () => void 
   }
 
   async function readFigures(wanted: readonly [string, ExactMessageId][]): Promise<void> {
+    const again: [string, ExactMessageId][] = [];
+
     try {
       const answer = await $fetch<RoomRoundFigures>(`/api/rooms/${chatId}/round-figures`, {
         query: { messages: wanted.map(([, messageId]) => messageId).join(",") }
@@ -947,18 +955,51 @@ export function useRoomFeed(t: Translate, chatId: number, onMissing: () => void 
 
       // A round asked about again by a newer answer since is that read's to fill.
       for (const one of answer.items) {
-        if (asked.get(one.round) === one.messageId) figures.set(one.round, one);
+        if (asked.get(one.round) !== one.messageId) continue;
+
+        figures.set(one.round, one);
+
+        // A round with a run still open has booked no usage yet, so it stays read and is asked about again.
+        const tries = (retries.get(one.round) ?? 0) + 1;
+
+        if (!one.settled && tries * ROUND_FIGURES_AGAIN_MS < ROUND_FIGURES_UNTIL_MS) {
+          retries.set(one.round, tries);
+          again.push([one.round, one.messageId]);
+        }
       }
     } catch {
       // A round whose figures could not be read stands without them until a newer answer of it is asked about.
     } finally {
+      const waiting = new Set(again.map(([round]) => round));
+
       for (const [round, messageId] of wanted) {
-        if (asked.get(round) === messageId) reading.delete(round);
+        if (asked.get(round) === messageId && !waiting.has(round)) {
+          reading.delete(round);
+          retries.delete(round);
+        }
       }
 
       placeFigures();
     }
+
+    if (again.length > 0) {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+
+        const due = again.filter(([round, messageId]) => asked.get(round) === messageId);
+
+        if (due.length > 0) void readFigures(due);
+      }, ROUND_FIGURES_AGAIN_MS);
+
+      timers.add(timer);
+    }
   }
+
+  onScopeDispose(() => {
+    for (const timer of timers) clearTimeout(timer);
+
+    timers.clear();
+  }, true);
 
   function merge(page: MessagePage, placement: "older" | "newer" = "newer"): number {
     const before = messages.value.length;

@@ -3282,10 +3282,12 @@ export interface RoomPast {
 }
 
 // What one round of a room spent and did, read once the page carrying its last answer has landed (docs/web.md, the
-// room screen's chip line): the answer the room asked about it by, and the round's figures.
+// room screen's chip line): the answer the room asked about it by, and the round's figures. `settled` is true once
+// every run of the round has closed, since a round's usage is only booked as its runs close.
 export interface RoundFiguresOf {
   messageId: ExactMessageId;
   round: string;
+  settled: boolean;
   spend: RoundSpend | null;
   actions: TurnActionsRef | null;
 }

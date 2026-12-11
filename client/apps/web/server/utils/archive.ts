@@ -565,7 +565,7 @@ export async function roundFigures(chatId: number, messageIds: readonly ExactMes
     [...rounds].map(async ([round, messageId]): Promise<RoundFiguresOf | null> => {
       const figures = await figuresOf(round).catch(() => null);
 
-      return figures === null ? null : { messageId, round, spend: figures.spend, actions: figures.actions };
+      return figures === null ? null : { messageId, round, settled: figures.settled, spend: figures.spend, actions: figures.actions };
     })
   );
 

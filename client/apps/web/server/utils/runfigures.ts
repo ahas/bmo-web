@@ -10,6 +10,7 @@ const LINES_PAGE = 500;
 
 // What one answer cost and what its turn did, as a message's chip line reads it.
 export interface RoundFigures {
+  settled: boolean;
   spend: RoundSpend | null;
   actions: TurnActionsRef | null;
 }
@@ -160,5 +161,5 @@ export async function figuresOf(round: string): Promise<RoundFigures | null> {
     records: []
   };
 
-  return { spend, actions: tools > 0 || documents + held > 0 || spend !== null ? actions : null };
+  return { settled: runs.every((run) => run.state === "closed"), spend, actions: tools > 0 || documents + held > 0 || spend !== null ? actions : null };
 }

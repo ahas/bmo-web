@@ -5563,9 +5563,12 @@ Four bounds keep it from growing forever.
   - Each chip folds and spreads what is under it on its own, apart from the others.
   - **What a round spent and did is read after its page.** The page a room reads carries no round's figures:
     once a page has landed, the round of each answer that ends a round in the conversation is asked for what it
-    spent and did, the rounds a page brings asked about together, each round's runs read side by side. A round is asked once,
-    and again only when a newer message of it arrives, so reading the room's end again or a message being edited
-    asks nothing. Until a round's figures arrive, its last answer stands one chip-sized placeholder at the
+    spent and did, the rounds a page brings asked about together, each round's runs read side by side. A round whose
+    runs have all closed is asked once, and again only when a newer message of it arrives, so reading the room's end
+    again or a message being edited asks nothing. An answer reaches the room before its run closes and its usage is
+    booked, so the server says of each round whether its runs have all closed (`settled`), and a round with a run
+    still open is asked again every three seconds, for two minutes at most, its placeholder standing meanwhile.
+    Until a round's figures arrive, its last answer stands one chip-sized placeholder at the
     leading end of its line, where 컨텍스트 stands, and the chips that came with the page stand after it; the
     placeholder gives way to the round's chips when they land, and to nothing where the round reported none or
     the read failed.

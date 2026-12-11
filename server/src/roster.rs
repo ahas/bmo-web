@@ -1,9 +1,8 @@
 //! The people roster (docs/accounts.md, 「The people roster」; docs/boundary.md, 「The people roster」):
 //! the people of every company the reader looks through, a page at a time, each with their account's
-//! standing, and one person opened with what is theirs. A reader looks through their own company where sumida
-//! holds them the platform administrator, and every company whose own unit granted them a head, which is how
-//! the administrator reaches a company beside his own. The moment each user last signed in is kept here too, as
-//! a sign-in that answered with a session passes.
+//! standing, and one person opened with what is theirs. A reader looks through every company where sumida holds
+//! them the platform administrator, and otherwise every company whose own unit granted them a head. The moment
+//! each user last signed in is kept here too, as a sign-in that answered with a session passes.
 
 use axum::Json;
 use axum::Router;
@@ -48,22 +47,20 @@ async fn reader<C: ConnectionTrait>(db: &C, headers: &HeaderMap) -> Result<Reade
   Reader::of(db, user).await
 }
 
-/// The companies a reader looks through: their own where sumida holds them the platform administrator, and for
-/// anyone every company whose own unit granted them a head. `$1` is the company the reader's unit stands in,
-/// where it stands in one, `$2` whether they are the administrator and `$3` the reader as sumida keeps a
-/// subject. Being the administrator reaches no company beside their own, and a head grant stands whether or not
-/// the reader holds the standing.
+/// The companies a reader looks through: every company for the platform administrator, and for anyone else
+/// every company whose own unit granted them a head. `$1` is whether the reader is the administrator and `$2`
+/// the reader as sumida keeps a subject.
 fn looked_through() -> String {
   format!(
     r#"SELECT c."id" FROM "organizations" c
-       WHERE (c."id" = $1 AND $2::boolean) OR c."id" IN ({})"#,
-    headed_companies("$3")
+       WHERE c."parent_id" IS NULL AND ($1::boolean OR c."id" IN ({}))"#,
+    headed_companies("$2")
   )
 }
 
 /// The values `looked_through` binds, in the order it names them.
 fn looked_through_by(reader: &Reader) -> Vec<Value> {
-  vec![reader.company.into(), reader.administrator.into(), shown(reader.user).into()]
+  vec![reader.administrator.into(), shown(reader.user).into()]
 }
 
 /// A person's name: theirs, or the login where none stands.
@@ -207,7 +204,7 @@ async fn looked_after<C: ConnectionTrait>(db: &C, reader: &Reader) -> Result<Vec
 
   if companies.is_empty() {
     return Err(Refusal::forbidden(
-      "the roster is read in their own company by the platform administrator, and in another only by the head it made",
+      "the roster is read by the platform administrator, and by the head of a company's own unit in that company",
     ));
   }
 

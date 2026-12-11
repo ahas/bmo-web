@@ -234,8 +234,9 @@ section states what each does.
   unit's line, everything under a unit and an acting appointment — reach a company other than a platform
   administrator's own only where that company made him a head, by sumida's `manage` on the unit the route names, as
   they reach it for anyone of another company; elsewhere they answer him as if nothing stood there. So it is of the
-  reads whose reach is a whole company — the people directory's search and person read, the people roster and a
-  person's messenger accounts — where the unit that must have made him a head is the company's own. The
+  reads whose reach is a whole company — the people directory's search and person read and a person's messenger
+  accounts — where the unit that must have made him a head is the company's own. The people roster is the one
+  whole-company read his standing does open (「The people roster」). The
   organisation's own routes, which his standing in `Owner-Key` opens (「Companies and organisation units」), stay
   his in every company, its head grants judged by that standing too (「Who names a unit's heads」). Naming himself
   head of a unit of another company is open to him as naming anyone is, and from then on he reaches that unit as
@@ -1195,9 +1196,10 @@ section states what each does.
   its 사용자 tab (`docs/web.md`, 「사용자」). Beside the directory, which answers the reader's own company to
   anyone in it, the roster answers every company the reader looks after, with each person's account standing.
 - **Who reads it.** The reader is named by `Owner-Key`. A user granted head of a company's own unit, the unit with
-  no parent, looks through that company, every unit under it included. A platform administrator looks through his
-  own company, the one his unit stands in, beside every further company that made him a head of its own unit; the
-  standing alone opens none of them. A head of a unit below a company looks through none, and neither does anyone
+  no parent, looks through that company, every unit under it included. A platform administrator, one sumida holds
+  `admin` on `platform:root`, looks through every company by that standing alone, whether or not his unit stands in it or
+  it made him a head; the people directory and a person's messenger accounts keep the narrower reach of
+  「The platform administrators」. A head of a unit below a company looks through none, and neither does anyone
   else: every route below but the list of companies refuses them 403 `forbidden`.
 - **`GET /people/companies`** — the companies the reader looks through, each by its id and name, in name order;
   empty for a reader who looks through none, so the console tells from it whether the tab stands.
@@ -2112,8 +2114,8 @@ Beside sumida's own, the schema holds:
   contact detail a member may not see; a platform administrator neither finds nor reads a person of another company
   by the standing alone, and finds and reads them once that company makes him a head of its own unit.
 - **The roster tests** walk a page to its end in name order, search and filter it, and open one person with their
-  unit's path, headings, departure and machine: the administrator looks through his own company and, of the rest,
-  only the companies that made him their head, a head of a company's own unit through that company alone and with
+  unit's path, headings, departure and machine: the administrator looks through every company, one he neither
+  stands in nor heads included, a head of a company's own unit through that company alone and with
   no contact detail, and a head of a unit below a company or a member through none.
 - **The invitation tests** stand a stand-in hub: a head invites a member into their unit and not a head, reads
   the units they may invite into with their parents and their company, an invitation into a unit three levels

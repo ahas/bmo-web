@@ -218,9 +218,8 @@ types; `server/client/` is the Rust crate the server answers with and that docum
 | `GET /people/{user}` | the same | one person in the same shape as a page row, with `landline?` and `mobile?` for the administrator alone, `path` (unit references from the company down to their unit), `headOf` (the units they are granted head of directly), `actingFor` (each `unit` and `until`, the appointments of theirs running), `posts` (as `GET /users/{user}/posts` answers them), `history` (each `at`, `by?`, `byName?`, `change` — `placed`, `role`, `head-granted`, `head-taken`, `acting`, `acting-ended`, `post-given`, `post-changed`, `post-taken` or `left` — `unit?`, `from?` (unit references), `before?`, `after?` (each `key` and `name` of a role as kept then) and `until?`, the newest first), `left` (`at`, `by`, the user who marked it, and `byName`, or null) and `machineStanding` (`name`, `coOwned`, `provenAt` or null; or null where no machine is bound); 400 where the user is no id; 403 `forbidden` for a reader who looks through no company; 404 `not-found` where the person stands in no company the reader looks through |
 
 - **Who looks through what.** A user granted head of a company's own unit directly looks through that company and
-  every unit under it; the platform administrator looks through his own company beside every further company that
-  made him a head of its own unit, the standing alone opening none of them; anyone else looks through none
-  (`docs/accounts.md`, 「The people roster」).
+  every unit under it; the platform administrator looks through every company by that standing alone; anyone else
+  looks through none (`docs/accounts.md`, 「The people roster」).
 - **A page** is in the order of the people's names, case set aside, then their user ids, 50 people where no `limit`
   is named and never more than 100. `after` is the opaque place a page's `next` names, the last person's name as
   the roster orders it and their user id, written in URL-safe base64; a caller hands it on as it stands. `q` is

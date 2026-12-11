@@ -9603,10 +9603,9 @@ The administrator's viewer of the people the platform holds: every person found 
 person opened with what is theirs. It is where a person is looked up; no everyday list of the console lists another
 account's rooms or agents (「Access」).
 
-- **Who opens it.** The administrator, over his own company and every further company that made him a head of its
-  own unit; and a member who heads a company, the company's own unit, over the companies they head
-  (`docs/accounts.md`, 「The people roster」). A head of a unit below a company does not. The tab stands only for a
-  reader it is for, and its routes answer anyone else as if nothing stood there.
+- **Who opens it.** The administrator, over every company; and a member who heads a company, the company's own unit,
+  over the companies they head (`docs/accounts.md`, 「The people roster」). A head of a unit below a company does
+  not. The tab stands only for a reader it is for, and its routes answer anyone else as if nothing stood there.
 - **The list and the person stand side by side** beside the settings tree: the list at the left, the person chosen
   at the right, parted by a splitter whose widths this browser keeps, each region scrolling on its own. With nobody
   chosen the right region says in one line to choose a person. Two regions need the room of two phone screens, 720

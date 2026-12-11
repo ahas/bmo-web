@@ -910,7 +910,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The companies the reader looks through, each by its id and name, in name order: the companies whose own unit the reader is granted head of, the reader's own company for the platform administrator beside them, and none for anyone else. */
+        /** The companies the reader looks through, each by its id and name, in name order: every company for the platform administrator, the companies whose own unit the reader is granted head of for anyone else, and none for a reader who is neither. */
         get: operations["rosterCompanies"];
         put?: never;
         post?: never;

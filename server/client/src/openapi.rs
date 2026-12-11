@@ -506,7 +506,7 @@ pub fn openapi() -> Value {
     "/people/companies",
     "rosterCompanies",
     "People roster",
-    "The companies the reader looks through, each by its id and name, in name order: the companies whose own unit the reader is granted head of, the reader's own company for the platform administrator beside them, and none for anyone else.",
+    "The companies the reader looks through, each by its id and name, in name order: every company for the platform administrator, the companies whose own unit the reader is granted head of for anyone else, and none for a reader who is neither.",
     params: vec![owner_key()],
     body: None,
     answers: vec![(200, json_answer::<RosterCompanies>(&mut generator))],

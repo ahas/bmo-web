@@ -7550,7 +7550,7 @@ Four bounds keep it from growing forever.
      a refused hold is said under its box, the words kept.
   4. **맨 위로** where the line stands in the queue behind another and is neither a request nor set aside.
   5. **추가 지시** — a small centred dialog of one box and its send button, adding the same words the opened item's 추가 지시 adds.
-  6. **버리기** on every line the menu opens on — the one act here that cannot be taken back, standing apart at the
+  6. **폐기** on every line the menu opens on — the one act here that cannot be taken back, standing apart at the
      menu's end and asking first in a dialog naming the item.
   - An act the line's state does not allow is not in the menu at all, never shown to be refused, and a finished or
     merged line opens no menu. Two acts bmo-job takes in no state the menu opens on are not offered anywhere: closing
@@ -7784,7 +7784,7 @@ Four bounds keep it from growing forever.
       Its acts follow the item's state as the line's menu does: **보류** with its required reason box on an item in the
       queue, **보류 해제** beside the hold's kind, time and reason on one set aside, the 알림 row (「An item's job notices
       are switched off with a reason」, below) on every item not finished or merged, and the move buttons and the 결재
-      의견 box only on an item in the queue. Its discard asks once more in place: the button gives way to **정말 버리기** and
+      의견 box only on an item in the queue. Its discard asks once more in place: the button gives way to **정말 폐기** and
       the way out.
       Every button of a group stands at that group's right, and a box of words has its button on
       the row under it. The lines between the parts of a group reach the group's own border.
@@ -8115,9 +8115,9 @@ Four bounds keep it from growing forever.
     one further back than the finished page in hand is read on its own, so the link never lands on nothing. Nothing acts on
     a merged item: the 제어 tab says only which item carries it, and no words are added to it. Once the carrying item is
     finished, the merged ones are finished with it and stand among the 완료 with a **#N에 병합** line.
-  - **버림** — items the owner or a supervisor discarded: finished without being done, so they never stand among the
+  - **폐기** — items the owner or a supervisor discarded: finished without being done, so they never stand among the
     완료. Like the hold group it is unseen when viewing all, and stands under its own chip and in a search, newest first
-    and paged with the finished list. A line wears **버림** with a blocked mark and, under it, the note the drop was made
+    and paged with the finished list. A line wears **폐기** with a blocked mark and, under it, the note the drop was made
     with as **사유: …**, read from the last note written on the item by the time it was dropped; a drop that carried none
     says nothing more.
   - **완료** — items whose report is done. Completion is marking not deleting, so what has been done stays here.
@@ -8152,7 +8152,7 @@ Four bounds keep it from growing forever.
   stay waiting, since restarting now could break the jobs running across the restart — and then goes to bmo-job. The hold
   is read from bmo-job's holds with the board.
 - **A line reads first by its tag colour.** Completion wears the finished colour, told at a glance from states beside it.
-  대기, 보류, 병합됨, 버림 and the row the console could not read at all stand neutral, having nothing to say. 진행 중, 시작 중,
+  대기, 보류, 병합됨, 폐기 and the row the console could not read at all stand neutral, having nothing to say. 진행 중, 시작 중,
   병합 중, 결과 보고 중 and 배포 확인 중 are the console's primary, the job's own work going on; 배포 대기 and 검토 중 are its info,
   work already past the queue's hands; 배포 중 is its secondary, a deployment carrying the commit. The warning colour asks
   somebody something: 결재 대기 waits on the owner, 중지됨 waits on a work order that stopped, a line winding down into a hold
@@ -8160,7 +8160,7 @@ Four bounds keep it from growing forever.
   queue cannot settle. Each of them wears a mark of its own beside the colour. And **a completed line reads at the same
   brightness as others**, a record of what was done, not to be dimmed.
 - **The state tabs and the filter narrow the groups together.** The tabs under the search pick a state — 전체, 대기,
-  진행 중, 결재 대기, 보류, 병합됨, 버림, 완료. Beside them a filter button opens a popover at every width, the panel being a
+  진행 중, 결재 대기, 보류, 병합됨, 폐기, 완료. Beside them a filter button opens a popover at every width, the panel being a
   narrow column wherever it stands, and it sets conditions on the table's own columns:
   - **저장소** — the repository whose worker does the line. A line with no assignment is the Built-in worker's, so
     picking that worker finds those lines too. The names come from the agents table, with any other name a line
@@ -8551,7 +8551,7 @@ Four bounds keep it from growing forever.
   approval is held — one in the queue, waiting or running: bmo-job moves `open` and `leased` to `held` and a `draft` nowhere but `open`, so a
   request waiting on approval is approved or thrown out, never set aside, and no surface offers it the hold. A completed item has nothing to defer.
   On holding, the line leaves the queue for the hold group. Approval and priority stay. A held item can be deleted
-  too from that item's modal by **버리기 → 정말 버리기**. There is no need to release the hold first regardless of approval, and cancelling at the
+  too from that item's modal by **폐기 → 정말 폐기**. There is no need to release the hold first regardless of approval, and cancelling at the
   confirm step leaves it.
 - **The bot never assigns a held item.** It drops from the very list the queue reads on choosing the next, not filtered after choosing. Priority is
   untouched so releasing a hold returns it to its original place — one at the front returns to the front. An already-running job a hold does not stop.
@@ -8592,7 +8592,7 @@ Four bounds keep it from growing forever.
 - Pressing a line stands that item's instruction in the modal's 지시 group. An item filed from conversation is four pieces — exchanged conversation,
   what the work is, conclusion, what to do — with the front conversation as the owner's words and the chat agent's answer at intake, the other three written by the chat agent in
   its own words at intake. Each piece its own cell, and every cell stands at its whole length; the tab is the one scroll. A line the chat agent filed by its own judgement stands judgement and source unfinished-items, so not four pieces. What can be done stands in
-  that modal's 제어 group. On an awaiting-approval line, **승인** or **버리기**. On a queue line, **맨 위로**, a move up or down,
+  that modal's 제어 group. On an awaiting-approval line, **승인** or **폐기**. On a queue line, **맨 위로**, a move up or down,
   **맨 아래로** — behind every other line of the queue, the rest keeping their numbers — or editing and saving the
   결재 의견 attached to it. On a completed line only its unfinished-item is acted on. All go through the bot's control API so the bot
   always writes the table, and approval happens only in the owner's place. That intake is not approval, and that a room's chat agent cannot approve, this panel does
@@ -8611,7 +8611,7 @@ Four bounds keep it from growing forever.
   running assigns the front item there. A job's launching is grounded on that assignment alone, and a chat session cannot launch unassigned work.
 - **An approval is not taken back.** bmo-job keeps every approval once given and moves no item back to `draft` (bmo-job's `docs/api.md`,
   「States and moves」), so no surface offers to take one back. An approved item that is not to go on now is set aside with **보류**; one that is not
-  wanted at all is thrown out with **버리기**, the one thing that removes an item from the table, which asks once more after pressing.
+  wanted at all is thrown out with **폐기**, the one thing that removes an item from the table, which asks once more after pressing.
 - **Approval comment.** On approving, the owner can attach a word. A request for extra work or a question, written in the box beside the approve button, is
   stored with the item. Opening the item stands that word below the instruction original, and when the item is assigned the chat agent in the owner's private chat gets that word too. On
   launching the job that word rides the prompt as is, and the job answers it in the report — a question getting no answer is worse than no question.

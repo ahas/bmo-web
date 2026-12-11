@@ -273,7 +273,7 @@
   the agency's words.
 - where an item stands, in the one word the console wears for each place the agency answers it by (its
   `docs/api.md`, 「item states」), the same word on the list, the item's own page and the job's page: `unread` →
-  상태 확인 안 됨, `dropped` → 버림, `merged` → 병합됨, `reporting` → 결과 보고 중, `done` → 완료, `stopping` →
+  상태 확인 안 됨, `dropped` → 폐기, `merged` → 병합됨, `reporting` → 결과 보고 중, `done` → 완료, `stopping` →
   멈추는 중, `held` → 보류, `awaiting-approval` → 결재 대기, `closing` → 병합 중, `awaiting-deploy` → 배포 대기,
   `deploying` → 배포 중, `waiting-seat` → 에이전트 대기, `waiting-model` → 모델 대기, `starting` → 시작 중,
   `reviewing` → 검토 중, `checking-live` → 배포 확인 중, `working` → 진행 중, `waiting` → 대기. A place is never

@@ -1245,10 +1245,10 @@ export function boardInOrder(board: TodoBoard, order: number[]): TodoBoard {
 }
 
 // The queue's own order, the one bmo-job answers a list in and the one the agency's free seats ask for work in:
-// the higher priority first, then the lower position, then the lower number. The board is drawn in it so that
+// the lower priority first (a negative one included), then the lower position, then the lower number. The board is drawn in it so that
 // what stands at the top of the screen is the item asked about first.
 export function byQueueOrder(left: TodoItem, right: TodoItem): number {
-  return right.priority - left.priority || left.position - right.position || left.id - right.id;
+  return left.priority - right.priority || left.position - right.position || left.id - right.id;
 }
 
 // The written form of each item already compared, so an item in hand is written once however many answers it is

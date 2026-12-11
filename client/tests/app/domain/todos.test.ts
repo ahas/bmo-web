@@ -121,7 +121,7 @@ function item(id: number, over: Partial<TodoItem> = {}): TodoItem {
     done: false,
     worker: null,
     // As bmo-job holds an item raised with no weight of its own: priority 0, standing in the queue by the place it
-    // was given. The queue's order is the highest priority first, then the lowest place, then the lowest number.
+    // was given. The queue's order is the lowest priority first (a negative one included), then the lowest place, then the lowest number.
     priority: 0,
     position: id,
     status: "waiting",
@@ -704,7 +704,7 @@ describe("an item whose job is still writing its report", () => {
   });
 
   test("the header counts it with the queue it is standing in", () => {
-    const reporting = item(5, { place: place(5, "reporting"), done: true, doneAt: REPORTED, priority: 2 });
+    const reporting = item(5, { place: place(5, "reporting"), done: true, doneAt: REPORTED, priority: -2 });
 
     expect(todoSummary(wording, { ...board, done: [reporting, ...board.done] })).toBe(summary(4, 1));
     expect(todoSummary(wording, board)).toBe(summary(3, 1));
@@ -1050,7 +1050,7 @@ describe("dragging a row to a place of its own", () => {
 
   // The queue section as the panel shows it, with a row that is done and still reporting
   // standing in it where its priority puts it.
-  const reporting = item(5, { place: place(5, "reporting"), done: true, doneAt: REPORTED, priority: 2, position: 0, status: "done" });
+  const reporting = item(5, { place: place(5, "reporting"), done: true, doneAt: REPORTED, priority: -2, position: 0, status: "done" });
   const shown = todoSections(wording, { ...board, queue, done: [reporting, ...board.done] }, { ...DEFAULT_VIEW, filter: "all" });
   const withReporting = shown[1]?.items ?? [];
 
@@ -1212,7 +1212,7 @@ describe("the row a job is going on for standing first", () => {
   });
 
   test("a row wearing the reporting word stays lifted with the running ones until its job has ended", () => {
-    const reporting = item(6, { place: place(6, "reporting"), done: true, doneAt: REPORTED, priority: 2, position: 0, status: "done" });
+    const reporting = item(6, { place: place(6, "reporting"), done: true, doneAt: REPORTED, priority: -2, position: 0, status: "done" });
 
     expect(shownOf({ ...held, done: [reporting] }).map((entry) => entry.id)).toEqual([6, 3, 1, 2, 4, 5]);
     expect(shownOf({ ...held, done: [{ ...reporting, place: place(6, "done") }] }).map((entry) => entry.id)).toEqual([3, 1, 2, 4, 5]);

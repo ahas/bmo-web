@@ -565,18 +565,18 @@ describe("resolving an unfinished note", () => {
 describe("moving an item in its queue", () => {
   const queue = [
     { id: 7, queueName: "default", state: "open", priority: 0, position: 50 },
-    { id: 8, queueName: "default", state: "leased", priority: 90, position: 10 },
-    { id: 9, queueName: "default", state: "open", priority: 80, position: 5 },
-    { id: 10, queueName: "default", state: "done", priority: 99, position: 1 },
-    { id: 11, queueName: "other", state: "open", priority: 100, position: 0 }
+    { id: 8, queueName: "default", state: "leased", priority: -90, position: 10 },
+    { id: 9, queueName: "default", state: "open", priority: -80, position: 5 },
+    { id: 10, queueName: "default", state: "done", priority: -99, position: 1 },
+    { id: 11, queueName: "other", state: "open", priority: -100, position: 0 }
   ];
   const patches = () => job.asked.filter((one) => one.method === "PATCH").map((one) => [one.path, one.body]);
 
-  test("to the top takes the highest priority of its queue's unfinished items and a place before them all", async () => {
+  test("to the top takes the lowest priority, a negative one first, of its queue's unfinished items and a place before them all", async () => {
     listed = queue;
     fresh();
     expect((await post({ action: "top", id: 7 })).status).toBe(200);
-    expect(patches()).toEqual([["/items/7", { priority: 90, position: 4 }]]);
+    expect(patches()).toEqual([["/items/7", { priority: -90, position: 4 }]]);
   });
 
   test("reads the items not yet ended, since the ended ones would fill the list's first page by themselves", async () => {
@@ -589,7 +589,7 @@ describe("moving an item in its queue", () => {
     expect(new URL(`http://unit${read?.path}`).searchParams.get("state")).toBe("draft,open,leased,held");
   });
 
-  test("to the bottom takes the lowest priority and a place after them all", async () => {
+  test("to the bottom takes the highest priority and a place after them all", async () => {
     listed = queue;
     fresh();
     expect((await post({ action: "bottom", id: 8 })).status).toBe(200);
@@ -600,7 +600,7 @@ describe("moving an item in its queue", () => {
     listed = queue;
     fresh();
     expect((await post({ action: "move", id: 7, direction: "up" })).status).toBe(200);
-    expect(patches()).toEqual([["/items/7", { priority: 80, position: 4 }]]);
+    expect(patches()).toEqual([["/items/7", { priority: -80, position: 4 }]]);
   });
 
   test("a line set down takes the priority of the line it now stands over, the order's places settling the rest", async () => {
@@ -608,7 +608,7 @@ describe("moving an item in its queue", () => {
     fresh();
     expect((await post({ action: "reorder", id: 7, order: [7, 8, 9] })).status).toBe(200);
     expect(patches()).toEqual([
-      ["/items/7", { priority: 90, position: 0 }],
+      ["/items/7", { priority: -90, position: 0 }],
       ["/items/8", { position: 1 }],
       ["/items/9", { position: 2 }]
     ]);

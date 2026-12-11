@@ -7949,11 +7949,11 @@ Four bounds keep it from growing forever.
     진행 중, 중단 대기 중, 중지 중, 마무리 중 and 결과 보고 중 alike — the lines whose job is at work this moment first, waiting on
     nothing, and under them the lines whose job waits — on the work it left running, a seat (에이전트 대기), a checkout — stands under
     its orderer's examination or winds down, each group in the queue's own order; below them the rest in **the queue's own order**:
-    bmo-job's priority, then the place it holds among the items of that priority, then its number. The board is drawn in
+    bmo-job's priority, the lower first and a negative number allowed, then the place it holds among the items of that priority, then its number. The board is drawn in
     that order because it is the order the agency's free seats ask for work in, so the top of the screen is the item asked
     about first; dragging a line, or moving one up or down, saves that place (bmo-job's `docs/api.md`, 「Its place in a
     queue」). The queue orders by priority before place, so a moved line takes the priority of where it lands with a place
-    there: 맨 위로 the highest priority among its queue's unfinished lines and a place before them all, 맨 아래로 the lowest
+    there: 맨 위로 the lowest priority among its queue's unfinished lines and a place before them all, 맨 아래로 the highest
     and a place after them all, one line up or down the priority of the line it passes, and a line set down the priority
     of the line it now stands over, or of the one it stands under where it lands last. Whether a job is still going on for a line is one judgement of the panel's, the same one that answers an
     item with an unfinished job line, so the pin, the 진행 중 filter and its badge never disagree about a line. Each line has a number, title and state;

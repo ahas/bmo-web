@@ -469,11 +469,11 @@ async function reposition(action: "move" | "top" | "bottom" | "reorder", id: num
 
   const next = (() => {
     if (action === "top") {
-      return { priority: Math.max(...others.map((item) => item.priority)), position: Math.min(...others.map((item) => item.position)) - 1 };
+      return { priority: Math.min(...others.map((item) => item.priority)), position: Math.min(...others.map((item) => item.position)) - 1 };
     }
 
     if (action === "bottom") {
-      return { priority: Math.min(...others.map((item) => item.priority)), position: Math.max(...others.map((item) => item.position)) + 1 };
+      return { priority: Math.max(...others.map((item) => item.priority)), position: Math.max(...others.map((item) => item.position)) + 1 };
     }
 
     // One line up or down passes the line next to it, taking its priority and the place on its far side.
@@ -490,10 +490,10 @@ async function reposition(action: "move" | "top" | "bottom" | "reorder", id: num
 // The states an item has ended in, which stand in no queue's order.
 const ENDED = new Set(["done", "dropped", "merged"]);
 
-// The queue's own order, as bmo-job lists it and the agency's free seats ask for work in it: the higher priority
-// first, then the lower position, then the lower number (bmo-job's docs/api.md, 「Its place in a queue」).
+// The queue's own order, as bmo-job lists it and the agency's free seats ask for work in it: the lower priority
+// first (a negative one included), then the lower position, then the lower number (bmo-job's docs/api.md, 「Its place in a queue」).
 function byQueueOrder(left: Item, right: Item): number {
-  return right.priority - left.priority || left.position - right.position || left.id - right.id;
+  return left.priority - right.priority || left.position - right.position || left.id - right.id;
 }
 
 // Every item not yet ended, as the queue orders it, every page of them, read for the places a move changes. The items

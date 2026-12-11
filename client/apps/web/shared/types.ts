@@ -1020,6 +1020,7 @@ export interface TodoItem {
   awaitingApproval: boolean;
   recommended: boolean;
   done: boolean;
+  // The queue's order, the lowest first and a negative number allowed.
   priority: number;
   // The item's place among the items of its own priority, the lowest first, what bmo-job orders a queue by
   // beside its priority and its number. The board is drawn in that order, which is the order the agency's free

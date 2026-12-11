@@ -1,7 +1,7 @@
 <template>
   <!-- Below the width the panel stands beside the page, the one entrance to its drawer, counting what waits on him. -->
   <UTooltip :text="$t('todo.action.open_todo')">
-    <UChip :text="notices.count.value" :show="notices.count.value > 0" color="warning" size="3xl" inset class="xl:hidden" :ui="{ base: 'select-none tabular-nums' }">
+    <UChip :text="notices.count.value" :show="notices.count.value > 0" color="warning" size="3xl" inset class="xl:hidden" :ui="{ base: 'pointer-events-none select-none tabular-nums' }">
       <UButton
         class="shrink-0"
         icon="i-material-symbols-checklist-rtl"

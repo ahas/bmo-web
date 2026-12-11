@@ -13,7 +13,7 @@
         color="warning"
         size="3xl"
         inset
-        :ui="{ base: 'select-none tabular-nums' }"
+        :ui="{ base: 'pointer-events-none select-none tabular-nums' }"
       >
         <UButton
           :icon="one.icon"

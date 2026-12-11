@@ -923,14 +923,14 @@ describe("the chat agent's turn as the receiver names it", () => {
     const asked: RunState[] = [];
 
     await watching(-1003, async (screen) => {
-      screen.write("live", picture([chatTurn({ speaker: owner })]));
+      screen.write("live", picture([chatTurn({ speaker: owner, messageId: "41" })]));
       screen.write("bot", botEvent({ type: "run-started", messageId: "41", speaker: owner }));
       screen.write("bot", botEvent({ type: "draft", number: 2, count: 2, kind: "start", question: "review", speaker: owner }));
       screen.write("bot", botEvent({ type: "draft", number: 2, kind: "end", outcome: "message", speaker: owner }));
       screen.write("bot", botEvent({ type: "message", messageId: "42" }));
       screen.write("bot", botEvent({ type: "sent", messageId: "42", round: "round:a", speaker: owner }));
       // A picture redrawn for another room while the summary is written still holds this round.
-      screen.write("live", picture([chatTurn({ speaker: owner })]));
+      screen.write("live", picture([chatTurn({ speaker: owner, messageId: "41" })]));
       screen.write("bot", botEvent({ type: "run-progress", messageId: "41", progress: thinking, speaker: owner }));
 
       await nextTick();

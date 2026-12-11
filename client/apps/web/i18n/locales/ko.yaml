@@ -216,7 +216,7 @@ common:
     bmo_answering: 채팅 에이전트가 답을 쓰는 중…
     brightness: "밝기 {n}%"
     copied: 복사됨
-    item_moved: "{name}, {count}개 중 {place}번째"
+    item_moved: "{name}, {n}개 중 {place}번째"
     item_picked: "{name} 들어 올림"
     item_put_back: "{name} 제자리로 돌려놓음"
     item_set_down: "{name} {place}번째에 놓음"
@@ -1018,7 +1018,7 @@ room:
     leave_ask: 이 방에서 나갈까요?
     leave_note: 방 목록에서 사라지고, 다시 대화상대로 추가되기 전에는 이 방을 볼 수 없습니다. 대화 기록은 그대로 남습니다.
     left: 방에서 나갔습니다.
-    room_open_missed: "방을 만들었지만 {count}명을 추가하지 못했습니다."
+    room_open_missed: "방을 만들었지만 {n}명을 추가하지 못했습니다."
     room_open_missed_one: "{names}: {reason}"
     owner_voice_down: "{service}에서 내 계정으로 보낼 수 없어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
     owner_voice_read_only: "{service}에서 이 방은 내 계정으로 읽기만 하는 방이라, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
@@ -1386,8 +1386,8 @@ screens:
     tab_state_too_large: 탭 상태가 너무 큽니다.
   aria:
     room_typing: 입력 중
-    room_unread: "안읽은 메시지 {count}개"
-    screen_unread: "{name} 안읽음 {count}건"
+    room_unread: "안읽은 메시지 {n}개"
+    screen_unread: "{name} 안읽음 {n}건"
 
 siren:
   error:
@@ -1427,7 +1427,7 @@ siren:
     new_tokens: 최근 1분 새 토큰
     new_tokens_of: "새 {tokens}"
     no_known_cause: 기록된 원인 없음
-    note_burst: "{seconds}초 동안 요청 {count}건"
+    note_burst: "{seconds}초 동안 요청 {n}건"
     note_compact: 압축
     note_effort_model: 모델·강도 변경
     note_image: 이미지
@@ -2093,7 +2093,7 @@ roster:
     belonging: 소속
     private_room: 개인 대화
     group_room: 그룹
-    message_count: "메시지 {count}개"
+    message_count: "메시지 {n}개"
     context: "{carried}/{window} {share}%"
     no_rooms: 방 없음
     no_agents: 에이전트 없음
@@ -2108,7 +2108,7 @@ roster:
     profile: 프로필 변경
     add_post: 겸직 추가
   aria:
-    count: "찾은 사용자 {count}명"
+    count: "찾은 사용자 {n}명"
     person_tabs: 사용자 정보 탭
   status:
     active: 활성
@@ -2188,7 +2188,7 @@ organization:
     heads: 조직장
     no_heads: 조직장 없음
     no_members: 구성원 없음
-    members: "구성원 {count}명"
+    members: "구성원 {n}명"
     left_member: "{name} (탈퇴)"
     machine: "{name} 기기"
     machine_none: 연결된 기기 없음
@@ -2205,7 +2205,7 @@ organization:
     unit_machines_person: "사람"
     linux: Linux·WSL
     windows: Windows
-    chosen: "{count}명 선택"
+    chosen: "{n}명 선택"
     move_to: 이동할 조직
     role: 역할
     role_head: 조직장
@@ -2233,7 +2233,7 @@ organization:
     acting_person: 대행자
     acting_end: 종료일
     acting_replaces: "지금 대행 중인 {name}의 직무대행은 끝납니다."
-    posts: "겸직 {count}명"
+    posts: "겸직 {n}명"
     no_posts: 겸직 없음
     post_mark: 겸직
     post_person: 대상자
@@ -2356,7 +2356,7 @@ org_memory:
     choose_unit: 조직 목록에서 기억을 쓸 수 있는 조직을 선택해 주세요.
     own: 이 조직의 기억
     no_memories: 기억 없음
-    proposals: "제안 {count}건"
+    proposals: "제안 {n}건"
     no_proposals: 제안 없음
     proposed_by: "{name} · {when}"
     inherited: 상위 조직의 기억
@@ -2389,7 +2389,7 @@ org_memory:
     layer_organisation: "조직 기억 읽기"
     base: "전역 베이스"
     base_none: "전역 베이스 없음"
-    review: "검토 {count}건"
+    review: "검토 {n}건"
     review_none: "검토할 후보 없음"
     review_source: "{brain} · 기억 {id}"
     type_tip: "요령"
@@ -2527,7 +2527,7 @@ members:
     unlisted: 채팅 서비스가 대화상대 목록을 주지 않습니다.
     person: 사람
     unit: 조직
-    unit_people: "구성원 {count}명"
+    unit_people: "구성원 {n}명"
     agent: 에이전트
     choice: 대화상대
     find: 이름·조직·감독관으로 찾기
@@ -2778,7 +2778,7 @@ org_agents:
     tab: 에이전트 설정
     instructions_own: 지침
     instructions_none: 지침 없음
-    instructions_above: "상위 조직 지침 {count}개가 먼저 적용됩니다."
+    instructions_above: "상위 조직 지침 {n}개가 먼저 적용됩니다."
     instructions_note: 이 조직과 하위 조직 사람들의 에이전트가 모든 대화에서 따릅니다.
     persona_own: 페르소나 사용
     persona_none: 페르소나 없음
@@ -2882,7 +2882,7 @@ own_agents:
     organisation_first: "내 지침보다 먼저 적용됩니다."
     all_agents: "모든 에이전트"
     instructions_note: "역할 다음, 페르소나 앞에서 따르며 조직 지침이 먼저 적용됩니다."
-    characters: "{count} / {most}자"
+    characters: "{n} / {most}자"
   action:
     add: "에이전트 추가"
     back: "되돌리기"
@@ -2972,7 +2972,7 @@ org_mail:
     outgoing: 보내는 서버
     incoming_none: 받는 서버 없음
     outgoing_none: 보내는 서버 없음
-    accounts: "계정 {count}개"
+    accounts: "계정 {n}개"
     protocol: 프로토콜
     protocol_imap: IMAP
     protocol_pop3: POP3
@@ -3416,7 +3416,7 @@ agents:
     account_secret: "저장한 비밀"
     account_workspace: "워크스페이스"
     account_workspace_named: "워크스페이스 {workspace}"
-    account_roads: "경로 {count}개가 사용 중"
+    account_roads: "경로 {n}개가 사용 중"
     roads: "경로"
     provider_key: "API 키"
     sleep_on: "매일 밤 수면"
@@ -3801,7 +3801,7 @@ agents:
     provider_custom: "직접 추가"
     provider_models: "모델 · {models}"
     provider_no_models: "고른 모델 없음"
-    most_runs: "동시 요청 {count}"
+    most_runs: "동시 요청 {n}"
     most_runs_none: "동시 요청 제한 없음"
     sleep_loading: "수면 설정을 읽는 중"
     call_running: 실행 중
@@ -4941,7 +4941,7 @@ app_catalogue:
     version: 버전
     shared: 공유 시각
     installs: 설치
-    installs_count: "{count}명 설치"
+    installs_count: "{n}명 설치"
     targets: 공유 대상
     permissions: 요구 권한
     review: 검토 보고서
@@ -5389,7 +5389,7 @@ security:
     second_factor: "2단계 인증"
     factor_on: "사용 중"
     factor_off: "사용 안 함"
-    codes_left: "복구 코드 {count}개 남음"
+    codes_left: "복구 코드 {n}개 남음"
     required_by_org: "조직에서 요구"
     devices: "로그인한 기기"
     this_device: "이 기기"
@@ -5526,7 +5526,7 @@ removal:
     login: "아이디 {login}"
     home: "조직 {unit}"
     home_in: "조직 {unit} ({company})"
-    people: "구성원 {count}명"
+    people: "구성원 {n}명"
     with_people: 구성원도 영구 삭제
     left_person: "{name} (탈퇴)"
     confirm: 이름 확인
@@ -5649,7 +5649,7 @@ removal:
     script_needs_yes: 터미널이 없는 실행은 --yes 없이 삭제하지 않습니다.
     script_ask: "삭제하려면 이름을 그대로 입력하세요 ({name}):"
     script_account: "계정 {user} · {name} · {login}"
-    script_unit: "조직 {unit} · {name} · 조직 {count}개"
+    script_unit: "조직 {unit} · {name} · 조직 {n}개"
     script_person: "구성원 {user} · {name}"
     script_stopped: "멈췄습니다.\n같은 명령을 다시 실행하면 멈춘 곳부터 이어서 삭제합니다."
     missing_name: 이름을 입력하세요.
@@ -5754,6 +5754,7 @@ side:
     back: "뒤로"
     check_done: "확인 완료"
     reply: "답하기"
+    read_all: "모두 읽음"
   aria:
     tabs: "사이드 패널"
     check_done: "#{id} 확인 완료"
@@ -5778,10 +5779,12 @@ side:
   message:
     reply_question: "[알림 질문 #{id}]"
     reply_check: "[알림 확인 #{id}]"
+    read_all: "알림 {n}개를 읽음으로 표시했어요."
   status:
     no_notices: "알림이 없어요."
     no_artifact: "대화의 아티팩트 링크를 누르면 여기에 열려요."
     address_copied: "주소를 복사했습니다."
   error:
     check_failed: "확인 완료로 바꾸지 못했습니다."
+    read_all_failed: "알림을 읽음으로 표시하지 못했습니다."
     address_copy_failed: "주소를 복사하지 못했습니다."

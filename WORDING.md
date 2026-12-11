@@ -580,6 +580,9 @@
   the item's own. Never 검수, which is a job review's, nor 체크.
 - replying to a notice in the side panel's notices tab → 답하기 (질문 #{number}에 답하기, 확인 #{number}에 답하기 read
   aloud); the line it puts at the head of the box → [알림 질문 #{number}], [알림 확인 #{number}]. Never 회신 or 응답.
+- marking every notice in the side panel's notices tab as read → 모두 읽음: the button 모두 읽음, and 알림 {n}개를
+  읽음으로 표시했어요 once done, 알림을 읽음으로 표시하지 못했습니다 where it could not be kept. Reading only takes a
+  notice out of the count; it stays in the list. Never 전체 읽음, 일괄 읽음 or 모두 확인, which is 확인 완료's.
 - the answer a job would take by itself → 추천: (추천) before the choice it names, 추천 {number}번, and 추천 답 for words
   the choices do not hold; a question its recommendation settled when its time ran out → 시간 초과 · 추천 답으로 결정,
   and one about to be → 시간 초과 · 추천 {number}번으로 결정; one only a person settles, with no recommendation or no due

@@ -215,7 +215,7 @@ common:
     bmo_answering: The chat agent is writing a reply…
     brightness: "Brightness {n}%"
     copied: Copied
-    item_moved: "{name}, place {place} of {count}"
+    item_moved: "{name}, place {place} of {n}"
     item_picked: "{name} picked up"
     item_put_back: "{name} put back"
     item_set_down: "{name} set down at place {place}"
@@ -1011,7 +1011,7 @@ room:
     leave_ask: Leave this room?
     leave_note: "It leaves your room list, and you cannot see it again until someone adds you back. The room's record stays."
     left: You left the room.
-    room_open_missed: "The room was made, but {count} could not be added."
+    room_open_missed: "The room was made, but {n} could not be added."
     room_open_missed_one: "{names}: {reason}"
     owner_voice_down: "{service} can't send as you, so a supervisor without its own bot in this room can't answer here."
     owner_voice_read_only: "{service} only reads this room through your account, so a supervisor without its own bot in this room can't answer here."
@@ -1377,8 +1377,8 @@ screens:
     tab_state_too_large: The tab state is too large.
   aria:
     room_typing: Typing
-    room_unread: "{count} unread messages"
-    screen_unread: "{name}: {count} unread"
+    room_unread: "{n} unread messages"
+    screen_unread: "{name}: {n} unread"
 siren:
   error:
     load_failed: "Couldn't load the siren."
@@ -1417,7 +1417,7 @@ siren:
     new_tokens: New tokens in the last minute
     new_tokens_of: "New {tokens}"
     no_known_cause: No recorded cause
-    note_burst: "{count} requests in {seconds}s"
+    note_burst: "{n} requests in {seconds}s"
     note_compact: Compaction
     note_effort_model: Model or effort changed
     note_image: Image
@@ -2070,7 +2070,7 @@ roster:
     belonging: Membership
     private_room: Private chat
     group_room: Group
-    message_count: "{count} messages"
+    message_count: "{n} messages"
     context: "{carried}/{window} {share}%"
     no_rooms: No rooms
     no_agents: No agents
@@ -2085,7 +2085,7 @@ roster:
     profile: Edit profile
     add_post: Add concurrent post
   aria:
-    count: "{count} users found"
+    count: "{n} users found"
     person_tabs: User detail tabs
   status:
     active: Active
@@ -2165,7 +2165,7 @@ organization:
     heads: Heads
     no_heads: No heads
     no_members: No members
-    members: "{count} members"
+    members: "{n} members"
     left_member: "{name} (left)"
     machine: "{name}'s machine"
     machine_none: No machine connected
@@ -2182,7 +2182,7 @@ organization:
     unit_machines_person: "Person"
     linux: Linux·WSL
     windows: Windows
-    chosen: "{count} selected"
+    chosen: "{n} selected"
     move_to: Move to
     role: Role
     role_head: Head
@@ -2210,7 +2210,7 @@ organization:
     acting_person: Acting person
     acting_end: End date
     acting_replaces: "{name}'s current acting role will end."
-    posts: "{count} concurrent posts"
+    posts: "{n} concurrent posts"
     no_posts: No concurrent posts
     post_mark: Concurrent
     post_person: Person
@@ -2333,7 +2333,7 @@ org_memory:
     choose_unit: Select an organization where you can write memory from the list.
     own: "This organization's memories"
     no_memories: No memories
-    proposals: "{count} proposals"
+    proposals: "{n} proposals"
     no_proposals: No proposals
     proposed_by: "{name} · {when}"
     inherited: "Parent organizations' memories"
@@ -2366,7 +2366,7 @@ org_memory:
     layer_organisation: "Read the organisation memory"
     base: "Platform memory"
     base_none: "No platform memory"
-    review: "Review {count}"
+    review: "Review {n}"
     review_none: "No candidates to review"
     review_source: "{brain} · memory {id}"
     type_tip: "Tip"
@@ -2506,7 +2506,7 @@ members:
     unlisted: "The chat service doesn't provide a member list."
     person: Person
     unit: Organization
-    unit_people: "{count} members"
+    unit_people: "{n} members"
     agent: Agent
     choice: Members
     find: Search by name, organization or supervisor
@@ -2761,7 +2761,7 @@ org_agents:
     tab: Agent settings
     instructions_own: Instructions
     instructions_none: No instructions
-    instructions_above: "{count} instructions from the organizations above apply first."
+    instructions_above: "{n} instructions from the organizations above apply first."
     instructions_note: The agents of people in this organization and the organizations under it follow these in every conversation.
     persona_own: Use the persona
     persona_none: No persona
@@ -2865,7 +2865,7 @@ own_agents:
     organisation_first: "Applied before your own instructions."
     all_agents: "All agents"
     instructions_note: "Followed after the role and before the persona, with organisation instructions applying first."
-    characters: "{count} / {most} characters"
+    characters: "{n} / {most} characters"
   action:
     add: "Add agent"
     back: "Revert"
@@ -2955,7 +2955,7 @@ org_mail:
     outgoing: Outgoing servers
     incoming_none: No incoming servers
     outgoing_none: No outgoing servers
-    accounts: "{count} accounts"
+    accounts: "{n} accounts"
     protocol: Protocol
     protocol_imap: IMAP
     protocol_pop3: POP3
@@ -3399,7 +3399,7 @@ agents:
     account_secret: "Saved secret"
     account_workspace: "Workspace"
     account_workspace_named: "Workspace {workspace}"
-    account_roads: "Named by {count} roads"
+    account_roads: "Named by {n} roads"
     roads: "Roads"
     provider_key: "API key"
     sleep_on: "Sleep every night"
@@ -3784,7 +3784,7 @@ agents:
     provider_custom: "Added"
     provider_models: "Models · {models}"
     provider_no_models: "No models listed"
-    most_runs: "{count} at once"
+    most_runs: "{n} at once"
     most_runs_none: "No limit at once"
     sleep_loading: "Reading the sleep setting"
     call_running: Running
@@ -4920,7 +4920,7 @@ app_catalogue:
     version: Version
     shared: Shared
     installs: Installs
-    installs_count: "{count} installed"
+    installs_count: "{n} installed"
     targets: Shared with
     permissions: Permissions
     review: Review report
@@ -5365,7 +5365,7 @@ security:
     second_factor: "Two-step verification"
     factor_on: "On"
     factor_off: "Off"
-    codes_left: "{count} recovery codes left"
+    codes_left: "{n} recovery codes left"
     required_by_org: "Required by your organisation"
     devices: "Signed-in devices"
     this_device: "This device"
@@ -5502,7 +5502,7 @@ removal:
     login: "Username {login}"
     home: "Organisation {unit}"
     home_in: "Organisation {unit} ({company})"
-    people: "{count} members"
+    people: "{n} members"
     with_people: Delete the members permanently too
     left_person: "{name} (left)"
     confirm: Confirm the name
@@ -5625,7 +5625,7 @@ removal:
     script_needs_yes: A run with no terminal deletes nothing without --yes.
     script_ask: "To delete, type the name exactly ({name}):"
     script_account: "Account {user} · {name} · {login}"
-    script_unit: "Organization {unit} · {name} · {count} organizations"
+    script_unit: "Organization {unit} · {name} · {n} organizations"
     script_person: "Member {user} · {name}"
     script_stopped: "Stopped.\nRun the same command again to carry on from where it stopped."
     missing_name: Type the name.
@@ -5730,6 +5730,7 @@ side:
     back: "Back"
     check_done: "Checked"
     reply: "Reply"
+    read_all: "Mark all read"
   aria:
     tabs: "Side panel"
     check_done: "Mark #{id} checked"
@@ -5754,10 +5755,12 @@ side:
   message:
     reply_question: "[Notice: question #{id}]"
     reply_check: "[Notice: check #{id}]"
+    read_all: "Notices marked as read: {n}."
   status:
     no_notices: "No notices."
     no_artifact: "Press an artifact link in a conversation to open it here."
     address_copied: "Address copied."
   error:
     check_failed: "Couldn't mark it checked."
+    read_all_failed: "Couldn't mark the notices as read."
     address_copy_failed: "Couldn't copy the address."

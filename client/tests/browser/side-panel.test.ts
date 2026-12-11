@@ -68,6 +68,14 @@ async function open(width: number, height: number): Promise<BrowserContext> {
 
     await route.fulfill({ json: [QUESTION] });
   });
+  // The account's kept read marks, none until the panel's "read all" writes them.
+  let kept: unknown = null;
+
+  await context.route(/\/api\/tab-states\/notice-reads$/, async (route) => {
+    if (route.request().method() === "PUT") kept = (route.request().postDataJSON() as { state: unknown }).state;
+
+    await route.fulfill({ json: { state: kept } });
+  });
 
   return context;
 }
@@ -324,6 +332,61 @@ describe.skipIf(!origin || !touchReady())("the side panel", () => {
           await page.locator('[role="dialog"][data-state="open"]').waitFor({ state: "visible", timeout: 20_000 });
           await shown("Notices");
         }
+      } finally {
+        await context.close();
+      }
+    }, 120_000);
+  }
+
+  for (const one of CASES) {
+    test(`marks every notice read and clears the count, ${one.width}px wide`, async () => {
+      const context = await open(one.width, one.height);
+
+      try {
+        const page = await context.newPage();
+
+        await page.goto(`${origin}/`, { waitUntil: "load" });
+        await stood(page);
+
+        // On a phone the drawer is opened by the button; beside the page the panel stands open.
+        const bell = page.locator("[data-notice-count]").first();
+
+        if (one.width < 1280) {
+          await bell.waitFor({ state: "visible", timeout: 20_000 });
+          await page.waitForFunction(() => document.querySelector("[data-notice-count]")?.getAttribute("aria-label")?.endsWith("· 1") ?? false, null, { timeout: 20_000 });
+          await bell.click();
+        }
+
+        const noticesTab = page.locator('[role="tab"]:visible', { hasText: "Notices" }).last();
+
+        await noticesTab.waitFor({ state: "visible", timeout: 20_000 });
+        await noticesTab.click();
+
+        const row = page.locator("[data-owner-question]", { has: page.getByText("question-words", { exact: true }) }).last();
+
+        await row.waitFor({ state: "visible", timeout: 20_000 });
+        expect(await row.locator("[data-notice-unread]").count()).toBe(1);
+
+        const readAll = page.locator("[data-notice-read-all]:visible").last();
+
+        await readAll.waitFor({ state: "visible", timeout: 20_000 });
+        expect(await readAll.isDisabled()).toBe(false);
+        await readAll.click();
+
+        await page.locator(".bmo-island", { hasText: "Notices marked as read: 1." }).waitFor({ state: "visible", timeout: 20_000 });
+
+        // The question stays in the list, read: its dot is gone, the button is spent and no count stands on the
+        // notices tab.
+        expect(await row.isVisible()).toBe(true);
+        expect(await row.locator("[data-notice-unread]").count()).toBe(0);
+        expect(await readAll.isDisabled()).toBe(true);
+
+        const tabs = await page.evaluate(() =>
+          [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent ?? "").filter((text) => /Notices/.test(text))
+        );
+
+        expect(tabs.length).toBeGreaterThan(0);
+        for (const text of tabs) expect(text).not.toMatch(/\d/);
       } finally {
         await context.close();
       }

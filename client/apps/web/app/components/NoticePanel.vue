@@ -4,13 +4,28 @@
        reply that puts the number at the head of his own room's box, so the answer he writes after it names the
        notice it answers. -->
   <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-    <p v-if="notices.count.value === 0 && notices.held.value.length === 0" class="p-4 text-sm text-muted">{{ $t("side.status.no_notices") }}</p>
+    <p v-if="!anyNotice" class="p-4 text-sm text-muted">{{ $t("side.status.no_notices") }}</p>
+    <div v-else class="flex justify-end px-4 pt-2">
+      <UButton
+        size="sm"
+        color="neutral"
+        variant="soft"
+        :label="$t('side.action.read_all')"
+        :disabled="notices.count.value === 0"
+        :loading="readingAll"
+        data-notice-read-all
+        @click="readAll"
+      />
+    </div>
 
     <section v-if="notices.questions.value.length > 0" class="py-2" data-owner-questions>
       <h3 class="px-4 py-1 text-sm font-medium text-muted">{{ $t("side.label.decide") }}</h3>
       <div v-for="card in notices.questions.value" :key="`q-${card.id}`" class="flex w-full items-start gap-2 px-4 py-2" :data-owner-question="card.id">
         <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <span class="text-sm text-muted tabular-nums" data-notice-number>{{ $t("side.label.question_number", { id: card.id }) }}</span>
+          <span class="flex items-center gap-1.5 text-sm text-muted tabular-nums">
+            <span v-if="notices.unread(`q:${card.id}`)" class="size-2 shrink-0 rounded-full bg-warning" data-notice-unread aria-hidden="true" />
+            <span data-notice-number>{{ $t("side.label.question_number", { id: card.id }) }}</span>
+          </span>
           <button
             type="button"
             class="-mx-2 rounded-md px-2 py-1 text-start text-sm text-highlighted hover:bg-elevated/50 active:bg-elevated"
@@ -46,7 +61,10 @@
       <h3 class="px-4 py-1 text-sm font-medium text-muted">{{ $t("side.label.check") }}</h3>
       <div v-for="check in notices.checks.value" :key="`c-${check.id}`" class="flex w-full items-start gap-2 px-4 py-2" :data-owner-check="check.id">
         <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <span class="text-sm text-muted tabular-nums" data-notice-number>{{ $t("side.label.check_number", { id: check.id }) }}</span>
+          <span class="flex items-center gap-1.5 text-sm text-muted tabular-nums">
+            <span v-if="notices.unread(`c:${check.id}`)" class="size-2 shrink-0 rounded-full bg-warning" data-notice-unread aria-hidden="true" />
+            <span data-notice-number>{{ $t("side.label.check_number", { id: check.id }) }}</span>
+          </span>
           <span class="text-sm text-highlighted"><MarkdownText :text="check.check" kind="line" /></span>
           <ULink :to="itemLink(check.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60" data-notice-item @click="openItem">
             <span class="tabular-nums">#{{ check.id }}</span> {{ check.title }}
@@ -81,9 +99,12 @@
     <section v-if="notices.held.value.length > 0" class="py-2" data-held-items>
       <h3 class="px-4 py-1 text-sm font-medium text-muted">{{ $t("side.label.held") }}</h3>
       <div v-for="item in notices.held.value" :key="`h-${item.id}`" class="flex w-full flex-col gap-1 px-4 py-2" :data-held-item="item.id">
-        <ULink :to="itemLink(item.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60" data-notice-item @click="openItem">
-          <span class="tabular-nums">#{{ item.id }}</span> {{ item.title }}
-        </ULink>
+        <span class="flex items-center gap-1.5">
+          <span v-if="waitEnded(item) && notices.unread(`h:${item.id}`)" class="size-2 shrink-0 rounded-full bg-warning" data-notice-unread aria-hidden="true" />
+          <ULink :to="itemLink(item.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60" data-notice-item @click="openItem">
+            <span class="tabular-nums">#{{ item.id }}</span> {{ item.title }}
+          </ULink>
+        </span>
         <span v-if="item.reason !== ''" class="text-sm text-highlighted" data-held-reason><MarkdownText :text="item.reason" kind="line" /></span>
         <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted" data-held-waits>
           <span>{{ $t("side.label.held_waits") }}</span>
@@ -110,6 +131,7 @@
 import { roomRoute } from "#shared/paths";
 import { useIsland } from "bmo-ui/app/domain/island";
 import { useComposerCall, useDraftSeed } from "~/domain/drafts";
+import { waitEnded } from "~/domain/held-items";
 import { useOwnerChecks } from "~/domain/owner-checks";
 import { useOpenQuestions, useQuestionsUnfolded } from "~/domain/questions";
 import { useOwnerNotices, useSideTab } from "~/domain/side-panel";
@@ -134,6 +156,8 @@ const composerCall = useComposerCall();
 const { done } = useOwnerChecks();
 // The checks being marked done, each spinning on its own button until the change lands.
 const marking = ref<number[]>([]);
+const readingAll = ref(false);
+const anyNotice = computed(() => notices.questions.value.length + notices.checks.value.length + notices.held.value.length > 0);
 
 // An item's job window opens where the address names the item: the TODO panel reads it, so the panel's tab turns to
 // TODO for the press, in the aside or in the drawer the press was made in.
@@ -206,6 +230,23 @@ async function markDone(id: number): Promise<void> {
     island.fail(error, t("side.error.check_failed"));
   } finally {
     marking.value = marking.value.filter((one) => one !== id);
+  }
+}
+
+// Every notice marked read leaves the count at zero and stays in the list; the number marked is told to the reader.
+async function readAll(): Promise<void> {
+  if (readingAll.value) return;
+
+  readingAll.value = true;
+
+  try {
+    const marked = await notices.readAll();
+
+    island.say({ tone: "success", title: t("side.message.read_all", { n: marked }) });
+  } catch (error) {
+    island.fail(error, t("side.error.read_all_failed"));
+  } finally {
+    readingAll.value = false;
   }
 }
 </script>

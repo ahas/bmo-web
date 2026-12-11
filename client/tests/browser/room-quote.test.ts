@@ -340,8 +340,9 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
         expect(await sentQuotes.count()).toBe(1);
         expect(await sentQuotes.innerText()).toContain("power band becomes very narrow");
         expect(await sentQuotes.innerText()).toContain("How to make it last?");
-        // The one source names its message once over both passages.
-        expect((await sentQuotes.innerText()).match(/#9300/gu)?.length).toBe(1);
+        // The one source names its sender once over both passages, and the line the send wrote is not drawn.
+        expect((await sentQuotes.innerText()).match(/agent-a/gu)?.length).toBe(1);
+        expect(await sentQuotes.innerText()).not.toContain(`#${ANSWER_ID}`);
         expect(sends.length).toBe(1);
         expect(sends[0]!.replyTo).toBe(ANSWER_ID);
         expect(sends[0]!.text.startsWith("Two questions\n\n")).toBe(true);

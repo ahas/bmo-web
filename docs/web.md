@@ -7115,6 +7115,18 @@ Four bounds keep it from growing forever.
 - **A refused room shows the reason and no confirm;** the foot carries 닫기 alone. The preview carries the refusal
   the receiver names (`refused`) in the pack's sentence for its code, and the removal itself answers the same sentence
   in a 409.
+- **Otherwise the foot carries 취소 and 삭제,** and 삭제 is on only once the list is read. Pressed, it
+  asks no further, and the dialog turns into what the removal took, with anything it could not remove: each by its
+  path in the pack's sentence for the kind the receiver gives it (`RemovalLeft`), outside the data folder or not
+  removed, and one of a kind the pack holds no sentence for as something that could not be removed. An artifact
+  copy that could not be read says so in the pack's words. No sentence of the receiver's stands in the dialog.
+- **The `room-removed` event closes the room everywhere:** the sidebar drops the room, and a room
+  screen open on it, on this device or another, goes to the home screen with a notice that the room's
+  registration was removed. A screen whose own removal dialog stands open goes once the dialog is
+  closed, so what the removal took stays to be read.
+  - Only a removal made after the tab opened acts: a tab's first stream is handed what the bot's
+    ring still holds, a removal from before then is already in what the tab read, and the same room
+    registered again since must not be closed by it.
 
 #### A default room cannot be deleted
 
@@ -7140,18 +7152,6 @@ Four bounds keep it from growing forever.
   refused 409 `round-running`; each refusal is said in the pack's sentence.
 - **The `room-cleared` event empties the room's screen everywhere:** a room screen open on the room reads its messages
   and pins again from nothing, and the room lists read their last messages again.
-- **Otherwise the foot carries 취소 and 삭제,** and 삭제 is on only once the list is read. Pressed, it
-  asks no further, and the dialog turns into what the removal took, with anything it could not remove: each by its
-  path in the pack's sentence for the kind the receiver gives it (`RemovalLeft`), outside the data folder or not
-  removed, and one of a kind the pack holds no sentence for as something that could not be removed. An artifact
-  copy that could not be read says so in the pack's words. No sentence of the receiver's stands in the dialog.
-- **The `room-removed` event closes the room everywhere:** the sidebar drops the room, and a room
-  screen open on it, on this device or another, goes to the home screen with a notice that the room's
-  registration was removed. A screen whose own removal dialog stands open goes once the dialog is
-  closed, so what the removal took stays to be read.
-  - Only a removal made after the tab opened acts: a tab's first stream is handed what the bot's
-    ring still holds, a removal from before then is already in what the tab read, and the same room
-    registered again since must not be closed by it.
 
 #### A room's menu in a room list
 

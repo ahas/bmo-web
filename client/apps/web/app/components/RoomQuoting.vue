@@ -358,6 +358,14 @@ function onPointerUp(event: PointerEvent): void {
   setTimeout(readSelection, 0);
 }
 
+// The browser takes the pointer stream away from the page the moment it claims the gesture for itself — a scroll,
+// or the selection a held finger makes on the words of a quoting row — and ends it with a cancel and no up. The
+// press is released all the same, so the words the browser went on to choose still open the box.
+function onPointerCancel(): void {
+  pressing = false;
+  setTimeout(readSelection, 0);
+}
+
 function onSelectionChange(): void {
   if (!pressing) readSelection();
 }
@@ -495,6 +503,7 @@ onMounted(() => {
   document.addEventListener("selectionchange", onSelectionChange);
   document.addEventListener("pointerdown", onPointerDown, true);
   document.addEventListener("pointerup", onPointerUp, true);
+  document.addEventListener("pointercancel", onPointerCancel, true);
   document.addEventListener("pointermove", onPointerMove, { passive: true });
   document.addEventListener("scroll", onScroll, true);
   // A phone's keyboard, or its address bar folding away, changes the visible screen without a scroll: the box is
@@ -508,6 +517,7 @@ onBeforeUnmount(() => {
   document.removeEventListener("selectionchange", onSelectionChange);
   document.removeEventListener("pointerdown", onPointerDown, true);
   document.removeEventListener("pointerup", onPointerUp, true);
+  document.removeEventListener("pointercancel", onPointerCancel, true);
   document.removeEventListener("pointermove", onPointerMove);
   document.removeEventListener("scroll", onScroll, true);
   window.visualViewport?.removeEventListener("resize", onScroll);

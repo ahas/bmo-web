@@ -436,6 +436,20 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
       await page.getByRole("menuitem", { name: say("room.action.quote") }).tap();
       await page.locator(`[data-message="m${ANSWER_ID}"][data-quoting]`).waitFor({ timeout: 10_000 });
       await page.getByText(say("room.status.quote_choose_words")).waitFor({ timeout: 10_000 });
+      await page.locator('[role="menu"]').waitFor({ state: "detached", timeout: 10_000 });
+
+      // A finger held still on the words of the quoting row is the browser's hold for selecting, not the menu's:
+      // past the menu's own hold delay the message menu must not have opened, nor locked the page's pointers, so
+      // the box those words open stands free to be pressed.
+      const word = await spanOf(page, ANSWER_ID, "engine life gets short");
+
+      await finger.press({ x: word.from.x + 2, y: word.from.y }, { holdMs: 1_200 });
+      expect(await page.locator('[role="menu"]').count()).toBe(0);
+      expect(await page.evaluate(() => getComputedStyle(document.body).pointerEvents)).not.toBe("none");
+
+      // And when the browser takes the stream away for its own gesture — a cancel, no lift — the press is released
+      // all the same, so words chosen after it still open the box.
+      await finger.cancel({ x: word.from.x + 2, y: word.from.y }, { holdMs: 800 });
 
       // A hold on the words is the browser's own selection, which a headless browser does not make, so the words it
       // would select are selected for it.

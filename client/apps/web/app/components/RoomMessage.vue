@@ -938,9 +938,11 @@ const emit = defineEmits<{
 const MENU_INSET_PX = 16;
 
 // A message on its way is not one of the room's own yet — there is nothing to copy and
-// nothing to choose — and while choosing, the tap on a row is the choosing itself. A row standing
-// for a running turn holds no message at all, so it offers nothing either.
-const menuOff = computed<boolean>(() => !message.value || props.selecting || props.item.pending !== null);
+// nothing to choose — and while choosing, the tap on a row is the choosing itself. A row the reader
+// asked to quote is mid-flow the same way: its words take the browser's own hold to be chosen, and a
+// menu that hold raised would only cover the box the chosen words open. A row standing for a running
+// turn holds no message at all, so it offers nothing either.
+const menuOff = computed<boolean>(() => !message.value || props.selecting || props.quoting || props.item.pending !== null);
 
 // A menu holds the keyboard while it is open and gives it back to the row it was opened on as it
 // closes, which is right for everything it offers but reply: that one hands the keyboard to the box

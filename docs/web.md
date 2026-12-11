@@ -6072,8 +6072,10 @@ Four bounds keep it from growing forever.
   within it rather than run under the keyboard.
   - **On a phone** the message's menu carries 인용 beside 답장: choosing it opens that message's words to a finger's
     selection without entering choosing first, and says to pick the part. A hold on the words is then the browser's
-    own selection, which raises the box as a drag does; adding the passage ends the asking and the row goes back to
-    what it was. The top bar's choosing works as before, its own hold on a chosen message still selecting its words.
+    own selection, which raises the box as a drag does; while the row is asked its message menu stands aside, so the
+    hold selects and never opens the menu over the box, and the box takes the press the hold ends in. Adding the
+    passage ends the asking and the row goes back to what it was. The top bar's choosing works as before, its own
+    hold on a chosen message still selecting its words.
   - **메시지에 추가** stands the passage as a chip at the head of the input box, its words or else the passage on one
     line, pressed to go to its message, with an x taking it out. The whole reply's chip stands in the same row, so
     the two scopes are read and dropped together. Chips pile up across messages, are kept for the room while the

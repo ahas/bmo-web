@@ -192,7 +192,7 @@ describe("the row the running turn is handed to", () => {
     // It cannot be chosen, copied, replied to or walked to with the arrows: there is no message
     // there yet for any of that to mean anything.
     expect(row).toContain("const message = computed<boolean>(() => props.item.run === null)");
-    expect(row).toContain('!message.value || props.selecting || props.item.pending !== null');
+    expect(row).toContain('!message.value || props.selecting || props.quoting || props.item.pending !== null');
     expect(row).toContain(':data-message="message ? props.item.key : undefined"');
     expect(row).toContain(':tabindex="message ? (props.roving ? 0 : -1) : undefined"');
   });

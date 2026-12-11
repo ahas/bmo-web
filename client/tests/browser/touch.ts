@@ -67,6 +67,9 @@ export interface Finger {
   // way and comes back is one gesture; each leg takes the same number of steps. `restMs` keeps it
   // down where it arrived before it lifts, which is a scroll that stops with the finger still on it.
   swipe: (from: TouchPoint, to: TouchPoint, options?: { steps?: number; pauseMs?: number; holdMs?: number; wobblePx?: number; via?: TouchPoint; restMs?: number }) => Promise<void>;
+  // A finger the browser takes the stream away from: what a real phone leaves the page when it claims the
+  // gesture for itself — a scroll, or its own text selection — a cancel where the lift would be, and no up.
+  cancel: (at: TouchPoint, options?: { holdMs?: number }) => Promise<void>;
 }
 
 export interface TouchSession extends Finger {
@@ -168,6 +171,11 @@ export async function fingerOn(page: Page): Promise<Finger> {
 
       await page.waitForTimeout(swipeOptions.restMs ?? 0);
       await send(cdp, "touchEnd", []);
+    },
+    cancel: async (at, cancelOptions = {}) => {
+      await send(cdp, "touchStart", [at]);
+      await page.waitForTimeout(cancelOptions.holdMs ?? 100);
+      await send(cdp, "touchCancel", []);
     },
   };
 }

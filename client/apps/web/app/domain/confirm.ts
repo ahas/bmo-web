@@ -10,6 +10,8 @@ export interface ConfirmAsked {
   item?: string | null;
   // What going through does, where it is more than the question says.
   effect?: string | null;
+  // The words the action is taken on, kept whole with their line breaks where they run long, standing in the body.
+  body?: string | null;
   // The way through: the action's own verb.
   confirm: string;
   // The way out, the console's cancel when left out.

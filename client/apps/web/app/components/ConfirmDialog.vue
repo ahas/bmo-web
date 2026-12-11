@@ -1,7 +1,7 @@
 <template>
   <!-- A question asked before an action, as the component library's dialog and never the message pill (docs/web.md,
-       「Messages」): the question, the item it acts on, what going through does, then the way out and, last, the way
-       through under the action's own verb. Only the way through answers yes; the way out, the close, Esc, a press
+       「Messages」): the question, the item it acts on, what going through does or the words it acts on, then the way
+       out and, last, the way through under the action's own verb. Only the way through answers yes; the way out, the close, Esc, a press
        outside and the back gesture close it with no answer, which is no. -->
   <UModal
     v-model:open="open"
@@ -14,8 +14,9 @@
       <ShellClose :class="ui.close()" @close="open = false" />
     </template>
 
-    <template v-if="props.effect" #body>
-      <p class="whitespace-pre-line break-words text-sm text-toned">{{ props.effect }}</p>
+    <template v-if="props.effect || props.body" #body>
+      <p v-if="props.effect" class="whitespace-pre-line break-words text-sm text-toned">{{ props.effect }}</p>
+      <p v-if="props.body" class="max-h-64 overflow-y-auto whitespace-pre-wrap break-words text-sm">{{ props.body }}</p>
     </template>
 
     <template #footer>

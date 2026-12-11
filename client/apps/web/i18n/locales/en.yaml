@@ -1012,7 +1012,6 @@ room:
     owner_voice_read_only: "{service} only reads this room through your account, so a supervisor without its own bot in this room can't answer here."
     owner_voice_avatar_off: "Avatar mode is off, so a supervisor without its own bot in this room can't answer here."
     delete_ask: Delete this message?
-    delete_note: "The message's words are removed, and its place stays."
     forwarded: "Forwarded to the {room} room."
     id_copied: Message reference copied.
     message_ref: "Room {room} (chatId {chatId}) · message #{messageId}"

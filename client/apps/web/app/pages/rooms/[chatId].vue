@@ -589,6 +589,7 @@ import {
   bubbleLook,
   choosingMotion,
   copyItemOf,
+  deletedBody,
   groupDays,
   keptRows,
   ownSpeaker,
@@ -978,8 +979,7 @@ async function removeMessage(key: string): Promise<void> {
 
   const taken = await askFirst({
     title: t("room.message.delete_ask"),
-    item: item.shownText.trim() === "" ? item.fileNames.join(", ") : item.shownText,
-    effect: t("room.message.delete_note"),
+    body: deletedBody(t, item),
     confirm: t("common.action.delete")
   });
 

@@ -1336,6 +1336,18 @@ export function stickerEmojiOf(
   return emoji;
 }
 
+// What a delete question shows of the message it would delete: its words whole, or the names of the files it carried,
+// or the emoji it stands as, or the word for its picture, and for a message that carried none of them the mark that
+// says it is empty.
+export function deletedBody(t: Translate, item: Pick<FeedItem, "shownText" | "fileNames" | "stickerEmoji" | "imageUrl">): string {
+  if (item.shownText.trim() !== "") return item.shownText;
+  if (item.fileNames.length > 0) return item.fileNames.join(", ");
+  if (item.stickerEmoji !== undefined) return item.stickerEmoji;
+  if (item.imageUrl !== null) return t("room.label.quote_picture");
+
+  return t("room.label.empty_message");
+}
+
 // The kinds of picture that stand alone when a message is that one picture and nothing else.
 const LONE_PICTURES: readonly string[] = ["picture", "animation"];
 

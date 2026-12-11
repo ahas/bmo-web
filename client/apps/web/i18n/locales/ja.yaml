@@ -1012,7 +1012,6 @@ room:
     owner_voice_read_only: "{service}ではこのルームを自分のアカウントで読むだけのため、このルームにボットアカウントがない監督者は応答できません。"
     owner_voice_avatar_off: "アバターモードがオフのため、このルームにボットアカウントがない監督者は応答できません。"
     delete_ask: このメッセージを削除しますか？
-    delete_note: メッセージの内容は消えますが、その場所は残ります。
     forwarded: "{room}ルームに転送しました。"
     id_copied: 会話番号をコピーしました。
     message_ref: "ルーム {room} (chatId {chatId}) · メッセージ #{messageId}"

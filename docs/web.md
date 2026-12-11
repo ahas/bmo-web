@@ -5892,8 +5892,10 @@ Four bounds keep it from growing forever.
     The box takes the words a send takes, up to the send's ceiling, and a message the reader's senders did not say
     has no such item.
   - **삭제** — the reader's own message, and any message of a room the reader governs (「Access」): asked first in a
-    dialog that shows its words, and the record then clears its words and keeps where it stood. A deleted message has its one
-    line and its menu offers nothing but its link.
+    dialog whose body shows the message whole, its line breaks kept and scrolling where it runs long — its words, or
+    the names of the files it carried, or its sticker's emoji, or the word for its picture, or the mark saying it is
+    empty — and the record then clears its words and keeps where it stood. A deleted message has its one line and its
+    menu offers nothing but its link.
   - **복사** — the record written in 「What a copy holds」 below.
   - **텍스트만 복사** — only the body written in the bubble. No room name, time, sender or verdict attaches, so it
     is one word to transcribe as is. A wordless message like a photo or sticker has the mark the archive wrote as
@@ -11364,7 +11366,8 @@ so a reader sees and does what their own account may alone, and the agency's wor
   included — is a dialog, the component library's own (`UModal`), a small one in the middle of the screen
   (「Floating things」), never the pill. It names the item and the action: the question as its title, the item it is
   taken on under it where the question does not already name it, and what going through does where that is more than
-  the question says. Its foot holds the way out first, 취소, and the way through last, in the error colour, under the
+  the question says. Where the action is taken on words, such as a message, the words stand whole in its body with
+  their line breaks kept, scrolling where they run long, and no sentence repeats them. Its foot holds the way out first, 취소, and the way through last, in the error colour, under the
   action's own verb — 삭제, 제외, 해제, the act's own word, never a bare 확인. Only the way through takes the action;
   the way out, the dialog's close, Esc, a press outside and the back gesture close it and take nothing.
   `ConfirmDialog` is that dialog, once for every question, opened through Nuxt UI's overlay and answering whether

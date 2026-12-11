@@ -1012,7 +1012,6 @@ room:
     owner_voice_read_only: "{service}只用我的账号读取此房间，因此此房间里没有自己机器人账号的主管无法回复。"
     owner_voice_avatar_off: "分身模式已关闭，因此此房间里没有自己机器人账号的主管无法回复。"
     delete_ask: 要删除此消息吗？
-    delete_note: 消息内容会被删除，但其位置会保留。
     forwarded: "已转发到{room}房间。"
     id_copied: 已复制对话编号。
     message_ref: "房间 {room} (chatId {chatId}) · 消息 #{messageId}"

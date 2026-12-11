@@ -19,6 +19,13 @@ describe("the confirmation dialog", () => {
     expect(template).toContain("{{ props.effect }}");
   });
 
+  test("shows the words it acts on whole in the body, line breaks kept and scrolling where they run long", () => {
+    expect(confirm).toContain("body?: string | null;");
+    expect(template).toContain("{{ props.body }}");
+    expect(template).toContain("whitespace-pre-wrap");
+    expect(template).toContain("overflow-y-auto");
+  });
+
   test("holds the way out first and the way through last, under the action's own verb", () => {
     const out = template.indexOf("$t('common.action.cancel')");
     const through = template.indexOf(':label="props.confirm"');

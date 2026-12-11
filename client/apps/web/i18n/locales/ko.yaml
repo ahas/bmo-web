@@ -1019,7 +1019,6 @@ room:
     owner_voice_read_only: "{service}에서 이 방은 내 계정으로 읽기만 하는 방이라, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
     owner_voice_avatar_off: "아바타 모드가 꺼져 있어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다."
     delete_ask: 이 메시지를 삭제할까요?
-    delete_note: 메시지의 말은 지워지고, 있던 자리는 남습니다.
     forwarded: "{room} 방으로 전달했습니다."
     id_copied: 대화번호를 복사했습니다.
     message_ref: "방 {room} (chatId {chatId}) · 메시지 #{messageId}"

@@ -4860,11 +4860,14 @@ Four bounds keep it from growing forever.
   behind a number is the person's alone: an agent's line under it carries no account and lends that person no name.
   - Two messages of a run stand half the step apart that two runs stand, so a run reads as one block beside its
     name, its corners, its tail and its photo (「The conversation's measures」).
-  - The sender's name stands once, at the head of the run's first bubble, inside it. Where the console knows the
-    account behind the speaker, that one name is the one the person last went by in the room, whichever of their
-    numbers the line stands under; the room's find reads that name, and a line quoting one of theirs names them by it
-    too, while a quote of a line the page does not hold says what its own row was filed with. A person no account
-    holds keeps the name the archive filed each line with. The hue the name is drawn in is chosen by the same
+  - The sender's name stands once, at the head of the run's first bubble, inside it. It is the name the room's members
+    list calls the person by, the one the owner set for them, so the same person reads the same in the list and under
+    every line, whichever of their numbers the line stands under; the room's find reads that name, and a line quoting
+    one of theirs, a reaction's tooltip, an @mention's list and the pinned bar name them by it too, a quote of a line
+    the page does not hold included. Where the room lists no name for them (a room whose chat service lists no
+    members, or whose list cannot be read), the console knows the account behind the speaker, and that one name is
+    the one the person last went by in the room; a person no account holds keeps the name the archive filed each
+    line with. An agent's line keeps its own name. The hue the name is drawn in is chosen by the same
     identity, which is the hue a letter stands on where the person has no picture (「Profile photos」). The owner's own
     runs carry no name: the right side is theirs alone.
   - Every corner of a bubble takes the large tier; where two bubbles of a run meet, the corners on the photo's
@@ -6132,8 +6135,8 @@ Four bounds keep it from growing forever.
   - **Reactions** stand as the messenger lays them, at the leading end of the meta line with the time at its trailing
     end, on one line: each emoji once, with the faces of those who put it there while they are three or fewer and how
     many once they are more, the reactions of the reader's own senders in the accent's wash, and a tooltip naming who
-    put it there — an agent by its label; a person by the name their words in the room's loaded line carry, else by
-    the name the receiver says they last went by (its `GET /people`, asked once for each page's reactors, so a
+    put it there — an agent by its label; a person by the name the room's members list calls them by, else by the name
+    their words in the room's loaded line carry, else by the name the receiver says they last went by (its `GET /people`, asked once for each page's reactors, so a
     reactor with no words in the loaded line is named all the same), else their number. Reactions made on the
     messenger stand the same way, the record keeping what the chat service says each person has on the message.
     Pressing a reaction is the reader's own: it takes the reader's off where it is theirs, and puts the same

@@ -64,7 +64,17 @@ const receiver = standIn("RECEIVER", (one) => {
   }
 
   if (path === "/rooms/-7/pins") {
-    return answer({ items: [MESSAGE] });
+    return answer({
+      items: [
+        MESSAGE,
+        { ...MESSAGE, id: 23, senderId: 34, senderName: "self-chosen-b" },
+        { ...MESSAGE, id: 24, senderId: 33, senderName: "agent-a", agentName: "agent-a" }
+      ]
+    });
+  }
+
+  if (path === "/rooms/-7/members") {
+    return answer({ members: [{ person: 33, name: "room-name", statusMessage: null }, { person: null, name: "no-number" }] });
   }
 
   if (path === "/stickers") {
@@ -191,7 +201,13 @@ describe("the room's pins and stickers", () => {
   test("lists the pinned messages newest pin first, in the seconds the screen reads", async () => {
     const page = (await asked(pins, { params: { chatId: "-7" } })).answer!;
 
-    expect(page.items).toEqual([{ messageId: "21", senderName: "person-a", text: "words", pinnedAt: 1_790_000_030 }]);
+    expect(page.items[0]).toEqual({ messageId: "21", senderName: "room-name", text: "words", pinnedAt: 1_790_000_030 });
+  });
+
+  test("names a pin's sender by the name the room calls them, else the name the line was filed with, and leaves an agent's line", async () => {
+    const page = (await asked(pins, { params: { chatId: "-7" } })).answer!;
+
+    expect(page.items.map((one) => [one.messageId, one.senderName])).toEqual([["21", "room-name"], ["23", "self-chosen-b"], ["24", "agent-a"]]);
   });
 
   test("lists the record's stickers by their emoji", async () => {

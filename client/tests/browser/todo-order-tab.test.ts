@@ -216,7 +216,7 @@ describe.skipIf(!origin || !touchReady())("the TODO modal's instruction tab", ()
       const job = sheet.locator("[data-order-job]").first();
 
       await job.waitFor({ state: "visible", timeout: 30_000 });
-      expect(await job.locator("[data-order-prompt]").innerText()).toContain(PROMPT_TEXT.split("\n")[0]);
+      expect(await job.locator("[data-order-prompt]").innerText()).toContain(PROMPT_TEXT.split("\n")[0]!);
       expect(await job.locator("[data-order-stages] li").count()).toBe(1);
 
       // Nothing of the tab runs the sheet sideways, and the words reach by scrolling within it.
@@ -254,7 +254,7 @@ describe.skipIf(!origin || !touchReady())("the TODO modal's instruction tab", ()
       await sheet.getByRole("button", { name: wording("common.action.refresh") }).first().click();
 
       await sheet.locator("[data-order-job]").first().waitFor({ state: "visible", timeout: 30_000 });
-      expect(await sheet.locator("[data-order-prompt]").innerText()).toContain(PROMPT_TEXT.split("\n")[0]);
+      expect(await sheet.locator("[data-order-prompt]").innerText()).toContain(PROMPT_TEXT.split("\n")[0]!);
       expect(asked.length).toBe(askedBefore + 1);
     } finally {
       await context.close();

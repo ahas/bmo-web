@@ -66,6 +66,16 @@ describe("a screen's kept tabs", () => {
     user = "tester";
   });
 
+  test("keep the title bar's pins as the usage screen's own state", async () => {
+    user = "tester";
+    await write({ params: { screen: "usage-pins" }, body: { state: { pins: ["account:a", "source:1"] } } });
+    expect(await read({ params: { screen: "usage-pins" }, body: null })).toEqual({ state: { pins: ["account:a", "source:1"] } });
+
+    user = "guest";
+    expect(await read({ params: { screen: "usage-pins" }, body: null })).toEqual({ state: null });
+    user = "tester";
+  });
+
   test("refuse a screen key outside the pattern, a missing state and one too large", async () => {
     expect(isTabScreen("remote")).toBe(true);
     expect(isTabScreen("graph-code")).toBe(true);

@@ -6,11 +6,14 @@
   <div class="flex flex-col gap-1" data-usage-source>
     <div class="flex min-w-0 items-center justify-between gap-2">
       <p class="min-w-0 truncate text-sm font-medium text-muted">{{ props.source.name }}</p>
+      <div class="flex shrink-0 items-center gap-1">
+      <UsagePinButton :name="props.source.name" :pinned="pins.includes(sourcePin(props.source))" @toggle="toggle(sourcePin(props.source))" />
       <UDropdownMenu :items="menu" :content="{ align: 'end' }">
         <UTooltip :text="$t('common.aria.menu_of', { name: props.source.name })">
           <UButton color="neutral" variant="ghost" size="sm" icon="i-material-symbols-more-vert" :aria-label="$t('common.aria.menu_of', { name: props.source.name })" data-usage-source-menu />
         </UTooltip>
       </UDropdownMenu>
+      </div>
     </div>
 
     <p v-if="statusText !== ''" class="text-sm" :class="failed ? 'text-error' : 'text-muted'" data-usage-source-status>{{ statusText }}</p>
@@ -37,6 +40,8 @@
 import { elapsedText } from "bmo-ui/app/domain/time";
 
 import { resetClock, resetDay, resetText, toneClass } from "~/domain/usage";
+import { sourcePin } from "~/domain/usage-pins";
+import { useUsagePins } from "~/domain/usage-pins-read";
 import { amountText, amountWithUnit, meterWindow, sourceMeterPercent, sourceMeterTone } from "~/domain/usage-sources";
 
 import type { DropdownMenuItem } from "@nuxt/ui";
@@ -51,6 +56,7 @@ const props = defineProps<{
 const emit = defineEmits<{ edit: []; remove: [] }>();
 
 const { t } = useI18n();
+const { pins, toggle } = useUsagePins();
 
 const failed = computed(() => props.source.enabled && props.source.failure !== null);
 

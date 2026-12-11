@@ -4242,7 +4242,11 @@ tool:
     workflow: 워크플로
     write: 쓰기
 usage:
+  action:
+    pin_of: "{name} 제목줄에 고정"
+    unpin_of: "{name} 제목줄 고정 해제"
   error:
+    pin_failed: "제목줄 고정을 바꾸지 못했습니다."
     read_failed: 사용량을 불러오지 못했습니다.
     sources_read_failed: "사용량 항목을 불러오지 못했습니다."
     source_delete_failed: "사용량 항목을 삭제하지 못했습니다."

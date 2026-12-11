@@ -4241,7 +4241,11 @@ tool:
     workflow: 工作流
     write: 写入
 usage:
+  action:
+    pin_of: "将 {name} 固定到标题栏"
+    unpin_of: "取消 {name} 的标题栏固定"
   error:
+    pin_failed: "无法更改标题栏固定。"
     read_failed: 无法加载用量。
     sources_read_failed: "无法加载用量条目。"
     source_delete_failed: "无法删除用量条目。"

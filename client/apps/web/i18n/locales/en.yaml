@@ -4225,7 +4225,11 @@ tool:
     workflow: Workflow
     write: Write
 usage:
+  action:
+    pin_of: "Pin {name} to the title bar"
+    unpin_of: "Unpin {name} from the title bar"
   error:
+    pin_failed: "Could not change the title bar pins."
     read_failed: "Couldn't load usage."
     sources_read_failed: "Could not load the usage items."
     source_delete_failed: "Could not delete the usage item."

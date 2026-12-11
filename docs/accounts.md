@@ -2073,7 +2073,7 @@ Beside sumida's own, the schema holds:
 | `settings` | the service's own keys: the mark that the move is written and the system mail (「The platform's own mail」) |
 | `web_users` | the console's own accounts, the sign-in that stands before the model is in force |
 | `web_push_devices` | a user's browsers that take push notices |
-| `web_tab_states` | a user's open tabs per screen |
+| `web_tab_states` | a user's open tabs per screen, and the title bar's usage pins |
 | `web_palettes` | the bubble palette each user reads rooms in |
 | `web_themes` | the theme each user reads the console in |
 | `web_languages` | the language each user reads the console in, where they chose one (`docs/web.md`, 「Wording and the language pack」) |

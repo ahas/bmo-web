@@ -16,7 +16,7 @@
          icon alone (docs/web.md, 「The title bar」), the library's square icon button like every icon
          button of the bar, named on hover. The login it stands for is named there too, since the folded mark has nowhere else to
          say it. -->
-    <UTooltip :text="accountName === null ? $t('usage.title.remaining') : $t('usage.title.remaining_of', { name: accountName })" :disabled="!short">
+    <UTooltip :text="tipText" :disabled="!short && !pinned">
       <UButton
         color="neutral"
         variant="ghost"
@@ -27,8 +27,14 @@
       >
         <UIcon name="i-material-symbols-speed" class="size-5 shrink-0 @3xl/title-bar:hidden" :class="toneClass(loudest)" />
 
-        <SkeletonStatus v-if="usageInitial" class="hidden @3xl/title-bar:block" :label="$t('usage.status.loading')"><SkeletonBar class="h-4 w-32" /></SkeletonStatus>
+        <SkeletonStatus v-if="titleInitial" class="hidden @3xl/title-bar:block" :label="$t('usage.status.loading')"><SkeletonBar class="h-4 w-32" /></SkeletonStatus>
         <span v-else class="hidden @3xl/title-bar:contents">
+          <!-- What the reader pinned from the popover, each on the bar in the popover's order and cut off at the end
+               rather than pushing the room's name along; with nothing pinned, the slot the chat runs on. -->
+          <span v-if="pinned" class="flex max-w-[28rem] min-w-0 items-center gap-x-3 overflow-hidden whitespace-nowrap">
+            <UsageTitleSegment v-for="item in pinnedNow" :key="item.key" :item="item" :name="item.group !== null ? slotName(item.group) : item.source.name" :now="now" />
+          </span>
+          <template v-else>
           <!-- The slot the chat runs on, under its provider's name: the agency's answer, never the screen's pick. -->
           <template v-if="usage.active !== null">
             <span class="max-w-32 truncate text-sm text-muted">{{ slotName(usage.active) }}</span>
@@ -57,12 +63,14 @@
               <span class="text-sm text-muted">{{ $t("usage.label.window_weekly") }}</span> {{ shareText(liveWindow(weekly, now)) }}
             </span>
           </template>
+          </template>
         </span>
       </UButton>
     </UTooltip>
 
     <template #content>
       <ReadFailure :failure="usageFailure" :message="usageFailureText" :reading="usageReading" @retry="rereadAll()" />
+      <UAlert v-if="pinFailure !== ''" color="error" variant="subtle" :description="pinFailure" />
       <ContentSkeleton v-if="usageInitial" :rows="3" listClass="flex flex-col gap-3" :label="$t('usage.status.loading')">
         <div class="flex flex-col gap-1">
           <SkeletonLine width="w-24" />
@@ -92,7 +100,10 @@
                no login stands ahead of them. -->
           <div v-for="group in groups" :key="group.id" class="flex flex-col gap-1">
             <!-- The group's name on a line of its own. -->
-            <p class="min-w-0 truncate text-sm font-medium text-muted">{{ slotName(group) }}<template v-if="group.name !== null"> · {{ loginText($t, group.name, group.loginNumber) }}</template></p>
+            <div class="flex min-w-0 items-center justify-between gap-2">
+              <p class="min-w-0 truncate text-sm font-medium text-muted">{{ groupName(group) }}</p>
+              <UsagePinButton :name="groupName(group)" :pinned="pins.includes(groupPin(group))" @toggle="toggle(groupPin(group))" />
+            </div>
 
             <UsageFigures :group="group" :now="now" />
           </div>
@@ -110,18 +121,21 @@
 
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
+import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { OWN_ACCOUNTS_ADDRESS } from "~/domain/accounts";
 import { useReadFailure } from "~/domain/events";
 import { useTitleBarShort } from "~/domain/title-bar";
 import { modeLabel } from "~/domain/status";
 import { knownMode, limitless, liveWindow, loudestTone, moneyText, shareText, shareTone, slotLoginText, titleWindows, toneClass, usageGroups } from "~/domain/usage";
 import { useUsageRead } from "~/domain/usage-read";
+import { groupPin, pinnedItems, pinsLoudest } from "~/domain/usage-pins";
+import { useUsagePins } from "~/domain/usage-pins-read";
 import { sourcesLoudest } from "~/domain/usage-sources";
 import { useUsageSourcesRead } from "~/domain/usage-sources-read";
 
 import { loginText } from "#shared/claude-logins";
 import type { FallbackView } from "#shared/types";
-import type { UsageTone } from "~/domain/usage";
+import type { UsageGroup, UsageTone } from "~/domain/usage";
 
 const { t } = useI18n();
 const short = useTitleBarShort();
@@ -163,12 +177,39 @@ const weekly = computed(() => focusedWindows.value[1]);
 // What the folded mark reads as: the loudest of the two windows it stands for. Those two are the
 // whole of the bar, so the mark stands for the whole of it.
 // The reader's own usage sources speak in it too, so a source running low is not hidden by the folding.
-const { sources } = useUsageSourcesRead();
+const { sources, status: sourcesStatus } = useUsageSourcesRead();
+const sourcesInitial = useInitialRead(sourcesStatus);
+
+// What the reader pinned to the bar, and what of it stands now, in the popover's order. A pin whose target is gone
+// stays kept and is skipped; with nothing standing the bar is the slot the chat runs on, as it is for a reader who
+// pinned nothing.
+const { pins, settled: pinsSettled, failure: pinFailure, toggle } = useUsagePins();
+const pinnedNow = computed(() => pinnedItems(pins.value, groups.value, sources.value));
+const pinned = computed(() => pinnedNow.value.length > 0);
+
+// The bar is not drawn until what decides it has been read, so the chat's slot is not shown for a moment and taken
+// away again.
+const titleInitial = computed(() => usageInitial.value || !pinsSettled.value || (pins.value.some((pin) => pin.startsWith("source:")) && sourcesInitial.value));
+
+// The names of what is pinned, for the mark that stands for them where the bar folds.
+const tipText = computed(() => {
+  if (pinned.value) return t("usage.title.remaining_of", { name: pinnedNow.value.map((item) => (item.group !== null ? groupName(item.group) : item.source.name)).join(", ") });
+
+  return accountName.value === null ? t("usage.title.remaining") : t("usage.title.remaining_of", { name: accountName.value });
+});
+
 const loudest = computed<UsageTone>(() => {
+  if (pinned.value) return pinsLoudest(pinnedNow.value, now.value);
+
   const tones = [loudestTone([liveWindow(session.value, now.value), liveWindow(weekly.value, now.value)]), sourcesLoudest(sources.value)];
 
   return tones.includes("error") ? "error" : tones.includes("warning") ? "warning" : "muted";
 });
+
+// A group of the popover under its provider's name, and the login after it where it is one.
+function groupName(group: UsageGroup): string {
+  return group.name === null ? slotName(group) : `${slotName(group)} · ${loginText(t, group.name, group.loginNumber)}`;
+}
 
 // A provider under this console's own name for it where it has one, and under the agency's label otherwise.
 function slotName(slot: { provider: string; label: string }): string {

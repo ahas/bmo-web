@@ -10,6 +10,7 @@ import KO from "../../fixtures/app/components/UsageMeters.test.ko.json";
 
 const source = await Bun.file(new URL("../../../apps/web/app/components/UsageMeters.vue", import.meta.url)).text();
 const template = source.slice(0, source.indexOf("<script"));
+const pinButton = await Bun.file(new URL("../../../apps/web/app/components/UsagePinButton.vue", import.meta.url)).text();
 // What one group of the panel holds is the figures component the providers tab shows too.
 const figuresSource = await Bun.file(new URL("../../../apps/web/app/components/UsageFigures.vue", import.meta.url)).text();
 const figures = figuresSource.slice(0, figuresSource.indexOf("<script"));
@@ -41,11 +42,27 @@ describe("the mark the figures fold into", () => {
   // Folded there is nowhere on the bar to name the login, and the mark is named on hover like
   // every icon button, so the login is said there.
   test("names the login in the tooltip it already carries", () => {
-    expect(template).toContain("$t('usage.title.remaining_of', { name: accountName })");
+    expect(source).toContain('t("usage.title.remaining_of", { name: accountName.value })');
+    expect(source).toContain('t("usage.title.remaining_of", { name: pinnedNow.value.map');
+    expect(tagOf(':text="tipText"')).toContain(':disabled="!short && !pinned"');
   });
 
   test("carries the loudest of the figures in its colour, so folding hides no warning", () => {
     expect(tagOf("i-material-symbols-speed")).toContain("toneClass(loudest)");
+  });
+
+  // What is pinned decides the bar, the folded mark's colour and the wait before it is drawn.
+  test("follows what is pinned, and the slot the chat runs on where nothing stands pinned", () => {
+    expect(source).toContain("if (pinned.value) return pinsLoudest(pinnedNow.value, now.value)");
+    expect(template).toContain('<UsageTitleSegment v-for="item in pinnedNow"');
+    expect(template).toContain('<SkeletonStatus v-if="titleInitial"');
+    expect(source).toContain("!pinsSettled.value");
+  });
+
+  test("puts a pin on each group of the popover, pressed while it stands on the bar", () => {
+    expect(tagOf("<UsagePinButton")).toContain(':pinned="pins.includes(groupPin(group))"');
+    expect(pinButton).toContain(':aria-pressed="props.pinned"');
+    expect(pinButton).toContain("i-material-symbols-keep-outline");
   });
 
   test("opens the same popover the figures always opened", () => {
@@ -119,7 +136,7 @@ describe("what the popover holds", () => {
   test("each account's remaining windows by name, and no account marked as the one in use", () => {
     expect(template).toContain("usage.title.remaining");
     expect(template).toContain('v-for="group in groups"');
-    expect(template).toContain("slotName(group)");
+    expect(template).toContain("groupName(group)");
     expect(template).toContain('<UsageFigures :group="group" :now="now" />');
     expect(figures).toContain("windowLabel($t, window)");
     expect(template).not.toContain("usage.label.in_use");

@@ -1373,14 +1373,22 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
 
 ### Usage in the title bar
 
-- **On any screen, what the slot the chat runs on has left stands at the right of the header.** The slot is
+- **On any screen, what the reader pinned stands at the right of the header; with nothing pinned, what the slot the chat
+  runs on has left.** Every group of the panel — a login, a provider that holds none — and every usage item
+  carries a pin, 제목줄에 고정, in the room pin's mark, filled while pinned. Pins are kept for the account on the
+  server, under the tab-state key `usage-pins`, so they stand again when the console is opened anywhere; a pin
+  whose target is not there now (an account or a provider switched off) is skipped and stays kept. What is
+  pinned stands in the panel's order, each as its name and what it has left — a login as 「공급자 · 로그인 · 세션 x% ·
+  주간 y%」, a provider paid by the request as its balance, an item as its name and its first two meters — on one
+  line that is cut off at its end. The bar is not drawn until the pins are read, so the slot the chat runs on is
+  not shown for a moment and taken away. The slot is
   named — its provider, and the login where the provider holds more than one, by its number within the list it stands
   in (「System and organisation」, 「공급」) — and beside it stand two
   windows, **session** (a 5-hour window) and **weekly** (a 7-day window), each as the share remaining, read
   yellow at 40% or under and red at 10% or under.
 - **The slot is the agency's answer, not the screen's pick.** The agency names the agent serving the chat now:
   the provider its road answers on and, where that provider holds logins, the one it walks to now (the
-  agency's `docs/cache-fallback.md`), with that slot's own session and weekly windows. So the bar follows the
+  agency's `docs/cache-fallback.md`), with that slot's own session and weekly windows. So, with nothing pinned, the bar follows the
   runs rather than the head of the account list, and it changes when the road moves on; another key
   answering on the provider it was set to, such as a gate on a registered model, does not move it. The
   provider stands under the label the agency gives it. With one login there is nothing to tell apart and
@@ -1396,10 +1404,11 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   percent too, so no tokens stand in the title bar or in its panel.
 - **On a short bar the two fold into one meter icon.** Standing both percents would eat enough room to cut
   the room name off. The fold follows the bar's own width, the one every part of the bar folds by (「The title
-  bar」). Even folded, what should be known is told — the icon stands in the loudest of the
-  two windows' colours, so if either is red the icon is red. Pressing that place opens the same panel
-  whether folded or not. Folded, the login the figures are of is named in the mark's own tooltip, since
-  there is nowhere else on the bar to say it.
+  bar」). Even folded, what should be known is told — the icon stands in the loudest colour of what is pinned
+  (with nothing pinned, of the two windows), so if any is red the icon is red; a balance and a request allowance state no
+  share and stand out of it. Pressing that place opens the same panel
+  whether folded or not. Folded, what the figures are of is named in the mark's own tooltip, since
+  there is nowhere else on the bar to say it; with anything pinned the tooltip stands on a wide bar too, naming it.
 - **The panel is each account's remaining usage, then the reader's own usage items.** Every Claude account that is switched
   on, on a provider that is switched on, stands as a group of its own, in the order the agency lists them and
   under its numbered name, counted within the list (「System and organisation」, 「공급」) — a group whose login
@@ -1445,7 +1454,7 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   failed read keeps the last figures and says `읽지 못함 · {ago} 전` under the name; one switched off says 꺼짐. The
   heading carries an add icon, 사용량 항목 추가, and each group's menu 편집 and 삭제; the dialog asks the name, the address and, where the
   address wants a key, one of the reader's own secrets by name. A reader sees their own items alone, read through
-  `/api/usage-sources` as that reader. A folded icon takes the loudest of the windows and the items.
+  `/api/usage-sources` as that reader. A folded icon takes the loudest of what is pinned, and with nothing pinned of the windows and the items.
 
 - **Tokens stand as four — 「읽기」, 「쓰기」, 「캐시읽기」, 「캐시쓰기」 — with 「총 …」 beside them.** Those
   four are the tokens one run reports: what was sent, what was written, what was read from cache, what was
@@ -2788,6 +2797,8 @@ inline code, code blocks, lists, headings, quotes, tables, links. The places suc
   - The document viewer keeps its open documents and the one standing; the screen opened with no document in the
     address stands that one.
   - The remote screen keeps its tabs as 「Remote screen」 says.
+  - The title bar's usage pins, `usage-pins`, are kept in the same table as `{ pins: [...] }`, as 「Usage in the title bar」
+    says; they are no tabs.
 - **Actions are one group.** Work on what the standing tab shows — showing reviews among code, a review on a
   file, asking the chat agent, reading again — is not scattered but gathered as one group: at the right end of the toolbar
   where a toolbar stands under the tab bar, else at the right end of the tab-bar line. Three or fewer stand as

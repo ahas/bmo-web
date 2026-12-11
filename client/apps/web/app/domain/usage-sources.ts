@@ -3,6 +3,7 @@ import { tokenText } from "./usage";
 
 import type { UsageTone } from "./usage";
 import type { HeadlineWindow, UsageSource, UsageSourceMeter } from "#shared/types";
+import type { Translate } from "#shared/wording";
 
 // A person's own usage sources as the popover reads them (docs/web.md, 「Usage in the title bar」): each meter the
 // share it has left of its limit, its figures in the unit the source names, and when it resets.
@@ -48,4 +49,16 @@ export function amountWithUnit(value: number, unit: string | null): string {
 /** A meter's moment of reset as a window, for the reset helpers the accounts' windows read through. */
 export function meterWindow(meter: UsageSourceMeter): HeadlineWindow {
   return { name: meter.name, utilization: 0, resetsAt: meter.resetsAt, durationMinutes: null, limitName: null };
+}
+
+/** A meter as the title bar states it: the share it has left where it states a limit, and otherwise what is left or what
+ * was used in its own unit. */
+export function sourceMeterFigure(t: Translate, meter: UsageSourceMeter): string {
+  const percent = sourceMeterPercent(meter);
+
+  if (percent !== null) return `${Math.round(percent * 10) / 10}%`;
+
+  return meter.remaining === null
+    ? t("usage.label.source_used", { amount: amountWithUnit(meter.used, meter.unit) })
+    : t("usage.label.source_left", { amount: amountWithUnit(meter.remaining, meter.unit) });
 }

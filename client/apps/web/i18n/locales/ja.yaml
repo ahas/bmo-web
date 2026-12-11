@@ -4241,7 +4241,11 @@ tool:
     workflow: ワークフロー
     write: 書き込み
 usage:
+  action:
+    pin_of: "{name} をタイトルバーに固定"
+    unpin_of: "{name} のタイトルバー固定を解除"
   error:
+    pin_failed: "タイトルバーの固定を変更できませんでした。"
     read_failed: 使用量を読み込めませんでした。
     sources_read_failed: "使用量項目を読み込めませんでした。"
     source_delete_failed: "使用量項目を削除できませんでした。"

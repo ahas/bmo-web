@@ -117,10 +117,10 @@ its interrupt, which alone takes its own folder and scratch database away, leave
     any account in a sealed room, is refused 403 `private-room` as the receiver refuses it; and, on its event stream
     as it opens, three members online in a room no fixture account stands in: one of the fixture's company, one of it
     who turned their presence off, and one the script moves into a company of its own;
-  - in the receiver's stand-in, a room's leaders: none, no account and no unit, for every room it reads, and 404
-    `not-found` for any other, so the fixture administrators read every room as the deployment's; and the two rooms
-    read back to their oldest line, which stand in no room list, among every account's console memberships, since an
-    administrator reads no room that is neither his own nor the deployment's;
+  - in the receiver's stand-in, a room's leaders: none, no account and no unit, for every room it reads but the
+    record room, which the room information's account leads, and 404 `not-found` for any other; and the record room
+    and the two rooms read back to their oldest line, which stand in no room list, among every account's console
+    memberships, since an administrator reads no room that is neither his own nor the deployment's;
   - in the agency's stand-in, a scoped list asked below a unit spans the units the account service answers under it
     to the person the console asks for, as the agency reads them, so a company other than that person's own spans
     only where it made them a head;

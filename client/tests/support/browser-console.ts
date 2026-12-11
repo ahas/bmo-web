@@ -666,6 +666,8 @@ const PRIVATE_ACCOUNT = 9_003_001;
 // reader's own (tests/browser/room-overlay.test.ts). Its account's number stands only once the users are made.
 const OVERLAY_CHAT = -9_003_000_000_002;
 let overlayAccount: number | null = null;
+// The account that leads the record room, so the room information's picture setting stands for it.
+let roomInfoAccount: number | null = null;
 // A room only the presence fixture's people stand in, whose presence the receiver's stand-in tells as its stream opens:
 // each of the three online, written once their accounts stand. No fixture account shares the room with them.
 const PRESENCE_CHAT = -9_004_000_000_001;
@@ -3118,8 +3120,7 @@ const UNITS: Record<string, (path: string, request: Request) => Response | null 
       .map((one) => ({ ...one, ...privacyOf(one.id) }));
 
     if (path === "/rooms") return Response.json({ items: every, more: false });
-    // No account and no unit leads a room the stand-in reads, so the fixture administrators read each as the
-    // deployment's; a room the console reads no leaders of counts as led.
+    // No account and no unit leads a room the stand-in reads, but the record room, which the room-info account leads.
     const led = /^\/rooms\/(-?\d+)\/leaders$/.exec(path);
 
     if (led !== null) {
@@ -3127,7 +3128,7 @@ const UNITS: Record<string, (path: string, request: Request) => Response | null 
 
       if (!every.some((one) => one.id === id)) return Response.json({ code: "not-found", error: `no room ${id}` }, { status: 404 });
 
-      return Response.json({ room: id, leaders: [], units: [] });
+      return Response.json({ room: id, leaders: id === RECORD_CHAT && roomInfoAccount !== null ? [roomInfoAccount] : [], units: [] });
     }
     // Nor has any account been let into one in the console, so the account service's let-in check reads no members; the
     // invite room keeps its own members, which its own stand-in answers below.
@@ -3142,7 +3143,7 @@ const UNITS: Record<string, (path: string, request: Request) => Response | null 
     }
     // The rooms each account reads by its console memberships: the private room for its account alone, none for any
     // other, so the fixture administrators read the rooms on the listen list as the deployment's (docs/web.md,
-    // 「Access」); and the two rooms read back to their oldest line and the room of system lines, which stand on no
+    // 「Access」); and the record room, the two rooms read back to their oldest line and the room of system lines, which stand on no
     // listen list, for every account, since an administrator reads no room that is neither his own nor the
     // deployment's.
     const member = /^\/accounts\/(\d+)\/rooms$/.exec(path);
@@ -3162,6 +3163,7 @@ const UNITS: Record<string, (path: string, request: Request) => Response | null 
                   ? [OVERLAY_CHAT]
                   : []),
           ...inviteRoomsOf(account),
+          RECORD_CHAT,
           PAST_CHAT,
           PAGED_CHAT,
           SYSTEM_ROOM
@@ -3849,6 +3851,11 @@ try {
 
   if (overlayPerson === undefined) throw new Error("room-overlay stands in no users list");
   overlayAccount = Number(overlayPerson.user);
+
+  const roomInfoPerson = users.find((user) => user.name === "room-info");
+
+  if (roomInfoPerson === undefined) throw new Error("room-info stands in no users list");
+  roomInfoAccount = Number(roomInfoPerson.user);
 
   for (const member of MEMBERS) {
     const one = users.find((user) => user.name === member.name);

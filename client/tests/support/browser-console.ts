@@ -137,6 +137,7 @@ const ACCOUNTS: readonly [string, string][] = [
   ["org-storage", "fixture-password-3921"],
   ["org-mail", "fixture-password-3931"],
   ["org-groups", "fixture-password-3905"],
+  ["org-kept-view", "fixture-password-4845"],
   ["copy-marks", "fixture-password-3291"],
   ["machine-unbind", "fixture-password-3583"],
   ["permanent-delete", "fixture-password-3611"],

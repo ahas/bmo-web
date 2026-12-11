@@ -238,6 +238,20 @@ test("a screen's tab stands at the screen's own address when it is the first, an
   expect(tabAddress(screen, screen.tabs![1]!)).toBe("/somewhere?tab=second%20one");
 });
 
+test("a screen that opens where it was left names its first tab as well", () => {
+  const screen: Screen = {
+    label: "screens.label.artifact",
+    to: "/somewhere",
+    icon: "i-material-symbols-circle",
+    nested: false,
+    section: "application",
+    opensWhereLeft: true,
+    tabs: [{ value: "first", label: "screens.label.artifact", icon: "i-material-symbols-circle" }]
+  };
+
+  expect(tabAddress(screen, screen.tabs![0]!)).toBe("/somewhere?tab=first");
+});
+
 test("folded, a row is named by its label for a reader that cannot see its words, and a heading is left alone", () => {
   const items = namedWhenFolded([{ label: "a heading", type: "label" }, ...screenItems(wording, "/")], true);
 

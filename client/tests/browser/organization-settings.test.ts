@@ -510,7 +510,7 @@ describe.skipIf(!origin || !touchReady())("the settings dialog and the organisat
           // At a company the administrator holds every page of the menu: the chart, the people, the roles and kinds, the
           // invitations, the agents, the policies, the repositories, the org memory, the supply, the apps, the storage,
           // the mail, the authentication, the credentials and the policies.
-          await page.goto(`${origin}/organization`, { waitUntil: "load" });
+          await page.goto(`${origin}/organization?company=${company}`, { waitUntil: "load" });
           await standing(page);
           expect(await tabNames(page)).toEqual(TABS.map((key) => wording(key)));
 

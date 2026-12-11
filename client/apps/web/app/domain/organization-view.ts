@@ -1,0 +1,56 @@
+import { ORGANIZATION_KEY, ORGANIZATION_PAGES, PERSON_NODE, PLATFORM_NODE, UNIT_KEY, organizationAddress } from "./organization";
+
+import type { LinkNode } from "./organization";
+
+const VIEW_KEY = "bmo-web.organization-view";
+
+// The node and the page the platform screen was last left on in this browser, kept the way every other choice on this
+// console is kept: a node is the reader's own, the platform, or a company or unit by its number, and the unit rides
+// beside its company only where the node is a company.
+export interface OrganizationView {
+  node: LinkNode | number;
+  unit: number | null;
+  page: string;
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+export function organizationViewOf(held: unknown): OrganizationView | null {
+  if (typeof held !== "object" || held === null) return null;
+
+  const { node, unit, page } = held as { node?: unknown; unit?: unknown; page?: unknown };
+
+  if (node !== PERSON_NODE && node !== PLATFORM_NODE && !isPositiveInteger(node)) return null;
+  if (typeof page !== "string" || !ORGANIZATION_PAGES.some((one) => one.value === page)) return null;
+
+  return { node, unit: typeof node === "number" && isPositiveInteger(unit) ? unit : null, page };
+}
+
+export function keptOrganizationAddress(view: OrganizationView) {
+  return organizationAddress(view.page, {
+    [ORGANIZATION_KEY]: String(view.node),
+    ...(view.unit === null ? {} : { [UNIT_KEY]: String(view.unit) })
+  });
+}
+
+export function readOrganizationView(): OrganizationView | null {
+  try {
+    const raw = window.localStorage.getItem(VIEW_KEY);
+
+    return raw === null ? null : organizationViewOf(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export function keepOrganizationView(view: OrganizationView): void {
+  if (!import.meta.client) return;
+
+  try {
+    window.localStorage.setItem(VIEW_KEY, JSON.stringify(view));
+  } catch {
+    // A browser that refuses storage still opens the screen on the node it names.
+  }
+}

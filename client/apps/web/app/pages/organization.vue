@@ -262,6 +262,7 @@ import {
   useOrganizations
 } from "~/domain/organization";
 import { shownName } from "~/domain/axes";
+import { keepOrganizationView, keptOrganizationAddress, readOrganizationView } from "~/domain/organization-view";
 import { registrationName, usedByText } from "~/domain/registry";
 import { ensureSectionAccess, useSectionAccess, useSectionAccessReady } from "~/domain/section-access";
 import { PERSON_PANE_KEY } from "~/domain/person-panes";
@@ -295,10 +296,35 @@ const reach = computed(() => ({ administrator: administrator.value, user: signed
 // a read that answered while the browser was still taking over what the server drew must not change what it draws.
 const organizations = useOrganizations((error) => failureText(error, t("organization.error.failed")));
 const mounted = ref(false);
+// Whether the screen is being taken to the node and page this browser last kept; until the address names something,
+// no company is drawn and none is read.
+const restoring = ref(false);
+
+watch(
+  () => Object.keys(route.query).length > 0,
+  (named) => {
+    if (named) restoring.value = false;
+  }
+);
 const listed = computed(() => (mounted.value ? organizations.list.value : null));
 const treeUnits = computed(() => (mounted.value ? organizations.units.value : null));
 
+// Whether to restore is settled once, as the screen is entered: the screen empties its own address at times.
 onMounted(() => {
+  const kept = Object.keys(route.query).length === 0 ? readOrganizationView() : null;
+
+  if (kept !== null) {
+    restoring.value = true;
+    void router.replace({ ...keptOrganizationAddress(kept), hash: route.hash }).then(
+      (failure) => {
+        if (failure) restoring.value = false;
+      },
+      () => {
+        restoring.value = false;
+      }
+    );
+  }
+
   mounted.value = true;
 });
 
@@ -333,6 +359,7 @@ onMounted(() =>
 );
 
 const chosen = computed(() => {
+  if (restoring.value) return null;
   if (listed.value === null) return null;
   if (personAsked.value === null) return chosenOrganization(route.query, listed.value, organizations.companyOf);
   if (personCompany.value?.user !== personAsked.value) return null;
@@ -360,6 +387,8 @@ const chosenUnit = computed(() => {
 // The link node chosen — the reader's own, or the platform for the administrator — where the address names one; a
 // reader with no organisation to set stands on the first of theirs where it names nothing.
 const link = computed<LinkNode | null>(() => {
+  if (restoring.value) return null;
+
   const named = linkChosen(route.query, reach.value);
 
   if (named !== null) return named;
@@ -611,6 +640,24 @@ onMounted(() =>
 
         void router.replace({ query: { ...(strayUnit ? rest : route.query), [ORGANIZATION_KEY]: String(company) } });
       }
+    },
+    { immediate: true }
+  )
+);
+
+// The node and the page the address names are kept for the next time the screen is entered with no address; a node
+// the address does not name itself, as the reader's own with no organisation is, is not kept.
+onMounted(() =>
+  watch(
+    () => [link.value, chosen.value?.id, askedUnit.value, page.value?.page.value, route.query[ORGANIZATION_KEY]] as const,
+    ([linked, company, unit, shown, named]) => {
+      if (router.currentRoute.value.path !== ORGANIZATION_PATH || shown === undefined) return;
+
+      const node = linked ?? company;
+
+      if (node === undefined || named !== String(node)) return;
+
+      keepOrganizationView({ node, unit: linked === null ? unit : null, page: shown });
     },
     { immediate: true }
   )

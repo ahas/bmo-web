@@ -9334,7 +9334,10 @@ settings on the research screen (「Research screen」).
     company; a member finds no add.
   - **Choosing a node is a step of the history** and stands in the address: a company as `?company=` and its
     number, a unit as `?unit=` and its number beside its company's `?company=`, the reader's own as `?company=me`
-    and the platform as `?company=platform`, so a shared link opens the same node. Where the address names no
+    and the platform as `?company=platform`, so a shared link opens the same node. An address naming nothing at all, as the sidebar's 플랫폼 and the console
+    search's own entry open the screen, stands on the node and the page this browser last kept, with no step of the
+    history and no node drawn before them; a node and its page are kept whenever the address names that node, and a
+    press of the lit entry on the screen itself still lands as below. Otherwise, where the address names no
     company, or one the reader may not set — the platform for a member among them — the first company is chosen
     with no step, and 나 where the reader sets no company; where it names no unit of the company chosen's tree, the
     company itself is chosen. The node chosen stays as the reader moves between tabs.
@@ -9382,7 +9385,7 @@ settings on the research screen (「Research screen」).
 - **The address carries the page as `?tab=`** with its key — `people`, `catalogue`, `invites`, `agents`,
   `repositories`, `memory`, `supply`, `apps`, `storage`, `mail`, `security`, `credentials`, `policies` and `operations`, 조직도 being the
   node's own address. A shared link opens the same page, moving between pages is a step of the history and keeps the
-  node chosen, and a key naming no page the reader may open there opens the first they may. Where no page is named the
+  node chosen, and a key naming no page the reader may open there opens the first they may. Where an address names a node and no page, the
   node arrives on its own: 조직도 at a company or a unit, and at a link of the chain the first page holding a view of it.
   A key naming a section of a page — `roles`, `providers`, `models`, `model-files`, `mail-servers`,
   `secrets`, `supply-credentials`, `supply-policy`, `secret-kinds`, `unit-nodes`, `unit-repositories`, `personal-apps` and `memory-writers` — opens that page with the section brought to the region's top, the address replaced by the page's

@@ -46,8 +46,11 @@ export interface Screen {
   // Whether the screen is one a unit brings, which stands only while the unit's manifest names a screen at its
   // address (docs/web.md, 「Screens a unit brings」).
   brought?: true;
-  // The tabs a screen keeps in its address as `?tab=`. The first is the screen's own address.
+  // The tabs a screen keeps in its address as `?tab=`. The first is the screen's own address, unless the screen
+  // opens where it was left: then its own address names no tab and the first one carries `?tab=` as well.
   tabs?: readonly ScreenTab[];
+  // Whether the screen's own address opens it on what the browser last kept rather than on its first tab.
+  opensWhereLeft?: true;
   // Whether the deployment's feature leaves the screen out of a member's reach alone: the platform administrator
   // keeps its sidebar entry, its address and its platform's tabs whatever the feature says (docs/web.md,
   // 「The console's features」).
@@ -113,7 +116,7 @@ export const SCREENS: readonly Screen[] = [
   // The organisation and the people in it, and the platform's own settings at its platform node, a tab to a section.
   // The screen holds every reader's own link of the delegation chain, so its entry stands for every person with a
   // user of the account service.
-  { label: "screens.label.organization", to: ORGANIZATION_PATH, icon: "i-material-symbols-settings", nested: false, tabs: ORGANIZATION_TABS, everyone: true, administratorKeeps: true, feature: "organizations", section: "administration" },
+  { label: "screens.label.organization", to: ORGANIZATION_PATH, icon: "i-material-symbols-settings", nested: false, tabs: ORGANIZATION_TABS, opensWhereLeft: true, everyone: true, administratorKeeps: true, feature: "organizations", section: "administration" },
   // The store: the personal apps the reader's company shares, as the reader may see them: browsed, installed, turned on for a unit
   // and recalled.
   { label: "screens.label.catalogue", to: "/store", icon: "i-material-symbols-storefront-outline", nested: false, everyone: true, feature: "organizations", section: "administration" }
@@ -223,7 +226,7 @@ export function isScreenActive(screen: Screen, path: string): boolean {
 }
 
 export function tabAddress(screen: Screen, tab: ScreenTab): string {
-  return tab.value === screen.tabs?.[0]?.value ? screen.to : `${screen.to}?tab=${encodeURIComponent(tab.value)}`;
+  return tab.value === screen.tabs?.[0]?.value && screen.opensWhereLeft !== true ? screen.to : `${screen.to}?tab=${encodeURIComponent(tab.value)}`;
 }
 
 // Where the mark stands on a folded row: on the icon's rim at about two o'clock, as a badge conventionally sits,

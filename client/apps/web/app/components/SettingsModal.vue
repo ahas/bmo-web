@@ -60,7 +60,7 @@
 import { useAdministrator, useSignedUser } from "~/domain/access";
 import { useDesktopApp } from "~/domain/desktop-app";
 import { useOpenings } from "bmo-ui/app/domain/openings";
-import { organizationAddress, organizationMovedAway, organizationTabNamed } from "~/domain/organization";
+import { ORGANIZATION_PATH, organizationMovedAway, organizationTabNamed } from "~/domain/organization";
 import { SETTINGS_SECTIONS, openSettings, sectionOf, sectionsFor, settingsAsked, useSettings } from "~/domain/settings-dialog";
 import { useNarrow } from "bmo-ui/app/domain/screen";
 
@@ -164,7 +164,7 @@ async function answerAddress(): Promise<void> {
   // screen among them — the dialog staying shut (docs/web.md, 「Settings」).
   const own = SETTINGS_SECTIONS.some((one) => one.key === asked.key);
   const tab = own ? null : organizationTabNamed(asked.key);
-  const moved = own ? null : tab !== null ? organizationAddress(tab.value) : organizationMovedAway(asked.key, asked.rest);
+  const moved = own ? null : tab !== null ? { path: ORGANIZATION_PATH, query: { tab: tab.value } } : organizationMovedAway(asked.key, asked.rest);
 
   if (moved !== null) {
     await router.replace(moved);

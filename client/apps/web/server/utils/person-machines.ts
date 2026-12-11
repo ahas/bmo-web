@@ -2,7 +2,10 @@ import { relationsHold, userNode } from "./account-service";
 import { listedNodes } from "./hardware";
 import { allRecords, nodeOfAgent } from "./person-node";
 
-import type { PersonMachineRow } from "#shared/person-machine";
+import type { ListedNode } from "./hardware";
+import type { HeldRecord } from "./person-node";
+import type { PersonMachineRow, UnitMachineRow } from "#shared/person-machine";
+import type { UnitPerson } from "#shared/unit-people";
 import type { UserNode } from "@web/server-client";
 
 // A person's machines as the people tab's machines tab reads them (docs/web.md, 「System and organisation」, the people
@@ -14,8 +17,7 @@ import type { UserNode } from "@web/server-client";
 const NODE = "agency/node";
 
 // The rows of the account before any is held back: the bound machine first, then agency's other records in its order.
-async function machineRows(user: string, binding: UserNode): Promise<PersonMachineRow[]> {
-  const [nodes, records] = await Promise.all([listedNodes(), allRecords()]);
+function machineRows(user: string, binding: UserNode, nodes: readonly ListedNode[], records: readonly HeldRecord[]): PersonMachineRow[] {
   const mine = records.filter((one) => one.owner === user);
   const agent = typeof binding.agent === "string" ? binding.agent : null;
   const listedBound = agent === null ? null : nodeOfAgent(nodes, agent);
@@ -50,10 +52,27 @@ async function machineRows(user: string, binding: UserNode): Promise<PersonMachi
   return rows;
 }
 
+async function held(rows: readonly PersonMachineRow[], reader: number): Promise<boolean[]> {
+  return await relationsHold(rows.map((row) => ({ subject: `user:${reader}`, relation: "admin", object: `${NODE}:${row.name}` })));
+}
+
 /** The account's machines the reader holds `admin` on, one check for every row. */
 export async function personMachineRows(user: string, reader: number): Promise<PersonMachineRow[]> {
-  const rows = await machineRows(user, await userNode(user));
-  const held = await relationsHold(rows.map((row) => ({ subject: `user:${reader}`, relation: "admin", object: `${NODE}:${row.name}` })));
+  const [binding, nodes, records] = await Promise.all([userNode(user), listedNodes(), allRecords()]);
+  const rows = machineRows(user, binding, nodes, records);
+  const allowed = await held(rows, reader);
 
-  return rows.filter((_, at) => held[at] === true);
+  return rows.filter((_, at) => allowed[at] === true);
+}
+
+/** The machines of the people given the reader holds `admin` on, each with its person, one check for every row. */
+export async function unitMachineRows(people: readonly UnitPerson[], reader: number): Promise<UnitMachineRow[]> {
+  const [nodes, records] = await Promise.all([listedNodes(), allRecords()]);
+  const bindings = await Promise.all(people.map(async (one) => await userNode(one.user)));
+  const rows = people.flatMap((one, at) =>
+    machineRows(one.user, bindings[at] as UserNode, nodes, records).map((row) => ({ ...row, person: { user: one.user, name: one.name } }))
+  );
+  const allowed = await held(rows, reader);
+
+  return rows.filter((_, at) => allowed[at] === true);
 }

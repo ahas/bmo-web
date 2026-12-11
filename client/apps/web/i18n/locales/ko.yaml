@@ -2192,6 +2192,9 @@ organization:
     designation_none: 추가 연결된 기기 없음
     unit_nodes: "조직 노드"
     unit_nodes_none: "조직 노드 없음"
+    unit_machines: "구성원 기기"
+    unit_machines_none: "구성원 기기 없음"
+    unit_machines_person: "사람"
     linux: Linux·WSL
     windows: Windows
     chosen: "{count}명 선택"
@@ -2289,6 +2292,7 @@ organization:
     move_unit_of: "{name} 이동"
   status:
     own_node: "본인 기기"
+    unit_machines_loading: "구성원 기기 불러오는 중…"
     loading: 조직 불러오는 중…
     attached: 연결됨
     waiting: 연결 대기 중
@@ -2333,6 +2337,7 @@ organization:
     unit_node_not_hub: "노드 서비스가 허브 노드로 알지 못하거나 서비스 전용인 노드라 조직 노드로 추가할 수 없습니다."
     unit_node_not_found: "이 조직에 그 노드가 없습니다."
     unit_nodes_failed: "조직 노드를 불러오지 못했습니다."
+    unit_machines_failed: "구성원 기기를 불러오지 못했습니다."
     no_account: "계정으로 로그인해야 합니다."
     unreachable: 계정 서비스에 연결되지 않았습니다.
     tree_edit_refused: "상위 조직장이 허용한 조직장만 여기를 편집할 수 있습니다."

@@ -1,7 +1,10 @@
 <template>
-  <!-- The nodes the unit chosen holds, a section of the chart page (docs/web.md, 「System and organisation」): the unit
-       the tree chooses, the company itself where none is. -->
-  <OrganizationUnitNodes v-if="unit > 0" :unit="unit" />
+  <!-- The nodes the unit chosen holds and the machines of its people, a section of the chart page (docs/web.md,
+       「System and organisation」): the unit the tree chooses, the company itself where none is. -->
+  <div v-if="unit > 0" class="flex flex-col gap-6">
+    <OrganizationUnitNodes :unit="unit" />
+    <OrganizationUnitMachines :key="unit" :unit="unit" />
+  </div>
 </template>
 
 <script setup lang="ts">

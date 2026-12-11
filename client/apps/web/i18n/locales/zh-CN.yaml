@@ -2173,6 +2173,9 @@ organization:
     designation_none: 没有追加连接的设备
     unit_nodes: "组织节点"
     unit_nodes_none: "没有组织节点"
+    unit_machines: "成员设备"
+    unit_machines_none: "没有成员设备"
+    unit_machines_person: "成员"
     linux: Linux·WSL
     windows: Windows
     chosen: "已选择 {count} 人"
@@ -2272,6 +2275,7 @@ organization:
     move_unit_of: "移动 {name}"
   status:
     own_node: "本人设备"
+    unit_machines_loading: "正在加载成员设备…"
     loading: 正在加载组织…
     attached: 已连接
     waiting: 等待连接
@@ -2320,6 +2324,7 @@ organization:
     unit_node_not_hub: "节点服务未将其识别为中枢节点，或该节点专供服务使用，无法添加为组织节点。"
     unit_node_not_found: "此组织没有该节点。"
     unit_nodes_failed: "无法加载组织节点。"
+    unit_machines_failed: "无法加载成员设备。"
     no_account: "需要使用账号登录。"
     unreachable: 无法连接到账号服务。
     tree_edit_refused: "只有上级组织负责人允许的负责人才能在此编辑。"

@@ -9638,6 +9638,14 @@ settings on the research screen (「Research screen」).
   head. A refusal is said under the list in words naming who may do it, or why the node cannot be given: a machine
   one account holds as its own, or a node the node service does not keep as a hub node. Giving a node designates
   nobody onto it, and taking it away leaves the designations onto it standing.
+  A group, **구성원 기기**, stands beneath it, read-only: the machines of the people standing in the unit or under it
+  (`GET /api/organization/units/<unit>/machines`), one row each with the person in front and the columns of the people
+  tab's machines tab. The people are those the account service's subtree answers the reader, a head of the unit or of
+  one above it; a row stays where the account service gives the reader `admin` on its node (`agency/node:<name>`),
+  asked in one call, so a head sees the machines of the people under them and no other. A reader the subtree is refused
+  to is answered 404, and the group does not stand for them; the platform administrator reads every machine on the
+  people tab. While it is read its rows wait; with none it says 구성원 기기 없음; a read that failed says so with
+  새로고침.
 - Each mark is an icon button with its name as its tooltip. A head or a person taken away or added, and a person
   marked left, takes effect as it is done, each being a record of its own; a refusal is said under the list.
 

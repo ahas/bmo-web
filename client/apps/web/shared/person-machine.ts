@@ -69,3 +69,8 @@ export interface PersonMachineRow {
   coOwned: boolean;
   default: boolean;
 }
+
+/** One machine on a unit's machines group: a person's machine beside the person it is of. */
+export interface UnitMachineRow extends PersonMachineRow {
+  person: { user: string; name: string };
+}

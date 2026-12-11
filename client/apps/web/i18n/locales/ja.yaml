@@ -2173,6 +2173,9 @@ organization:
     designation_none: 追加接続されたデバイスなし
     unit_nodes: "組織ノード"
     unit_nodes_none: "組織ノードなし"
+    unit_machines: "メンバーのデバイス"
+    unit_machines_none: "メンバーのデバイスなし"
+    unit_machines_person: "メンバー"
     linux: Linux·WSL
     windows: Windows
     chosen: "{count}人を選択"
@@ -2272,6 +2275,7 @@ organization:
     move_unit_of: "{name} を移動"
   status:
     own_node: "本人のデバイス"
+    unit_machines_loading: "メンバーのデバイスを読み込み中…"
     loading: 組織を読み込み中…
     attached: 接続済み
     waiting: 接続待ち
@@ -2320,6 +2324,7 @@ organization:
     unit_node_not_hub: "ノードサービスがハブノードとして認識していないか、サービス専用のノードのため、組織ノードとして追加できません。"
     unit_node_not_found: "この組織はそのノードを持っていません。"
     unit_nodes_failed: "組織ノードを読み込めませんでした。"
+    unit_machines_failed: "メンバーのデバイスを読み込めませんでした。"
     no_account: "アカウントでログインする必要があります。"
     unreachable: アカウントサービスに接続できませんでした。
     tree_edit_refused: "上位組織の長が許可した組織の長だけがここを編集できます。"

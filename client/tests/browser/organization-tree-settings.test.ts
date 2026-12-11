@@ -392,6 +392,46 @@ describe.skipIf(!origin || !touchReady())("the organisation screen's tree settin
       }
     }, 120_000);
 
+    test(`stands the machines of a unit's people beneath its nodes, and no group where the answer is 404, at ${width}px`, async () => {
+      const context = await contextFor(HEAD.name, width, height, phone);
+
+      try {
+        const page = await context.newPage();
+        const row = { label: null, attached: true, bound: false, kind: null, pending: false, own: false, coOwned: false, default: false };
+        const route = new RegExp(`/api/organization/units/${team}/machines$`);
+
+        await page.route(route, async (one) => {
+          await one.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify([
+              { ...row, name: "node-a", label: "Label A", bound: true, kind: "desktop", own: true, person: { user: "7", name: "Person A" } },
+              { ...row, name: "node-b", attached: false, coOwned: true, person: { user: "8", name: "Person B" } }
+            ])
+          });
+        });
+        await visit(page, `/organization?company=${company}&unit=${team}`);
+
+        const group = page.locator("[data-unit-machines]");
+
+        await group.locator("[data-person-machine]").first().waitFor({ timeout: 20_000 });
+        expect(await group.locator("[data-unit-machine-person]").allInnerTexts()).toEqual(["Person A", "Person B"]);
+        expect(await group.locator("[data-person-machine]").evaluateAll((all) => all.map((one) => one.getAttribute("data-person-machine")))).toEqual(["node-a", "node-b"]);
+        expect(await group.locator('[role="switch"], button, input').count()).toBe(0);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+        await page.unroute(route);
+        await page.route(route, async (one) => {
+          await one.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ message: wording("people.error.not_found") }) });
+        });
+        await visit(page, `/organization?company=${company}&unit=${team}`);
+        await page.locator("[data-unit-nodes]").waitFor({ timeout: 20_000 });
+        await settles(async () => await page.locator("[data-unit-machines]").count(), 0);
+      } finally {
+        await context.close();
+      }
+    }, 120_000);
+
     test(`opens a unit's repository in agent management's dialog from the repositories page, at ${width}px`, async () => {
       // The team's head adds it and opens it: a unit's repositories are read at its link, which is its heads'.
       const context = await contextFor(HEAD.name, width, height, phone);

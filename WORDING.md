@@ -622,6 +622,8 @@
   새 위치 로그인 확인. Never 계정 열쇠, API 키, 시크릿 키, 인증 번호, nor 봇 토큰, which names the supervisor's own secret.
 - the nodes an organisation unit holds, for its people to be designated onto → 조직 노드: 조직 노드, 조직 노드 없음, 노드
   추가, `{name} 노드 제거`. Never 부서 노드, 팀 노드, 조직 기기.
+- the machines of the people of an organisation unit, read-only beside its nodes → 구성원 기기: 구성원 기기, 구성원 기기 없음.
+  Never 부서원 기기, 팀원 기기, 조직 기기.
 - the console's desktop app → 데스크탑 앱; a PC joining an account as its node by signing in on the app → 앱에서
   로그인: 앱에서 로그인, 다시 로그인, 다른 계정으로 로그인, 연결하는 중, 연결됨; what the app asks the console for
   until somebody signs in → 연결 요청; the name a node of such a PC is shown by → 컴퓨터 이름, the PC's own. The app's

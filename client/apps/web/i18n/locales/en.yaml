@@ -2169,6 +2169,9 @@ organization:
     designation_none: No other machine
     unit_nodes: "Organisation nodes"
     unit_nodes_none: "No organisation nodes"
+    unit_machines: "Members' machines"
+    unit_machines_none: "No members' machines"
+    unit_machines_person: "Person"
     linux: Linux·WSL
     windows: Windows
     chosen: "{count} selected"
@@ -2266,6 +2269,7 @@ organization:
     move_unit_of: "Move {name}"
   status:
     own_node: "Own machine"
+    unit_machines_loading: "Loading members' machines…"
     loading: Loading organizations…
     attached: Connected
     waiting: Waiting to connect
@@ -2310,6 +2314,7 @@ organization:
     unit_node_not_hub: "The node service doesn't know this node as a hub node, or keeps it for a service, so it can't be added as an organisation node."
     unit_node_not_found: "This organisation doesn't hold that node."
     unit_nodes_failed: "Couldn't load the organisation nodes."
+    unit_machines_failed: "Couldn't load the members' machines."
     no_account: "Sign in with an account to do this."
     unreachable: "Couldn't reach the account service."
     tree_edit_refused: "Only a head the unit above allowed may edit here."

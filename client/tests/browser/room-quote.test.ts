@@ -33,7 +33,7 @@ const answer: ArchivedMessage = {
 const LOOKALIKE_ID = "9310";
 const lookalike: ArchivedMessage = {
   chatId: ROOM, messageId: LOOKALIKE_ID, senderId: 7, senderName: "member", sentAt: Math.floor(Date.now() / 1000) - 300,
-  text: `${say("room.message.quote_source", { name: "agent-a", id: ANSWER_ID })}\n> power band\n\nlooks like a quote`,
+  text: `${say("room.message.quote_source_numbered", { name: "agent-a", id: ANSWER_ID })}\n> power band\n\nlooks like a quote`,
   imagePath: null, replyToMessageId: null
 };
 

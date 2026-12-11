@@ -355,12 +355,15 @@ export interface Quote {
   messageId: ExactMessageId;
   // What of the message the quote is: all of it, or a passage chosen from it.
   scope: "message" | "passage";
-  // Who said the quoted message; null where nothing names them, as on a passage read back from a sent message.
+  // Who said the quoted message; null where nothing names them.
   senderName: string | null;
   // The phrase the quote stands: a whole reply's message words, or the passage chosen from them.
   text: string;
   // The line naming the message a passage's send wrote, as its pack writes it; absent on a whole reply.
   source?: string;
+  // The phrase of the quoted message the source line names it by, where the line carries one; absent on a whole reply
+  // and on a line of the older shape that names only the id.
+  sourcePhrase?: string;
   // The words put on a passage; empty where none were. Absent on a whole reply.
   note?: string;
   pictured?: boolean;

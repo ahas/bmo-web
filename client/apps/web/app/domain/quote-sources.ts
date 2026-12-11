@@ -1,4 +1,4 @@
-import { sourceShape } from "#shared/quote-source";
+import { sourceShapes } from "#shared/quote-source";
 import { sourceReader } from "~/domain/passage-quotes";
 
 import type { ComputedRef } from "vue";
@@ -24,5 +24,5 @@ export function useQuoteSources(): ComputedRef<SourceReader> {
       });
   }
 
-  return computed(() => sourceReader([sourceShape(t), ...shapes.value]));
+  return computed(() => sourceReader([...sourceShapes(t), ...shapes.value]));
 }

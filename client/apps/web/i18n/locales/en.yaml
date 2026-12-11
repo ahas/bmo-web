@@ -1052,7 +1052,8 @@ room:
     room_add_person_one_to_one: Starts a one-to-one conversation with this person.
     room_add_group: "Creates a new group with {n} people."
     room_add_supervisor: "Choose from your own supervisors; if you choose none, the room is added without a supervisor."
-    quote_source: "Quoted from {name}'s message #{id}"
+    quote_source: "Quoted from {name}'s message “{phrase}” (#{id})"
+    quote_source_numbered: "Quoted from {name}'s message #{id}"
     quote_delete_ask: Delete this quote?
     quote_delete_note: The sent message is edited so this quote and its comment are taken out.
   title:

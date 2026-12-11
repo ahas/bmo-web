@@ -1059,7 +1059,8 @@ room:
     room_add_person_one_to_one: 이 사람과 일대일 대화를 시작합니다.
     room_add_group: "{n}명과 새 그룹을 만듭니다."
     room_add_supervisor: 내 감독관 가운데에서 고르며, 고르지 않으면 감독관 없이 추가됩니다.
-    quote_source: "{name}의 #{id} 메시지에서 인용"
+    quote_source: "{name}의 메시지 「{phrase}」(#{id})에서 인용"
+    quote_source_numbered: "{name}의 #{id} 메시지에서 인용"
     quote_delete_ask: 이 인용을 삭제할까요?
     quote_delete_note: 보낸 메시지에서 이 인용과 덧붙인 말이 빠지도록 메시지를 수정합니다.
   title:

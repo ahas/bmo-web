@@ -68,6 +68,7 @@
 import { messageQuotes, passageQuote } from "~/domain/passage-quotes";
 import { useQuoteSources } from "~/domain/quote-sources";
 import { passageRange } from "~/domain/passage-range";
+import { quoteText } from "~/domain/room";
 import { useCloseGuard } from "bmo-ui/app/domain/form-save";
 import { useBackClose } from "bmo-ui/app/domain/layers";
 import { TOUCH_QUERY } from "bmo-ui/app/domain/prompt";
@@ -449,9 +450,26 @@ function onEnter(event: KeyboardEvent): void {
 function chosenQuote(): PassageQuote | null {
   const current = open.value;
 
-  if (current?.mode !== "new" || current.item.messageId === null) return null;
+  if (current?.mode !== "new") return null;
 
-  return passageQuote(t, current.item.messageId, current.item.senderName, current.text, note.value);
+  const { item } = current;
+  const messageId = item.messageId;
+
+  if (messageId === null) return null;
+
+  // The words the source line names the message by are what a reply to it would show: its caption, or the word for
+  // what it carried where it said nothing.
+  const said = quoteText(t, {
+    messageId,
+    scope: "message",
+    senderName: item.senderName,
+    text: item.text,
+    pictured: item.imageUrl !== null,
+    ...(item.stickerPicture === true ? { sticker: true } : {}),
+    attachment: item.attachments?.[0] ?? null
+  }).words;
+
+  return passageQuote(t, messageId, item.senderName, said, current.text, note.value);
 }
 
 function addToMessage(): void {

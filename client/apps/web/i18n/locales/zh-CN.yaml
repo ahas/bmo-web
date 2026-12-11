@@ -1052,7 +1052,8 @@ room:
     room_add_person_one_to_one: 将与此人开始一对一对话。
     room_add_group: "将与{n}人创建新群组。"
     room_add_supervisor: 从你自己的主管中选择；不选择则以无主管状态添加。
-    quote_source: "引用自 {name} 的消息 #{id}"
+    quote_source: "引用自 {name} 的消息「{phrase}」(#{id})"
+    quote_source_numbered: "引用自 {name} 的消息 #{id}"
     quote_delete_ask: 删除此引用？
     quote_delete_note: 将编辑已发送的消息，去掉此引用及其评论。
   title:

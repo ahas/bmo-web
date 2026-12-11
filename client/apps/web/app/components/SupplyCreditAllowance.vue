@@ -44,7 +44,18 @@
       </SettingsRow>
       <SettingsRow v-if="shown === AMOUNT" :label="$t('supply.label.allowance_amount')" data-supply-allowance-amount-row>
         <form class="flex items-center gap-2" novalidate @submit.prevent="saveAmount">
-          <NumberInput v-model="draft" class="w-40" :min="0" :step="100" :digits="9" :aria-label="$t('supply.label.allowance_amount')" :disabled="locked" data-supply-allowance-amount />
+          <NumberInput
+            v-model="draft"
+            :min="0"
+            :step="100"
+            :step-snapping="false"
+            locale="en-US"
+            :digits="9"
+            :aria-label="$t('supply.label.allowance_amount')"
+            :disabled="locked"
+            data-supply-allowance-amount
+            @input="typed"
+          />
           <UTooltip :text="$t('common.action.save')">
             <UButton type="submit" icon="i-material-symbols-check" color="primary" variant="soft" :loading="busy" :disabled="locked || draft === null || draft === view.own" :aria-label="$t('common.action.save')" data-supply-allowance-save />
           </UTooltip>
@@ -177,6 +188,14 @@ async function choose(value: unknown): Promise<void> {
 
   amounting.value = false;
   await write({ allowance: value === FOLLOW ? null : UNLIMITED });
+}
+
+// The box commits its value on leaving it, so the amount is read off what is typed, as the save button follows every key.
+function typed(event: Event): void {
+  const text = (event.target as HTMLInputElement).value.replaceAll(",", "").trim();
+  const amount = Number(text);
+
+  draft.value = text !== "" && Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
 }
 
 async function saveAmount(): Promise<void> {

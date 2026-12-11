@@ -254,10 +254,10 @@ export const PANEL_DEFAULT_WIDTH = 320;
 // asked the same way by the queue's counts, the filters, a row's acts and the console's server.
 //
 // Whether a row stands under the queue's own rest chip, which is the panel's own cut: nothing is being worked on it,
-// whether because no job has taken it, because its job is held before its first turn, or because the console read
-// nothing that decides it.
+// whether because no job has taken it, because its job is held before its first turn for want of a model, or because
+// the console read nothing that decides it. A job waiting for its seat has been launched, so it goes on.
 function inQueueRest(code: ItemPlaceState): boolean {
-  return code === "waiting" || code === "waiting-seat" || code === "waiting-model" || code === "unread";
+  return code === "waiting" || code === "waiting-model" || code === "unread";
 }
 
 // The agent a row names (docs/web.md, the TODO panel's section): while a job of it is under way, the agent that job runs
@@ -1164,20 +1164,20 @@ export function busyBlocks(busy: ReadonlySet<string>, id: number, action: TodoAc
 }
 
 // Which rows carry a drag handle: one that is waiting in the queue and nothing else. A row a
-// job is going on for has already been launched, so where it stands decides nothing any more and
-// the pin is what stands it where it stands; a row wearing reporting is finished and only
-// standing in the queue while its report goes out; and a finished row or one waiting on the
-// owner is not in the queue at all, an unapproved request having no place in the order until he
-// approves it.
+// job is going on for has already been launched, one waiting for its seat among them, so where it
+// stands decides nothing any more and the pin is what stands it where it stands; a row wearing
+// reporting is finished and only standing in the queue while its report goes out; and a finished
+// row or one waiting on the owner is not in the queue at all, an unapproved request having no
+// place in the order until he approves it.
 export function canDrag(item: TodoItem, view: TodoView = DEFAULT_VIEW, searching: boolean = false): boolean {
   return !dragBlocked(view, searching) && inQueueRest(item.place.state);
 }
 
 // Whether the handles are taken away. Dragging saves the whole queue in the order its rows stand
 // in, so it is offered only where every row an order could move is on the screen. The waiting tab
-// hides only rows no order moves — the running one the pin holds at the front, and one that is
-// only reporting — so it drags like the whole list; any other tab, a condition or a search hides
-// waiting rows in between, and a saved order would move rows nobody could see.
+// hides only rows no order moves — the ones a job goes on for, which the pin holds at the front,
+// and one that is only reporting — so it drags like the whole list; any other tab, a condition or
+// a search hides waiting rows in between, and a saved order would move rows nobody could see.
 export function dragBlocked(view: TodoView, searching: boolean = false): boolean {
   return (view.filter !== "all" && view.filter !== "waiting") || conditionCount(view.conditions) > 0 || searching;
 }
@@ -1484,8 +1484,8 @@ function holdsFilter(key: TodoSection["key"], filter: TodoFilter, searching: boo
 }
 
 // Whether a filter shows a row standing at `code`. Every code whose job is still going on stands under the running
-// chip, whatever word that row wears, and the queue's own rest holds the rows no job is working — including the two
-// waits before a turn goes out and the row the console could not read at all.
+// chip, whatever word that row wears, and the queue's own rest holds the rows no job is working — including the wait
+// for a model before a turn goes out and the row the console could not read at all.
 function shownBy(code: ItemPlaceState, filter: TodoFilter): boolean {
   if (filter === "all") return true;
   if (filter === "running") return jobGoingOn(code);

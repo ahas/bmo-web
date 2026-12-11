@@ -5,12 +5,13 @@ import type { ItemPlace, ItemPlaceState } from "./types";
 // is read as are the screens' own table (`app/domain/todos.ts`); what stands here is only which family a code falls
 // into, so a queue's count, a filter, a row's acts and the board's standing can never fall out over one item.
 
-// Every place a job of the item is going on for, however far it has come: launched, at work, standing under its
-// orderer's examination, merging its change, worked on the running system, writing its report out, or winding down
-// into a hold the owner asked for.
+// Every place a job of the item is going on for, however far it has come: launched, at work, waiting for the seat or
+// checkout it runs on, standing under its orderer's examination, merging its change, worked on the running system,
+// writing its report out, or winding down into a hold the owner asked for.
 const JOB_GOING_ON: readonly ItemPlaceState[] = [
   "starting",
   "working",
+  "waiting-seat",
   "reviewing",
   "closing",
   "checking-live",

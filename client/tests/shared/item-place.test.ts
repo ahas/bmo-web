@@ -10,9 +10,18 @@ import type { ItemPlaceState } from "../../apps/web/shared/types";
 // that says where an item or its job stands (docs/web.md, the TODO panel's section). Each of the eighteen codes is
 // tabled here, so a count, a filter, a row's acts and the board's standing can never fall out over one of them.
 
-// The places a job of the item is still going on for: whatever works on it, waits inside its own run, closes it, or
-// writes its report out. Every other place says nothing of the item is being worked on.
-const JOB_GOES_ON: readonly ItemPlaceState[] = ["starting", "working", "reviewing", "closing", "checking-live", "reporting", "stopping"];
+// The places a job of the item is still going on for: whatever works on it, waits inside its own run or for its seat,
+// closes it, or writes its report out. Every other place says nothing of the item is being worked on.
+const JOB_GOES_ON: readonly ItemPlaceState[] = [
+  "starting",
+  "working",
+  "waiting-seat",
+  "reviewing",
+  "closing",
+  "checking-live",
+  "reporting",
+  "stopping"
+];
 
 // The places the deployment speaks of: the change is merged and waits to go live, or a run under way carries it.
 const ON_ITS_WAY_LIVE: readonly ItemPlaceState[] = ["awaiting-deploy", "deploying"];

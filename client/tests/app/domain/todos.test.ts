@@ -486,21 +486,27 @@ describe("where an item stands is the code the agency answers", () => {
     expect(canDrag(running)).toBe(false);
   });
 
-  test("the two waits before a turn goes out wear their own words and stand under the queue's rest", () => {
-    for (const [code, key] of [
-      ["waiting-seat", "todo.label.state_waiting_seat"],
-      ["waiting-model", "todo.label.state_waiting_model"]
-    ] as [ItemPlaceState, string][]) {
-      const row = item(3, { place: place(3, code) });
+  test("a job waiting for its seat wears its own word and stands under the running chip, with no drag handle", () => {
+    const row = item(3, { place: place(3, "waiting-seat") });
 
-      expect(stateLabel(wording, row)).toBe(wording(key));
-      expect(stateColour(row)).toBe("warning");
-      expect(jobGoingOn(code)).toBe(false);
-      // Not work anybody is doing, and not the queue's plain rest either: its word and its mark say what it waits on.
-      expect(shownUnder("running", row)).toBe(false);
-      expect(shownUnder("waiting", row)).toBe(true);
-      expect(canDrag(row)).toBe(true);
-    }
+    expect(stateLabel(wording, row)).toBe(wording("todo.label.state_waiting_seat"));
+    expect(stateColour(row)).toBe("warning");
+    expect(jobGoingOn("waiting-seat")).toBe(true);
+    expect(shownUnder("running", row)).toBe(true);
+    expect(shownUnder("waiting", row)).toBe(false);
+    expect(canDrag(row)).toBe(false);
+  });
+
+  test("a wait for a model wears its own word and stands under the queue's rest", () => {
+    const row = item(3, { place: place(3, "waiting-model") });
+
+    expect(stateLabel(wording, row)).toBe(wording("todo.label.state_waiting_model"));
+    expect(stateColour(row)).toBe("warning");
+    expect(jobGoingOn("waiting-model")).toBe(false);
+    // Not work anybody is doing, and not the queue's plain rest either: its word and its mark say what it waits on.
+    expect(shownUnder("running", row)).toBe(false);
+    expect(shownUnder("waiting", row)).toBe(true);
+    expect(canDrag(row)).toBe(true);
   });
 
   test("a row the console could not read says that, and is neither pinned nor counted as running", () => {
@@ -570,7 +576,6 @@ describe("where an item stands is the code the agency answers", () => {
     const chips: [ItemPlaceState, TodoFilter][] = [
       ["awaiting-approval", "pending"],
       ["waiting", "waiting"],
-      ["waiting-seat", "waiting"],
       ["waiting-model", "waiting"],
       ["unread", "waiting"],
       ["awaiting-deploy", "deploy"],
@@ -583,6 +588,7 @@ describe("where an item stands is the code the agency answers", () => {
       ["reporting", "running"],
       ["starting", "running"],
       ["working", "running"],
+      ["waiting-seat", "running"],
       ["reviewing", "running"],
       ["closing", "running"],
       ["checking-live", "running"]
@@ -611,7 +617,7 @@ describe("where an item stands is the code the agency answers", () => {
     expect(filterLabel(wording, "all")).toBe(wording("common.label.all"));
   });
 
-  test("the pin lifts every row a job is still going on for, and leaves the waits and the unread rows in order", () => {
+  test("the pin lifts every row a job is still going on for, a wait for its seat among them, and leaves the rest in order", () => {
     const rows = [
       item(31, { place: place(31, "waiting") }),
       item(32, { place: place(32, "waiting-seat") }),
@@ -620,7 +626,7 @@ describe("where an item stands is the code the agency answers", () => {
       item(35, { place: place(35, "reviewing") })
     ];
 
-    expect(queueSection({ ...board, queue: rows }).map((one) => one.id)).toEqual([34, 35, 31, 32, 33]);
+    expect(queueSection({ ...board, queue: rows }).map((one) => one.id)).toEqual([34, 32, 35, 31, 33]);
   });
 
   test("a row whose job is at work stands above one whose job waits, whatever their places in the queue", () => {

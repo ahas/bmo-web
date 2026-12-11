@@ -49,10 +49,17 @@ async function hydrated(page: Page): Promise<void> {
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 30_000 });
 }
 
+declare global {
+  interface Window {
+    // Set the moment a company is drawn on the screen.
+    companyDrawn?: boolean;
+  }
+}
+
 // Marks the page the moment a company is drawn on it, so a company drawn for an instant before the kept node is told.
 const WATCH_COMPANY = () => {
   const mark = () => {
-    if (document.querySelector("[data-organization-chosen]")) (window as unknown as { companyDrawn?: boolean }).companyDrawn = true;
+    if (document.querySelector("[data-organization-chosen]")) window.companyDrawn = true;
   };
 
   new MutationObserver(mark).observe(document, { subtree: true, childList: true, attributes: true });
@@ -86,7 +93,7 @@ describe.skipIf(!origin || !touchReady())("the platform screen's kept view", () 
         await page.locator("[data-organization-node='platform']").waitFor({ timeout: 20_000 });
         expect(await page.locator("[data-organization-scope-node='platform']").getAttribute("aria-pressed")).toBe("true");
         expect(await pageOpen(page)).toBe(wording("agents.label.tab_repositories"));
-        expect(await page.evaluate(() => (window as unknown as { companyDrawn?: boolean }).companyDrawn === true)).toBe(false);
+        expect(await page.evaluate(() => window.companyDrawn === true)).toBe(false);
 
         if (phone) await page.locator("[data-organization-head] [data-choice-sidebar-open]").first().tap();
 

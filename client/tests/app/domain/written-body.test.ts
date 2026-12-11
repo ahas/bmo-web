@@ -9,7 +9,7 @@ describe("whether a body says anything", () => {
   test("a body holding a letter or a figure has been written", () => {
     expect(isWritten("The check was not run.")).toBe(true);
     // A letter of any script counts, not the Latin alphabet alone.
-    expect(isWritten("\u03b1\u03c0\u03bf OK")).toBe(true);
+    expect(isWritten(`${String.fromCharCode(0x3b1, 0x3c0, 0x3bf)} OK`)).toBe(true);
     expect(isWritten("2 files changed")).toBe(true);
   });
 
@@ -17,6 +17,6 @@ describe("whether a body says anything", () => {
     expect(isWritten("")).toBe(false);
     expect(isWritten("   \n\t ")).toBe(false);
     expect(isWritten("-")).toBe(false);
-    expect(isWritten(" \u2014 \u2026 * ")).toBe(false);
+    expect(isWritten(`${String.fromCharCode(0x2014)} ${String.fromCharCode(0x2026)} * `)).toBe(false);
   });
 });

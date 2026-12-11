@@ -10,8 +10,8 @@
        stand tabular and the line keeps its width as they move. It is bound to the row's own width (`min-w-0`), so a
        long thing's name wraps inside the row rather than running past it. Korean words break only at spaces
        (`keep-all`), so a figure is never parted from its unit nor a word cut in two; a token too long for the row
-       still breaks where it must. -->
-  <p class="flex min-w-0 items-start gap-1 pt-1 text-sm [word-break:keep-all] break-words text-muted tabular-nums" data-item-job-wait>
+       still breaks where it must, and it counts for no width of the row's own until it does (`overflow-wrap:anywhere`). -->
+  <p class="flex min-w-0 items-start gap-1 pt-1 text-sm [word-break:keep-all] [overflow-wrap:anywhere] text-muted tabular-nums" data-item-job-wait>
     <UIcon name="i-material-symbols-pending-outline" class="mt-0.5 size-4 shrink-0" />
     <SearchText class="min-w-0" :text="line" :query="query" />
   </p>

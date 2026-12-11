@@ -5224,6 +5224,7 @@ supply:
     local_ai: "本地 AI"
     local_ai_add: "添加本地 AI"
     accounts_rule: 个人供给
+    credit_allowance: 每月积分上限
     credentials: "AI 账号与密钥"
   label:
     sources_none: 无供给来源
@@ -5311,6 +5312,11 @@ supply:
     accounts_shared_line: 不使用个人供给，仅使用组织供给。
     accounts_personal_line: 仅使用个人供给。
     accounts_none_line: 上级没有留下可用的供给。
+    credit_allowance: 每月积分上限
+    allowance_unlimited: 不限
+    allowance_amount: 按积分数限制
+    allowance_follow: "跟随上级 ({limit})"
+    allowance_line: "每人每月可用: {limit}"
   action:
     login_add: 添加供给登录
     login_again: 登录

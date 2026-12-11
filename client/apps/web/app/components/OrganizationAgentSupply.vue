@@ -1,8 +1,8 @@
 <template>
   <!-- A unit's organisation supply rules (docs/web.md, 「System and organisation」, the policies page): the unit chosen in the tree,
        the company where none is — whether the platform offers it to the company, whether it and a person's own local
-       AI stand open under the unit, closed here or following above with what the links below may do, whether its people
-       may run on their own AI accounts beside the shared ones, and which providers and models its people may use. The
+       AI stand open under the unit, closed here or following above with what the links below may do, and which providers
+       and models its people may use. The
        unit's own keys stand on the credentials page (OrganizationUnitSupplyKeys). -->
   <div v-if="!withheld" class="flex flex-col gap-4" data-agent-supply>
     <ContentSkeleton v-if="view === null && failure === ''" :rows="3" list-class="flex flex-col divide-y divide-default" :label="$t('supply.status.loading')">
@@ -44,8 +44,6 @@
           </div>
         </SettingsRow>
       </SettingsGroup>
-
-      <SupplyAccountsRule :path="`/api/organization/units/${unit}/supply/accounts`" />
 
       <!-- Which providers and which of their models the people under the unit may use, one row a provider of one table:
            whether it stands open, what the links below may do with it, and the unit's own list of its withheld models,

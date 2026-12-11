@@ -5202,6 +5202,7 @@ supply:
     local_ai: "Local AI"
     local_ai_add: "Add local AI"
     accounts_rule: Personal supply
+    credit_allowance: Monthly credit allowance
     credentials: "AI accounts and keys"
   label:
     sources_none: No source
@@ -5289,6 +5290,11 @@ supply:
     accounts_shared_line: Only organization supply runs; personal supply does not.
     accounts_personal_line: Only personal supply runs.
     accounts_none_line: The levels above leave no supply.
+    credit_allowance: Monthly credit allowance
+    allowance_unlimited: No limit
+    allowance_amount: Limit in credits
+    allowance_follow: "Follow above ({limit})"
+    allowance_line: "Per person, a month: {limit}"
   action:
     login_add: Add supply login
     login_again: Log in

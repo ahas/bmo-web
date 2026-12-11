@@ -5224,6 +5224,7 @@ supply:
     local_ai: "ローカルAI"
     local_ai_add: "ローカルAIを追加"
     accounts_rule: 個人供給
+    credit_allowance: 月のクレジット上限
     credentials: "AI アカウント・キー"
   label:
     sources_none: 供給元なし
@@ -5311,6 +5312,11 @@ supply:
     accounts_shared_line: 個人供給は使わず、組織の供給のみ使います。
     accounts_personal_line: 個人供給のみ使います。
     accounts_none_line: 上位で残された供給がありません。
+    credit_allowance: 月のクレジット上限
+    allowance_unlimited: 制限なし
+    allowance_amount: クレジット数で制限
+    allowance_follow: "上位に従う ({limit})"
+    allowance_line: "1人あたり月に使える量: {limit}"
   action:
     login_add: 供給ログインを追加
     login_again: ログイン

@@ -405,6 +405,70 @@ describe.skipIf(!origin || !touchReady())("the supply tab", () => {
   }
 });
 
+// --- The policy tab's monthly credit allowance, on the delegation chain ---
+
+describe.skipIf(!origin || !touchReady())("the policy tab's monthly credit allowance", () => {
+  for (const [width, height] of WIDTHS) {
+    // A limit in credits is typed, saved and read back as the unit's own word; the group stands inside the page's width.
+    test(`limits the credits a company's people spend a month, and reads the limit back, at ${width}px`, async () => {
+      const context = await contextFor(ADMINISTRATOR.name, width, height);
+
+      try {
+        const page = await context.newPage();
+
+        await open(page, `/organization?company=${beta}&tab=supply-policy`);
+        const group = page.locator("[data-supply-credit-allowance]");
+
+        await group.waitFor({ timeout: 20_000 });
+        await group.locator("[data-supply-allowance-choice]").click();
+        await page.getByRole("option", { name: wording("supply.label.allowance_amount"), exact: true }).click();
+        await group.locator("[data-supply-allowance-amount]").fill("1200");
+        await group.locator("[data-supply-allowance-save]").click();
+        await group.getByText(wording("supply.label.allowance_line", { limit: wording("supply.label.credits_count", { n: "1,200" }) }), { exact: true }).waitFor({ timeout: 10_000 });
+        expect(await group.locator("[data-supply-allowance-failure]").count()).toBe(0);
+
+        const allowance = await administer<{ stands: unknown; own: unknown }>(`/api/organization/units/${beta}/supply/allowance`, "GET");
+
+        expect({ stands: allowance.stands, own: allowance.own }).toEqual({ stands: 1200, own: 1200 });
+
+        const row = await group.locator("[data-supply-allowance-row]").boundingBox();
+        const chosen = await group.locator("[data-supply-allowance-choice]").boundingBox();
+        const delegated = await group.locator("[data-supply-allowance-delegation]").boundingBox();
+
+        expect(chosen!.x + chosen!.width).toBeLessThanOrEqual(row!.x + row!.width + 1);
+        expect(delegated!.x + delegated!.width).toBeLessThanOrEqual(row!.x + row!.width + 1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+        // Back to following above, so the next width starts where this one did.
+        await administer(`/api/organization/units/${beta}/supply/allowance`, "PUT", { allowance: null });
+      } finally {
+        await context.close();
+      }
+    }, 120_000);
+
+    // At the platform the allowance has nothing above to follow: its choices are no limit or a number of credits.
+    test(`offers no following above for the allowance at the platform, at ${width}px`, async () => {
+      const context = await contextFor(ADMINISTRATOR.name, width, height);
+
+      try {
+        const page = await context.newPage();
+
+        await open(page, "/organization?company=platform&tab=supply-policy");
+        const group = page.locator("[data-supply-credit-allowance]");
+
+        await group.locator("[data-supply-allowance-choice]").waitFor({ timeout: 20_000 });
+        await group.locator("[data-supply-allowance-choice]").click();
+        const offered = await page.getByRole("option").allInnerTexts();
+
+        expect(offered.map((one) => one.trim())).toEqual(["supply.label.allowance_unlimited", "supply.label.allowance_amount"].map((key) => wording(key)));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      } finally {
+        await context.close();
+      }
+    }, 120_000);
+  }
+});
+
 // --- The providers tab's owners, on the agency stand-in's gateway members and Claude accounts ---
 
 describe.skipIf(!origin || !touchReady())("the providers tab", () => {

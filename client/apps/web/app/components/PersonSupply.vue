@@ -31,6 +31,8 @@
           <span class="text-sm text-highlighted" data-person-supply-order>{{ orderLine }}</span>
         </SettingsRow>
       </SettingsGroup>
+
+      <SupplyCreditAllowance :path="`/api/organization/people/${encodeURIComponent(props.user)}/allowance`" />
     </template>
   </div>
 </template>

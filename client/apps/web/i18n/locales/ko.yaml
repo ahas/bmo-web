@@ -5226,6 +5226,7 @@ supply:
     local_ai: "로컬 AI"
     local_ai_add: "로컬 AI 추가"
     accounts_rule: 개인 공급
+    credit_allowance: 월 크레딧 상한
     credentials: "AI 계정·키"
   label:
     sources_none: 공급원 없음
@@ -5313,6 +5314,11 @@ supply:
     accounts_shared_line: 개인 공급을 쓰지 않고 조직 공급만 씁니다.
     accounts_personal_line: 개인 공급만 씁니다.
     accounts_none_line: 위에서 남긴 공급이 없습니다.
+    credit_allowance: 월 크레딧 상한
+    allowance_unlimited: 제한 없음
+    allowance_amount: 크레딧 수로 제한
+    allowance_follow: "위를 따름 ({limit})"
+    allowance_line: "사람마다 한 달에 쓸 수 있는 양: {limit}"
   action:
     login_add: 공급 로그인 추가
     login_again: 로그인

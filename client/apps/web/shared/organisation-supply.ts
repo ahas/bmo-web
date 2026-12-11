@@ -129,6 +129,28 @@ export interface DeclarationsView {
  * where the links above leave nothing. */
 export type AccountsRule = "both" | "shared" | "personal" | "none";
 
+/** A monthly limit of organisation credits (docs/accounts.md, 「How an order is resolved」): a whole number of credits
+ * or `unlimited`. */
+export type CreditAllowance = number | "unlimited";
+
+/** A person's monthly credit allowance as it stands at the platform, a unit or a person
+ * (`GET /api/organization/platform/allowance`, `GET /api/organization/units/{unit}/supply/allowance` and
+ * `GET /api/organization/people/{user}/allowance`). */
+export interface CreditAllowanceView {
+  // What stands for the link, its own word narrowing what the links above leave.
+  stands: CreditAllowance;
+  // What the links above leave; `unlimited` at the platform.
+  above: CreditAllowance;
+  // The link's own word, or null where it follows above.
+  own: CreditAllowance | null;
+  // What the links below may do with it.
+  delegation: ChainDelegation;
+  // Whether the reader may change the link now, and the link whose lock above holds it, where one does.
+  writable: boolean;
+  lockedBy: string | null;
+  locker: DecidedBy;
+}
+
 /** The personal-account rule as it stands at the platform or a unit (`GET /api/organization/platform/accounts`,
  * `GET /api/organization/units/{unit}/supply/accounts`). */
 export interface AccountsRuleView {

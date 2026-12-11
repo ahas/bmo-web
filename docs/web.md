@@ -9884,6 +9884,8 @@ account's rooms or agents (「Access」).
   person's own credentials serve, by their names alone — never a credential, a secret's name or a value — and 개인
   공급 없음 where they bring nothing; where the deployment names no agency the read itself is refused and the pane says
   so in one line rather than fail. And their resolved order as one line of the sources in order, read only.
+  Under them 월 크레딧 상한, the person's own link of the credit allowance (`GET`/`PUT
+  /api/organization/people/{user}/allowance`), as a unit's row stands (「공급」), the account service judging who writes it.
 - **기기** is the person's machines, read only (`GET /api/organization/people/{user}/machines`, which answers a person
   outside the reader's reach as the people routes do, nothing found). One settings table whose rows are the machine the
   person's account is bound to, first and once even where the node service lists none, and agency's other records of
@@ -10868,8 +10870,15 @@ secret value stands on it.
   credential is reached are untouched: the stored name, its id and its path stand on the row's edit box and under the
   platform's row, which only the administrator reads.
 - **월 상한**, the organisation credits one person under the unit may spend in a calendar month, is the unit's credit
-  allowance on the delegation chain, `supply.credit-allowance` (`docs/accounts.md`, 「How an order is resolved」),
-  written through the chain's routes as every kind is; no supply form writes it.
+  allowance on the delegation chain, `supply.credit-allowance` (`docs/accounts.md`, 「How an order is resolved」). It
+  stands in its own group, 월 크레딧 상한, beside 개인 공급 below the groups above, not inside them: it is a credit
+  manager's, so a credit manager who heads none of the unit's sources reads and writes it all the same, while the
+  groups above stand for whoever heads them. One row, its select 위를 따름, 제한 없음 or 크레딧 수로 제한, beside its
+  select of what the units below may do with it; choosing 크레딧 수로 제한 opens a second row with a whole number of
+  크레딧 and a save button, and a limit is only ever narrowed by the links below. One muted line says what stands, or
+  under a lock above 조직이 정함 and the locking unit's name, both selects disabled. It reads and writes `GET`/`PUT
+  /api/organization/units/{unit}/supply/allowance`; the account service judges who may write the link, and a reader it
+  refuses the link sees no group.
 - **조직 공급** is whether the people under the unit may run on their organisation's own supply (`docs/accounts.md`,
   「Organisation supply」), for the unit's heads and the administrator: one row, 조직 공급, its switch saying whether it
   stands open there and closing it at the unit, or opening it again to follow above, beside its select of what the
@@ -10892,8 +10901,10 @@ secret value stands on it.
   chain's `supply.accounts` (`docs/accounts.md`, 「The personal-account rule」): one row, 개인 공급 사용, its select
   위를 따름, 허용, 금지 or 개인 공급만, offering only the choices that narrow what the links above leave, beside its
   select of what the units below may do with it; one muted line says what stands, or under a lock above 조직이 정함
-  and the locking unit's name, both selects disabled. It reads and writes `GET`/`PUT
-  /api/organization/units/{unit}/supply/accounts`; the platform's own stands in its supply (below).
+  and the locking unit's name, both selects disabled. It stands in a group of its own beneath the groups above, not
+  inside them: it is a credit manager's, read from the chain whoever heads the unit's sources, and a reader the chain
+  refuses sees no group. It reads and writes `GET`/`PUT /api/organization/units/{unit}/supply/accounts`; the
+  platform's own stands in its supply (below).
 - **모델 제공** is which providers and which of their models the people under the unit may use (the agency's
   `docs/supply.md`, 「The sources a run walks」), for the unit's heads and the administrator, one table under its own
   heading, a row each provider the build carries, every value a cell that shows it (「Agent management screen」): 공급자,
@@ -10941,6 +10952,8 @@ The providers themselves, switched on and off with what they have left, stand on
   dollar of cost converts to, and 예약 크레딧, the size every reservation opens at and grows by.
 - **개인 공급** stands under it, the platform's own personal-account rule as a unit's row stands (above), without 위를
   따름, read and written at `GET`/`PUT /api/organization/platform/accounts`.
+- **월 크레딧 상한** stands under it, the platform's own credit allowance as a unit's row stands (above), without 위를
+  따름, read and written at `GET`/`PUT /api/organization/platform/allowance`; with nothing chosen there is no limit.
 - **공급 제한 적용** is the enforcement switch, on its own row with one muted line saying what it does: while it is
   off nothing is refused and every cost is only recorded, so no run is ever stopped by its supply. Turning it on
   makes every limit real. The row carries it as a switch, refused at once if it is refused, its reason under the

@@ -65,10 +65,10 @@ afterAll(async () => {
 
 // A browser context signed in to the room, its archive served by the page's own routes: what was said is filed under the
 // next id and read back, and an edit changes what is filed.
-async function roomContext(options: BrowserContextOptions): Promise<{ context: BrowserContext; sends: { text: string; replyTo?: string }[]; edits: string[] }> {
+async function roomContext(options: BrowserContextOptions, held: ArchivedMessage[] = [answer, lookalike]): Promise<{ context: BrowserContext; sends: { text: string; replyTo?: string }[]; edits: string[] }> {
   const context = await browser!.newContext({ serviceWorkers: "block", reducedMotion: "reduce", ...options });
   const at = cookie.indexOf("=");
-  const archive: ArchivedMessage[] = [answer, sent, lookalike];
+  const archive: ArchivedMessage[] = [...held];
   const sends: { text: string; replyTo?: string }[] = [];
   const edits: string[] = [];
   let next = 9400;
@@ -244,11 +244,10 @@ async function wordsBetween(page: Page, messageId: string, first: string, last =
 // inside the words it meant; so the words are taken again from where they stand, and what the drag chose is read
 // back rather than assumed.
 async function drag(page: Page, messageId: string, first: string, last = first): Promise<void> {
-  const wanted = await wordsBetween(page, messageId, first, last);
-
   for (let tries = 1; ; tries += 1) {
     await settleWords(page, messageId);
 
+    const wanted = await wordsBetween(page, messageId, first, last);
     const span = await spanOf(page, messageId, first, last);
 
     await page.mouse.move(span.from.x, span.from.y);
@@ -429,7 +428,7 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
   }
 
   test("quotes a chosen part from the message menu on a phone", async () => {
-    const { context } = await roomContext({ ...devices["Pixel 5"] });
+    const { context } = await roomContext({ ...devices["Pixel 5"] }, [answer, sent, lookalike]);
 
     try {
       const page = await openRoom(context);

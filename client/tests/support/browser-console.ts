@@ -614,6 +614,8 @@ const MEMBERS: readonly { name: string; password: string; sections: readonly { s
 
 // The owner's room, which the receiver's stand-in names as theirs and lists, and a room an account meets two behind.
 const OWNER_CHAT = 42;
+// The sender the receiver's stand-in names as each signed-in person's own record identity.
+const OWNER_SENDER = 1;
 const UNREAD_CHAT = UNREAD_ROOM;
 // A room the console made on the record road, its words standing under no chat service: the owner's under their own
 // sender, the chat agent's under no number at all.
@@ -2873,6 +2875,9 @@ const UNITS: Record<string, (path: string, request: Request) => Response | null 
     if (path === "/events") return silentStream(presence.frames);
     // The signed-in person's own private room, found as anyone's is.
     if (/^\/accounts\/\d+\/private-room$/.test(path)) return Response.json({ account: Number(path.split("/")[2]), room: OWNER_CHAT });
+    // The record identity every signed-in person speaks under on the record road: the one sender the browser tests stand
+    // as their own words, so their messages stand on the right.
+    if (/^\/accounts\/\d+\/identity$/.test(path) && request.method === "PUT") return Response.json({ account: Number(path.split("/")[2]), sender: OWNER_SENDER });
     if (path === "/live") return Response.json({ at: now, compacting: [], queued: [], turns: [] });
     const media = { ...room, id: MEDIA_CHAT, title: "media-room", ownerRoom: false, workRoom: MEDIA_CHAT, lastMessageAt: LINE_AT - 500 };
     const shown = (id: number, over: Record<string, unknown>) => ({

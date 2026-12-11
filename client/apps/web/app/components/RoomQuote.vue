@@ -47,7 +47,7 @@
 
         <span class="flex min-w-0 flex-col gap-0.5">
           <span v-if="name !== ''" class="truncate font-medium" :class="jumpable ? 'text-highlighted' : 'text-muted'" :title="name">{{ name }}</span>
-          <span v-if="source !== ''" class="truncate text-muted" :title="source">{{ source }}</span>
+          <span v-if="phrase !== ''" class="truncate text-muted" :title="phrase">{{ phrase }}</span>
         </span>
       </span>
 
@@ -77,10 +77,11 @@ const emit = defineEmits<{ jump: [messageId: ExactMessageId] }>();
 
 const { t } = useI18n();
 const first = computed(() => props.quotes[0]!);
-// The passages read back from a sent message carry their source line, which names the message by sender and id; a
-// whole reply names the sender on its own.
+// The sender stands over the card the same for a whole reply and for passages; a passage read back from a sent message
+// adds the phrase its source line names the message by, one dim line under the name. A line of the older shape names
+// the id alone, so only the sender stands.
 const name = computed(() => first.value.senderName ?? (first.value.source === undefined ? t("room.label.unknown_message") : ""));
-const source = computed(() => (first.value.senderName === null ? (first.value.source ?? "") : ""));
+const phrase = computed(() => (first.value.sourcePhrase === undefined ? "" : t("room.message.quote_phrase", { phrase: first.value.sourcePhrase })));
 const passaged = computed(() => first.value.scope === "passage");
 const jumpable = computed(() => first.value.senderName !== null || first.value.source !== undefined);
 const label = computed(() => (name.value !== "" ? t("room.aria.go_to_quote", { name: name.value }) : t("room.aria.quote_go_to_source", { id: first.value.messageId })));

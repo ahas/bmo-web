@@ -966,10 +966,11 @@ const menuContent = {
 // Whether the message is one of the reader's own: the side the room stands it on, which is the senders the signed-in
 // person acts under (docs/web.md, 「Which messages stand on the right」).
 const mine = computed<boolean>(() => props.item.look.side === "right");
-// The passages a message of the reader's own quoted from the room, read out of its words under the exact line a send
-// writes; anybody else's words, and an agent's, stand as they were written however they look.
+// The passages a person's message quoted from the room, read out of its words under the exact line a send writes,
+// whoever reads it; an agent's words and a notice stand as they were written however they look. The read only draws
+// the cards: marking and changing a passage stay with the reader's own messages.
 const quoteSource = useQuoteSources();
-const quoted = computed(() => (!mine.value || props.item.look.markdown || props.item.notice ? null : messageQuotes(props.item.shownText, quoteSource.value)));
+const quoted = computed(() => (props.item.look.markdown || props.item.notice ? null : messageQuotes(props.item.shownText, quoteSource.value)));
 // The passages read back, gathered under the message each came from so a source quoted twice stands once.
 const readQuotes = computed(() => quoteGroups(quoted.value?.quotes ?? []));
 // The quote a message answers: the whole message where it is answered. Its own passages already name a source that

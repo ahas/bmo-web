@@ -29,11 +29,20 @@ const answer: ArchivedMessage = {
   imagePath: null, replyToMessageId: null, agent: true
 };
 
-// Another member's words that look like a sent passage, the very line a send writes over a quote: they stand as written.
+// Another member's words that carry the very line a send writes over a quote: they read back as a quote card naming the
+// sender and the phrase, and leave no mark.
+const SENT_ID = "9305";
+const sent: ArchivedMessage = {
+  chatId: ROOM, messageId: SENT_ID, senderId: 7, senderName: "member", sentAt: Math.floor(Date.now() / 1000) - 400,
+  text: `${say("room.message.quote_source", { name: "agent-a", phrase: "The power band", id: ANSWER_ID })}\n> power band\n\nsent as a quote`,
+  imagePath: null, replyToMessageId: null
+};
+
+// Another member's words that only look like a sent passage, a line that is not the one a send writes: they stand as written.
 const LOOKALIKE_ID = "9310";
 const lookalike: ArchivedMessage = {
   chatId: ROOM, messageId: LOOKALIKE_ID, senderId: 7, senderName: "member", sentAt: Math.floor(Date.now() / 1000) - 300,
-  text: `${say("room.message.quote_source_numbered", { name: "agent-a", id: ANSWER_ID })}\n> power band\n\nlooks like a quote`,
+  text: `${say("room.message.quote_source", { name: "agent-a", phrase: "The power band", id: ANSWER_ID }).replace("#", "no. ")}\n> power band\n\nlooks like a quote`,
   imagePath: null, replyToMessageId: null
 };
 
@@ -59,7 +68,7 @@ afterAll(async () => {
 async function roomContext(options: BrowserContextOptions): Promise<{ context: BrowserContext; sends: { text: string; replyTo?: string }[]; edits: string[] }> {
   const context = await browser!.newContext({ serviceWorkers: "block", reducedMotion: "reduce", ...options });
   const at = cookie.indexOf("=");
-  const archive: ArchivedMessage[] = [answer, lookalike];
+  const archive: ArchivedMessage[] = [answer, sent, lookalike];
   const sends: { text: string; replyTo?: string }[] = [];
   const edits: string[] = [];
   let next = 9400;
@@ -425,7 +434,16 @@ describe.skipIf(!origin || !touchReady())("quoting passages of an agent's answer
       const page = await openRoom(context);
       const finger = await fingerOn(page);
 
-      // Another member's look-alike words draw no quote card and leave no mark.
+      // Another member's message carrying the exact line a send writes stands as a quote card naming the sender and the
+      // phrase, its source line not shown, and leaves no mark; look-alike words stand as written with no card.
+      const card = page.locator(`[data-message="m${SENT_ID}"] [data-passage-quote]`);
+
+      await card.waitFor();
+      expect(await card.innerText()).toContain("agent-a");
+      expect(await card.innerText()).toContain(say("room.message.quote_phrase", { phrase: "The power band" }));
+      expect(await card.innerText()).toContain("power band");
+      expect(await card.innerText()).not.toContain(`#${ANSWER_ID}`);
+      await page.locator(`[data-message="m${SENT_ID}"] div[data-words]`).getByText("sent as a quote", { exact: false }).waitFor();
       await page.locator(`[data-message="m${LOOKALIKE_ID}"] div[data-words]`).getByText("looks like a quote", { exact: false }).waitFor();
       expect(await page.locator(`[data-message="m${LOOKALIKE_ID}"] [data-passage-quote]`).count()).toBe(0);
       expect(await marks(page)).toBe(0);

@@ -311,8 +311,8 @@ change anyone can rebuild.
 
 The change check builds the console for production, as a deployment builds it, wherever a change reaches what
 decides what the build bundles: the client's manifests and lock, its patches, the vendored packages, the Nuxt
-configuration and the app's modules. The typecheck and the browser files run against the dev server, which loads
-a module only once a page asks for it, so a module the production build cannot bundle passes both and stops only
+configuration, the app's modules and the licence policy. The typecheck and the browser files run against the dev
+server, which loads a module only once a page asks for it, so a module the production build cannot bundle passes both and stops only
 the deployment. The step is the testbed declaration's `console-build`, in the testbed's wide lane. It writes
 Nuxt's generated project and the build's output into `client/apps/web/.check-build`, which the checkout ignores,
 so a typecheck and a standing dev console in the same checkout keep their own. The app's `tsconfig.json` refers

@@ -590,6 +590,8 @@ room:
     no_agent: 该请求未指定智能体，此房间的聊天服务未予受理。
     no_caller: 此账号在此房间中没有可用的发送者。
     pin_message_direction: 请选择置顶还是取消置顶消息。
+    pinned_order_shape: 房间置顶请求的格式不正确。
+    pinned_order_too_long: "最多可置顶 {count} 个房间，房间列表中未显示的置顶房间也计算在内。"
     pin_message_failed: 无法置顶消息。
     reaction_empty: 请选择要回应的表情。
     reaction_failed: 无法添加回应。
@@ -739,6 +741,10 @@ room:
     quote_collapse: 收起引用
     to_latest: 跳到最新消息
     unpin: 取消置顶
+    pin_everyone: 为所有人置顶
+    unpin_everyone: 取消所有人的置顶
+    pin_mine: 仅为我置顶
+    unpin_mine: 取消我的置顶
     background_stop: "停止"
     background_release: "解除"
     background_output: "查看输出"
@@ -1147,6 +1153,8 @@ screens:
     documents: 文档查看器
     find_description: 前往界面、房间或智能体
     group_agents: 智能体
+    pinned_rooms: 已置顶
+    pinned_rooms_none: 没有置顶的房间
     section_administration: 系统服务
     section_application: 应用
     section_mine: 我的应用
@@ -1161,6 +1169,7 @@ screens:
     brain: Brain
     catalogue: "插件市场"
     todo_description: 审批与等待
+    unpinned_rooms_none: 没有未置顶的房间
   placeholder:
     find: 查找界面·房间·智能体
   status:
@@ -1168,6 +1177,8 @@ screens:
     disconnected: 已断开
     no_settings_found: 未找到设置
     restarting: 正在重启
+    room_pinned: "已置顶{name}"
+    room_unpinned: "已取消置顶{name}"
     rooms_loading: 正在加载房间列表…
   action:
     read_screen_again: 重新加载
@@ -1176,6 +1187,8 @@ screens:
     bad_screen_name: 界面名称无效。
     no_tab_state: 没有标签页状态。
     rooms_failed: 房间列表获取失败
+    pin_order_failed: 无法保存置顶顺序。
+    pinned_rooms_failed: 无法加载置顶的房间。
     screen_unreachable: 服务无响应。
     screen_unfit: 与控制台版本不匹配，无法打开。
     pc_off: 电脑已关机，无法打开。

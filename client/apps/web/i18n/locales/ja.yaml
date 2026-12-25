@@ -590,6 +590,8 @@ room:
     no_agent: エージェントが指定されていないリクエストのため、このルームのチャットサービスは受け付けませんでした。
     no_caller: このアカウントには、このルームで使える送信者がいません。
     pin_message_direction: メッセージを固定するか固定を解除するかを選んでください。
+    pinned_order_shape: ルームの固定リクエストの形式が正しくありません。
+    pinned_order_too_long: "固定できるルームは最大 {count} 件です。ルーム一覧に表示されない固定済みのルームも含みます。"
     pin_message_failed: メッセージを固定できませんでした。
     reaction_empty: リアクションする絵文字を選んでください。
     reaction_failed: リアクションできませんでした。
@@ -739,6 +741,10 @@ room:
     quote_collapse: 引用を折りたたむ
     to_latest: 最新のメッセージへ
     unpin: 固定を解除
+    pin_everyone: 全員に固定
+    unpin_everyone: 全員への固定を解除
+    pin_mine: 自分だけ固定
+    unpin_mine: 自分の固定を解除
     background_stop: "停止"
     background_release: "解除"
     background_output: "出力を表示"
@@ -1147,6 +1153,8 @@ screens:
     documents: ドキュメントビューアー
     find_description: 画面、ルーム、エージェントへ移動
     group_agents: エージェント
+    pinned_rooms: 固定済み
+    pinned_rooms_none: 固定したルームなし
     section_administration: システムサービス
     section_application: アプリケーション
     section_mine: マイアプリ
@@ -1161,6 +1169,7 @@ screens:
     brain: ブレイン
     catalogue: "マーケットプレイス"
     todo_description: 承認と待機
+    unpinned_rooms_none: 固定していないルームなし
   placeholder:
     find: 画面・ルーム・エージェントを検索
   status:
@@ -1168,6 +1177,8 @@ screens:
     disconnected: 切断
     no_settings_found: 該当する設定なし
     restarting: 再起動中
+    room_pinned: "{name}を固定しました"
+    room_unpinned: "{name}の固定を解除しました"
     rooms_loading: ルーム一覧を読み込み中…
   action:
     read_screen_again: 再読み込み
@@ -1176,6 +1187,8 @@ screens:
     bad_screen_name: 画面名が正しくありません。
     no_tab_state: タブの状態がありません。
     rooms_failed: ルーム一覧の取得に失敗
+    pin_order_failed: 固定の順序を保存できませんでした。
+    pinned_rooms_failed: 固定したルームを読み込めませんでした。
     screen_unreachable: サービスが応答していません。
     screen_unfit: コンソールとバージョンが合わないため開けません。
     pc_off: PCの電源が切れているため開けません。

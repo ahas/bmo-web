@@ -121,8 +121,10 @@ fn account_kinds() -> Vec<Kind> {
         Rows::new("web_themes", console.clone()),
         Rows::new("web_push_devices", console.clone()),
         Rows::new("web_tab_states", console.clone()),
-        Rows::new("web_room_reads", console),
+        // These three go in the order `POST /room-moves` locks them.
+        Rows::new("web_room_reads", console.clone()),
         Rows::new("web_room_leaves", by_user),
+        Rows::new("web_pinned_rooms", console),
         Rows::new("web_users", format!(r#""name" = {LOGIN}"#)),
       ],
     ),

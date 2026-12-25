@@ -12,6 +12,7 @@ use bmo_web_server::data_move::{MoveAsk, run_move};
 use bmo_web_server::one;
 use bmo_web_server::routes::in_force;
 use http_body_util::BodyExt;
+use sea_orm::{ConnectionTrait, TransactionTrait};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -127,7 +128,7 @@ impl World {
   }
 
   /// Rows of several kinds for `user`: a profile, a sender, a presence switch, an own photo switch,
-  /// a thinking line switch, a sign-in, a post in `unit` and a grant.
+  /// a thinking line switch, a pinned room, a sign-in, a post in `unit` and a grant.
   async fn rows_of(&self, user: i32, unit: i32, sender: i64) {
     let db = &self.scratch;
 
@@ -156,6 +157,12 @@ impl World {
     db.run(
       r#"INSERT INTO "web_room_thinking_hidden" ("user_name", "user_id", "hidden_at")
          SELECT "username", "id", 1 FROM "users" WHERE "id" = $1"#,
+      vec![user.into()],
+    )
+    .await;
+    db.run(
+      r#"INSERT INTO "web_pinned_rooms" ("user_name", "user_id", "rooms", "updated_at")
+         SELECT "username", "id", '[1]', 1 FROM "users" WHERE "id" = $1"#,
       vec![user.into()],
     )
     .await;
@@ -200,7 +207,7 @@ async fn an_account_is_counted_refused_until_it_left_then_deleted_whole_and_reco
   assert_eq!(read["refusal"], "not-left");
   assert_eq!(read["counts"]["profiles"], 1);
   assert_eq!(read["counts"]["senders"], 1);
-  assert_eq!(read["counts"]["console-settings"], 3);
+  assert_eq!(read["counts"]["console-settings"], 4);
   assert_eq!(read["counts"]["posts"], 1);
   assert_eq!(read["counts"]["users"], 1);
   assert_eq!(read["counts"]["secrets"], 2);
@@ -242,6 +249,9 @@ async fn an_account_is_counted_refused_until_it_left_then_deleted_whole_and_reco
   let room_thinking = r#"SELECT count(*) FROM "web_room_thinking_hidden" WHERE "user_id" = $1"#;
   assert_eq!(world.count(room_thinking, member).await, 0);
   assert_eq!(world.count(room_thinking, bystander).await, 1);
+  let pinned_rooms = r#"SELECT count(*) FROM "web_pinned_rooms" WHERE "user_id" = $1"#;
+  assert_eq!(world.count(pinned_rooms, member).await, 0);
+  assert_eq!(world.count(pinned_rooms, bystander).await, 1);
   assert!(!world.secrets.stands(&format!("users/{member}")));
 
   // Another account's rows and space stand as they stood, and so does the platform's.
@@ -441,4 +451,55 @@ async fn a_unit_an_administrator_stands_in_is_refused_whatever_else_holds() {
     (status, refused["code"].as_str()),
     (StatusCode::CONFLICT, Some("unit-holds-administrator"))
   );
+}
+
+/// The account removal and `POST /room-moves` take the console tables' locks in one order, the read marks before the
+/// pinned rooms, so neither ever waits on the other in a ring.
+#[tokio::test]
+async fn an_account_removal_waiting_on_a_room_move_holds_no_pinned_room_the_move_has_yet_to_take() {
+  let world = world().await;
+  let member = world.member;
+
+  world.rows_of(member, world.division, 9001).await;
+  let (status, _) = world.admin(Method::POST, &format!("/users/{member}/leave"), None).await;
+  assert_eq!(status, StatusCode::NO_CONTENT);
+
+  let moving = world.scratch.db().begin().await.unwrap();
+  moving
+    .execute_unprepared(r#"LOCK TABLE "web_room_reads" IN SHARE ROW EXCLUSIVE MODE"#)
+    .await
+    .unwrap();
+
+  let path = format!("/users/{member}");
+  let removal = world.admin(Method::DELETE, &path, Some(json!({})));
+  let lock = async {
+    waits_on(&world, "web_room_reads").await;
+
+    let taken = moving
+      .execute_unprepared(r#"LOCK TABLE "web_pinned_rooms" IN SHARE ROW EXCLUSIVE MODE NOWAIT"#)
+      .await;
+
+    moving.rollback().await.unwrap();
+
+    taken
+  };
+  let ((status, said), taken) = tokio::join!(removal, lock);
+
+  assert!(taken.is_ok(), "the waiting removal holds the pinned rooms: {taken:?}");
+  assert_eq!(status, StatusCode::OK, "{said}");
+}
+
+/// Until a session of this test's database waits for a lock on `table`, for a minute at most.
+async fn waits_on(world: &World, table: &str) {
+  let waiting = r#"SELECT count(*) FROM pg_locks
+    WHERE NOT "granted" AND "relation" = to_regclass($1)
+      AND "database" = (SELECT "oid" FROM pg_database WHERE "datname" = current_database())"#;
+
+  tokio::time::timeout(std::time::Duration::from_secs(60), async {
+    while world.scratch.count(waiting, vec![table.into()]).await == 0 {
+      tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+  })
+  .await
+  .expect("the removal waits for the lock");
 }

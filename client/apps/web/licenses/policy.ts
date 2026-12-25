@@ -80,6 +80,10 @@ export const SUPPLEMENTS: ReadonlyMap<string, Supplement> = new Map<string, Supp
     }
   ],
   ["onnxruntime-common", { licenceText: onnxruntime }],
+  [
+    "@wasm-audio-decoders/common",
+    { version: "9.0.7", compiledIn: [text("puff, compiled into its WebAssembly", "puff.txt")] }
+  ],
   ["opus-decoder", { ...libopus, version: "0.7.12" }],
   ["@wasm-audio-decoders/opus-ml", { ...libopus, version: "0.0.3" }]
 ]);

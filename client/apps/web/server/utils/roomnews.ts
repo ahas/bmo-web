@@ -5,6 +5,7 @@ import { clipBody } from "./push";
 
 import type { Marked } from "#shared/text-marks";
 import type { ExactMessageId, PushPayload } from "#shared/types";
+import type { QuestionTies, SaidLine } from "./question-tie";
 
 // What an agent said in a room, turned into the notification that tells the owner of it
 // (docs/web.md, 「Notifications」). Every room's words reach the bot's stream by the same two words —
@@ -27,6 +28,9 @@ export interface RoomLine {
   sender: string;
   line: string;
 }
+
+// The same line with what ties it to a question.
+export type HeardLine = RoomLine & SaidLine;
 
 // The line a notification carries: the first one with words in it. A voice message carries none — it
 // speaks a line that rang by itself.
@@ -55,34 +59,49 @@ export interface RoomRingerDeps {
   // The console's base path, the configuration's `app.baseURL`, which the room a notification opens stands under.
   base: string;
   // The agent's line a message of a room is, or null where it is not one to ring for.
-  read: (chatId: number, messageId: ExactMessageId) => Promise<RoomLine | null>;
+  read: (chatId: number, messageId: ExactMessageId) => Promise<HeardLine | null>;
   title: (chatId: number) => Promise<string>;
   // The accounts looking at the room right now, whose devices it does not go to.
   lookingAt: (chatId: number) => ReadonlySet<string>;
   // When the room was last looked at, in epoch milliseconds.
   lastLooked: (chatId: number) => number | null;
-  // Rings for the room every device whose account's room list holds it, save the accounts looking at it.
-  ring: (payload: PushPayload, looking: ReadonlySet<string>, chatId: number) => Promise<unknown>;
+  ties: QuestionTies;
+  // Rings for the room every device whose account's room list holds it, save those of the accounts passed over, each
+  // with what `payloadFor` gives its endpoint, null for nothing, and answers the endpoints it reached.
+  ring: (payloadFor: (endpoint: string) => PushPayload | null, passedOver: ReadonlySet<string>, chatId: number) => Promise<ReadonlySet<string>>;
   now: () => number;
   later: (run: () => void, ms: number) => () => void;
   failed: (error: unknown) => void;
 }
 
+// A line with its place among all the lines heard.
+interface PlacedLine extends HeardLine {
+  place: number;
+}
+
 interface Gathered {
-  latest: RoomLine;
-  count: number;
+  lines: PlacedLine[];
   cancel: () => void;
 }
 
-interface Rung {
+// What a room has rung, which every notification of it is written from, so one that waited says no less than a newer one.
+interface Tally {
   count: number;
+  // How many of the count were left out on each device, by endpoint, a question having rung it for them.
+  uncounted: Map<string, number>;
+  // The lines that may still be the newest a device has rung for, oldest first, each with the devices it was left out on.
+  lines: { line: PlacedLine; leftOut: ReadonlySet<string> }[];
+  // When its newest line rang.
   at: number;
+  // Whether an account was looking at the room as it rang, so the next count starts afresh.
+  looked: boolean;
 }
 
 export class RoomRinger {
   private readonly heardKeys = new Set<string>();
   private readonly gathering = new Map<number, Gathered>();
-  private readonly rung = new Map<number, Rung>();
+  private readonly tallies = new Map<number, Tally>();
+  private placed = 0;
 
   // Nothing said before this ringer started listening rings: the stream hands a new listener what
   // it kept, and a restart of this server would otherwise ring for all of it.
@@ -112,18 +131,17 @@ export class RoomRinger {
 
     this.remember(key);
 
+    const placed = { ...line, place: (this.placed += 1) };
     const gathered = this.gathering.get(chatId);
 
     if (gathered !== undefined) {
-      gathered.latest = line;
-      gathered.count += 1;
+      gathered.lines.push(placed);
 
       return;
     }
 
     this.gathering.set(chatId, {
-      latest: line,
-      count: 1,
+      lines: [placed],
       cancel: this.deps.later(() => void this.send(chatId), ROOM_GATHER_MS)
     });
   }
@@ -145,23 +163,64 @@ export class RoomRinger {
       return;
     }
 
-    const now = this.deps.now();
-    const before = this.rung.get(chatId);
-    const looked = this.deps.lastLooked(chatId);
-    // The count runs on from the last notification only while nobody has looked since and the room
-    // has not been quiet for long.
-    const runsOn = before !== undefined && (looked === null || looked < before.at) && now - before.at <= ROOM_QUIET_MS;
-    const count = (runsOn ? before.count : 0) + gathered.count;
     const looking = this.deps.lookingAt(chatId);
 
-    // An account looking at the room has these lines in front of it, so the next count starts afresh.
-    this.rung.set(chatId, { count: looking.size > 0 ? 0 : count, at: now });
-
     try {
-      await this.deps.ring(roomPush({ base: this.deps.base, chatId, room: await this.deps.title(chatId), latest: gathered.latest, count }), looking, chatId);
+      await this.deps.ties.ringLines(gathered.lines, async (leftOut) => {
+        // An account looking at the room, as the lines were gathered or now, has them in front of it.
+        const passedOver = new Set([...looking, ...this.deps.lookingAt(chatId)]);
+        const tally = this.tallied(chatId, leftOut, passedOver.size > 0);
+        const room = await this.deps.title(chatId);
+        const payloadFor = (endpoint: string): PushPayload | null => {
+          if ([...leftOut.values()].every((left) => left.has(endpoint))) return null;
+
+          const latest = tally.lines.findLast((one) => !one.leftOut.has(endpoint))?.line;
+
+          return latest === undefined ? null : roomPush({ base: this.deps.base, chatId, room, latest, count: tally.count - (tally.uncounted.get(endpoint) ?? 0) });
+        };
+
+        return await this.deps.ring(payloadFor, passedOver, chatId);
+      });
     } catch (error) {
       this.deps.failed(error);
     }
+  }
+
+  // The room's tally with the lines about to ring counted in. The count runs on from the last notification only while
+  // nobody has looked since and the room has not been quiet for long; lines older than the newest one rung, having
+  // waited, always join the count that stands.
+  private tallied(chatId: number, leftOut: ReadonlyMap<PlacedLine, ReadonlySet<string>>, looked: boolean): Tally {
+    const now = this.deps.now();
+    const tally = this.tallies.get(chatId) ?? { count: 0, uncounted: new Map(), lines: [], at: now, looked: false };
+    const newestRung = tally.lines.at(-1)?.line.place ?? 0;
+
+    if ([...leftOut.keys()].some((line) => line.place > newestRung)) {
+      const lastLooked = this.deps.lastLooked(chatId);
+      const runsOn = !tally.looked && (lastLooked === null || lastLooked < tally.at) && now - tally.at <= ROOM_QUIET_MS;
+
+      if (!runsOn) {
+        tally.count = 0;
+        tally.uncounted.clear();
+      }
+
+      tally.at = now;
+      tally.looked = false;
+    }
+
+    tally.count += leftOut.size;
+    tally.looked ||= looked;
+
+    for (const endpoint of [...leftOut.values()].flatMap((left) => [...left])) {
+      tally.uncounted.set(endpoint, (tally.uncounted.get(endpoint) ?? 0) + 1);
+    }
+
+    const lines = [...tally.lines, ...[...leftOut].map(([line, left]) => ({ line, leftOut: left }))].sort((a, b) => a.line.place - b.line.place);
+
+    // A line left out nowhere stands before every older one on every device.
+    tally.lines = lines.slice(Math.max(0, lines.findLastIndex((one) => one.leftOut.size === 0)));
+    this.tallies.set(chatId, tally);
+
+    return tally;
   }
 
   private remember(key: string): void {

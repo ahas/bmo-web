@@ -11,7 +11,7 @@ import { answered } from "./unit-answer";
 import { userOf } from "./account-service";
 import { questionsOwnOnly } from "./question-reach";
 
-import type { JobQuestion } from "#shared/types";
+import type { JobQuestion, QuestionReading } from "#shared/types";
 import type { Client } from "openapi-fetch";
 import type { components, paths } from "bmo-job-client/schema";
 import type { UnitAnswerCall } from "./unit-answer";
@@ -163,6 +163,35 @@ export async function answererNames(questions: readonly JobQuestionRow[]): Promi
 /** One of bmo-job's replies to a question, as its fixed API reads it. */
 type JobReplyRow = components["schemas"]["Reply"];
 
+/** The room a bmo-job scope names: its text where it is a room's number, and null for any other scope or none. */
+export function roomOfScope(scope: unknown): number | null {
+  if (typeof scope !== "string" || !/^-?\d+$/.test(scope)) return null;
+
+  const room = Number(scope);
+
+  return Number.isSafeInteger(room) && room !== 0 ? room : null;
+}
+
+/**
+ * The number of the instruction a question's asker handed the agent to tell of it, read off `toldAs` as bmo-job's ask
+ * verb writes it (bmo-job's `docs/cli.md`), or null where it holds none this console can read.
+ */
+export function askedNotice(toldAs: string | null): number | null {
+  if (toldAs === null) return null;
+
+  let told: unknown;
+
+  try {
+    told = JSON.parse(toldAs);
+  } catch {
+    return null;
+  }
+
+  if (typeof told !== "object" || told === null || !("notice" in told)) return null;
+
+  return typeof told.notice === "number" && Number.isSafeInteger(told.notice) ? told.notice : null;
+}
+
 // The most bmo-job hands in one page of a question's replies.
 const REPLY_PAGE = 500;
 
@@ -222,6 +251,31 @@ export function consoleQuestion(
     settledAt: settling === null ? null : Math.floor(settling.createdAt / 1000),
     settledBy: settling === null ? null : settling.source === "recommendation" ? "recommendation" : "owner"
   };
+}
+
+/**
+ * One question read by its number, for a login that came to it from outside the waiting list (docs/web.md, 「The
+ * questions window」). bmo-job refuses the person a question whose item they do not view, and that reads as gone too.
+ */
+export async function questionReading(id: number, reach: QuestionReach): Promise<QuestionReading> {
+  const gone: QuestionReading = { state: "gone", question: null };
+  const question = await jobCall(job().GET("/questions/{questionId}", { params: { path: { questionId: id } } }), { passStatus: [403] }).catch(
+    (error: { statusCode?: number }) => {
+      if (error.statusCode === 403 || error.statusCode === 404) return null;
+
+      throw error;
+    }
+  );
+
+  if (question === null || !questionReached(question, reach)) return gone;
+
+  const names = await answererNames([question]);
+
+  if (question.state === "open" || question.state === "paused") return { state: "waiting", question: consoleQuestion(question, null, names) };
+
+  const settling = question.state === "answered" ? await settlingReply(id) : null;
+
+  return settling === null ? gone : { state: "settled", question: consoleQuestion(question, settling, names) };
 }
 
 /** What came of telling the agent how the queue stands, by its kind (bmo-job's `docs/api.md`, 「A queue told」). */

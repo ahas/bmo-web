@@ -394,6 +394,7 @@ push:
   title:
     question: "Question from the Job for item #{id}"
     question_titled: "#{id} {title} · Question from the Job"
+    question_unfiled: "Question #{id} from the Job"
     room_bundled: "{room} · {n} new messages"
     system: Important · System notice
   label:
@@ -429,6 +430,7 @@ question:
     bad_option: "The selected option isn't valid."
     bad_own_answer: Your own answer is empty or too long.
     bad_question_id: "The question number isn't valid."
+    load_failed: "Couldn't load the question."
     one_answer: "Send either a selected number or your own answer, not both."
     pause_direction: Choose whether to pause or resume the timer.
     pause_failed: "Couldn't pause the timer."
@@ -448,6 +450,7 @@ question:
   aria:
     own_answer: Your own answer
     window_open: "{n} Job questions · open"
+    window_open_none: "Job questions · open"
   label:
     asked: "Job question · item #{id}"
     asked_by: "{asker} · {since} ago"
@@ -463,6 +466,7 @@ question:
   message:
     answered_with: "Answered with {number}"
     answered_as_written: Answered as written
+    gone: This question is no longer waiting for an answer.
     none_waiting: No questions waiting
   placeholder:
     own_answer: An answer not among the options (the Job reads what you type as is)

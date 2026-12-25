@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { firstLine, ROOM_GATHER_MS, ROOM_QUIET_MS, RoomRinger, roomPush } from "../../../apps/web/server/utils/roomnews";
+import { QuestionTies } from "../../../apps/web/server/utils/question-tie";
 import { RoomWatchers } from "../../../apps/web/server/utils/watching";
 
 import type { RoomLine } from "../../../apps/web/server/utils/roomnews";
@@ -12,30 +13,61 @@ import KO from "../../fixtures/server/utils/roomnews.test.ko.json";
 // What an agent saying something in a room rings (docs/web.md, 「Notifications」): one notification a
 // room, gathered, counted since they last looked, and none to an account looking at that room.
 
+// The first message of the round a question's instruction opened, and when that round opened, in epoch seconds.
+const TIED_FROM = 100;
+const NOTICE = 40;
+const ROUND_SINCE = 1_000;
+
 interface Bench {
   ringer: RoomRinger;
   watchers: RoomWatchers;
+  ties: QuestionTies;
+  // What each ringing gave the desk's device where it gave it anything, and what it gave the phone's.
   sent: { payload: PushPayload; looking: string[] }[];
+  phone: (PushPayload | null)[];
   // Moves the clock and runs every wait that has come due.
   pass: (ms: number) => Promise<void>;
   rows: Map<string, RoomLine>;
   now: () => number;
 }
 
-function bench(): Bench {
+// `opened` answers what the round a question's instruction opened settled, once that round has ended.
+function bench(opened: () => Promise<number[]> = async () => [NOTICE]): Bench {
   let clock = 1_000_000;
   const waits: { at: number; run: () => void }[] = [];
   const sent: Bench["sent"] = [];
   const rows = new Map<string, RoomLine>();
   const watchers = new RoomWatchers(90_000);
+  const phone: Bench["phone"] = [];
+  // Room messages under TIED_FROM were said in a round a person opened, the others in the one the question's instruction opened.
+  const ties = new QuestionTies({
+    message: async (_, messageId) => ({ round: Number(messageId) < TIED_FROM ? null : `round:${ROOM}:1:1`, sentAt: clock }),
+    instruction: async () => "delivered",
+    opened,
+    failed: (error) => {
+      throw error;
+    }
+  });
   const ringer = new RoomRinger({
     base: "/console/",
-    read: async (chatId, messageId) => rows.get(`${chatId}:${messageId}`) ?? null,
+    read: async (chatId, messageId) => {
+      const row = rows.get(`${chatId}:${messageId}`);
+      const messages = Number(messageId) < TIED_FROM ? 1 : 0;
+      const rounds = Promise.resolve([{ room: ROOM, agent: "agent-a", messages, instructions: 1, since: ROUND_SINCE }]);
+
+      return row === undefined ? null : { ...row, chatId, messageId, whole: true, rounds };
+    },
     title: async () => "Alpha Room",
     lookingAt: (chatId) => watchers.lookingAt(chatId, clock),
     lastLooked: (chatId) => watchers.lastLooked(chatId, clock),
-    ring: async (payload, looking) => {
-      sent.push({ payload, looking: [...looking] });
+    ties,
+    ring: async (payloadFor, looking) => {
+      const payload = payloadFor("desk");
+
+      if (payload !== null) sent.push({ payload, looking: [...looking] });
+      phone.push(payloadFor("phone"));
+
+      return new Set(["desk", "phone"]);
     },
     now: () => clock,
     later: (run, ms) => {
@@ -53,7 +85,9 @@ function bench(): Bench {
   return {
     ringer,
     watchers,
+    ties,
     sent,
+    phone,
     rows,
     now: () => clock,
     pass: async (ms) => {
@@ -64,7 +98,8 @@ function bench(): Bench {
         wait.run();
       }
 
-      await Promise.resolve();
+      // What came due runs to its end on answers already at hand.
+      await new Promise((done) => setImmediate(done));
     }
   };
 }
@@ -164,6 +199,127 @@ describe("ringing a room", () => {
     await at.pass(ROOM_GATHER_MS);
 
     expect(at.sent.map((one) => one.looking)).toEqual([["alice"]]);
+  });
+});
+
+describe("a room a question has just rung about", () => {
+  // The question reaches the phone alone: the desk refused the kind, or its sending failed.
+  const asked = async (at: Bench) => await at.ties.ringQuestion({ room: ROOM, notice: NOTICE, createdAt: 1_000_000 }, async () => new Set(["phone"]));
+  const body = (line: string) => wording("push.message.room_line", { sender: "agent-a", line });
+  const bundled = (n: number) => wording("push.title.room_bundled", { room: "Alpha Room", n });
+  const shown = (payloads: readonly (PushPayload | null)[]) => payloads.map((one) => one && [one.title, one.body]);
+
+  test("rings at once for a line that is not about it, counted one", async () => {
+    const at = bench();
+
+    await asked(at);
+    await at.pass(20_000);
+    await said(at, 1, "something else");
+    await at.pass(ROOM_GATHER_MS);
+
+    expect(at.phone.map((one) => [one?.title, one?.body])).toEqual([["Alpha Room", body("something else")]]);
+    expect(at.sent).toHaveLength(1);
+  });
+
+  test("rings its own line only where the question did not, however much later it is said", async () => {
+    const at = bench();
+
+    await asked(at);
+    await at.pass(600_000);
+    await said(at, TIED_FROM, "about the question");
+    await at.pass(ROOM_GATHER_MS);
+
+    expect(at.phone).toEqual([null]);
+    expect(at.sent.map((one) => one.payload.body)).toEqual([body("about the question")]);
+  });
+
+  test("leaves its own line out of what is gathered with it, in the words and the count", async () => {
+    const at = bench();
+
+    await asked(at);
+    await at.pass(20_000);
+    await said(at, 1, "something else");
+    await said(at, TIED_FROM, "about the question");
+    await at.pass(ROOM_GATHER_MS);
+    await said(at, 2, "one more");
+    await at.pass(ROOM_GATHER_MS);
+
+    expect(shown(at.phone)).toEqual([["Alpha Room", body("something else")], null, [bundled(2), body("one more")]]);
+    expect(shown(at.sent.map((one) => one.payload))).toEqual([
+      ["Alpha Room", body("something else")],
+      [bundled(2), body("about the question")],
+      [bundled(3), body("one more")]
+    ]);
+  });
+
+  test("rings for a newer line while an older one waits, which never puts itself over it", async () => {
+    // The waiting line proves to be about the question, then to be about something else.
+    for (const [settled, phoneLast] of [[[NOTICE], null], [[41], [bundled(2), body("something else")]]] as const) {
+      const round = Promise.withResolvers<number[]>();
+      const at = bench(() => round.promise);
+
+      await asked(at);
+      await at.pass(20_000);
+      await said(at, TIED_FROM, "an older line");
+      await at.pass(ROOM_GATHER_MS);
+      expect(at.phone).toEqual([]);
+
+      await said(at, 1, "something else");
+      await at.pass(ROOM_GATHER_MS);
+      expect(shown(at.phone)).toEqual([["Alpha Room", body("something else")]]);
+
+      round.resolve([...settled]);
+      await at.pass(0);
+      expect(shown(at.phone)).toEqual([["Alpha Room", body("something else")], phoneLast && [...phoneLast]]);
+      expect(shown(at.sent.map((one) => one.payload))).toEqual([["Alpha Room", body("something else")], [bundled(2), body("something else")]]);
+    }
+  });
+
+  test("puts no older line over a newer one though the room was looked at while it waited", async () => {
+    const round = Promise.withResolvers<number[]>();
+    const at = bench(() => round.promise);
+
+    await asked(at);
+    await at.pass(20_000);
+    await said(at, TIED_FROM, "an older line");
+    await at.pass(ROOM_GATHER_MS);
+    await said(at, 1, "two");
+    await said(at, 2, "three");
+    await at.pass(ROOM_GATHER_MS);
+    at.watchers.report({ tab: "desk", user: "alice", chatId: ROOM, visible: true }, at.now() + 1);
+    at.watchers.report({ tab: "desk", user: "alice", chatId: null, visible: true }, at.now() + 2);
+    await at.pass(10);
+    round.resolve([41]);
+    await at.pass(0);
+
+    expect(shown(at.phone)).toEqual([[bundled(2), body("three")], [bundled(3), body("three")]]);
+  });
+
+  test("holds nothing said of something else for the line that waits beside it", async () => {
+    const at = bench(async () => await new Promise(() => {}));
+
+    await asked(at);
+    await at.pass(20_000);
+    await said(at, TIED_FROM, "a line that waits");
+    await said(at, 1, "something else");
+    await at.pass(ROOM_GATHER_MS);
+
+    expect(shown(at.phone)).toEqual([["Alpha Room", body("something else")]]);
+  });
+
+  test("forgets what it left out as the count starts again", async () => {
+    const at = bench();
+
+    await asked(at);
+    await at.pass(20_000);
+    await said(at, TIED_FROM, "about the question");
+    await at.pass(ROOM_GATHER_MS);
+    await at.pass(ROOM_QUIET_MS + 1);
+    await said(at, 1, "one");
+    await said(at, 2, "two");
+    await at.pass(ROOM_GATHER_MS);
+
+    expect(at.phone.at(-1)?.title).toBe(bundled(2));
   });
 });
 

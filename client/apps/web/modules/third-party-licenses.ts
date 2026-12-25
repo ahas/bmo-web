@@ -179,13 +179,12 @@ export default defineNuxtModule({
 
         for (const folder of traced(join(nitro.options.output.serverDir, "node_modules"))) {
           const manifest = manifestOf(folder);
-          const copy = installedCopy(store, manifest);
+          // The console's own packages are installed from a file or the workspace, under no version of their own.
+          const mine = ownPackages([client, app]).has(manifest.name);
+          const copy = mine ? installed(app, manifest.name) : installedCopy(store, manifest);
 
           if (copy !== null) server.add(copy);
-          // The console's own packages are installed from a file or the workspace, under no version of their own.
-          else if (!ownPackages([client, app]).has(manifest.name)) {
-            missing.push(`${manifest.name}@${manifest.version}: no installed copy to read its licence from`);
-          }
+          else missing.push(`${manifest.name}@${manifest.version}: no installed copy to read its licence from`);
         }
 
         write(nitro.options.output.serverDir, noticeOf(server, [], missing));

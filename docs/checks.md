@@ -322,7 +322,8 @@ prepare one first with `nuxi prepare`; a tree that already holds one keeps it un
 
 The build also refuses what its licence notices may not ship: a package whose licence is not allowed, an LGPL
 library not named, a package with no licence text and no author to fill one with, a supplement read from another
-version, and a font of a package that nothing claims. Each refusal names what it refused, and
+version, a font of a package that nothing claims, and compiled code in one of the console's own packages with no
+list of what is compiled into it beside it. A crate such a list names is refused as a package is. Each refusal names what it refused, and
 `client/apps/web/licenses/policy.ts` is where it is decided. A package an app file starts to import while it was
 already installed does not start this step, so there the deployment's build is what refuses it.
 

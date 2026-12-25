@@ -10,7 +10,9 @@ export const NOTICE_ONLY: ReadonlySet<string> = new Set([
   "0BSD",
   "Unlicense",
   "CC0-1.0",
-  "BlueOak-1.0.0"
+  "BlueOak-1.0.0",
+  "Unicode-3.0",
+  "Zlib"
 ]);
 
 /** Licences that ask for the source's address beside the notice. */

@@ -3,6 +3,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { gzipSync } from "node:zlib";
 
 import { ownPackages, packageFolder, writeNotice } from "../../apps/web/licenses/notice";
 
@@ -163,5 +164,84 @@ describe("what the notice lists", () => {
 
     expect([...ownPackages([project])]).toEqual(["mine"]);
     expect("text" in answer && answer.text).not.toContain("mine 1.0.0");
+  });
+});
+
+describe("what is compiled into the console's own packages", () => {
+  const MODULE = `export const bytes = "${Buffer.from("\0asm\x01\0\0\0").toString("base64")}AAAA";`;
+  const crate = (name: string, licence: string | null, more: Record<string, unknown> = {}) => ({
+    name,
+    version: "1.0.0",
+    licence,
+    authors: ["tester"],
+    homepage: null,
+    repository: null,
+    texts: [{ title: "LICENSE", body: `the words of ${name}` }],
+    ...more
+  });
+
+  function compiled(crates: object[] | null): string {
+    const folder = installed({ name: "mine" }, { "wasm/bytes.js": MODULE });
+
+    if (crates) writeFileSync(join(folder, "wasm/third-party.json.gz"), gzipSync(JSON.stringify({ crates })));
+
+    return folder;
+  }
+
+  const answer = (folder: string) => notice([folder], [], new Set(["mine"]));
+
+  function refusalsOf(folder: string): string[] {
+    const made = answer(folder);
+
+    return "refusals" in made ? made.refusals : [];
+  }
+
+  test("lists each crate with its version, licence and text, and not the package itself", () => {
+    const made = answer(compiled([crate("parser", "Apache-2.0 OR MIT"), crate("tables", "Unicode-3.0")]));
+    const text = "text" in made ? made.text : "";
+
+    expect(text).toContain("parser 1.0.0\nLicence: Apache-2.0\nCompiled into: mine\n");
+    expect(text).toContain("the words of parser");
+    expect(text).toContain("tables 1.0.0\nLicence: Unicode-3.0\n");
+    expect(text).not.toContain("mine 1.0.0");
+
+    const moved = answer(compiled([crate("parser", "MIT", { version: "2.0.0" })]));
+
+    expect("text" in moved && moved.text).toContain("parser 2.0.0");
+  });
+
+  test("keeps a crate apart from a package of the same name and version", () => {
+    const made = notice(
+      [compiled([crate("url", "MIT")]), installed({ name: "url", license: "ISC" }, { LICENSE: "the package's" })],
+      [],
+      new Set(["mine"])
+    );
+    const text = "text" in made ? made.text : "";
+
+    expect(text).toContain("the words of url");
+    expect(text).toContain("the package's");
+  });
+
+  test("refuses by name a crate whose licence is not allowed or that names none", () => {
+    const refusals = refusalsOf(compiled([crate("strict", "GPL-3.0-only"), crate("silent", null)]));
+
+    expect(refusals).toHaveLength(2);
+    expect(refusals.join("\n")).toContain("strict@1.0.0 compiled into mine (GPL-3.0-only)");
+    expect(refusals.join("\n")).toContain("silent@1.0.0 compiled into mine (no licence)");
+  });
+
+  test("names the source of a crate that owes it, filling a text the crate does not ship", () => {
+    const owed = crate("selectors", "MPL-2.0", { repository: "https://example.com/selectors", texts: [] });
+    const made = answer(compiled([owed]));
+    const text = "text" in made ? made.text : "";
+
+    expect(text).toContain("Source code: https://example.com/selectors");
+    expect(text).toContain("Copyright (c) tester\n\nMozilla Public License");
+    expect(refusalsOf(compiled([crate("lost", "MPL-2.0")]))[0]).toContain("lost@1.0.0");
+  });
+
+  test("refuses compiled code that carries no list of what is in it", () => {
+    expect(refusalsOf(compiled(null))[0]).toContain("mine: ships compiled code (wasm/bytes.js)");
+    expect(refusalsOf(installed({ name: "mine" }, { "bin/addon.node": "" }))[0]).toContain("bin/addon.node");
   });
 });

@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
 
 import parseExpression from "spdx-expression-parse";
@@ -15,6 +15,12 @@ const TEXT_FOLDER = /^licen[cs]es$/i;
 const LICENCE_FILE = /^(licen[cs]e|copying)/i;
 // The holder a standard text leaves blank, or names as an example, at the head of its own line.
 const BLANK_HOLDER = /^Copyright (\(c\)|\d|<).*\n/gim;
+// What stands beside a compiled file of the console's own package and names the crates compiled into it.
+const COMPILED_NOTICE = "third-party.json.gz";
+const LIBRARY_FILE = /\.(wasm|node|dll|dylib|so(\.\d+)*)$/;
+const SCRIPT_FILE = /\.[cm]?[jt]s$/;
+// A WebAssembly module written into a script: its header in base64.
+const EMBEDDED_WASM = "AGFzbQEAAA";
 const RULE = "=".repeat(80);
 const DIVIDER = "-".repeat(80);
 
@@ -51,6 +57,31 @@ export type Notice = { refusals: string[] } | { text: string; sources: CopiedSou
 interface Titled {
   title: string;
   body: string;
+}
+
+interface Crate {
+  name: string;
+  version: string;
+  licence: string | null;
+  authors: string[];
+  homepage: string | null;
+  repository: string | null;
+  texts: Titled[];
+}
+
+// What an entry of the notice is written from, of an installed package or of a crate compiled into one.
+interface Facts {
+  name: string;
+  version: string;
+  licence: string | undefined;
+  author: string | undefined;
+  homepage: string | undefined;
+  source: string | undefined;
+  shipped: Titled[];
+  supplement: Supplement;
+  lgpl?: { terms: LgplTerms; folder: string };
+  /** The package of the console's own a crate is compiled into. */
+  within?: string;
 }
 
 interface Entry {
@@ -183,17 +214,14 @@ function standardText(id: string, author: string): Titled {
   return { title: `${id} licence`, body: `Copyright (c) ${author}\n\n${body}` };
 }
 
-// A package's texts, its own licence first filled in where it ships none; null where nothing can fill it.
-function textsOf(folder: string, manifest: Manifest, ids: string[], supplement: Supplement): Titled[] | null {
-  const shipped = shippedTexts(folder);
+// An entry's texts, its own licence first filled in where it ships none; null where nothing can fill it.
+function textsOf({ shipped, supplement, author }: Facts, ids: string[]): Titled[] | null {
   const compiledIn = (supplement.compiledIn ?? []).map(supplied);
   // The LGPL's own texts stand once, at the head of the notice.
   const covered = ids.includes(LGPL) || shipped.some((one) => LICENCE_FILE.test(one.title));
 
   if (covered) return [...shipped, ...compiledIn];
   if (supplement.licenceText) return [supplied(supplement.licenceText), ...shipped, ...compiledIn];
-
-  const author = authorName(manifest);
 
   return author ? [...ids.map((id) => standardText(id, author)), ...shipped, ...compiledIn] : null;
 }
@@ -202,40 +230,97 @@ function block(head: string[], texts: Titled[]): string {
   return [RULE, ...head, ...texts.flatMap((one) => [DIVIDER, one.title, "", one.body])].join("\n");
 }
 
-function packageEntry(folder: string, manifest: Manifest): Entry | { refusal: string } {
-  const { name, version } = manifest;
-  const supplement = SUPPLEMENTS.get(name) ?? {};
-  const licence = declaredLicence(manifest) ?? supplement.licence;
-  const refusal = (why: string) => ({
-    refusal: `${name}@${version} (${licence ?? "no licence"}): ${why}. Decide it in ${POLICY_FILE}.`
-  });
+function entryOf(facts: Facts): Entry | { refusal: string } {
+  const { name, version, licence, supplement, source, within, lgpl: terms } = facts;
+  const named = `${name}@${version}${within ? ` compiled into ${within}` : ""}`;
+  const refusal = (why: string) => ({ refusal: `${named} (${licence ?? "no licence"}): ${why}. Decide it in ${POLICY_FILE}.` });
 
   if (supplement.version && supplement.version !== version) {
     return refusal(`its supplement was read from ${supplement.version}, so what this version holds has to be read again`);
   }
 
-  const terms = LGPL_PACKAGES.get(name);
   const ids = licence === undefined ? null : allowed(licence, terms !== undefined);
 
   if (!ids) return refusal("this licence is not allowed");
 
-  const source = address(manifest.repository);
   const needsSource = ids.some((id) => WITH_SOURCE.has(id));
-  const lgpl = terms && ids.includes(LGPL) ? { terms, folder } : undefined;
+  const lgpl = terms && ids.includes(LGPL) ? terms : undefined;
 
   if ((needsSource || lgpl) && !source) return refusal("its licence asks for the source's address and its manifest names none");
 
-  const texts = textsOf(folder, manifest, ids, supplement);
+  const texts = textsOf(facts, ids);
 
   if (!texts) return refusal("it ships no licence text and names no author to fill a standard one with");
 
-  const homepage = manifest.homepage ?? source;
+  const homepage = facts.homepage ?? source;
   const head = [`${name} ${version}`, `Licence: ${ids.join(" AND ")}`];
 
+  if (within) head.push(`Compiled into: ${within}`);
   if (homepage) head.push(`Homepage: ${homepage}`);
   if (needsSource) head.push(`Source code: ${source}`);
 
   return { name, version, lgpl, text: block(head, texts) };
+}
+
+function packageFacts(folder: string, manifest: Manifest): Facts {
+  const { name, version } = manifest;
+  const supplement = SUPPLEMENTS.get(name) ?? {};
+  const terms = LGPL_PACKAGES.get(name);
+
+  return {
+    name,
+    version,
+    licence: declaredLicence(manifest) ?? supplement.licence,
+    author: authorName(manifest),
+    homepage: manifest.homepage,
+    source: address(manifest.repository),
+    shipped: shippedTexts(folder),
+    supplement,
+    lgpl: terms && { terms, folder }
+  };
+}
+
+function crateFacts(crate: Crate, within: string): Facts {
+  return {
+    name: crate.name,
+    version: crate.version,
+    licence: crate.licence ?? undefined,
+    author: crate.authors.join(", ") || undefined,
+    homepage: crate.homepage ?? undefined,
+    source: address(crate.repository ?? undefined),
+    shipped: crate.texts,
+    supplement: {},
+    within
+  };
+}
+
+function holdsCompiled(file: string): boolean {
+  if (LIBRARY_FILE.test(file)) return true;
+
+  return SCRIPT_FILE.test(file) && readFileSync(file).includes(EMBEDDED_WASM);
+}
+
+// The crates compiled into one of the console's own packages, read from the list beside each compiled file.
+function compiledCrates(folder: string, { name }: Manifest): { facts: Facts[]; refusals: string[] } {
+  const facts: Facts[] = [];
+  const refusals: string[] = [];
+  const read = new Set<string>();
+
+  for (const file of filesUnder(folder).filter(holdsCompiled)) {
+    const list = join(dirname(file), COMPILED_NOTICE);
+
+    if (!existsSync(list)) {
+      refusals.push(`${name}: ships compiled code (${relative(folder, file)}) with no ${COMPILED_NOTICE} beside it naming what is in it.`);
+    } else if (!read.has(list)) {
+      read.add(list);
+
+      const { crates } = JSON.parse(gunzipSync(readFileSync(list)).toString("utf8")) as { crates: Crate[] };
+
+      facts.push(...crates.map((crate) => crateFacts(crate, name)));
+    }
+  }
+
+  return { facts, refusals };
 }
 
 // How an LGPL library's terms are met, or why they cannot be.
@@ -300,21 +385,32 @@ function fontEntries(fonts: string[]): { claimed: FontSupplement[]; refusals: st
 
 /** The notice for the packages in the given folders and the fonts given, or every reason it cannot be written. */
 export function writeNotice({ folders, fonts = [], own, source }: NoticeInput): Notice {
-  const packages = new Map<string, [string, Manifest]>();
+  const listed = new Map<string, Facts>();
+  const uncovered = new Set<string>();
 
   for (const folder of folders) {
     const manifest = manifestOf(folder);
 
-    if (!own.has(manifest.name)) packages.set(`${manifest.name}@${manifest.version}`, [folder, manifest]);
+    // The console's own packages are not listed; what is compiled into one is another's work.
+    if (own.has(manifest.name)) {
+      const compiled = compiledCrates(folder, manifest);
+
+      for (const one of compiled.facts) listed.set(`${one.name}@${one.version} crate`, one);
+      for (const refusal of compiled.refusals) uncovered.add(refusal);
+    } else {
+      listed.set(`${manifest.name}@${manifest.version}`, packageFacts(folder, manifest));
+    }
   }
 
-  const { claimed, refusals } = fontEntries(fonts);
+  const fontsFound = fontEntries(fonts);
+  const { claimed } = fontsFound;
+  const refusals = [...uncovered, ...fontsFound.refusals];
   const lgpl: string[] = [];
   const others: string[] = [];
   const sources: CopiedSource[] = [];
 
-  for (const [, [folder, manifest]] of [...packages].sort(([a], [b]) => a.localeCompare(b, "en"))) {
-    const entry = packageEntry(folder, manifest);
+  for (const [, facts] of [...listed].sort(([a], [b]) => a.localeCompare(b, "en"))) {
+    const entry = entryOf(facts);
 
     if ("refusal" in entry) {
       refusals.push(entry.refusal);
@@ -331,7 +427,7 @@ export function writeNotice({ folders, fonts = [], own, source }: NoticeInput): 
       const readme = met.readme ? `\n${DIVIDER}\n${met.readme.title}\n\n${met.readme.body}` : "";
 
       lgpl.push(`${entry.text}\n${DIVIDER}\n${met.words}${readme}`);
-      if (entry.lgpl.terms === "source") sources.push({ name: entry.name, version: entry.version, folder });
+      if (entry.lgpl.terms === "source") sources.push({ name: entry.name, version: entry.version, folder: entry.lgpl.folder });
     }
   }
 

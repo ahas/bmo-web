@@ -12423,7 +12423,12 @@ The console stands as the systemd user unit this repository's `deploy/` holds, `
   `<base>licenses.txt`, covers what the browser loads: the packages of the app's and the workers' chunks and
   stylesheets, the icon sets and the fonts. `server/licenses.txt` in the build's output covers the server's code
   and its `node_modules`. The source of an LGPL library built into the console stands beside each notice that
-  lists it, under `license-sources/<name>-<version>/`. The console's own packages are left out.
+  lists it, under `license-sources/<name>-<version>/`. The console's own packages are left out, but not what is
+  compiled into one: beside each compiled file (a WebAssembly module, alone or written into a script, or a native
+  library) such a package carries `third-party.json.gz`, the crates built into that file with their licence
+  texts, made by the build that compiled it. Each crate is listed in the notice the package's files are in,
+  naming the package, under the same policy as an installed package; `bmo-text`'s WebAssembly is listed this
+  way.
 - **Each deployment is a release of its own.** The testbed builds a release into a directory of its own and flips
   the deploy tree's link to it, and the units run out of the link. A running Nitro server reads a route's chunk from
   disk the moment it is first asked, and a chunk name carries a hash of its content, so rebuilding onto the standing

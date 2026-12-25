@@ -35,5 +35,5 @@ const read = await routeOf<JoinView>(import("../../../apps/web/server/api/join/[
 test("carries the join page's sentences and no other of the attached services' words or addresses", async () => {
   const view = await asked(read, { params: { token: "token-a" } });
 
-  expect(view.answer).toEqual({ state: "open", fullName: "Member A", machineWords: { "join.message.install": { en: "install it" } } } as unknown as JoinView);
+  expect<unknown>(view.answer).toEqual({ state: "open", fullName: "Member A", machineWords: { "join.message.install": { en: "install it" } } });
 });

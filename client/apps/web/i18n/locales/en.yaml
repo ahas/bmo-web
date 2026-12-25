@@ -1635,6 +1635,7 @@ account:
     no_other_devices: "No other devices"
     presence_shown: Show my presence
     presence_shown_description: "When off, no one can see whether you are online or when you were last seen."
+    licenses: Open source licenses
     current_password: Current password
     device_since: "Since {time} · {kinds}"
     email: Email

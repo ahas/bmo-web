@@ -1645,6 +1645,7 @@ account:
     no_other_devices: "다른 기기 없음"
     presence_shown: 접속 상태 공개
     presence_shown_description: 끄면 아무도 내 접속 상태와 최근 접속을 볼 수 없습니다.
+    licenses: 오픈소스 라이선스
     current_password: 현재 비밀번호
     device_since: "{time}부터 · {kinds}"
     email: 이메일

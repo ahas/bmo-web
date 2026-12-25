@@ -8476,7 +8476,7 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
 #### 계정
 
 - **The section stands in this order:** 프로필 사진; then one group of 로그인 정보, 프로필, 언어 and 접속 상태 공개,
-  its rows parted by hairlines; then 시작 안내 다시 보기. A
+  its rows parted by hairlines; then 시작 안내 다시 보기; then 오픈소스 라이선스. A
   row or a group the reader is not shown leaves the rest in that order. A save of the login form or the profile form
   says 계정 정보를 변경했습니다 directly under that group, until either form is opened again.
 - **프로필 사진** heads the section, a group under that name holding the reader's own picture in the shape every
@@ -8513,6 +8513,8 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
 - **시작 안내 다시 보기** is one row with 열기, standing while the console's server answers the reader a flow of the start
   guide (「The start guide」): it opens the guide at the step kept, or from its start where it was finished, the dialog
   left behind as the address moves.
+- **오픈소스 라이선스** is one row with 열기, shown to every reader: it opens the browser's licence notice,
+  `<base>licenses.txt` (「Running as a service」), in a new tab. A development server writes none.
 
 #### 인증
 

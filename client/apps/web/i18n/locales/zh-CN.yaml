@@ -1639,6 +1639,7 @@ account:
     no_other_devices: "没有其他设备"
     presence_shown: 公开在线状态
     presence_shown_description: 关闭后，任何人都无法看到你的在线状态和最近上线时间。
+    licenses: 开源许可证
     current_password: 当前密码
     device_since: "自 {time} 起 · {kinds}"
     email: 邮箱

@@ -1639,6 +1639,7 @@ account:
     no_other_devices: "他の端末なし"
     presence_shown: オンライン状態を公開
     presence_shown_description: オフにすると、誰も自分のオンライン状態と最終アクセスを見られなくなります。
+    licenses: オープンソースライセンス
     current_password: 現在のパスワード
     device_since: "{time}から · {kinds}"
     email: メールアドレス

@@ -3,8 +3,8 @@
        account, set in the console (「Profile photos」); one group of the account's login and the way to its form, a
        dialog of its own with its own save, the profile, the person's name, job title and contact details in a dialog of
        their own, the account's language and the switch to show one's presence (「Presence and typing」); the start guide
-       opened again. The account's authentication, its sign-in record and what one's organisation may know of one stand in
-       sections of their own. -->
+       opened again; the licence notice of the libraries the console ships. The account's authentication, its sign-in
+       record and what one's organisation may know of one stand in sections of their own. -->
   <div class="flex flex-col gap-6">
     <SettingsGroup v-if="ownSender !== null" :title="$t('picture.label.own')">
       <PictureSetting class="py-3" kind="own" :subject="ownSender" :avatar="ownPicture" />
@@ -58,6 +58,11 @@
 
     <SettingsGuideRow v-if="account !== undefined" />
 
+    <SettingsGroup>
+      <SettingsRow :label="$t('account.label.licenses')">
+        <UButton :to="`${baseURL}licenses.txt`" target="_blank" rel="noopener noreferrer" external color="neutral" variant="outline" trailing-icon="i-material-symbols-open-in-new" :label="$t('common.action.open')" />
+      </SettingsRow>
+    </SettingsGroup>
 
     <SettingsDialog v-model:open="editing" :title="$t('account.title.login')" :dirty="changes">
       <UForm id="account-form" :state="form" class="flex flex-col gap-4" @submit="submit">
@@ -97,6 +102,8 @@ import { useOpenedWith } from "bmo-ui/app/domain/form-save";
 
 // Whether a text in another language opens already read in the reader's own, kept by this browser.
 const autoTranslate = useAutoTranslate();
+// The notice a production build writes (docs/web.md, 「Running as a service」).
+const baseURL = useRuntimeConfig().app.baseURL;
 const { t } = useI18n();
 const { user, fetch: refreshSession } = useUserSession();
 

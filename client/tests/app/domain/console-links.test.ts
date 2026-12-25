@@ -1,16 +1,11 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { defineComponent } from "vue";
 
-import type { LinkPage, LinkPress } from "../../../apps/web/app/domain/console-links";
+import { type LinkPage, type LinkPress, consoleAddress, linkDecision } from "../../../apps/web/app/domain/console-links";
 import type { LentSideTab } from "../../../apps/web/app/domain/side-lend";
 import type { ConsoleScreen } from "../../../apps/web/shared/console-bundles";
 
 // How a pressed link to the console is opened (docs/web.md, 「The side panel」).
-
-// The screens' own module reaches the bundle loader, whose shared libraries only the build provides.
-mock.module("#console-shared", () => ({ shared: {} }));
-
-const { consoleAddress, linkDecision } = await import("../../../apps/web/app/domain/console-links");
 
 const ORIGIN = "http://console.invalid";
 const PUBLIC = "https://public.invalid/base";

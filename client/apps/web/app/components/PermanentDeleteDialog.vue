@@ -99,7 +99,7 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useAdministrator } from "~/domain/access";
-import { useAttached } from "~/domain/attached";
+import { readAttached, useAttached } from "~/domain/attached";
 import { countText } from "~/domain/numbers";
 import { sentencesIn, statedIn } from "#shared/attached";
 import { STEP_WORDS, confirmedName, failureSentence, kindLines, refusalSentence, sameName, unitLabel } from "#shared/removal";
@@ -225,10 +225,14 @@ function stepTone(state: RemovalStepState): string {
 
 async function read(): Promise<void> {
   try {
-    view.value =
+    const counts: View =
       props.kind === "account"
         ? { ...(await $fetch<AccountRemovalView>(route.value)), kind: "account" }
         : { ...(await $fetch<UnitRemovalView>(route.value)), kind: "unit" };
+
+    // What a service states of its records may have arrived since the page read it.
+    await readAttached();
+    view.value = counts;
   } catch (error) {
     failed.value = failureText(error, t("removal.error.read_failed"));
   }

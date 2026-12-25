@@ -1,5 +1,6 @@
 import { wording } from "#shared/wording";
 
+import { attachmentsRead } from "../../../../utils/console-manifests";
 import { TREE_EDIT_CODES, callerOf, organizationFailure } from "../../../../utils/organization";
 import { unitRemovalPreview } from "../../../../utils/removal";
 
@@ -15,6 +16,9 @@ export default defineEventHandler(async (event): Promise<UnitRemovalView> => {
   if (!Number.isSafeInteger(unit) || unit <= 0) throw fail(400, wording("organization.error.bad_request"));
 
   let preview: Awaited<ReturnType<typeof unitRemovalPreview>>;
+
+  // The page reads what each service states of its records from the list as this count stands on it.
+  await attachmentsRead(process.env);
 
   try {
     const caller = callerOf(signed);

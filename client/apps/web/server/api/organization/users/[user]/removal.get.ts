@@ -1,6 +1,7 @@
 import { wording } from "#shared/wording";
 
 import { homeUnit } from "../../../../utils/account-service";
+import { attachmentsRead } from "../../../../utils/console-manifests";
 import { accountRemovalPreview } from "../../../../utils/removal";
 import { organizationFailure } from "../../../../utils/organization";
 
@@ -21,6 +22,9 @@ export default defineEventHandler(async (event): Promise<AccountRemovalView> => 
 
     return null;
   });
+
+  // The page reads what each service states of its records from the list as this count stands on it.
+  await attachmentsRead(process.env);
 
   try {
     preview = await accountRemovalPreview(user, { administrator: String(signed.id ?? "") });

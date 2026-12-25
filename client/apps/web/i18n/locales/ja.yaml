@@ -39,7 +39,7 @@ app:
   error:
     login_failed: ログインできませんでした。
     wrong_credentials: ユーザー ID またはパスワードが正しくありません。
-    machine_gone: このアカウントのマシン（jake）が接続されていません。マシンを再接続するとログインできます。
+    machine_gone: "このアカウントのマシンが接続されていません。マシンを再接続するとログインできます。"
     accounts_down: アカウントサービスが応答しないため、現在ログインできません。
     sign_in_required: ログインしてください。
 common:
@@ -601,8 +601,6 @@ room:
     reaction_failed: リアクションできませんでした。
     act_not_carried: "{names}には反映できませんでした。"
     carry_account_off: "自分のメッセンジャーアカウントでは現在送信できません。"
-    carry_box_held: Microsoft Teams のチャット入力欄に文章やファイルが残っているため送信できませんでした。入力欄を空にしてから再送信してください。
-    carry_chat_unready: Microsoft Teams アカウントがこのルームへの送信を受け付けなかったため、メッセージは送信されませんでした。しばらくしてからもう一度送信してください。繰り返し失敗する場合は、Microsoft Teams でこのルームのチャットを開いて入力欄を確認してください。
     carry_files: "送信できなかったファイル: {names}"
     carry_files_more: "他 {n} 件"
     carry_gone: メッセンジャーにそのメッセージがありません。
@@ -613,7 +611,6 @@ room:
     carry_partly: "メッセージは送信されましたが、一部のファイルは送信できませんでした。"
     carry_read_only: 閲覧専用のルームです。
     carry_refused: メッセンジャーに拒否されました。
-    carry_send_unconfirmed: 送信が完了したか確認できませんでした。Microsoft Teams のチャットでこのメッセージを確認し、なければ再送信してください。
     carry_too_large: メッセンジャーが受け付けるサイズを超えています。
     carry_unchangeable: このメッセンジャーでは送信済みのメッセージを変更できません。
     carry_unreached: メッセンジャーに接続できませんでした。
@@ -1113,7 +1110,7 @@ room_federation:
     settings: "設定を保存できませんでした。"
 hardware:
   label:
-    kind_hub: Jake
+    kind_hub: "ハブ"
     kind_ssh: SSH
     tab_logs: ログ
     threads: "スレッド {n}"
@@ -2018,9 +2015,7 @@ organization:
     unbind: このアカウントは接続されたデバイスなしでログインでき、この人のスーパーバイザーとエージェントはこのデバイスで実行されなくなります。
     end_acting: この人はすぐに組織長の権限を失います。
     remove_post: この組織での役職と組織長の兼任も一緒に解除されます。
-    install: '接続するPCで以下のコマンドのいずれかを実行して、jakeをインストールしてください。
-
-      接続されると、この人のBMOとエージェントがこのデバイスで実行されます。'
+    install: "接続するPCで以下のコマンドのいずれかを実行して、接続プログラムをインストールしてください。\n接続すると、この人の監督者とエージェントがそのマシンで実行されます。"
   action:
     add_company: 会社を追加
     mark_left: "{name}を退会処理"
@@ -2095,7 +2090,7 @@ organization:
     moved: 'その間に組織が変わった人がいるため、異動できませんでした。
 
       組織図を再読み込みしたので、もう一度確認してください。'
-    no_hub: jakeハブが設定されていないため、デバイスを接続できません。
+    no_hub: "デバイス接続ハブが設定されていないため、デバイスを接続できません。"
     not_a_hub_node: ノードサービスがこのデバイスをハブノードとして認識していないため、この人のノードに設定できませんでした。
     not_found: その組織またはユーザーは存在しません。
     other_company: 組織を別の会社に移動することはできません。
@@ -2157,7 +2152,6 @@ org_memory:
     fixed: 上書き禁止
     instead: "{unit}の記憶が代わりに適用されます。"
     instead_locked: "{unit}の固定された記憶が代わりに適用されます。"
-    source_work_pattern: 勤務パターンから取り込んだ記憶です。
     source_other: 別のサービスが管理している記憶です。
     layers: "読む範囲"
     layer_global: "全体の記憶を読む"
@@ -2403,7 +2397,7 @@ join:
     linux: Linux·WSL
     windows: Windows
     tab_desktop: "デスクトップアプリで始める"
-    tab_jake: "jake コマンドで始める"
+    tab_command: "コマンドで始める"
     installer: "{platform} {format}"
     step_download: "アプリをダウンロード"
     step_open: "アプリを開く"
@@ -2427,21 +2421,21 @@ join:
     joined: "この招待で作成したアカウントは準備ができています。\nログインしてください。"
     created: "アカウントを作成しました。\nこのアカウントで使うPCを接続すると、アカウントが有効になります。"
     resumed: "この招待で作成したアカウントは、まだPCの接続を待っています。\nこのアカウントで使うPCを接続すると、アカウントが有効になります。"
-    install: "このアカウントを使うPCで以下のコマンドのいずれかを実行して、jakeをインストールします。"
+    install: "このアカウントを使うPCで以下のコマンドのいずれかを実行して、接続プログラムをインストールします。"
     desktop_download: "このアカウントを使うPCにBMOデスクトップアプリをインストールします。"
     desktop_open: "インストールしたアプリを開きます。アプリがBMOサーバーアドレスを尋ねたら、以下のアドレスを入力します。"
     desktop_sign_in: "アプリのウィンドウでこのアカウントにログインすると、このPCがこのアカウントのデバイスとして接続されます。"
     desktop_unavailable: "デスクトップアプリのインストーラーはまだ入手できません。\nこのPCにアプリがすでにインストールされていれば、下の手順で接続します。"
-    one_agent: "jake をインストールしたPCでデスクトップアプリを開くと、アプリはインストール済みの jake をそのまま使い、両方が同時に動くことはありません。"
+    one_agent: "接続プログラムをインストールしたPCでデスクトップアプリを開くと、アプリはインストール済みの接続プログラムをそのまま使い、両方が同時に動くことはありません。"
     signed_in_as: "現在 {name} のアカウントでログインしています。\n新しいアカウントでログインすると、このアカウントはログアウトされます。"
     waiting: デバイスの接続を待っています…
     active: 'デバイスが接続され、アカウントが有効になりました。
 
       ログインできます。'
     agent_login: "デバイスが接続され、アカウントが有効になりました。\nこの組織では、自分のログインまたはキーでのみエージェントが動作します。\nログインすると、はじめにでまず接続します。"
-    one_jake: "1台のPCに接続できる jake は1つだけです。このPCにすでに jake がある場合、インストールは何も変更せずに止まり、そのPCを使っている jake の名前を表示します。その場合は下の「このPCを他のアカウントと共同所有する」にその名前を入力します。"
-    share_line: "このPCにすでに別のアカウントの jake やデスクトップアプリが接続されている場合、このアカウントもそのPCを共同所有できます。"
-    share_help: "インストールが止まったときに表示された jake の名前を入力します。\nこのブラウザがそのPCのアカウントでログインしていればすぐに接続され、そうでなければそのPCに接続しているアカウントが承認したあとに接続されます。"
+    one_machine: "1台のPCは一度だけ接続できます。このPCがすでに接続されている場合、インストールは何も変更せずに止まり、そのPCを使っているマシンの名前を表示します。その場合は下の「このPCを他のアカウントと共同所有する」にその名前を入力します。"
+    share_line: "このPCにすでに別のアカウントのマシンやデスクトップアプリが接続されている場合、このアカウントもそのPCを共同所有できます。"
+    share_help: "インストールが止まったときに表示されたマシンの名前を入力します。\nこのブラウザがそのPCのアカウントでログインしていればすぐに接続され、そうでなければそのPCに接続しているアカウントが承認したあとに接続されます。"
     share_asked: "{machine} の共同所有をリクエストしました。\nそのPCに接続しているアカウントが承認すると、このアカウントもそのPCの共同所有者になります。"
     share_bound: "{machine} に接続しました。"
     share_refused: "{machine} の共有リクエストは拒否されました。\n別の名前でもう一度リクエストするか、招待した人に問い合わせてください。"
@@ -2862,7 +2856,7 @@ machines:
     failed: デバイスを読み込めませんでした。
     none_bound: 接続中のデバイスはありません。
     unbind_failed: デバイスの接続を解除できませんでした。
-    install_no_hub: "Jake ハブが設定されていないため、ノードを追加できません。"
+    install_no_hub: "デバイス接続ハブが設定されていないため、ノードを追加できません。"
     install_failed: "ノードのインストールコマンドを作成できませんでした。"
     install_none: "このインストールコマンドが見つかりません。"
     install_closed: "このインストールコマンドは使用済みか期限切れです。ノード追加から新しいコマンドを取得してください。"
@@ -2894,7 +2888,7 @@ desktop:
     start_at_sign_in: ログイン時に起動
     start_in_tray: トレイで起動
     keep_awake: スリープを防止
-    use_installed_agent: "インストール済みの Jake を使う"
+    use_installed_agent: "インストール済みの接続プログラムを使う"
     app_version: "アプリのバージョン"
     update_channel: 更新チャネル
     channel_stable: 安定版
@@ -2925,7 +2919,7 @@ desktop:
     close_to_tray: オフにすると、ウィンドウを閉じたときにアプリを終了します。
     start_in_tray: ログイン時に起動するとき、ウィンドウを開きません。
     keep_awake: エージェントの実行中は PC がスリープしません。
-    use_installed_agent: "この PC に Jake が別途インストールされていれば、その Jake を使い内蔵エージェントは起動しません。オフにすると内蔵エージェントがインストール済みの Jake と一緒に動きます。"
+    use_installed_agent: "この PC に接続プログラムが別途インストールされていれば、それを使い内蔵エージェントは起動しません。オフにすると内蔵エージェントがインストール済みのプログラムと一緒に動きます。"
     update_channel: プレビューは安定版より先に公開されるバージョンを、ナイトリーは毎日作られるビルドまで受け取るため、正しく動作しないことがあります。
     unsigned: 'コード署名のないインストーラーのため、初回実行時に Windows が警告することがあります。
 
@@ -4513,10 +4507,6 @@ bmo_profile:
 apps:
   label:
     tab_list: "一覧"
-    name_explorer: ウェブ検索
-    name_paint: ペイント
-    name_voice: 音声
-    name_work: スケジュール管理
     offered_only: "{units}のみに提供"
     withheld_from: "{units}を除外"
     personal_forbidden: この組織の個人アプリを設定する権限がありません。
@@ -5406,33 +5396,13 @@ removal:
       memberships_in_rooms: ルーム参加
       messages: メッセージ
       files: ファイル
-      folders: フォルダ
-      documents: 文書
       brains: ブレイン
       memories: 記憶
-      notes: ノート
-      member_shares: 共有
-      bookmarks: ブックマーク
-      opened: 閲覧記録
-      imports: インポート
-      reads: 既読記録
-      unit_shares: 組織共有
-      mails: メール
-      mailboxes: メールボックス
-      accounts: メールアカウント
-      servers: メールサーバー
-      servers_in_use: 使用中のメールサーバー
-      calendars: カレンダー
-      events: 予定
-      schedules: 勤務スケジュール
-      resources: 資源
-      bookings: 予約
       reminders: リマインダー
       watches: ウォッチ
       calls: 非同期呼び出し
       pictures: 写真
       settings: 設定
-      speech_services: 音声サービス
       slot_requests: ロールスロット要求
       attachments: アタッチメント
       mcp_servers: MCPサーバー
@@ -5459,12 +5429,7 @@ removal:
       agency: プラットフォーム
       receiver: レシーバー
       brain: ブレイン
-      artifact: アーティファクト
-      note: ノート
-      mail: メール
       pocket: ツールホスト
-      calendar: カレンダー
-      voice: 音声
   message:
     script_usage: "使い方: bun scripts/remove.ts account USER [--leave] / unit UNIT [--with-people] [--dry-run] [--yes] [--json] [--env-file FILE] --as USER"
     script_env_unread: "環境ファイルを読み込めませんでした: {path}"

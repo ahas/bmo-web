@@ -39,7 +39,7 @@ app:
   error:
     login_failed: "Couldn't sign in."
     wrong_credentials: The username or password is incorrect.
-    machine_gone: "This account's machine (jake) isn't connected. Reconnect the machine to sign in."
+    machine_gone: "This account's machine isn't connected. Reconnect the machine to sign in."
     accounts_down: "The account service isn't responding, so you can't sign in right now."
     sign_in_required: "Please sign in."
 common:
@@ -601,8 +601,6 @@ room:
     reaction_failed: "Couldn't add the reaction."
     act_not_carried: "{names} didn't take this change."
     carry_account_off: "Your messenger account can't send right now."
-    carry_box_held: Your Microsoft Teams chat's input box still holds words or a file, so nothing was sent. Clear the box and send it again.
-    carry_chat_unready: Your Microsoft Teams account could not send to this room, so the message did not go. Try again after a moment. If it keeps failing, open this room's chat in Microsoft Teams and check its input box.
     carry_files: "Files that did not go: {names}"
     carry_files_more: "+{n} more"
     carry_gone: The messenger doesn't have that message.
@@ -613,7 +611,6 @@ room:
     carry_partly: The messenger took the message without some of its files.
     carry_read_only: This room is read-only.
     carry_refused: The messenger refused it.
-    carry_send_unconfirmed: It could not be confirmed that the send finished. Look for this message in your Microsoft Teams chat, and send it again only if it is not there.
     carry_too_large: It's larger than the messenger accepts.
     carry_unchangeable: Sent messages can't be changed on this messenger.
     carry_unreached: Couldn't reach the messenger.
@@ -1113,7 +1110,7 @@ room_federation:
     settings: "The settings were not saved."
 hardware:
   label:
-    kind_hub: Jake
+    kind_hub: "Hub"
     kind_ssh: SSH
     tab_logs: Logs
     threads: "{n} threads"
@@ -2014,7 +2011,7 @@ organization:
     unbind: "This account can sign in without a connected machine, and this person's supervisor and agents will no longer run on this machine."
     end_acting: This person loses head permissions right away.
     remove_post: The position and head role in this organization are removed too.
-    install: "Run one of the commands below on the PC to connect to install jake.\nOnce it connects, this person's supervisor and agents run on that machine."
+    install: "Run one of the commands below on the PC to connect to install the connection program.\nOnce it connects, this person's supervisor and agents run on that machine."
   action:
     add_company: Add company
     mark_left: "Mark {name} as left"
@@ -2085,7 +2082,7 @@ organization:
     machine_name: "Machine names must use letters, digits, - and _, up to 63 characters."
     move_left: "A person who has left can't be moved."
     moved: "Someone's organization changed in the meantime, so the move didn't go through.\nThe org chart has been reloaded; please check again."
-    no_hub: "No jake hub is set up, so machines can't be connected."
+    no_hub: "No machine connection hub is set up, so machines can't be connected."
     not_a_hub_node: "The node service doesn't know this machine as a hub node, so it couldn't be set as this person's node."
     not_found: "That organization or user doesn't exist."
     other_company: "An organization can't be moved to another company."
@@ -2147,7 +2144,6 @@ org_memory:
     fixed: Not overwritable
     instead: "{unit}'s memory applies instead."
     instead_locked: "{unit}'s fixed memory applies instead."
-    source_work_pattern: This memory comes from a work pattern.
     source_other: This memory is managed by another service.
     layers: "Reading"
     layer_global: "Read the platform memory"
@@ -2391,7 +2387,7 @@ join:
     linux: Linux·WSL
     windows: Windows
     tab_desktop: "Start with the desktop app"
-    tab_jake: "Start with the jake command"
+    tab_command: "Start with a command"
     installer: "{platform} {format}"
     step_download: "Download the app"
     step_open: "Open the app"
@@ -2415,21 +2411,21 @@ join:
     joined: "The account this invite made is ready.\nSign in to use it."
     created: "Your account has been created.\nIt's activated once you connect the PC you'll use with it."
     resumed: "The account this invitation made is still waiting for its PC.\nIt's activated once you connect the PC you'll use with it."
-    install: "Run one of the commands below on the PC you'll use with this account to install jake."
+    install: "Run one of the commands below on the PC you'll use with this account to install the connection program."
     desktop_download: "Install the BMO desktop app on the PC you'll use with this account."
     desktop_open: "Open the app you installed. When it asks for the BMO server address, enter the address below."
     desktop_sign_in: "Sign in with this account in the app's window, and this PC is connected as this account's machine."
     desktop_unavailable: "The desktop app can't be downloaded yet.\nIf the app is already installed on this PC, connect it with the steps below."
-    one_agent: "If you open the desktop app on a PC where jake is installed, the app keeps using the installed jake, and the two never run together."
+    one_agent: "If you open the desktop app on a PC where the connection program is installed, the app keeps using the installed one, and the two never run together."
     signed_in_as: "You're signed in as {name} right now.\nSigning in to the new account signs this one out."
     waiting: Waiting for the machine to connect…
     active: 'The machine is connected and your account is active.
 
       You can sign in now.'
     agent_login: "The machine is connected and your account is active.\nIn this organization, agents work only with your own sign-in or key.\nAfter signing in, getting started connects one first."
-    one_jake: "A PC connects only one jake. On a PC that already has one, the install changes nothing and stops, naming the jake that holds the PC. Then enter that name under “Co-own this PC with another account” below."
-    share_line: "If this PC already has another account's jake or desktop app connected, this account can co-own that PC."
-    share_help: "Enter the jake name the install gave as it stopped.\nIf this browser is signed in to that PC's account, it connects at once; otherwise it connects once the account on that PC approves."
+    one_machine: "A PC connects only once. On a PC that is already connected, the install changes nothing and stops, naming the machine that holds the PC. Then enter that name under “Co-own this PC with another account” below."
+    share_line: "If this PC is already connected to another account or its desktop app, this account can co-own that PC."
+    share_help: "Enter the machine name the install gave as it stopped.\nIf this browser is signed in to that PC's account, it connects at once; otherwise it connects once the account on that PC approves."
     share_asked: "Asked to co-own {machine}.\nOnce an account on that PC approves, this account co-owns it too."
     share_bound: "Connected to {machine}."
     share_refused: "The request to share {machine} was refused.\nAsk again with another name, or contact whoever invited you."
@@ -2850,7 +2846,7 @@ machines:
     failed: "Couldn't load devices."
     none_bound: No devices are connected.
     unbind_failed: "Couldn't disconnect the device."
-    install_no_hub: "No Jake hub is set, so no node can be added."
+    install_no_hub: "No machine connection hub is set, so no node can be added."
     install_failed: "The node install command could not be made."
     install_none: "This install command could not be found."
     install_closed: "This install command was already used or has expired. Get a new one from Add node."
@@ -2882,7 +2878,7 @@ desktop:
     start_at_sign_in: Start at sign-in
     start_in_tray: Start in tray
     keep_awake: Prevent sleep
-    use_installed_agent: "Use the installed Jake"
+    use_installed_agent: "Use the installed connection program"
     app_version: "App version"
     update_channel: Update channel
     channel_stable: Stable
@@ -2913,7 +2909,7 @@ desktop:
     close_to_tray: "When off, closing the window quits the app."
     start_in_tray: "When starting at sign-in, the window isn't opened."
     keep_awake: "The PC won't go to sleep while an agent is running."
-    use_installed_agent: "Where Jake is installed on this PC on its own, that Jake serves it and the built-in agent stays off. Turned off, the built-in agent runs beside the installed Jake."
+    use_installed_agent: "Where the connection program is installed on this PC on its own, it serves the PC and the built-in agent stays off. Turned off, the built-in agent runs beside the installed one."
     update_channel: Preview also takes versions published ahead of Stable, and Nightly the builds made every day as well, so either may not work properly.
     unsigned: "The installer isn't code-signed, so Windows may warn you the first time you run it.\nIf Windows protected your PC appears, select More info, then Run anyway to install."
   status:
@@ -4495,10 +4491,6 @@ bmo_profile:
 apps:
   label:
     tab_list: "List"
-    name_explorer: Web search
-    name_paint: Paint
-    name_voice: Voice
-    name_work: Scheduling
     offered_only: "Offered only to {units}"
     withheld_from: "Not offered to {units}"
     personal_forbidden: You may not set personal apps for this unit.
@@ -5384,33 +5376,13 @@ removal:
       memberships_in_rooms: Room memberships
       messages: Messages
       files: Files
-      folders: Folders
-      documents: Documents
       brains: Brains
       memories: Memories
-      notes: Notes
-      member_shares: Shares
-      bookmarks: Bookmarks
-      opened: Read records
-      imports: Imports
-      reads: Read marks
-      unit_shares: Organization shares
-      mails: Mails
-      mailboxes: Mailboxes
-      accounts: Mail accounts
-      servers: Mail servers
-      servers_in_use: Mail servers in use
-      calendars: Calendars
-      events: Events
-      schedules: Work schedules
-      resources: Resources
-      bookings: Bookings
       reminders: Reminders
       watches: Watches
       calls: Asynchronous calls
       pictures: Pictures
       settings: Settings
-      speech_services: Speech services
       slot_requests: Role slot requests
       attachments: Attachments
       mcp_servers: MCP servers
@@ -5437,12 +5409,7 @@ removal:
       agency: Platform
       receiver: Receiver
       brain: Brain
-      artifact: Artifact
-      note: Note
-      mail: Mail
       pocket: Tool host
-      calendar: Calendar
-      voice: Voice
   message:
     script_usage: "Usage: bun scripts/remove.ts account USER [--leave] / unit UNIT [--with-people] [--dry-run] [--yes] [--json] [--env-file FILE] --as USER"
     script_env_unread: "The environment file could not be read: {path}"

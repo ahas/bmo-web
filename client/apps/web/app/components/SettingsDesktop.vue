@@ -20,9 +20,9 @@
         </div>
       </ContentSkeleton>
       <template v-else>
-        <SettingsRow v-for="one in shown" :key="one.key" :label="$t(one.label)">
+        <SettingsRow v-for="one in shown" :key="one.key" :label="said(one.label)">
           <template #description>
-            <span v-if="one.hint !== null" class="text-sm text-muted">{{ $t(one.hint) }}</span>
+            <span v-if="one.hint !== null" class="text-sm text-muted">{{ said(one.hint) }}</span>
             <span v-if="refusals[one.key]" role="alert" class="flex flex-col text-sm text-error">
               <span>{{ $t("desktop.error.change_failed") }}</span>
               <span class="font-mono break-all">{{ refusals[one.key] }}</span>
@@ -32,7 +32,7 @@
             :model-value="one.on"
             :loading="changing === one.key"
             :disabled="Boolean(view.unreadable) || (changing !== null && changing !== one.key)"
-            :aria-label="$t(one.label)"
+            :aria-label="said(one.label)"
             @update:model-value="(on: boolean) => void turn(one.key, on)"
           />
         </SettingsRow>
@@ -110,6 +110,7 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useOpenedWith } from "bmo-ui/app/domain/form-save";
+import { useMachineWords } from "~/domain/attached";
 
 import {
   DESKTOP_CHANNELS,
@@ -132,6 +133,7 @@ const CHANNEL = "updateChannel";
 type SettingKey = DesktopSwitchKey | typeof CHANNEL;
 
 const { t } = useI18n();
+const said = useMachineWords();
 
 const view = ref<DesktopSettings | null>(null);
 const reading = ref(false);

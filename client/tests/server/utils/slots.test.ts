@@ -21,12 +21,29 @@ describe("a slot the console asks", () => {
     keepAttachments([]);
   });
 
-  test("hands the screens a chat road's name and its sign-in sentences alone, by the road's key", () => {
-    const words = { "messengers.message.chatter_ask": { en: "ask" }, "chatter.refusals.unconfigured": { en: "no" } };
+  test("hands the screens a chat road's name, its sign-in sentences and its refusals, by the road's key", () => {
+    const words = { "messengers.message.chatter_ask": { en: "ask" }, "messengers.refusal.failed": { en: "unsent" }, "chatter.refusals.unconfigured": { en: "no" } };
 
     keepAttachments([{ ...attachment("chatter", "receiver/road", { key: "chatter" }), words }]);
 
-    expect(attachedSlots().roads).toEqual({ chatter: { name: { en: "chatter" }, words: { chatter_ask: { en: "ask" } } } });
+    expect(attachedSlots().roads).toEqual({ chatter: { name: { en: "chatter" }, words: { chatter_ask: { en: "ask" } }, refusals: { failed: { en: "unsent" } } } });
+
+    keepAttachments([]);
+  });
+});
+
+describe("what a service states of its own", () => {
+  test("stands as its words for a removal, and as the machines' sentences only for the service that keeps them", () => {
+    const removal = { "removal.unit": { en: "Things" }, "removal.kind.thing-kind": { en: "Thing" } };
+    const machines = { "machines.join.message.install": { en: "install it" } };
+
+    keepAttachments([
+      { ...attachment("things", SPEECH_SLOT), words: { ...removal, "machines.join.message.one_agent": { en: "not the keeper's" } } },
+      { ...attachment("keeper", MACHINES_SLOT), words: machines }
+    ]);
+
+    expect(attachedSlots().removals).toEqual({ things: { unit: { en: "Things" }, kinds: { "thing-kind": { en: "Thing" } } } });
+    expect(attachedSlots().machines).toEqual({ "join.message.install": { en: "install it" } });
 
     keepAttachments([]);
   });

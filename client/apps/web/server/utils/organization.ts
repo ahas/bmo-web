@@ -3,6 +3,7 @@ import { isError } from "h3";
 import { AccountRefusal, AccountServiceDown } from "./account-service";
 import { fail } from "./fail";
 import { requireOwnerKey } from "./owner-key";
+import { machineWording } from "./slots";
 
 import { wording } from "#shared/wording";
 
@@ -82,7 +83,7 @@ export function organizationFailure(error: unknown, codes: Readonly<Record<strin
   if (error instanceof AccountRefusal) {
     const key = codes[error.code] ?? ORGANIZATION_CODES[error.code];
 
-    return fail(key === undefined ? 502 : error.status, wording(key ?? "organization.error.failed"));
+    return fail(key === undefined ? 502 : error.status, machineWording(key ?? "organization.error.failed"));
   }
 
   return fail(500, wording("organization.error.failed"));

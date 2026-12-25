@@ -1,7 +1,7 @@
 <template>
   <!-- The permanent delete of a person's account or of a unit with everything under it, a unit's open to a head allowed
        to edit there too (docs/web.md, the organisation screen's permanent delete): what each unit would delete read
-       first and listed unit by unit in the pack's words,
+       first and listed unit by unit, a service's in the words it states,
        the choices a removal asks for, and the name typed before it goes; once run, what each unit removed or where
        it stopped, with its retry carrying on from there. -->
   <SettingsDialog v-model:open="shown" :title="title" wide :dirty="dirty">
@@ -30,12 +30,12 @@
       </div>
 
       <section v-for="one in counted" :key="one.unit" class="flex flex-col gap-1 text-sm" :data-removal-unit="one.unit">
-        <h3 class="font-medium text-highlighted">{{ unitLabel(one.unit, t) }}</h3>
+        <h3 class="font-medium text-highlighted">{{ labelOf(one.unit) }}</h3>
         <p v-if="one.state === 'unset'" class="text-muted">{{ $t("removal.label.unset") }}</p>
         <p v-else-if="one.state === 'failed'" class="text-error">{{ $t("removal.label.unread") }}</p>
-        <EmptyState v-else-if="linesOf(one.counts).length === 0" :text="$t('removal.label.nothing')" />
+        <EmptyState v-else-if="linesOf(one.unit, one.counts).length === 0" :text="$t('removal.label.nothing')" />
         <dl v-else class="pair-list gap-x-4 gap-y-1">
-          <template v-for="line in linesOf(one.counts)" :key="line.label">
+          <template v-for="line in linesOf(one.unit, one.counts)" :key="line.label">
             <dt class="text-muted">{{ line.label }}</dt>
             <dd class="tabular-nums text-toned">{{ countText(line.count) }}</dd>
           </template>
@@ -66,12 +66,12 @@
 
       <section v-for="step in outcome.steps" :key="step.unit" class="flex flex-col gap-1 text-sm">
         <h3 class="flex items-center gap-2 font-medium text-highlighted">
-          <span>{{ unitLabel(step.unit, t) }}</span>
+          <span>{{ labelOf(step.unit) }}</span>
           <span class="font-normal" :class="stepTone(step.state)">{{ stepWord(step.state) }}</span>
         </h3>
         <p v-if="step.failure !== null" class="whitespace-pre-line break-words text-error">{{ failureSentence(step.failure, t) }}</p>
-        <dl v-if="linesOf(step.removed).length > 0" class="pair-list gap-x-4 gap-y-1">
-          <template v-for="line in linesOf(step.removed)" :key="line.label">
+        <dl v-if="linesOf(step.unit, step.removed).length > 0" class="pair-list gap-x-4 gap-y-1">
+          <template v-for="line in linesOf(step.unit, step.removed)" :key="line.label">
             <dt class="text-muted">{{ line.label }}</dt>
             <dd class="tabular-nums text-toned">{{ countText(line.count) }}</dd>
           </template>
@@ -99,7 +99,9 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useAdministrator } from "~/domain/access";
+import { useAttached } from "~/domain/attached";
 import { countText } from "~/domain/numbers";
+import { sentencesIn, statedIn } from "#shared/attached";
 import { STEP_WORDS, confirmedName, failureSentence, kindLines, refusalSentence, sameName, unitLabel } from "#shared/removal";
 
 import type { AccountRemovalView, RemovalCounts, RemovalOutcome, RemovalPersonView, RemovalStepState, RemovalUnitCount, UnitRemovalView } from "#shared/removal";
@@ -116,7 +118,8 @@ const props = defineProps<Props>();
 const open = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{ removed: [] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const attached = useAttached();
 // Deleting the members takes other people's accounts, which is the platform administrator's alone; a head the unit
 // above allowed to edit deletes only a unit where nobody stands.
 const administrator = useAdministrator();
@@ -201,11 +204,15 @@ const headline = computed(() => {
 
   const stoppedAt = done.steps.find((step) => step.state === "failed");
 
-  return stoppedAt === undefined ? t("removal.error.run_failed") : t("removal.label.stopped", { unit: unitLabel(stoppedAt.unit, t) });
+  return stoppedAt === undefined ? t("removal.error.run_failed") : t("removal.label.stopped", { unit: labelOf(stoppedAt.unit) });
 });
 
-function linesOf(counts: RemovalCounts) {
-  return kindLines(counts, t);
+function labelOf(unit: string): string {
+  return unitLabel(unit, t, statedIn(attached.value.removals[unit]?.unit, locale.value));
+}
+
+function linesOf(unit: string, counts: RemovalCounts) {
+  return kindLines(counts, t, sentencesIn(attached.value.removals[unit]?.kinds ?? {}, locale.value));
 }
 
 function stepWord(state: RemovalStepState): string {

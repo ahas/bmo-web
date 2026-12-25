@@ -4,7 +4,7 @@
        name the install's refusal gave, filled with the machine of the account the browser is signed in to where it holds
        one; and what the ask came to — bound at once, waiting for the administrator or a head, or refused. -->
   <div class="flex flex-col gap-3 border-t border-default pt-4">
-    <p class="break-keep text-sm text-muted">{{ $t("join.message.share_line") }}</p>
+    <p class="break-keep text-sm text-muted">{{ line }}</p>
     <UButton
       v-if="!opened"
       color="neutral"
@@ -20,7 +20,7 @@
       <template v-else>
         <UAlert v-if="ask?.state === 'asked'" color="neutral" variant="subtle" icon="i-material-symbols-hourglass-outline" :description="$t('join.message.share_asked', { machine: ask.machine })" :ui="{ description: 'whitespace-pre-line break-keep' }" />
         <UAlert v-else-if="ask?.state === 'refused'" color="warning" variant="subtle" :description="$t('join.message.share_refused', { machine: ask.machine })" :ui="{ description: 'whitespace-pre-line break-keep' }" />
-        <p class="whitespace-pre-line break-keep text-sm text-toned">{{ $t("join.message.share_help") }}</p>
+        <p class="whitespace-pre-line break-keep text-sm text-toned">{{ help }}</p>
         <UForm id="join-share" :state="form" class="flex items-start gap-2" @submit="send">
           <UFormField :label="$t('join.label.share_machine')" name="machine" :error="failure || undefined" class="min-w-0 flex-1">
             <UInput v-model="form.machine" class="w-full" autocomplete="off" autocapitalize="none" spellcheck="false" :ui="{ base: 'font-mono' }" />
@@ -40,6 +40,9 @@ import type { ShareAnswer, ShareAskState, UserNode } from "@web/server-client";
 interface Props {
   // The invitation's token, whose account asks.
   token: string;
+  // The line that offers the share and how it is asked, in the words of the machines' service.
+  line: string;
+  help: string;
 }
 
 const props = defineProps<Props>();

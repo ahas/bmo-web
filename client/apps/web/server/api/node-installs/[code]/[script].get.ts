@@ -1,7 +1,6 @@
 import { AccountRefusal, nodeInstallScript } from "../../../utils/account-service";
 import { watchInstalls } from "../../../utils/node-installs";
-
-import { wording } from "#shared/wording";
+import { machineWording } from "../../../utils/slots";
 
 // The script an install line fetches by its code, with no sign-in (docs/web.md, 「Access」; docs/accounts.md, 「A
 // node added by an install code」): the machine's jake install, handed its hub, credential and name. It is kept by
@@ -31,6 +30,6 @@ export default defineEventHandler(async (event): Promise<string> => {
 
     setResponseStatus(event, refusal === null ? 503 : refusal.status);
 
-    return `${wording(key)}\n`;
+    return `${machineWording(key)}\n`;
   }
 });

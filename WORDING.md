@@ -715,6 +715,8 @@
   자막, 자막 {name}, 자막 꺼짐, with 꺼짐 as the choice of none; 화면 회전, {degrees}도 회전됨; a skip → {n}초 앞으로,
   {n}초 뒤로; 밝기 {n}%; the player itself → 플레이어. Never 풀스크린, 배속 for the setting, 캡션 for subtitles,
   돌리기, 건너뛰기.
+- the program a machine is connected by, where its service states no name → 연결 프로그램: 연결 프로그램. Never
+  커넥터.
 - machine → 기기: 이 기기, 기기 여유, 기기 이름. An account bound to a machine → 기기 연결: 기기 연결, 다른 기기로
   연결, 기기 연결 해제, 연결됨, 연결 대기 중. Never 기계, and never 바인딩, 묶기 or 풀기 for the binding. A machine
   several accounts own together, each with a workplace of its own → 공동 소유 기기: 공동 소유 기기, 공동 소유, 공동 소유

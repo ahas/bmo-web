@@ -17,13 +17,13 @@ import type { AccountRemoval, UnitRemoval } from "@web/server-client";
 import type { RemovalCounts, RemovalFailure, RemovalOutcome, RemovalStep, RemovalUnitCount } from "#shared/removal";
 import { roadFetch } from "./road";
 
-/** One content unit the cascade asks: its name, the key its result is kept under; the settings prefix its address
- * stands under, and the address its attachment states where no setting names it; the path its account removal stands
+/** One content unit the cascade asks: its name, the key its result is kept under; the settings prefix a platform
+ * unit's address stands under, or the address an attached service states; the path its account removal stands
  * at; and whether it reads the administrator from the call's
  * `Owner-Key` and `Owner-Role` or judges the call by the relation the console's key, `service:web`, holds. */
 export interface ContentUnit {
   name: string;
-  setting: string;
+  setting?: string;
   accounts: string;
   asAdministrator: boolean;
   address?: string;
@@ -85,7 +85,6 @@ async function unitsOf(context: RemovalContext): Promise<readonly ContentUnit[]>
       : [
           {
             name: attachment.service,
-            setting: attachment.service.toUpperCase().replaceAll("-", "_"),
             accounts: attachment.removal,
             asAdministrator: true,
             address: attachment.address.replace(/\/+$/, "")
@@ -116,7 +115,7 @@ function countsIn(body: unknown, field: "counts" | "removed"): RemovalCounts | n
 
 async function unitCall(unit: ContentUnit, context: RemovalContext, method: "GET" | "DELETE", path: string, field: "counts" | "removed"): Promise<UnitAnswer> {
   const address =
-    unitAt(unit.setting, context.environment) ??
+    (unit.setting === undefined ? null : unitAt(unit.setting, context.environment)) ??
     (unit.address === undefined ? null : { address: unit.address, token: consoleKey(context.environment) });
 
   if (address === null) return { state: "unset" };

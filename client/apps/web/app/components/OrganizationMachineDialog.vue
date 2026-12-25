@@ -52,7 +52,7 @@
           <template #install>
             <div class="flex min-w-0 flex-col gap-4">
               <div class="flex flex-col gap-2">
-                <p class="whitespace-pre-line break-keep break-words text-sm">{{ $t("organization.message.install") }}</p>
+                <p class="whitespace-pre-line break-keep break-words text-sm">{{ said("organization.message.install") }}</p>
                 <div v-for="install in installs" :key="install.label" class="flex flex-col gap-1">
                   <span class="text-sm font-medium">{{ install.label }}</span>
                   <div class="flex items-start gap-2">
@@ -180,6 +180,7 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useIsland } from "bmo-ui/app/domain/island";
 
 import { useAdministrator } from "~/domain/access";
+import { useMachineWords } from "~/domain/attached";
 import { copyText } from "~/domain/copy";
 import { leaveEffectKey } from "~/domain/machine-unlink";
 
@@ -202,6 +203,7 @@ const emit = defineEmits<{ changed: [] }>();
 const open = defineModel<boolean>("open", { default: false });
 
 const { t } = useI18n();
+const said = useMachineWords();
 const island = useIsland(t);
 const administrator = useAdministrator();
 

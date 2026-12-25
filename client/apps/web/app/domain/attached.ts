@@ -1,4 +1,4 @@
-import { NOTHING_ATTACHED, roadNames } from "#shared/attached";
+import { NOTHING_ATTACHED, roadNames, roadRefusals, statedIn } from "#shared/attached";
 
 import type { Attached } from "#shared/attached";
 
@@ -13,6 +13,22 @@ export function useRoadNames() {
   const { locale } = useI18n();
 
   return computed(() => roadNames(attached.value, locale.value));
+}
+
+/** The attached chat roads' own refusal sentences in the reader's language, by road key and code. */
+export function useRoadRefusals() {
+  const attached = useAttached();
+  const { locale } = useI18n();
+
+  return computed(() => roadRefusals(attached.value, locale.value));
+}
+
+/** A sentence about the machines as their service states it, else the pack's, in the reader's language. */
+export function useMachineWords(): (key: string) => string {
+  const attached = useAttached();
+  const { t, locale } = useI18n();
+
+  return (key) => statedIn(attached.value.machines[key], locale.value) ?? t(key);
 }
 
 /** Reads the slots again into the page's state; a read that fails leaves every slot empty. */

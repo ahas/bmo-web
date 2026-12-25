@@ -3,6 +3,7 @@ import { fail } from "../../../../utils/fail";
 import { makeInstall } from "../../../../utils/node-installs";
 import { callerOf } from "../../../../utils/organization";
 import { ownerKeyOf } from "../../../../utils/owner-key";
+import { machineWording } from "../../../../utils/slots";
 
 import { NODE_NAME_MOST, nodeNameFits } from "#shared/person-machine";
 
@@ -45,7 +46,7 @@ async function nameOf(event: H3Event): Promise<string | null> {
 
 function installFailure(error: unknown): Error {
   if (error instanceof AccountServiceDown) return fail(503, wording("machines.error.unreachable"));
-  if (error instanceof AccountRefusal && error.code === "no-hub") return fail(503, wording("machines.error.install_no_hub"));
+  if (error instanceof AccountRefusal && error.code === "no-hub") return fail(503, machineWording("machines.error.install_no_hub"));
 
   return fail(error instanceof AccountRefusal ? 502 : 500, wording("machines.error.install_failed"));
 }

@@ -1,8 +1,8 @@
 // The platform administrator's permanent delete as the console's screens and its script read it (docs/web.md,
 // the organisation screen's permanent delete; docs/accounts.md, 「Deleting an account for good」, 「Deleting a unit or a company」): what a removal
 // would take, unit by unit, and what it took. Each unit answers the kinds of record it keeps by their keys; a kind is
-// said in the pack's word for it where one stands, and every other kind is summed as one line of other records, so a
-// unit's new kind needs a word added here and in the packs, and nothing else.
+// said in the word its service states for it, the platform's own units' in the pack's, and every other kind is summed
+// as one line of other records.
 
 import type { Translate } from "./wording";
 
@@ -135,17 +135,8 @@ const KIND_WORDS: Readonly<Record<string, string>> = {
   "memberships-in-rooms": "removal.label.kind.memberships_in_rooms",
   "messages": "removal.label.kind.messages",
   "files": "removal.label.kind.files",
-  "folders": "removal.label.kind.folders",
-  "documents": "removal.label.kind.documents",
   "brains": "removal.label.kind.brains",
   "memories": "removal.label.kind.memories",
-  "notes": "removal.label.kind.notes",
-  "member-shares": "removal.label.kind.member_shares",
-  "bookmarks": "removal.label.kind.bookmarks",
-  "opened": "removal.label.kind.opened",
-  "imports": "removal.label.kind.imports",
-  "reads": "removal.label.kind.reads",
-  "unit-shares": "removal.label.kind.unit_shares",
   "slot-requests": "removal.label.kind.slot_requests",
   "attachments": "removal.label.kind.attachments",
   "mcp-servers": "removal.label.kind.mcp_servers",
@@ -165,23 +156,11 @@ const KIND_WORDS: Readonly<Record<string, string>> = {
   "installs": "removal.label.kind.installs",
   "seen-marks": "removal.label.kind.seen_marks",
   "catalogue-apps": "removal.label.kind.catalogue_apps",
-  "mails": "removal.label.kind.mails",
-  "mailboxes": "removal.label.kind.mailboxes",
-  "accounts": "removal.label.kind.accounts",
-  "servers": "removal.label.kind.servers",
-  "servers-in-use": "removal.label.kind.servers_in_use",
-  "calendars": "removal.label.kind.calendars",
-  "events": "removal.label.kind.events",
-  "schedules": "removal.label.kind.schedules",
-  "resources": "removal.label.kind.resources",
-  "bookings": "removal.label.kind.bookings",
   "reminders": "removal.label.kind.reminders",
   "watches": "removal.label.kind.watches",
   "calls": "removal.label.kind.calls",
   "pictures": "removal.label.kind.pictures",
-  "settings": "removal.label.kind.settings",
-  "speechServices": "removal.label.kind.speech_services",
-
+  "settings": "removal.label.kind.settings"
 };
 
 // The units the packs hold a name for, by their names.
@@ -190,13 +169,7 @@ const UNIT_NAMES: Readonly<Record<string, string>> = {
   agency: "removal.label.unit.agency",
   receiver: "removal.label.unit.receiver",
   brain: "removal.label.unit.brain",
-  artifact: "removal.label.unit.artifact",
-  note: "removal.label.unit.note",
-  mail: "removal.label.unit.mail",
-  pocket: "removal.label.unit.pocket",
-  calendar: "removal.label.unit.calendar",
-  voice: "removal.label.unit.voice",
-
+  pocket: "removal.label.unit.pocket"
 };
 
 /** Each step's state in the pack's word. */
@@ -223,19 +196,20 @@ export interface KindLine {
   count: number;
 }
 
-/** A unit's counts as lines: each kind with a word in its own line, every other kind summed as other records last,
- * and a kind of none left out. */
-export function kindLines(counts: RemovalCounts, t: Translate): KindLine[] {
+/** A unit's counts as lines: each kind with a word, its service's before the pack's, in its own line, every other
+ * kind summed as other records last, and a kind of none left out. */
+export function kindLines(counts: RemovalCounts, t: Translate, stated: Readonly<Record<string, string>> = {}): KindLine[] {
   const lines: KindLine[] = [];
   let other = 0;
 
   for (const [kind, count] of Object.entries(counts)) {
     if (!Number.isFinite(count) || count <= 0) continue;
 
-    const word = Object.hasOwn(KIND_WORDS, kind) ? KIND_WORDS[kind] : undefined;
+    const own = Object.hasOwn(stated, kind) ? stated[kind] : undefined;
+    const label = own ?? (Object.hasOwn(KIND_WORDS, kind) ? t(KIND_WORDS[kind]!) : undefined);
 
-    if (word === undefined) other += count;
-    else lines.push({ label: t(word), count });
+    if (label === undefined) other += count;
+    else lines.push({ label, count });
   }
 
   lines.sort((a, b) => a.label.localeCompare(b.label));
@@ -245,11 +219,11 @@ export function kindLines(counts: RemovalCounts, t: Translate): KindLine[] {
   return lines;
 }
 
-/** A unit's name in the pack's words; a unit the pack names not stands by its own name. */
-export function unitLabel(unit: string, t: Translate): string {
-  const name = Object.hasOwn(UNIT_NAMES, unit) ? UNIT_NAMES[unit] : undefined;
+/** A unit's name as its service states it, else the pack's; a unit neither names stands by its own name. */
+export function unitLabel(unit: string, t: Translate, stated?: string): string {
+  if (stated !== undefined) return stated;
 
-  return name === undefined ? unit : t(name);
+  return Object.hasOwn(UNIT_NAMES, unit) ? t(UNIT_NAMES[unit]!) : unit;
 }
 
 // Each refusal's sentence, by the code the account service gives it.

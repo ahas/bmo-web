@@ -210,6 +210,17 @@ describe("a unit's counts as the dialog says them", () => {
       { label: wording("removal.label.kind.other"), count: 4 }
     ]);
   });
+
+  test("say a service's kind in the word it states, beside the platform's own word for a kind of the same name", () => {
+    const counts = { sessions: 2, "stated-kind": 1, "unheard-of": 3 };
+
+    expect(kindLines(counts, wording, { sessions: "talks", "stated-kind": "things" })).toEqual([
+      { label: "talks", count: 2 },
+      { label: "things", count: 1 },
+      { label: wording("removal.label.kind.other"), count: 3 }
+    ]);
+    expect(kindLines({ sessions: 2 }, wording)).toEqual([{ label: wording("removal.label.kind.sessions"), count: 2 }]);
+  });
 });
 
 describe("the units a removal asks", () => {

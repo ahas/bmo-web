@@ -5,7 +5,7 @@ import type { NotCarried } from "./types";
 import type { Translate } from "./wording";
 
 // What the console says of a message, or of an act on one, that a room's chat service did not take (docs/web.md, the room
-// screen's section on a message being sent): the service by its name and why in the pack's words, read off the receiver's
+// screen's section on a message being sent): the service by its name and why, in the words the service states for its refusal or in the pack's, read off the receiver's
 // `reason` and `code` (its `docs/api.md`, 「Messages」), and which of the message's files did not go, named and measured.
 // The service's own sentence is its English and is never shown.
 
@@ -39,31 +39,22 @@ const REFUSALS: Readonly<Record<string, string>> = {
   "unsupported-capability": "room.error.carry_unsupported"
 };
 
-// What one service says under a shared code, where its own refusals under that code mean something the common
-// words would tell wrongly: `provider.code` is read before the bare code. A send through a person's own client
-// page answers under the code whose state the page is in, so Teams' held box, the room its account could not
-// send into (chat unopened or box uncarrying, told as one true thing) and unproven send each stand under words
-// of their own, and every other service keeps the common ones.
-const PROVIDER_REFUSALS: Readonly<Record<string, string>> = {
-  "teams.account-unavailable": "room.error.carry_box_held",
-  "teams.failed": "room.error.carry_send_unconfirmed",
-  "teams.read-only": "room.error.carry_chat_unready"
-};
-
 function worded(table: Readonly<Record<string, string>>, key: string | null | undefined): string | undefined {
   return key != null && Object.hasOwn(table, key) ? table[key] : undefined;
 }
 
-/** Why one chat service did not take it, in the reader's language. A send that got no answer is told as one that may
- * have gone, unless the service has its own words for it. */
-export function carryReason(say: Translate, one: NotCarried): string {
-  return say(
-    worded(REASONS, one.reason) ??
-      worded(PROVIDER_REFUSALS, one.code === null ? null : `${one.provider}.${one.code}`) ??
-      (one.unsure ? "room.error.carry_unsure" : undefined) ??
-      worded(REFUSALS, one.code) ??
-      "room.error.carry_refused"
-  );
+/** Why one chat service did not take it, in the reader's language. A service's own words for a code, by road and code,
+ * are read before the common ones, which would tell some of its refusals wrongly; a send that got no answer is told as
+ * one that may have gone, unless the service has its own words for it. */
+export function carryReason(say: Translate, one: NotCarried, stated: Readonly<Record<string, Readonly<Record<string, string>>>> = {}): string {
+  const way = worded(REASONS, one.reason);
+
+  if (way !== undefined) return say(way);
+
+  const road = Object.hasOwn(stated, one.provider) ? stated[one.provider] : undefined;
+  const own = road === undefined ? undefined : worded(road, one.code);
+
+  return own ?? say((one.unsure ? "room.error.carry_unsure" : undefined) ?? worded(REFUSALS, one.code) ?? "room.error.carry_refused");
 }
 
 /** Which files of the message did not go, in the reader's language: each named, with its size where one is known,

@@ -39,7 +39,7 @@ app:
   error:
     login_failed: 로그인하지 못했습니다.
     wrong_credentials: 아이디 또는 비밀번호가 맞지 않습니다.
-    machine_gone: 이 계정의 기기(jake)가 연결되어 있지 않습니다. 기기를 다시 연결하면 로그인할 수 있습니다.
+    machine_gone: "이 계정의 기기가 연결되어 있지 않습니다. 기기를 다시 연결하면 로그인할 수 있습니다."
     accounts_down: 계정 서비스가 응답하지 않습니다.
     sign_in_required: 로그인해야 합니다.
 
@@ -608,8 +608,6 @@ room:
     reaction_failed: 반응을 남기지 못했습니다.
     act_not_carried: "{names}에는 반영하지 못했습니다."
     carry_account_off: 내 메신저 계정으로 지금 보낼 수 없습니다.
-    carry_box_held: 내 Microsoft Teams 대화의 입력창에 글이나 파일이 남아 있어 보내지 못했습니다. 입력창을 비운 뒤 다시 보내 주세요.
-    carry_chat_unready: 내 Microsoft Teams 계정에서는 이 방에 보낼 수 없어 메시지가 전송되지 않았습니다. 잠시 후 다시 보내 주세요. 계속되면 Microsoft Teams에서 이 방의 대화를 열고 입력창을 확인해 주세요.
     carry_files: "보내지 못한 파일: {names}"
     carry_files_more: "외 {n}개"
     carry_gone: 메신저에 그 메시지가 없습니다.
@@ -620,7 +618,6 @@ room:
     carry_partly: "메시지는 보냈지만 일부 파일은 함께 보내지 못했습니다."
     carry_read_only: 읽기만 할 수 있는 방입니다.
     carry_refused: 메신저가 거부했습니다.
-    carry_send_unconfirmed: 보내기가 끝났는지 확인하지 못했습니다. Microsoft Teams 대화에서 이 메시지를 확인한 뒤, 없으면 다시 보내 주세요.
     carry_too_large: 메신저에서 보낼 수 있는 크기보다 큽니다.
     carry_unchangeable: 이 메신저에서는 보낸 메시지를 바꿀 수 없습니다.
     carry_unreached: 메신저에 연결하지 못했습니다.
@@ -1123,7 +1120,7 @@ room_federation:
 
 hardware:
   label:
-    kind_hub: Jake
+    kind_hub: "허브"
     kind_ssh: SSH
     tab_logs: 로그
     threads: "스레드 {n}"
@@ -2029,7 +2026,7 @@ organization:
     unbind: 이 계정은 연결된 기기 없이 로그인할 수 있고, 이 사람의 감독관과 에이전트는 더 이상 이 기기에서 실행되지 않습니다.
     end_acting: 조직장 권한이 즉시 해제됩니다.
     remove_post: 이 조직의 직책과 조직장 겸임도 함께 해제됩니다.
-    install: "연결할 PC에서 아래 명령 중 하나를 실행해 jake를 설치하세요.\n연결되면 이 사람의 감독관과 에이전트가 이 기기에서 실행됩니다."
+    install: "연결할 PC에서 아래 명령 중 하나를 실행해 연결 프로그램을 설치하세요.\n연결되면 이 사람의 감독관과 에이전트가 이 기기에서 실행됩니다."
   action:
     add_company: 회사 추가
     mark_left: "{name} 탈퇴 처리"
@@ -2100,7 +2097,7 @@ organization:
     machine_name: 기기 이름은 영문, 숫자, -, _로 63자 이내여야 합니다.
     move_left: 탈퇴한 사람은 이동할 수 없습니다.
     moved: "그사이 조직이 바뀐 사람이 있어 이동하지 못했습니다.\n조직도를 다시 불러왔으니 다시 확인해 주세요."
-    no_hub: jake 허브가 설정되지 않아 기기를 연결할 수 없습니다.
+    no_hub: "기기 연결 허브가 설정되지 않아 기기를 연결할 수 없습니다."
     not_a_hub_node: 노드 서비스에 허브 노드로 등록되지 않은 기기라 이 사람의 노드로 설정하지 못했습니다.
     not_found: 조직이나 사용자를 찾을 수 없습니다.
     other_company: 조직은 다른 회사로 옮길 수 없습니다.
@@ -2162,7 +2159,6 @@ org_memory:
     fixed: 덮어쓰기 금지
     instead: "{unit}의 기억이 대신 적용됩니다."
     instead_locked: "{unit}의 고정 기억이 대신 적용됩니다."
-    source_work_pattern: 근무 패턴에서 가져온 기억입니다.
     source_other: 다른 서비스가 관리하는 기억입니다.
     layers: "읽기 범위"
     layer_global: "전역 기억 읽기"
@@ -2404,7 +2400,7 @@ join:
     linux: Linux·WSL
     windows: Windows
     tab_desktop: "데스크탑 앱으로 시작"
-    tab_jake: "jake 명령으로 시작"
+    tab_command: "명령으로 시작"
     installer: "{platform} {format}"
     step_download: "앱 다운로드"
     step_open: "앱 열기"
@@ -2426,19 +2422,19 @@ join:
     joined: "이 초대로 만든 계정은 이미 준비를 마쳤습니다.\n로그인해 주세요."
     created: "계정을 만들었습니다.\n이 계정을 쓸 PC를 연결하면 계정이 활성화됩니다."
     resumed: "이 초대로 만든 계정이 아직 PC 연결을 기다리고 있습니다.\n이 계정을 쓸 PC를 연결하면 계정이 활성화됩니다."
-    install: "이 계정을 쓸 PC에서 아래 명령 중 하나를 실행해 jake를 설치합니다."
+    install: "이 계정을 쓸 PC에서 아래 명령 중 하나를 실행해 연결 프로그램을 설치합니다."
     desktop_download: "이 계정을 쓸 PC에 BMO 데스크탑 앱을 설치합니다."
     desktop_open: "설치한 앱을 엽니다. 앱이 BMO 서버 주소를 물으면 아래 주소를 입력합니다."
     desktop_sign_in: "앱 창에서 이 계정으로 로그인하면 이 PC가 이 계정의 기기로 연결됩니다."
     desktop_unavailable: "데스크탑 앱 설치 파일은 아직 받을 수 없습니다.\n이 PC에 앱이 이미 설치되어 있으면 아래 단계로 연결합니다."
-    one_agent: "jake가 설치된 PC에서 데스크탑 앱을 열면 앱은 설치된 jake를 그대로 사용합니다. 둘이 동시에 실행되지는 않습니다."
+    one_agent: "연결 프로그램이 설치된 PC에서 데스크탑 앱을 열면 앱은 설치된 연결 프로그램을 그대로 사용합니다. 둘이 동시에 실행되지는 않습니다."
     signed_in_as: "지금 {name} 계정으로 로그인되어 있습니다.\n새 계정으로 로그인하면 이 계정은 로그아웃됩니다."
     waiting: 기기 연결 대기 중…
     active: "기기가 연결되어 계정이 활성화되었습니다.\n이제 로그인할 수 있습니다."
     agent_login: "기기가 연결되어 계정이 활성화되었습니다.\n이 조직에서는 내 로그인이나 키를 등록해야 에이전트를 사용할 수 있습니다.\n로그인하면 시작 안내에서 먼저 연결합니다."
-    one_jake: "한 PC에는 jake를 하나만 연결할 수 있습니다. 이 PC에 이미 jake가 있으면 설치가 변경 없이 중단되고 그 jake의 이름이 표시됩니다. 이 경우 아래 「이 PC를 다른 계정과 공동 소유하기」에 그 이름을 입력하세요."
-    share_line: "이 PC에 이미 다른 계정의 jake나 데스크탑 앱이 연결되어 있으면, 이 계정도 그 PC를 공동 소유할 수 있습니다."
-    share_help: "설치가 중단될 때 표시된 jake 이름을 입력하세요.\n이 브라우저가 그 PC의 계정으로 로그인되어 있으면 바로 연결되고, 아니면 그 PC에 연결된 계정이 승인한 뒤 연결됩니다."
+    one_machine: "한 PC는 한 번만 연결할 수 있습니다. 이 PC가 이미 연결되어 있으면 설치가 변경 없이 중단되고 연결된 기기의 이름이 표시됩니다. 이 경우 아래 「이 PC를 다른 계정과 공동 소유하기」에 그 이름을 입력하세요."
+    share_line: "이 PC에 이미 다른 계정의 기기나 데스크탑 앱이 연결되어 있으면, 이 계정도 그 PC를 공동 소유할 수 있습니다."
+    share_help: "설치가 중단될 때 표시된 기기 이름을 입력하세요.\n이 브라우저가 그 PC의 계정으로 로그인되어 있으면 바로 연결되고, 아니면 그 PC에 연결된 계정이 승인한 뒤 연결됩니다."
     share_asked: "{machine} 공동 소유를 요청했습니다.\n그 PC에 연결된 계정이 승인하면 이 계정도 그 PC의 공동 소유자가 됩니다."
     share_bound: "{machine}에 연결했습니다."
     share_refused: "{machine} 공동 소유 요청이 거절되었습니다.\n다른 이름으로 다시 요청하거나 초대한 사람에게 문의해 주세요."
@@ -2859,7 +2855,7 @@ machines:
     failed: 기기를 불러오지 못했습니다.
     none_bound: 연결된 기기가 없습니다.
     unbind_failed: 기기 연결을 해제하지 못했습니다.
-    install_no_hub: "Jake 허브가 설정되지 않아 노드를 추가할 수 없습니다."
+    install_no_hub: "기기 연결 허브가 설정되지 않아 노드를 추가할 수 없습니다."
     install_failed: "노드 설치 명령을 만들지 못했습니다."
     install_none: "이 설치 명령을 찾을 수 없습니다."
     install_closed: "이 설치 명령은 이미 쓰였거나 만료되었습니다. 노드 추가에서 새 명령을 받아 주세요."
@@ -2891,7 +2887,7 @@ desktop:
     start_at_sign_in: 로그인할 때 시작
     start_in_tray: 트레이에서 시작
     keep_awake: 절전 모드 방지
-    use_installed_agent: "설치된 Jake 사용"
+    use_installed_agent: "설치된 연결 프로그램 사용"
     app_version: "앱 버전"
     update_channel: 업데이트 채널
     channel_stable: 안정판
@@ -2922,7 +2918,7 @@ desktop:
     close_to_tray: 끄면 창을 닫을 때 앱을 종료합니다.
     start_in_tray: 로그인할 때 시작하면 창을 열지 않습니다.
     keep_awake: 에이전트 실행 중에는 PC가 절전 모드로 전환되지 않습니다.
-    use_installed_agent: "이 PC에 Jake가 따로 설치되어 있으면 그 Jake를 사용하고 내장 에이전트는 켜지 않습니다. 끄면 내장 에이전트가 설치된 Jake와 함께 실행됩니다."
+    use_installed_agent: "이 PC에 연결 프로그램이 따로 설치되어 있으면 그 프로그램을 사용하고 내장 에이전트는 켜지 않습니다. 끄면 내장 에이전트가 설치된 프로그램과 함께 실행됩니다."
     update_channel: 프리뷰는 안정판보다 먼저 공개하는 버전을, 나이틀리는 매일 만드는 빌드까지 받아 제대로 동작하지 않을 수 있습니다.
     unsigned: "코드 서명이 없는 설치 파일이라 Windows가 처음 실행할 때 경고할 수 있습니다.\nWindows의 PC 보호 창이 나오면 추가 정보를 누르고 실행을 누르면 설치됩니다."
   status:
@@ -4505,10 +4501,6 @@ bmo_profile:
 apps:
   label:
     tab_list: "목록"
-    name_explorer: 웹 검색
-    name_paint: 그림
-    name_voice: 음성
-    name_work: 일정 관리
     offered_only: "{units}에만 제공"
     withheld_from: "{units} 제외"
     personal_forbidden: 이 조직의 개인 앱 설정 권한이 없습니다.
@@ -5398,33 +5390,13 @@ removal:
       memberships_in_rooms: 방 참여
       messages: 메시지
       files: 파일
-      folders: 폴더
-      documents: 문서
       brains: 브레인
       memories: 기억
-      notes: 노트
-      member_shares: 공유
-      bookmarks: 북마크
-      opened: 열람 기록
-      imports: 가져오기
-      reads: 읽음 기록
-      unit_shares: 조직 공유
-      mails: 메일
-      mailboxes: 메일함
-      accounts: 메일 계정
-      servers: 메일 서버
-      servers_in_use: 사용 중인 메일 서버
-      calendars: 캘린더
-      events: 일정
-      schedules: 근무 일정
-      resources: 자원
-      bookings: 예약
       reminders: 알림
       watches: 감시
       calls: 비동기 호출
       pictures: 사진
       settings: 설정
-      speech_services: 듣기·목소리 서비스
       slot_requests: 역할 슬롯 요청
       attachments: 첨부 설정
       mcp_servers: MCP 서버
@@ -5451,12 +5423,7 @@ removal:
       agency: 플랫폼
       receiver: 리시버
       brain: 브레인
-      artifact: 아티팩트
-      note: 노트
-      mail: 메일
       pocket: 도구 호스트
-      calendar: 캘린더
-      voice: 음성
   message:
     script_usage: "사용법: bun scripts/remove.ts account USER [--leave] / unit UNIT [--with-people] [--dry-run] [--yes] [--json] [--env-file FILE] --as USER"
     script_env_unread: "환경 파일을 읽지 못했습니다: {path}"

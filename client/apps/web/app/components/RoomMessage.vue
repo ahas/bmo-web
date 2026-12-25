@@ -498,7 +498,7 @@ import { previewLinks } from "#shared/links";
 import { secretRequestOfLink } from "#shared/secret-kinds";
 
 import { fileSizeText } from "#shared/file-sizes";
-import { useRoadNames } from "~/domain/attached";
+import { useRoadNames, useRoadRefusals } from "~/domain/attached";
 import { carryFiles, carryReason, undeliveredTitle } from "#shared/not-carried";
 import { keepFitted } from "~/domain/bubble-fit";
 import { chipLook } from "~/domain/chips";
@@ -727,6 +727,7 @@ const letters = computed<string>(() => {
 
 const { t } = useI18n();
 const roadNamed = useRoadNames();
+const roadRefused = useRoadRefusals();
 
 const bubbleClass = computed<string>(() => bubbleLook(props.item.look, props.place));
 
@@ -899,7 +900,7 @@ const undeliveredWord = computed<string>(() => (props.item.undelivered ?? []).ma
 const undeliveredItems = computed<DropdownMenuItem[][]>(() => [
   ...(props.item.undelivered ?? []).map((one): DropdownMenuItem[] => [
     { type: "label", label: undeliveredTitle(t, one, roadNamed.value) },
-    { type: "label", label: carryReason(t, one), class: "font-normal text-muted whitespace-normal break-words" },
+    { type: "label", label: carryReason(t, one, roadRefused.value), class: "font-normal text-muted whitespace-normal break-words" },
     ...(carryFiles(t, one) === undefined
       ? []
       : [{ type: "label" as const, label: carryFiles(t, one)!, class: "font-normal text-muted whitespace-normal break-words" }])

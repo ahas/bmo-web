@@ -3,6 +3,7 @@ import { wording } from "#shared/wording";
 import { homeUnit, memoryWriters, unitSubtree, unitView, writesOrgMemory } from "./account-service";
 import { fail } from "./fail";
 import { callerOf, organizationFailure } from "./organization";
+import { memorySourceSentence } from "./slots";
 import { unitFetch } from "./units";
 
 import type { SignedIn } from "./accounts";
@@ -26,13 +27,6 @@ const BRAIN_CODES: Readonly<Record<string, string>> = {
 };
 export const BRAIN_CALL: UnitCall = { codes: BRAIN_CODES };
 
-// The keys a service that is the source of a fact writes its org memory under, each with the pack's sentence saying
-// where it comes from (docs/boundary.md, 「The codes the packs render」); a key standing in none is said by the general
-// sentence. The table is this tab's, written where the memories are read.
-const SOURCE_KEYS: Readonly<Record<string, string>> = {
-  "attendance-working-hours": "org_memory.label.source_work_pattern"
-};
-
 /** The account service's refusals of a grant of the org memory write, over the organisation section's own. */
 export const MEMORY_WRITER_CODES: Readonly<Record<string, string>> = {
   forbidden: "org_memory.error.head_only",
@@ -40,11 +34,12 @@ export const MEMORY_WRITER_CODES: Readonly<Record<string, string>> = {
   "other-company": "organization.error.post_other_company"
 };
 
-/** The sentence saying where a memory kept under a service's key comes from; null for one written on the screen. */
+/** The sentence saying where a memory kept under a service's key comes from, as that service states it, else the general
+ * one (docs/boundary.md, 「The codes the packs render」); null for one written on the screen. */
 export function sourceLine(key: string | null | undefined): string | null {
   if (key === null || key === undefined) return null;
 
-  return wording(SOURCE_KEYS[key] ?? "org_memory.label.source_other");
+  return memorySourceSentence(key) ?? wording("org_memory.label.source_other");
 }
 
 // The types an org memory carries that are no standing fact: a proposal, and a record of what happened.

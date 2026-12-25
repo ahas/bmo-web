@@ -39,7 +39,7 @@ app:
   error:
     login_failed: 登录失败。
     wrong_credentials: 用户名或密码不正确。
-    machine_gone: 此账号的设备（jake）未连接。重新连接设备后即可登录。
+    machine_gone: "此账号的设备未连接。重新连接设备后即可登录。"
     accounts_down: 账号服务无响应，目前无法登录。
     sign_in_required: 请先登录。
 common:
@@ -601,8 +601,6 @@ room:
     reaction_failed: 无法添加回应。
     act_not_carried: "未能同步到 {names}。"
     carry_account_off: "你的即时通讯账号暂时无法发送。"
-    carry_box_held: 你的 Microsoft Teams 聊天输入框中留有文字或文件，未能发送。请清空输入框后重新发送。
-    carry_chat_unready: 你的 Microsoft Teams 账号无法向此房间发送，消息未发出。请稍后重新发送。如果多次失败，请在 Microsoft Teams 中打开此房间的聊天并查看输入框。
     carry_files: "未发送的文件：{names}"
     carry_files_more: "等 {n} 个"
     carry_gone: 即时通讯工具中没有这条消息。
@@ -613,7 +611,6 @@ room:
     carry_partly: "消息已发送，但部分文件没有一起发送。"
     carry_read_only: 此房间只能阅读。
     carry_refused: 即时通讯工具拒绝了。
-    carry_send_unconfirmed: 无法确认发送是否完成。请在 Microsoft Teams 的聊天中查看这条消息，若没有请重新发送。
     carry_too_large: 超过了即时通讯工具接受的大小。
     carry_unchangeable: 此即时通讯工具不能更改已发送的消息。
     carry_unreached: 无法连接即时通讯工具。
@@ -1113,7 +1110,7 @@ room_federation:
     settings: "未能保存设置。"
 hardware:
   label:
-    kind_hub: Jake
+    kind_hub: "中枢"
     kind_ssh: SSH
     tab_logs: 日志
     threads: "{n} 线程"
@@ -2018,9 +2015,7 @@ organization:
     unbind: 此账号可在未连接设备的情况下登录，此人的主管和智能体将不再在这台设备上运行。
     end_acting: 此人将立即失去负责人权限。
     remove_post: 该组织中的职务及兼任负责人也将一并解除。
-    install: '请在要连接的电脑上运行以下任一命令来安装 jake。
-
-      连接后，此人的 BMO 和智能体将在这台设备上运行。'
+    install: "请在要连接的电脑上运行以下任一命令来安装连接程序。\n连接后，此人的监督员和代理将在该设备上运行。"
   action:
     add_company: 添加公司
     mark_left: "为{name}办理离职"
@@ -2095,7 +2090,7 @@ organization:
     moved: '期间有人的组织发生了变化，因此未能调动。
 
       已重新加载组织架构图，请再次确认。'
-    no_hub: 未设置 jake 中枢，无法连接设备。
+    no_hub: "未设置设备连接中枢，无法连接设备。"
     not_a_hub_node: 节点服务未将这台设备识别为中枢节点，因此无法设为此人的节点。
     not_found: 该组织或用户不存在。
     other_company: 不能将组织移到其他公司。
@@ -2157,7 +2152,6 @@ org_memory:
     fixed: 禁止覆盖
     instead: "改为适用{unit}的记忆。"
     instead_locked: "改为适用{unit}的固定记忆。"
-    source_work_pattern: 此记忆来自工作模式。
     source_other: 此记忆由其他服务管理。
     layers: "读取范围"
     layer_global: "读取全局记忆"
@@ -2403,7 +2397,7 @@ join:
     linux: Linux·WSL
     windows: Windows
     tab_desktop: "使用桌面应用开始"
-    tab_jake: "使用 jake 命令开始"
+    tab_command: "使用命令开始"
     installer: "{platform} {format}"
     step_download: "下载应用"
     step_open: "打开应用"
@@ -2427,21 +2421,21 @@ join:
     joined: "通过此邀请创建的账号已准备就绪。\n请登录。"
     created: "账号已创建。\n连接将使用此账号的电脑后，账号即会激活。"
     resumed: "通过此邀请创建的账号仍在等待连接电脑。\n连接将使用此账号的电脑后，账号即会激活。"
-    install: "请在将使用此账号的电脑上运行以下任一命令来安装 jake。"
+    install: "请在将使用此账号的电脑上运行以下任一命令来安装连接程序。"
     desktop_download: "在将使用此账号的电脑上安装 BMO 桌面应用。"
     desktop_open: "打开已安装的应用。应用询问 BMO 服务器地址时，输入下面的地址。"
     desktop_sign_in: "在应用窗口中用此账号登录后，此 PC 会作为此账号的设备连接。"
     desktop_unavailable: "桌面应用安装包暂时无法下载。\n如果此 PC 上已安装该应用，请按以下步骤连接。"
-    one_agent: "在已安装 jake 的电脑上打开桌面应用时，应用会继续使用已安装的 jake，两者不会同时运行。"
+    one_agent: "在已安装连接程序的电脑上打开桌面应用时，应用会继续使用已安装的连接程序，两者不会同时运行。"
     signed_in_as: "当前已以 {name} 的账号登录。\n登录新账号后，此账号将退出登录。"
     waiting: 正在等待设备连接…
     active: '设备已连接，账号已激活。
 
       现在可以登录了。'
     agent_login: "设备已连接，账号已激活。\n在此组织中，智能体只使用你自己的登录或密钥工作。\n登录后，入门指南会先引导你连接。"
-    one_jake: "一台 PC 只能连接一个 jake。如果此 PC 上已有 jake，安装不会做任何更改并会停止，同时显示占用此 PC 的 jake 名称。此时请在下方「与其他账户共同拥有此 PC」中输入该名称。"
-    share_line: "如果此 PC 已连接其他账号的 jake 或桌面应用，此账号也可以共同拥有这台 PC。"
-    share_help: "输入安装停止时显示的 jake 名称。\n如果此浏览器已登录该 PC 的账号，会立即连接；否则需连接该 PC 的账号批准后连接。"
+    one_machine: "一台 PC 只能连接一次。如果此 PC 已经连接，安装不会做任何更改并会停止，同时显示占用此 PC 的设备名称。此时请在下方「与其他账户共同拥有此 PC」中输入该名称。"
+    share_line: "如果此 PC 已连接其他账号的设备或桌面应用，此账号也可以共同拥有这台 PC。"
+    share_help: "输入安装停止时显示的设备名称。\n如果此浏览器已登录该 PC 的账号，会立即连接；否则需连接该 PC 的账号批准后连接。"
     share_asked: "已请求共同拥有 {machine}。\n连接该 PC 的账号批准后，此账号也将成为该 PC 的共同拥有者。"
     share_bound: "已连接到 {machine}。"
     share_refused: "共享 {machine} 的请求已被拒绝。\n请用其他名称重新请求，或联系邀请你的人。"
@@ -2862,7 +2856,7 @@ machines:
     failed: 无法加载设备。
     none_bound: 没有已连接的设备。
     unbind_failed: 无法断开设备连接。
-    install_no_hub: "未设置 Jake 中心，无法添加节点。"
+    install_no_hub: "未设置设备连接中心，无法添加节点。"
     install_failed: "无法生成节点安装命令。"
     install_none: "找不到此安装命令。"
     install_closed: "此安装命令已使用或已过期。请在添加节点中获取新命令。"
@@ -2894,7 +2888,7 @@ desktop:
     start_at_sign_in: 登录时启动
     start_in_tray: 启动到托盘
     keep_awake: 防止休眠
-    use_installed_agent: "使用已安装的 Jake"
+    use_installed_agent: "使用已安装的连接程序"
     app_version: "应用版本"
     update_channel: 更新渠道
     channel_stable: 稳定版
@@ -2925,7 +2919,7 @@ desktop:
     close_to_tray: 关闭后，关闭窗口时将退出应用。
     start_in_tray: 登录时启动不会打开窗口。
     keep_awake: 智能体运行期间，电脑不会进入休眠。
-    use_installed_agent: "此电脑另外安装了 Jake 时使用该 Jake，不启动内置代理。关闭后内置代理与已安装的 Jake 一起运行。"
+    use_installed_agent: "此电脑另外安装了连接程序时使用该程序，不启动内置代理。关闭后内置代理与已安装的程序一起运行。"
     update_channel: 预览版会收到早于稳定版发布的版本，每夜版还会收到每天构建的版本，因此可能无法正常运行。
     unsigned: '此安装程序没有代码签名，首次运行时 Windows 可能会发出警告。
 
@@ -4513,10 +4507,6 @@ bmo_profile:
 apps:
   label:
     tab_list: "列表"
-    name_explorer: 网页搜索
-    name_paint: 画图
-    name_voice: 语音
-    name_work: 日程管理
     offered_only: "仅向{units}提供"
     withheld_from: "不向{units}提供"
     personal_forbidden: 你无权设置此组织的个人应用。
@@ -5406,33 +5396,13 @@ removal:
       memberships_in_rooms: 房间成员资格
       messages: 消息
       files: 文件
-      folders: 文件夹
-      documents: 文档
       brains: Brain
       memories: 记忆
-      notes: 笔记
-      member_shares: 共享
-      bookmarks: 书签
-      opened: 阅读记录
-      imports: 导入
-      reads: 已读记录
-      unit_shares: 组织共享
-      mails: 邮件
-      mailboxes: 邮箱
-      accounts: 邮件账号
-      servers: 邮件服务器
-      servers_in_use: 使用中的邮件服务器
-      calendars: 日历
-      events: 日程
-      schedules: 排班
-      resources: 资源
-      bookings: 预订
       reminders: 提醒
       watches: 关注
       calls: 异步调用
       pictures: 图片
       settings: 设置
-      speech_services: 语音服务
       slot_requests: 角色槽位请求
       attachments: 附加项
       mcp_servers: MCP 服务器
@@ -5459,12 +5429,7 @@ removal:
       agency: 平台
       receiver: 接收器
       brain: Brain
-      artifact: 制品
-      note: 笔记
-      mail: 邮件
       pocket: 工具宿主
-      calendar: 日历
-      voice: 语音
   message:
     script_usage: "用法: bun scripts/remove.ts account USER [--leave] / unit UNIT [--with-people] [--dry-run] [--yes] [--json] [--env-file FILE] --as USER"
     script_env_unread: "无法读取环境文件: {path}"

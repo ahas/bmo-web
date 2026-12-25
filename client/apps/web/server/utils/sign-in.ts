@@ -158,7 +158,7 @@ export async function sealSignIn(event: H3Event, signed: SignInAnswer, remember:
     const node = await userNode(user.id);
 
     if (node.agent !== undefined && !node.attached && !paired) {
-      throw fail(403, wording("app.error.machine_gone"));
+      throw fail(403, machineWording("app.error.machine_gone"));
     }
 
     // A machine the administrator bound the account to is proven, and set as its node, at the first sign-in after it

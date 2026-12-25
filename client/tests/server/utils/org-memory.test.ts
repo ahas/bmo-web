@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { createError } from "h3";
 
 import { globalsRestoredAfter } from "../../support/globals";
@@ -7,6 +7,7 @@ import { answer, standIn } from "../../support/units";
 import { fail } from "../../../apps/web/server/utils/fail";
 import { decideCandidate, setBaseMemoryFixed } from "../../../apps/web/server/utils/base-memory";
 import { acceptOrgMemory, dropOwnMemory, editOrgMemory, orgMemoryView, ownMemoryView, setOrgMemoryFixed, writeOrgMemory, writeOwnMemory } from "../../../apps/web/server/utils/org-memory";
+import { keepAttachments } from "../../../apps/web/server/utils/slots";
 import { wording } from "../../../apps/web/shared/wording";
 
 import type { SignedIn } from "../../../apps/web/server/utils/accounts";
@@ -23,6 +24,10 @@ const globals = globalThis as Record<string, unknown>;
 globalsRestoredAfter(["createError", "fail"]);
 globals.createError = createError;
 globals.fail = fail;
+
+// The service that writes the company's standing fact states where it comes from.
+keepAttachments([{ service: "hours", address: "http://hours.test", icon: "", links: [], name: { en: "hours" }, words: { "memory.source.attendance-working-hours": { en: "from the work pattern", ko: "from the work pattern" } } }]);
+afterAll(() => keepAttachments([]));
 
 const COMPANY = 1;
 const TEAM = 5;
@@ -114,7 +119,7 @@ describe("a unit's org memory", () => {
     expect(view.people).toEqual([{ user: "9", name: "member-c" }, { user: "7", name: "writer-a" }]);
     expect(view.proposals.map((one) => one.id)).toEqual([202]);
     expect(view.inherited.map((group) => [group.unit.id, group.memories.map((one) => [one.id, one.standsInstead, one.source])])).toEqual([
-      [COMPANY, [[101, null, wording("org_memory.label.source_work_pattern")]]]
+      [COMPANY, [[101, null, "from the work pattern"]]]
     ]);
     expect(view.topics).toEqual(["working-hours"]);
   });

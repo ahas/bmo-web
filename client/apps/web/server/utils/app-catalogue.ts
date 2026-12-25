@@ -393,10 +393,12 @@ export function catalogueAppOf(value: CatalogueApp): CatalogueApp {
     ...value,
     kind,
     language: typeof raw.language === "string" && raw.language !== "" ? raw.language : null,
-    titles,
+    // A built-in's titles are its names in each language; left as titles they would stand for a text of its own in that
+    // language and blank its description.
+    titles: raw.builtIn === true ? {} : titles,
     descriptions,
     machine: Array.isArray(raw.machine) ? raw.machine.filter((one): one is string => typeof one === "string") : [],
-    names: raw.builtIn === true ? platformAppNames(value.name) : {},
+    names: raw.builtIn === true ? { ...titles, ...platformAppNames(value.name) } : {},
     server,
     parts: partsOf(raw.parts, sole(raw.permissions)),
     leftOut: leftOutOf(raw.leftOut),

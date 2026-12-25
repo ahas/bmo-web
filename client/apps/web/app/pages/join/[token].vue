@@ -65,7 +65,7 @@
           </div>
 
           <div v-else class="flex flex-col gap-4">
-            <p class="whitespace-pre-line break-keep text-sm text-toned">{{ $t("join.message.install") }}</p>
+            <p class="whitespace-pre-line break-keep text-sm text-toned">{{ said("join.message.install") }}</p>
             <div v-for="install in installs" :key="install.label" class="flex flex-col gap-1">
               <span class="text-sm font-medium">{{ install.label }}</span>
               <div class="flex items-start gap-2">
@@ -77,12 +77,12 @@
                 />
               </div>
             </div>
-            <p class="break-keep text-sm text-muted">{{ $t("join.message.one_agent") }}</p>
-            <p class="break-keep text-sm text-muted">{{ $t("join.message.one_jake") }}</p>
+            <p class="break-keep text-sm text-muted">{{ said("join.message.one_agent") }}</p>
+            <p class="break-keep text-sm text-muted">{{ said("join.message.one_machine") }}</p>
           </div>
 
           <!-- A PC that already has an agent is shared rather than connected again, whichever tab is chosen. -->
-          <JoinShare v-if="!active" :token="token" @bound="prove" />
+          <JoinShare v-if="!active" :token="token" :line="said('join.message.share_line')" :help="said('join.message.share_help')" @bound="prove" />
 
           <UAlert v-if="active" color="success" variant="subtle" :description="agentLogin ? $t('join.message.agent_login') : $t('join.message.active')" :ui="{ description: 'whitespace-pre-line' }" />
           <p v-else class="text-sm text-muted">{{ $t("join.message.waiting") }}</p>
@@ -108,6 +108,8 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useIsland } from "bmo-ui/app/domain/island";
 import { formatStamp } from "bmo-ui/app/domain/time";
 
+import { statedIn } from "#shared/attached";
+
 import { PASSWORD_LEAST } from "~/domain/account-security";
 import { GUIDE_PATH } from "~/domain/guide";
 import { copyText } from "~/domain/copy";
@@ -116,18 +118,22 @@ import { placeOf } from "~/domain/invites";
 
 import { useVisibleShell } from "~/domain/overlay";
 
+import type { JoinView } from "#shared/attached";
 import type { FormError } from "@nuxt/ui";
-import type { Accepted, InviteView } from "@web/server-client";
+import type { Accepted } from "@web/server-client";
 
 definePageMeta({ layout: false });
 
 useVisibleShell();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const token = computed(() => String(route.params.token ?? ""));
 
-const view = ref<InviteView | null>(null);
+const view = ref<JoinView | null>(null);
+
+// A sentence about the machines as the invitation's read states it, else the pack's.
+const said = (key: string) => statedIn(view.value?.machineWords[key], locale.value) ?? t(key);
 const accepted = ref<Accepted | null>(null);
 const active = ref(false);
 // Whether the account, once ready, must set up a login of its own before it starts.
@@ -175,12 +181,12 @@ async function signInAsNew(): Promise<void> {
 
 // The two ways the machine is connected: the desktop app first, chosen where a release is published, and jake's
 // command, chosen where none is.
-type Way = "desktop" | "jake";
+type Way = "desktop" | "command";
 
 const way = ref<Way>("desktop");
 const ways = computed(() => [
   { label: t("join.label.tab_desktop"), value: "desktop" },
-  { label: t("join.label.tab_jake"), value: "jake" }
+  { label: said("join.label.tab_command"), value: "command" }
 ]);
 // The address the app asks for: the console's public address, else the address the page was reached at.
 const { baseURL } = useRuntimeConfig().app;
@@ -191,7 +197,7 @@ const serverAddress = ref(String(useRuntimeConfig().public.consoleAddress ?? "")
 let wayChosen = false;
 
 function chooseWay(available: boolean): void {
-  if (!wayChosen && !available) way.value = "jake";
+  if (!wayChosen && !available) way.value = "command";
   wayChosen = true;
 }
 
@@ -234,10 +240,10 @@ function validate(state: typeof form): FormError[] {
 }
 
 async function read(): Promise<void> {
-  let invitation: InviteView;
+  let invitation: JoinView;
 
   try {
-    invitation = await $fetch<InviteView>(`/api/join/${token.value}`);
+    invitation = await $fetch<JoinView>(`/api/join/${token.value}`);
   } catch (error) {
     failure.value = failureText(error, t("invites.error.not_found"));
 

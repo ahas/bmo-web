@@ -9397,9 +9397,10 @@ the administrator's, so a head deletes only a unit where nobody stands.
 - **It opens a centred dialog whose title is the question,** `{name} 계정을 영구 삭제할까요?` or `{name} 조직을 영구
   삭제할까요?`, the person named by their name, their login where none stands, and the unit by its name. It reads
   what the removal would take before anything is written, keeping its place with skeleton rows while it reads.
-- **What goes, unit by unit:** each unit the console asks, under its name in the pack, and under it each kind of
-  record it would delete with how many, as a name and value list (「Name and value lists」), each kind in the pack's
-  word for it and every kind the pack holds no word for summed on one line, 기타 기록; a unit with nothing to delete
+- **What goes, unit by unit:** each unit the console asks, under its name, and under it each kind of record it
+  would delete with how many, as a name and value list (「Name and value lists」). An attached service's name and kinds
+  stand in the words it states (「What fills a slot」), the platform's own units' in the pack's, a service that states
+  no name under its service name, and every kind with no word summed on one line, 기타 기록; a unit with nothing to delete
   says 삭제할 기록 없음, one whose address is not set 설정되지 않아 건너뜀, and one that could not be read 확인하지 못함
   in the error colour, the removal asking it all the same. No kind's key, code or JSON stands in the dialog.
 - **A person not marked left** is said so, with the sentence that the removal marks them left first and then
@@ -9513,9 +9514,9 @@ Where a company's own words for its roles and its unit kinds are kept (`docs/acc
   with that rule's words where it falls outside it, and the password by the rule every password is, eight characters
   or more: a shorter one is said under 비밀번호 in the words the password reset says it in, and nothing is sent. A call that gives no name, as a script may, leaves the account the invitation's name.
 - **The account made, the page connects the person's machine, one of two ways, as two tabs:** 데스크탑 앱으로 시작
-  and jake 명령으로 시작 (`docs/accounts.md`, 「Invitations and a person's machine」). The desktop tab stands first and
+  and 명령으로 시작 (`docs/accounts.md`, 「Invitations and a person's machine」). The desktop tab stands first and
   is chosen, where the desktop app's release read (「The desktop app's download page」) answers a release; where it
-  answers none, or cannot be read, the jake tab is chosen, and the desktop tab still leads an app already installed:
+  answers none, or cannot be read, the command tab is chosen, and the desktop tab still leads an app already installed:
   its download step says the app cannot be downloaded yet and offers nothing to download, and its other two steps
   stand as ever. The tabs stand at the card's full width, a phone's among them, and each holds its steps as a numbered
   list. Both lead to the one wait and the one end: the page asks every few seconds whether the machine has attached,
@@ -10206,10 +10207,8 @@ write's standing from its answer (`docs/boundary.md`, 「Calls the console makes
   /api/organization/memory/{unit}/{memory}/fixed`. 고정 is another thing, what a unit below cannot override.
 - **A memory another service keeps is shown, never edited here.** A service that is the source of a fact writes it
   into the unit's org brain under a key of its own, and the tab writes no key, so a memory carrying a key is that
-  service's: its row carries no marks, and a muted line under it says where it comes from, the sentence the pack holds
-  for its key, such as `근무 패턴에서 가져온 기억입니다.` for the attendance service's working hours, or
-  `다른 서비스가 관리하는 기억입니다.` for a key the pack holds none for (「The codes the packs render」 in
-  `docs/boundary.md`). It changes where its source changes. One forbidden to be overwritten by another road carries
+  service's: its row carries no marks, and a muted line under it says where it comes from, the sentence that service
+  states for its key (「What fills a slot」), or `다른 서비스가 관리하는 기억입니다.` where none is stated. It changes where its source changes. One forbidden to be overwritten by another road carries
   덮어쓰기 허용, so its service may write it again.
 - **The memory form** is the one 기억 추가 and 기억 편집 open (「Forms」): 내용, the text, several lines and required, its
   line saying that it holds a fact of the whole unit and never a person's circumstances or private words (the brain's
@@ -12206,7 +12205,15 @@ bun scripts/vapid.ts
 
 The console asks some things of whatever service fills a slot, and names no service (`docs/boundary.md`,
 「Settings」). Each page reads from `GET /api/attached` whether anything speaks and hears, and the attached chat roads'
-names and sign-in sentences.
+names, sign-in sentences and refusal sentences, what each service states of a permanent delete, and the sentences
+about the machines.
+
+- **A service states its own words** with its attachment, each by language: `removal.unit` and `removal.kind.<kind>`
+  for the permanent delete, `memory.source.<key>` for a memory it keeps under a key, `messengers.refusal.<code>` for a
+  chat road's refusal that the pack's common sentence would tell wrongly, and, from the service filling
+  `agency/machines`, `machines.<pack key>` for a sentence about the machines. Where one is not stated the pack's
+  sentence stands, which names no service. The join page has no session, so its invitation's read carries the
+  machines' sentences of that page.
 
 - **With `receiver/speech` empty nothing of speech stands:** the 음성 and 보이스브리핑 sections of the settings dialog,
   the live talk's button and the playing again of a line that kept no recording. A recording a message kept plays as

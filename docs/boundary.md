@@ -1284,7 +1284,7 @@ shown as.
 | bmo-job | its refusals, each by the table beside its calls; the answers a screen says, a queue told and an unanswered round; the kinds a row is laid out by, the held words, the line and model marks, and the phases a job's time is divided into | bmo-job's `docs/api.md`, 「Codes」 and 「Routes」; its `docs/jobs.md`, 「Where a job's time went」 |
 | bmo-chat | the lines a chat service hands over, `people-joined` and `person-left`, which the receiver keeps as `fixed-line` messages and the console renders through `POST /words/render` | bmo-chat's `docs/contract.md`, 「Lines」 |
 | the attendance service | the key of the org memory it writes into a unit's org brain, `attendance-working-hours`, the unit's working hours from its work pattern, which the 조직 기억 tab names as its source (`docs/web.md`, 「조직 기억」) | that service's own documents |
-| every content unit the permanent delete asks | the kinds each counts and removes, each said by the pack's word for it where one stands and the rest summed as other records, so a unit's new kind needs a word added and nothing else (`docs/web.md`, 「영구 삭제」) | each unit's own `docs/api.md` |
+| every content unit the permanent delete asks | the kinds each counts and removes: an attached service's said by the word it states, a platform unit's by the pack's, and the rest summed as other records (`docs/web.md`, 「영구 삭제」) | each unit's own `docs/api.md` |
 | bmo-ui | the 146 keys the layer reads | bmo-ui's `docs/boundary.md`, 「Wording keys」 |
 
 ## The public address

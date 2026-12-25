@@ -6,7 +6,7 @@ import { isRecord } from "#shared/answer-values";
 import type { DesktopRelease, DesktopReleaseChannel, DesktopReleaseFile } from "#shared/desktop-release";
 
 // The desktop app's current release (docs/web.md, 「The desktop app's download page」), read from the release read
-// jake publishes (jake's docs/desktop.md, 「The read the console uses」) at the address `DESKTOP_RELEASE_URL` names.
+// the desktop app publishes (its docs, 「The read the console uses」) at the address `DESKTOP_RELEASE_URL` names.
 // The read answers 404 until a first stable release is published; where the address is GitHub's latest-release
 // address, which never names a pre-release, the newest pre-release of that repository stands in, found through
 // GitHub's release list and kept a while, since GitHub limits how often a reader with no token may ask. A console

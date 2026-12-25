@@ -391,7 +391,7 @@
                         </div>
                       </div>
 
-                      <!-- The inline URL buttons Telegram attached under the message stand under its content as links
+                      <!-- The inline URL buttons the chat service attached under the message stand under its content as links
                            opening in a new tab (docs/web.md, the links rule). -->
                       <div v-if="buttonLinks.length > 0" class="flex min-w-0 max-w-full basis-full flex-col gap-1">
                         <a v-for="(button, at) in buttonLinks" :key="at" :href="button.url" target="_blank" rel="noopener noreferrer" class="break-all text-primary underline underline-offset-2 hover:text-primary/80">{{ button.text }}</a>
@@ -564,7 +564,7 @@ const consoleBases = useConsoleBases();
 // The addresses that stand a preview card, a secret request's address left out as it stands its request card instead.
 // A place's card is its own link, so the address in the words it stands for stands no preview card.
 const links = computed(() => (props.item.place === undefined ? previewLinks(props.item.text, consoleBases.value) : []));
-// The inline URL buttons Telegram attached under the message's words, each drawn as a link under its content
+// The inline URL buttons the chat service attached under the message's words, each drawn as a link under its content
 // (docs/web.md, the links rule).
 const buttonLinks = computed<MessageButton[]>(() => props.item.buttons ?? []);
 
@@ -797,7 +797,7 @@ const markLine = computed<string>(() => {
   return "top-(--chat-pad-y)";
 });
 
-// Whether the row is one picture alone, standing as Telegram stands a sticker: no bubble, name line or tail (docs/web.md,
+// Whether the row is one picture alone, standing as a chat app stands a sticker: no bubble, name line or tail (docs/web.md,
 // the room screen's wordless messages). A sticker stands in its own box; a picture or an animation in its own corners.
 const bare = computed<boolean>(() => props.item.look.variant === "naked");
 

@@ -186,7 +186,7 @@ export function without(items: readonly OutboxItem[], keys: readonly string[]): 
 }
 
 // How far before a row was put up an archived message may be dated and still be that row's own.
-// The clock is the browser's and the date is Telegram's, and the two need not agree to the
+// The clock is the browser's and the date is the chat service's, and the two need not agree to the
 // second.
 const MATCH_SLACK_SECONDS = 10;
 

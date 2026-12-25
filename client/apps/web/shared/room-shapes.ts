@@ -128,7 +128,7 @@ export interface MessageExpression {
   attachment: MessageAttachment;
 }
 
-// The formatting a Telegram message's words were sent with, read off the entities of the metadata it arrived
+// The formatting a chat message's words were sent with, read off the entities of the metadata it arrived
 // with and placed on the same base as the expressions, so its offset runs from the head of the words the row
 // stands. Kinds overlap and nest as the chat sent them; only the address of a text link and the language of a
 // pre ride on the kind.
@@ -144,7 +144,7 @@ export interface MessageFormat {
   language?: string;
 }
 
-// A button a Telegram message attached under its words, in the order its buttons stood: its words and the address it
+// A button a chat message attached under its words, in the order its buttons stood: its words and the address it
 // opens. The row carries only a button whose words are not empty and whose address is a web address.
 export interface MessageButton {
   text: string;

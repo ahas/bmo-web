@@ -12,7 +12,7 @@ export interface MachineFacts {
   memoryKb: number | null;
 }
 
-// Whether a node is a machine of the platform or one person's own PC (bmo-node's `docs/nodes.md`, 「A node's
+// Whether a node is a machine of the platform or one person's own PC (the machines' service's docs, 「A node's
 // ownership」); only a shared node is a machine the monitor reads.
 export type NodeOwnership = "shared" | "personal";
 

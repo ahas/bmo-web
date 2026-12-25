@@ -95,7 +95,7 @@ export function roomRoute(chatId: number): string {
 }
 
 // The message an address names by its exact id, for a room reading its own address back. A room numbers its
-// messages from both ends — Telegram's above zero, the archive's own below it — so either is one.
+// messages from both ends — the chat service's above zero, the archive's own below it — so either is one.
 export function messageOfQuery(value: unknown): ExactMessageId | null {
   const id = typeof value === "string" ? exactMessageIdOf(value) : null;
 

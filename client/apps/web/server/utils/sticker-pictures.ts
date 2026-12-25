@@ -7,7 +7,7 @@ import type { Sharp } from "sharp";
 import type { StickerFrames } from "#shared/sticker-frames";
 
 // A sticker's picture as it goes out (docs/web.md, the room screen's wordless messages). A browser plays a moving picture as many times
-// as its file says, and a KakaoTalk emoticon says a few, so a moving WebP or GIF whose count is finite is written
+// as its file says, and a chat service's emoticon may say a few, so a moving WebP or GIF whose count is finite is written
 // again with the count set to forever, its frames and their timing as they came: a WebP losslessly, so its frames
 // stay as they were decoded, and a GIF on the palette it came with. An APNG keeps every byte but its play count.
 // Asked to stand still, a picture goes out as its first frame alone. The image library reads a picture's format, its
@@ -59,7 +59,7 @@ async function rewritten(bytes: Uint8Array, frames: StickerFrames): Promise<Writ
 
   switch (format) {
     case "webp":
-      // The encoder's lowest search but one: a KakaoTalk emoticon is written in about a third of the default's time,
+      // The encoder's lowest search but one: a moving emoticon is written in about a third of the default's time,
       // under a second at the slowest, at the same size, since the picture waits on it the first time it is read.
       return { bytes: await bytesOf(moving.webp({ loop: 0, lossless: true, effort: 1 })), type: "image/webp" };
     case "gif":

@@ -159,8 +159,8 @@ function unreceivedOf(said: Marked, metadata: Record<string, unknown> | null, fi
   ];
 }
 
-// The emoji the sticker a message is was sent for, as the metadata names it under `sticker`, in the shape Telegram's
-// both accounts hand a sticker over in (bmo-telegram's `docs/reader.md`); null where the metadata names none.
+// The emoji the sticker a message is was sent for, as the metadata names it under `sticker`, in the shape a chat
+// service hands a sticker over in; null where the metadata names none.
 function stickerEmojiOf(metadata: Record<string, unknown> | null): string | null {
   const sticker = metadata?.sticker;
 

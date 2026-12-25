@@ -1,7 +1,7 @@
 import type { MessageAttachment, MessageExpression, MessageFormat } from "#shared/types";
 
 // The formatting a message's words were sent with, made into the fragments a bubble stands (docs/web.md,
-// 「Telegram formatting」). The words are cut wherever any entity begins or ends, the pieces joined back into
+// 「Message formatting」). The words are cut wherever any entity begins or ends, the pieces joined back into
 // runs that share one formatting, and the runs nested as the entities nest: a spoiler or a link holding what
 // stands under it, a pre or a quote standing as a block of its own. Where malformed data would cut a pair of
 // surrogates in two, the cut moves past the pair instead, and a custom emoji whose range no piece stands in

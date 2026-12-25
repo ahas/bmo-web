@@ -35,7 +35,7 @@ export const MEMORY_WRITER_CODES: Readonly<Record<string, string>> = {
 };
 
 /** The sentence saying where a memory kept under a service's key comes from, as that service states it, else the general
- * one (docs/boundary.md, 「The codes the packs render」); null for one written on the screen. */
+ * one (docs/web.md, 「What fills a slot」); null for one written on the screen. */
 export function sourceLine(key: string | null | undefined): string | null {
   if (key === null || key === undefined) return null;
 

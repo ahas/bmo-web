@@ -5261,7 +5261,7 @@ supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. 
   visit, and is made no link. The rule reaches the words inside a quoted block as it reaches those outside one. The
   inline URL buttons Telegram attached under a message's words are links too: each stands under the message's
   content as its label, opening its address as a link does.
-- **Telegram formatting** — the words of a message that is not drawn as markdown stand with the formatting the chat
+- **Message formatting** — the words of a message that is not drawn as markdown stand with the formatting the chat
   service sent them with. The receiver keeps each message's metadata as it arrived, the Telegram words and their
   entities among them; for every message whose bubble may draw its words this way — a person's message with words,
   and any message that carried a file, an agent's answer with a custom emoji among them — the console server reads

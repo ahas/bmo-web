@@ -1,5 +1,5 @@
 <template>
-  <!-- The fragments a message's formatting stands (docs/web.md, 「Telegram formatting」), nested as its
+  <!-- The fragments a message's formatting stands (docs/web.md, 「Message formatting」), nested as its
        entities nested. A spoiler holds its words under a blur until pressed; a quote with its rule, an
        expandable one closed to a few lines until pressed; a link opens in a new tab, and an address a run
        carries on its own opens beside it. An item number a run carries links to that item. -->

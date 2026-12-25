@@ -91,7 +91,7 @@
 
           <!-- What goes live: the items a hold waits to put up, or every commit the deploy carries, oldest
                first, then the commit itself. A commit whose subject names an item opens that item in the TODO
-               panel. Past three entries the list stands folded as a long quote of a Telegram message does: the
+               panel. Past three entries the list stands folded as a long quoted message does: the
                first three and how many more, a press on the list opening it whole in place and the next closing
                it again, a press on an entry's link being the link's own. -->
           <div v-if="entries.length > 0 || commit !== null" class="flex flex-col gap-1">
@@ -330,7 +330,7 @@ const entries = computed<Entry[]>(() => [
   ...brings.value.map((one) => ({ key: `commit-${one.commit}`, kind: "commit" as const, one }))
 ]);
 
-// How many entries the list shows while it stands folded, as a long quote of a Telegram message shows its first
+// How many entries the list shows while it stands folded, as a long quoted message shows its first
 // lines; a list no longer than that has nothing to fold.
 const FOLDED_ENTRIES = 3;
 const unfolded = ref(false);

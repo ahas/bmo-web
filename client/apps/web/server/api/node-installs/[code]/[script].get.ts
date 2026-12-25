@@ -3,7 +3,7 @@ import { watchInstalls } from "../../../utils/node-installs";
 import { machineWording } from "../../../utils/slots";
 
 // The script an install line fetches by its code, with no sign-in (docs/web.md, 「Access」; docs/accounts.md, 「A
-// node added by an install code」): the machine's jake install, handed its hub, credential and name. It is kept by
+// node added by an install code」): the machine's node install, handed its hub, credential and name. It is kept by
 // no cache on the way and written to no log, and a fetch starts the watch that sets the machine as its account's
 // node once it attaches. A refusal answers its status with a sentence the install line shows.
 export default defineEventHandler(async (event): Promise<string> => {

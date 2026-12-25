@@ -13,7 +13,7 @@ export interface DesktopSwitch {
   on: boolean;
 }
 
-/** The update channels the app takes (jake's docs/desktop.md, 「The update channel」), in the order they are offered. */
+/** The update channels the app takes (the desktop app's docs, 「The update channel」), in the order they are offered. */
 export const DESKTOP_CHANNELS = ["stable", "preview", "nightly"] as const;
 
 export type DesktopChannel = (typeof DESKTOP_CHANNELS)[number];
@@ -61,7 +61,7 @@ interface BridgeWindow {
   __TAURI_INTERNALS__?: { invoke?: Invoke };
 }
 
-/** The switches the console has words for (jake's docs/desktop.md, 「Settings」): each one's name and, where the name
+/** The switches the console has words for (the desktop app's docs, 「Settings」): each one's name and, where the name
  *  needs it, the muted line under it, by their keys in the language pack. */
 export const DESKTOP_SWITCH_WORDS = {
   keepControlWhileLocked: { label: "desktop.label.keep_control_while_locked", hint: "desktop.message.keep_control_while_locked" },
@@ -134,7 +134,7 @@ function pairingOf(answer: unknown): string | null {
 
 /**
  * The code of the pairing the app holds open for the PC it runs on, opened where it holds none, which a sign-in on the
- * app carries so the PC attaches as the account's node (jake's docs/desktop.md, 「Signing in on the app」); none in a
+ * app carries so the PC attaches as the account's node (the desktop app's docs, 「Signing in on the app」); none in a
  * browser, and in an app too old to offer it.
  */
 export async function desktopPairing(): Promise<string | null> {
@@ -163,7 +163,7 @@ export async function tellDesktopSession(account: string | null): Promise<string
   }
 }
 
-/** The update the app keeps, downloaded and checked, waiting to be installed (jake's docs/desktop.md, 「Updating
+/** The update the app keeps, downloaded and checked, waiting to be installed (the desktop app's docs, 「Updating
  *  quietly」); none while it keeps none. */
 export interface DesktopUpdate {
   version: string | null;

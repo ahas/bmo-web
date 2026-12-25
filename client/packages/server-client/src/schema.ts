@@ -740,9 +740,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The system mail as set, whether it is set up, whether its secret stands, and bmo-mail's outgoing servers; the administrator's. */
+        /** The system mail as set, whether it is set up, whether its secret stands, and the mail service's outgoing servers; the administrator's. */
         get: operations["systemMail"];
-        /** Writes the system mail whole: bmo-mail's outgoing server, the sender and the secret's name; the administrator's. */
+        /** Writes the system mail whole: the mail service's outgoing server, the sender and the secret's name; the administrator's. */
         put: operations["setSystemMail"];
         post?: never;
         delete?: never;
@@ -3490,10 +3490,10 @@ export interface components {
             agent: string;
             left: boolean;
         };
-        /** @description One of bmo-mail's outgoing server records, as the system mail is chosen from them. */
+        /** @description One of the mail service's outgoing server records, as the system mail is chosen from them. */
         MailServer: {
             host: string;
-            /** @description bmo-mail's opaque id of the record. */
+            /** @description The mail service's opaque id of the record. */
             id: string;
             name: string;
         };
@@ -4878,14 +4878,14 @@ export interface components {
         };
         /**
          * @description The system mail as set, with whether it is set up, whether the secret it names stands, and the outgoing servers
-         *     bmo-mail offers.
+         *     The mail service offers.
          */
         SystemMail: {
-            /** @description bmo-mail is reached, a server is chosen and a sender's address stands. */
+            /** @description The mail service is reached, a server is chosen and a sender's address stands. */
             configured: boolean;
             from: string;
             fromName: string;
-            /** @description bmo-mail answered the list of its outgoing servers. */
+            /** @description The mail service answered the list of its outgoing servers. */
             mailService: boolean;
             /** @default null */
             secret: string | null;
@@ -4896,7 +4896,7 @@ export interface components {
             servers: components["schemas"]["MailServer"][];
         };
         /**
-         * @description The system mail as the administrator sets it: one of bmo-mail's outgoing servers, the sender's address and name,
+         * @description The system mail as the administrator sets it: one of the mail service's outgoing servers, the sender's address and name,
          *     and the secret it signs in with.
          */
         SystemMailAsk: {
@@ -4908,13 +4908,13 @@ export interface components {
              */
             fromName: string;
             /**
-             * @description The name of a secret of the kind `account-login` in the platform's space, which bmo-mail signs in to the server
+             * @description The name of a secret of the kind `account-login` in the platform's space, which the mail service signs in to the server
              *     with; none for a server that asks for no sign-in.
              * @default null
              */
             secret: string | null;
             /**
-             * @description The outgoing server's id at bmo-mail; none leaves system mail not set up.
+             * @description The outgoing server's id at the mail service; none leaves system mail not set up.
              * @default null
              */
             server: string | null;

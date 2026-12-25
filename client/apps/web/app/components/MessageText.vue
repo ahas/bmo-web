@@ -2,7 +2,7 @@
   <!-- A message written in markdown stands as its chat shows it, unless an expression sits inside it or the
        metadata carried formatting: an expression and every format are placed by their offset into the text as
        written, and formatting taken out of the text would move every offset after it, so such a bubble reads
-       its formatting off the entities instead (docs/web.md, 「Telegram formatting」). A web address in the
+       its formatting off the entities instead (docs/web.md, 「Message formatting」). A web address in the
        words opens in a new tab, as it does in the markdown. Words chosen with the mouse are copied as the bubble
        shows them (domain/bubble-copy). -->
   <div v-if="pasted" class="flex flex-col gap-1">
@@ -46,7 +46,7 @@ function copied(event: ClipboardEvent): void {
 
 <style>
 /* Inline code, a pre block and a quote inside a bubble stand on surfaces stepped from the bubble's own
-   ground, as every surface inside one does (docs/web.md, 「Telegram formatting」, 「The conversation's
+   ground, as every surface inside one does (docs/web.md, 「Message formatting」, 「The conversation's
    measures」). */
 .tg-code {
   padding: 0.1em 0.35em;
@@ -88,7 +88,7 @@ function copied(event: ClipboardEvent): void {
 }
 
 /* An expandable quote stands closed to a few lines until pressed, and a press opens it whole (docs/web.md,
-   「Telegram formatting」); it and its spoilers take their ground and its changes from the bubble's own
+   「Message formatting」); it and its spoilers take their ground and its changes from the bubble's own
    surfaces. */
 .tg-quote--press {
   cursor: pointer;

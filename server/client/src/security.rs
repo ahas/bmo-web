@@ -8,21 +8,21 @@ use serde::{Deserialize, Serialize};
 /// The header a call names the console's session by: the value of the session cookie it holds.
 pub const SESSION_ID: &str = "session-id";
 
-/// One of bmo-mail's outgoing server records, as the system mail is chosen from them.
+/// One of the mail service's outgoing server records, as the system mail is chosen from them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct MailServer {
-  /// bmo-mail's opaque id of the record.
+  /// The mail service's opaque id of the record.
   pub id: String,
   pub name: String,
   pub host: String,
 }
 
-/// The system mail as the administrator sets it: one of bmo-mail's outgoing servers, the sender's address and name,
+/// The system mail as the administrator sets it: one of the mail service's outgoing servers, the sender's address and name,
 /// and the secret it signs in with.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SystemMailAsk {
-  /// The outgoing server's id at bmo-mail; none leaves system mail not set up.
+  /// The outgoing server's id at the mail service; none leaves system mail not set up.
   #[serde(default)]
   pub server: Option<String>,
   /// The sender's address every mail goes from.
@@ -30,14 +30,14 @@ pub struct SystemMailAsk {
   /// The sender's name, empty for none.
   #[serde(default)]
   pub from_name: String,
-  /// The name of a secret of the kind `account-login` in the platform's space, which bmo-mail signs in to the server
+  /// The name of a secret of the kind `account-login` in the platform's space, which the mail service signs in to the server
   /// with; none for a server that asks for no sign-in.
   #[serde(default)]
   pub secret: Option<String>,
 }
 
 /// The system mail as set, with whether it is set up, whether the secret it names stands, and the outgoing servers
-/// bmo-mail offers.
+/// The mail service offers.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SystemMail {
@@ -47,11 +47,11 @@ pub struct SystemMail {
   pub from_name: String,
   #[serde(default)]
   pub secret: Option<String>,
-  /// bmo-mail is reached, a server is chosen and a sender's address stands.
+  /// The mail service is reached, a server is chosen and a sender's address stands.
   pub configured: bool,
   /// The secret named stands in the platform's space; true where none is named.
   pub secret_stands: bool,
-  /// bmo-mail answered the list of its outgoing servers.
+  /// The mail service answered the list of its outgoing servers.
   pub mail_service: bool,
   pub servers: Vec<MailServer>,
 }

@@ -10,7 +10,7 @@ import type { ExactMessageId } from "#shared/types";
 // file is held to are this app's: the types each kind may be and the kinds that leave only as a file to keep.
 // The receiver answers the stretch a player asks for.
 //
-// Audio, video, ordinary downloads, and Telegram visual assets share this authenticated route.
+// Audio, video, ordinary downloads, and chat services' visual assets share this authenticated route.
 
 /** One of a message's files as the receiver lists it (its `docs/boundary-api.md`, 「A message's files and picture」). */
 export interface ReceivedFile {

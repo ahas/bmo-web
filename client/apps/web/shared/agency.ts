@@ -107,7 +107,7 @@ export interface ModelView {
   // When the engine last answered a health probe, in unix seconds, where it ever has; absent from a
   // registration answered before the agency kept it.
   lastAnsweredAt?: number | null;
-  // The arbiter service its engine is, where it names one, and whether that service's instances keep role files.
+  // The card service its engine is, where it names one, and whether that service's instances keep role files.
   cardService?: string | null;
   roleFiles?: boolean;
   // Every supervisor, role and repository whose order or pin names it, and every model file standing behind it, as

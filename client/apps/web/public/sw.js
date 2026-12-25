@@ -105,7 +105,7 @@ self.addEventListener("fetch", (event) => {
 //
 // Nothing rings for what a screen is already showing. The console keeps a live stream open in
 // every open tab and puts the news on the screen itself, so a second bell for something already
-// in front of them is noise — but only for that screen: a visible tab on the siren page knows
+// in front of them is noise — but only for that screen: a visible tab on the cache page knows
 // nothing of a question standing in the queue's panel, and that one still rings.
 function samePlace(clientUrl, target) {
   try {

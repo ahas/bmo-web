@@ -5292,7 +5292,7 @@ security:
     disable_detail: "该账户将无法登录，所有已登录设备都会退出登录。"
     enable_ask: "要重新启用此账户吗？"
     enable_detail: "该账户将可以重新登录。"
-    mail_no_service: "无法连接 bmo-mail，因此无法选择发件服务器。"
+    mail_no_service: "无法连接邮件服务，因此无法选择发件服务器。"
     secret_missing: "所选密钥不在密钥库中。"
     test_sent: "测试邮件已发送。"
     require_detail: "未设置的人员将在下次登录时被引导去设置两步验证。"

@@ -151,7 +151,7 @@ function chooseKey(value: string): void {
   if (value !== NEW) form.value.keyFile = value === NONE ? null : value;
 }
 
-// The registry's own registrations a provider may list: a registration naming a card service is the arbiter's to
+// The registry's own registrations a provider may list: a registration naming a card service is the card manager's to
 // place, so none is offered. A model the provider lists that the read does not carry stands as its key.
 const { data: models, execute: readModels } = useFetch<ModelPage>("/api/models", { key: "models:all", lazy: true, server: false, immediate: false });
 const modelChoices = computed(() => {

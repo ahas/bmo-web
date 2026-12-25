@@ -1041,8 +1041,8 @@ export async function readWorkNodes(): Promise<WorkNodeView[]> {
   return page.items.filter((node) => node.takesJobs).map((node) => ({ name: node.name, label: node.label === "" ? node.name : node.label, kind: nodeKindWord(node.kind) }));
 }
 
-// How a node is reached, in the pack's words: SSH, or the hub's own word for a node reached through one, which the agency
-// calls `jake`.
+// How a node is reached, in the pack's words: SSH, or the hub's own word for a node reached through one, the agency's
+// `hub` kind.
 function nodeKindWord(kind: string): string {
   if (kind === "ssh") return wording("hardware.label.kind_ssh");
   if (kind === "hub") return machineWording("hardware.label.kind_hub");

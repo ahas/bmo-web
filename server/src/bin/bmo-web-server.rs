@@ -64,7 +64,7 @@ enum Verb {
     #[arg(long)]
     administrator: bool,
   },
-  /// Writes the document wording files bmo-artifact reads, one to a language, from the language pack
+  /// Writes the document wording files a document's renderer reads, one to a language, from the language pack
   /// (docs/language-pack.md, 「What other units read」).
   Wording {
     /// The folder the files are written into, each as `documents.<language>.yaml`.

@@ -1,5 +1,5 @@
 //! What keeps an account its holder's beyond the password (docs/accounts.md, 「Account security」): the platform's own
-//! mail through bmo-mail, the sign-in with its guard and its second factor, a password set again by a link, an
+//! mail through the mail service, the sign-in with its guard and its second factor, a password set again by a link, an
 //! email's verification, the sessions a person sees and ends, and the administrator's and a person's heads' acts on
 //! an account. Every token, code and session id is kept hashed; nothing here answers a secret's value.
 

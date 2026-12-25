@@ -166,8 +166,8 @@ function clampArtifactWidth(next: number): number {
 
 /** The artifacts tab's width: half the window until it is dragged, then as dragged, kept in this browser. */
 export function useArtifactPanelWidth(): ArtifactPanelWidth {
-  const width = useState<number>("bmo-artifact-panel-width", () => 640);
-  const max = useState<number>("bmo-artifact-panel-max", () => 1_280);
+  const width = useState<number>("document-panel-width", () => 640);
+  const max = useState<number>("document-panel-max", () => 1_280);
 
   if (import.meta.client && !restoredArtifactWidth) {
     restoredArtifactWidth = true;

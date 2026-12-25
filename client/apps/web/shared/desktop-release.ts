@@ -1,5 +1,5 @@
 // The desktop app's current release as the download page reads it (docs/web.md, 「The desktop app's download
-// page」): the release read jake publishes beside the app's builds (jake's docs/desktop.md, 「The read the console
+// page」): the release read the app publishes beside its builds (the desktop app's docs, 「The read the console
 // uses」), checked and handed on by the console's server.
 
 /** One installer of a release: the platform and format it is for, and the file a person downloads and checks. */

@@ -112,7 +112,7 @@ export const SCREENS: readonly Screen[] = [
   { label: "screens.label.documents", to: "/documents", icon: "i-material-symbols-library-books-outline", nested: false, section: "administration" },
   // The job pipelines drawn as node graphs, each edited and saved as a new version.
   { label: "screens.label.pipelines", to: "/pipelines", icon: "i-material-symbols-account-tree-outline", nested: false, administrator: true, section: "administration" },
-  // Every machine's hardware, bmo-node's, and the card master's board of every node's card, a tab each. Each
+  // Every machine's hardware, as the machines' service keeps it, and the card master's board of every node's card, a tab each. Each
   // machine's own monitor stands below its address.
   { label: "screens.label.monitor", to: "/monitor", icon: "i-material-symbols-monitor-heart-outline", nested: true, tabs: monitorTabs([]), section: "administration" },
   // The organisation and the people in it, and the platform's own settings at its platform node, a tab to a section.

@@ -6,7 +6,7 @@ pub(super) fn add(document: &mut Document) {
   add!(
     document,
     "GET", "/mail", "systemMail", "Account security",
-    "The system mail as set, whether it is set up, whether its secret stands, and bmo-mail's outgoing servers; the administrator's.",
+    "The system mail as set, whether it is set up, whether its secret stands, and the mail service's outgoing servers; the administrator's.",
     params: vec![owner_key()], body: None,
     answers: vec![(200, json_answer::<SystemMail>(&mut document.generator))],
     codes: vec!["unauthorized", "forbidden", "not-in-force", "database", "failed"]
@@ -14,7 +14,7 @@ pub(super) fn add(document: &mut Document) {
   add!(
     document,
     "PUT", "/mail", "setSystemMail", "Account security",
-    "Writes the system mail whole: bmo-mail's outgoing server, the sender and the secret's name; the administrator's.",
+    "Writes the system mail whole: the mail service's outgoing server, the sender and the secret's name; the administrator's.",
     params: vec![owner_key()], body: Some(json!(document.generator.subschema_for::<SystemMailAsk>())),
     answers: vec![(200, json_answer::<SystemMail>(&mut document.generator))],
     codes: vec!["bad-request", "bad-mail", "unauthorized", "forbidden", "not-in-force", "database", "failed"]

@@ -5292,7 +5292,7 @@ security:
     disable_detail: "ログインできなくなり、ログイン中のすべての端末からログアウトします。"
     enable_ask: "アカウントを再び有効化しますか?"
     enable_detail: "再びログインできるようになります。"
-    mail_no_service: "bmo-mail に接続できないため、送信サーバーを選べません。"
+    mail_no_service: "メールサービスに接続できないため、送信サーバーを選べません。"
     secret_missing: "選んだシークレットがシークレット保管庫にありません。"
     test_sent: "テストメールを送りました。"
     require_detail: "未設定の人は、次回ログイン時に2段階認証の設定へ案内されます。"

@@ -1,7 +1,7 @@
 <template>
   <!-- A video a message carried, as the shared player's still (docs/web.md, the room screen's attachments section):
        its first frame with the play mark and the length over it, running to the bubble's edges with no corners or
-       edge of its own, so the bubble's corners cut it. Where Telegram said what shape it is, it stands in that shape
+       edge of its own, so the bubble's corners cut it. Where the chat service said what shape it is, it stands in that shape
        from the first frame, no taller than 20rem and no wider than the bubble. A press opens the full player over the
        screen, which plays one at a time with the room's sounds. The still asks a bubble fitted to it for its
        picture's width at the full 20rem height, and a bubble holding a picture is never wider than 20rem, so it asks

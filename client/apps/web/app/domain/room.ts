@@ -46,7 +46,7 @@ export type MessageSide = "left" | "right";
 // How one message is handed to the chat components: an agent answers, so it takes the assistant
 // role and the assistant's side; everyone else is a user. What an agent says is kept as the markdown
 // it wrote, so its words stand as that markdown; what a person says reaches the archive with
-// Telegram's formatting already taken off, so it stands as the characters it is.
+// the chat service's formatting already taken off, so it stands as the characters it is.
 export interface MessageLook {
   role: "assistant" | "user";
   side: MessageSide;
@@ -364,7 +364,7 @@ export interface FeedItem {
   // Whether the message was said aloud in a live talk.
   live?: boolean;
   look: MessageLook;
-  // The chat components take the AI SDK part shape; a Telegram message is one text part.
+  // The chat components take the AI SDK part shape; a chat message is one text part.
   parts: TextPart[];
   judgements: JudgementMark[];
   // Null for everything the archive holds; set while a message of the owner's own is still on
@@ -648,7 +648,7 @@ export type FeedRead =
  * A number it does not hold, or news carrying none, is a new message standing past everything held, so
  * one read past the newest row brings all of them, with whatever news never arrived.
  *
- * What the room holds is the only way to tell the two apart: a room mixes Telegram's numbers, counting
+ * What the room holds is the only way to tell the two apart: a room mixes the chat service's numbers, counting
  * up from one, with the archive's own, counting down below zero, and the two rank against each other
  * by nothing at all. A room holding nothing has no position to read past, so it reads the page.
  */
@@ -733,7 +733,7 @@ export interface RoomFeed {
  * The room's line after a page arrives. A page comes back in the order the archive keeps the room
  * in — by the moment each message was said, and for two said in the same second by the order the
  * archive stored them — and that order cannot be rebuilt from the numbers: a word from the console
- * is numbered below zero and one from Telegram above it, so sorting by number would stand every
+ * is numbered below zero and one from the chat service above it, so sorting by number would stand every
  * console word ahead of the whole room. So a page keeps the order it came in, and the rows it
  * shares with what the room holds say where the rest of it stands (docs/web.md, 「A page joins the
  * room's line where its rows stand」). A row the room already holds is replaced where it stands

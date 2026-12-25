@@ -8,7 +8,7 @@
        own node or else the one the service takes until they choose, their default for a chat service and their own
        machine for a node service, and named alone where they reach one; a node the account names that they no longer
        reach is kept and marked so, with the choice to take another, and nodes that could not be read are said so rather
-       than taken for none; the guide a service declares, as Telegram's app registration, and the fields the service
+       than taken for none; the guide a service declares, as a chat service's app registration, and the fields the service
        signs the reader's own account in with, each masked where its name says a credential and never read back. Under
        them, the reader is shown whether the rooms their own accounts read that were never added are kept. -->
   <div class="flex flex-col gap-4" :aria-busy="saving">

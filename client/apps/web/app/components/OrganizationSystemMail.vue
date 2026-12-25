@@ -1,6 +1,6 @@
 <template>
   <!-- The system mail tab at the platform node (docs/web.md, 「System and organisation」, the mail tab): the system mail the platform sends its own mail
-       through — one of bmo-mail's outgoing servers kept for the platform, the sender and the name of the secret it signs
+       through — one of the mail service's outgoing servers kept for the platform, the sender and the name of the secret it signs
        in with, summed up on a row whose button opens the form in a dialog with its one save — and a test mail sent through it once it is set up. -->
   <div class="flex flex-col gap-4">
     <FailedRead v-if="view === null && failure !== ''" class="py-3" :message="failure" :reading="reading" @retry="void read()" />

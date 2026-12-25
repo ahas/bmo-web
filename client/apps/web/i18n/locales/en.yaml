@@ -5272,7 +5272,7 @@ security:
     disable_detail: "It can no longer sign in, and every signed-in device is signed out."
     enable_ask: "Enable this account again?"
     enable_detail: "It can sign in again."
-    mail_no_service: "bmo-mail cannot be reached, so no sending server can be chosen."
+    mail_no_service: "The mail service cannot be reached, so no sending server can be chosen."
     secret_missing: "The chosen secret is not in the secret vault."
     test_sent: "Test mail sent."
     require_detail: "People without it are led to set it up at their next sign-in."

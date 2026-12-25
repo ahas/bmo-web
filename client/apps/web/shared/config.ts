@@ -199,16 +199,16 @@ export const TODO_SEARCH_LIMIT = 200;
 export const CONTROL_CHECKING = "control.status.checking";
 export const CONTROL_UNREACHABLE = "control.error.unreachable";
 
-// A model run is not a Telegram message. Keep the control request bounded without imposing any
+// A model run is not a chat message. Keep the control request bounded without imposing any
 // message length on jobs, searches and gate probes.
 export const MAX_RUN_PROMPT_LENGTH = 1_000_000;
 
-// What the owner may send into a room at once, words or the words beside a file. A Telegram
+// What the owner may send into a room at once, words or the words beside a file. A chat
 // message holds far less, and the bot divides what does not fit into consecutive messages, so
 // this only keeps one request bounded.
 export const MAX_SAY_TEXT_LENGTH = 100_000;
 
-// What one Telegram message and one caption hold. Words past the first go as a message of their
+// What one chat message and one caption hold. Words past the first go as a message of their
 // own and past the second go ahead of the file, so the console knows the room's copy by them.
 export const MESSAGE_LENGTH = 4096;
 export const CAPTION_LENGTH = 1024;

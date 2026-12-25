@@ -93,7 +93,7 @@ delete of an account or a unit.
 
 ## The node install line
 
-- **Any session that holds `room.tools` gives its owner the line that adds a Jake node to their account:** the
+- **Any session that holds `room.tools` gives its owner the line that adds a node to their account:** the
   entry `bmo/node_install_command` of `tools/node-install`, its input an empty object, answered by the same
   `bmo-web tool`. It asks for a node install as the session record's owner account itself (`Owner-Key` that
   account, no administrator role), so the node attaches as that account's (`docs/accounts.md`, 「A node added by an

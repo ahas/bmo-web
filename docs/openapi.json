@@ -2676,13 +2676,13 @@
         "type": "object"
       },
       "MailServer": {
-        "description": "One of bmo-mail's outgoing server records, as the system mail is chosen from them.",
+        "description": "One of the mail service's outgoing server records, as the system mail is chosen from them.",
         "properties": {
           "host": {
             "type": "string"
           },
           "id": {
-            "description": "bmo-mail's opaque id of the record.",
+            "description": "The mail service's opaque id of the record.",
             "type": "string"
           },
           "name": {
@@ -6692,10 +6692,10 @@
         "type": "object"
       },
       "SystemMail": {
-        "description": "The system mail as set, with whether it is set up, whether the secret it names stands, and the outgoing servers\nbmo-mail offers.",
+        "description": "The system mail as set, with whether it is set up, whether the secret it names stands, and the outgoing servers\nThe mail service offers.",
         "properties": {
           "configured": {
-            "description": "bmo-mail is reached, a server is chosen and a sender's address stands.",
+            "description": "The mail service is reached, a server is chosen and a sender's address stands.",
             "type": "boolean"
           },
           "from": {
@@ -6705,7 +6705,7 @@
             "type": "string"
           },
           "mailService": {
-            "description": "bmo-mail answered the list of its outgoing servers.",
+            "description": "The mail service answered the list of its outgoing servers.",
             "type": "boolean"
           },
           "secret": {
@@ -6746,7 +6746,7 @@
         "type": "object"
       },
       "SystemMailAsk": {
-        "description": "The system mail as the administrator sets it: one of bmo-mail's outgoing servers, the sender's address and name,\nand the secret it signs in with.",
+        "description": "The system mail as the administrator sets it: one of the mail service's outgoing servers, the sender's address and name,\nand the secret it signs in with.",
         "properties": {
           "from": {
             "description": "The sender's address every mail goes from.",
@@ -6759,7 +6759,7 @@
           },
           "secret": {
             "default": null,
-            "description": "The name of a secret of the kind `account-login` in the platform's space, which bmo-mail signs in to the server\nwith; none for a server that asks for no sign-in.",
+            "description": "The name of a secret of the kind `account-login` in the platform's space, which the mail service signs in to the server\nwith; none for a server that asks for no sign-in.",
             "type": [
               "string",
               "null"
@@ -6767,7 +6767,7 @@
           },
           "server": {
             "default": null,
-            "description": "The outgoing server's id at bmo-mail; none leaves system mail not set up.",
+            "description": "The outgoing server's id at the mail service; none leaves system mail not set up.",
             "type": [
               "string",
               "null"
@@ -11101,7 +11101,7 @@
             "description": "A refusal or failure: unauthorized, forbidden, not-in-force, database, failed"
           }
         },
-        "summary": "The system mail as set, whether it is set up, whether its secret stands, and bmo-mail's outgoing servers; the administrator's.",
+        "summary": "The system mail as set, whether it is set up, whether its secret stands, and the mail service's outgoing servers; the administrator's.",
         "tags": [
           "Account security"
         ],
@@ -11158,7 +11158,7 @@
             "description": "A refusal or failure: bad-request, bad-mail, unauthorized, forbidden, not-in-force, database, failed"
           }
         },
-        "summary": "Writes the system mail whole: bmo-mail's outgoing server, the sender and the secret's name; the administrator's.",
+        "summary": "Writes the system mail whole: the mail service's outgoing server, the sender and the secret's name; the administrator's.",
         "tags": [
           "Account security"
         ],

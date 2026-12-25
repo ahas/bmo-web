@@ -97,7 +97,7 @@ import { useReadFailure } from "~/domain/events";
 import { countText } from "~/domain/numbers";
 import { releaseStanding } from "~/domain/prompt-release";
 import { usePolling } from "~/domain/polling";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 
 import type { RolesView, RoleView } from "#shared/axes";
 import type { DropdownMenuItem } from "@nuxt/ui";

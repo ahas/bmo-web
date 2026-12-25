@@ -87,7 +87,7 @@ import { providerWord, shortOnProvider, useProviders } from "~/domain/axes";
 import { useAgentScope } from "~/domain/agent-scope";
 import { useReadFailure } from "~/domain/events";
 import { countText } from "~/domain/numbers";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 import { checkoutJobText, jobLink } from "~/domain/status";
 
 import type { RepositoryView } from "#shared/axes";

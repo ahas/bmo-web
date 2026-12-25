@@ -3,7 +3,7 @@ import { keyBeside, roadText, shownName } from "./axes";
 import type { AvatarProps } from "@nuxt/ui";
 import type { RoleView } from "#shared/axes";
 import type { Translate } from "#shared/wording";
-import type { CellChoice } from "./settings-cells";
+import type { CellChoice } from "bmo-ui/app/domain/settings-cells";
 import type { TodoItem } from "#shared/types";
 
 // Whom an item's work runs on, as its detail chooses it (docs/web.md, the TODO panel's section): one agent, or a model

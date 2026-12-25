@@ -30,8 +30,8 @@ export function emptyFallbackView(): FallbackView {
 }
 
 // The cells a settings table is built of, as every screen's settings table names them.
-export { CELL_BUTTON, CELL_TEXT } from "./settings-cells";
-export type { CellChoice } from "./settings-cells";
+export { CELL_BUTTON, CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
+export type { CellChoice } from "bmo-ui/app/domain/settings-cells";
 
 // One place the settings search can land on: the tab it stands in, the row it is, and every text the row shows or
 // holds.

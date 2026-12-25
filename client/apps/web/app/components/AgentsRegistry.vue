@@ -134,7 +134,7 @@ import { refusalOf, shownName } from "~/domain/axes";
 import { useConfirm } from "~/domain/confirm";
 import { useReadFailure } from "~/domain/events";
 import { emptyModelForm, healthMark, healthText, modelChange, modelCreate, modelForm, modelRefusalPlace, registrationName, usedByText } from "~/domain/registry";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 import { isAdministrator } from "~/domain/access";
 import { laidAddresses, mostRunsText } from "~/domain/provider-forms";
 

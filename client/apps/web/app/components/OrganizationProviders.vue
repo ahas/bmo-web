@@ -123,7 +123,7 @@ import { loginText } from "#shared/claude-logins";
 import { emptyFallbackView } from "~/domain/agent-settings";
 
 import { useConfirm } from "~/domain/confirm";
-import { CELL_TEXT, CELL_TEXT_LINE } from "~/domain/settings-cells";
+import { CELL_TEXT, CELL_TEXT_LINE } from "bmo-ui/app/domain/settings-cells";
 import { useReadFailure } from "~/domain/events";
 import { useAccountNames } from "~/domain/nodes";
 import { useProviderKeys } from "~/domain/provider-keys";

@@ -82,7 +82,7 @@ import { useNarrow } from "bmo-ui/app/domain/screen";
 import { filterRecords, matchFields } from "bmo-ui/shared/search";
 
 import { countText } from "~/domain/numbers";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 
 import type { SearchField } from "bmo-ui/shared/search";
 import type { SettingsColumn } from "~/domain/settings-columns";

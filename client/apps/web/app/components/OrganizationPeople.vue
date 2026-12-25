@@ -290,7 +290,7 @@ import {
   withRosterRow,
   withRosterView
 } from "~/domain/roster";
-import { CELL_TEXT, CELL_TEXT_LINE } from "~/domain/settings-cells";
+import { CELL_TEXT, CELL_TEXT_LINE } from "bmo-ui/app/domain/settings-cells";
 
 import type { Organization } from "~/domain/organization";
 import type { RosterView } from "~/domain/roster";

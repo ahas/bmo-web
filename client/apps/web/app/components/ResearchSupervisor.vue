@@ -36,7 +36,7 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useReadFailure } from "~/domain/events";
 
 import type { ResearchSupervisorView, SupervisorView } from "#shared/axes";
-import type { CellChoice } from "~/domain/settings-cells";
+import type { CellChoice } from "bmo-ui/app/domain/settings-cells";
 import type { TableColumn } from "@nuxt/ui";
 
 const props = withDefaults(defineProps<{ query?: string }>(), { query: "" });

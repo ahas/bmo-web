@@ -87,7 +87,7 @@ import { useConfirm } from "~/domain/confirm";
 import { useReadFailure } from "~/domain/events";
 import { countText } from "~/domain/numbers";
 import { offersPutBack, releaseStanding } from "~/domain/prompt-release";
-import { CELL_BUTTON, CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_BUTTON, CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 
 import type { BasePromptsView, BasePromptView } from "#shared/base-prompts";
 import type { DropdownMenuItem } from "@nuxt/ui";

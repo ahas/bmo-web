@@ -64,7 +64,7 @@ import { useConfirm } from "~/domain/confirm";
 import { groupRead } from "~/domain/group-read";
 import { personBase } from "~/domain/person-panes";
 import { agentAvatar } from "~/domain/room";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 import { agentLink } from "~/domain/status";
 
 import type { DropdownMenuItem } from "@nuxt/ui";

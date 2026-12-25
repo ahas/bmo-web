@@ -192,7 +192,7 @@ import { roadText, useProviders } from "~/domain/axes";
 import { roadLine } from "~/domain/own-agents";
 import { agentAvatar } from "~/domain/room";
 import { useSectionAccess } from "~/domain/section-access";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 import { mayRead } from "#shared/sections";
 import { DECLARATION_GROUPS } from "#shared/organisation-supply";
 

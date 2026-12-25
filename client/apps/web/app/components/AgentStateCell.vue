@@ -71,7 +71,7 @@
 import { HintTip, ItemTip } from "#components";
 
 import { doingFor } from "~/domain/agent-state";
-import { CELL_BUTTON_LINE, CELL_TEXT, CELL_TEXT_LINE } from "~/domain/settings-cells";
+import { CELL_BUTTON_LINE, CELL_TEXT, CELL_TEXT_LINE } from "bmo-ui/app/domain/settings-cells";
 
 import type { DropdownMenuItem } from "@nuxt/ui";
 import type { AgentDoing } from "~/domain/agent-state";

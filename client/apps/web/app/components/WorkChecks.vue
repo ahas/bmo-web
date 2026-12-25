@@ -74,7 +74,7 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useConfirm } from "~/domain/confirm";
 import { useReadFailure } from "~/domain/events";
 import { countText } from "~/domain/numbers";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 
 import type { DropdownMenuItem } from "@nuxt/ui";
 import type { WorkCheck, WorkCheckList } from "#shared/agency";

@@ -94,7 +94,7 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { DECLARATION_GROUPS } from "#shared/organisation-supply";
 import { UNIT_KEY } from "~/domain/organization";
 import { roadLine } from "~/domain/own-agents";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 
 import type { Organization } from "~/domain/organization";
 import type { DeclarationGroup, DeclarationView, DeclarationsView } from "#shared/organisation-supply";

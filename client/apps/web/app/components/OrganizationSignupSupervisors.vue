@@ -112,7 +112,7 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useOpenedWith } from "bmo-ui/app/domain/form-save";
 
 import { nameShown } from "~/domain/bmo-profile";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 import { PROFILE_LIMITS } from "#shared/bmo-profile";
 
 import type { CompanyBmoView, OwnBmoParts } from "#shared/bmo-profile";

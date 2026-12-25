@@ -201,7 +201,7 @@ import { anyRunning, catalogueForm, catalogueRefusalPlace, catalogueSave, defaul
 import { useConfirm } from "~/domain/confirm";
 import { useReadFailure } from "~/domain/events";
 import { languageTag, useLanguage } from "~/domain/language";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 
 import type { CatalogueEntryView, CatalogueView } from "#shared/agency";
 import type { DropdownMenuItem } from "@nuxt/ui";

@@ -134,7 +134,7 @@ import { useOpenedWith } from "bmo-ui/app/domain/form-save";
 
 import { decidedLine, delegationChoices } from "~/domain/chain-decided";
 import { UNIT_KEY } from "~/domain/organization";
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 
 import type { Organization } from "~/domain/organization";
 import type { SettingsColumn } from "~/domain/settings-columns";

@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { CELL_TEXT } from "~/domain/settings-cells";
+import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 
 import type { SettingsColumn } from "~/domain/settings-columns";
 import type { PersonMachineRow, UnitMachineRow } from "#shared/person-machine";

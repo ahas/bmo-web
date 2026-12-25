@@ -4,11 +4,18 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// The check a production build ends on: it fails where a file the console loads while it runs is missing from the
-// build's output or stands empty, and names that file.
+// The check a production build ends on: it fails where a file the build must hold is missing from its output or
+// stands empty, and names that file.
 
 const SCRIPT = new URL("../../apps/web/scripts/built-assets.ts", import.meta.url).pathname;
-const FILES = ["vad.worklet.bundle.min.js", "silero_vad_v5.onnx", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"];
+const FILES = [
+  "public/live-talk/vad.worklet.bundle.min.js",
+  "public/live-talk/silero_vad_v5.onnx",
+  "public/live-talk/ort-wasm-simd-threaded.mjs",
+  "public/live-talk/ort-wasm-simd-threaded.wasm",
+  "public/licenses.txt",
+  "server/licenses.txt"
+];
 const folder = mkdtempSync(join(tmpdir(), "built-assets-"));
 
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
@@ -16,15 +23,14 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }));
 // The check run over an output folder holding each file with the words given for it, a file given none left out.
 function checked(name: string, words: (file: string) => string | null, offers = '{"vue":["ref"]}'): { code: number; said: string } {
   const output = join(folder, name);
-  const served = join(output, "public", "live-talk");
-
-  mkdirSync(served, { recursive: true });
+  mkdirSync(join(output, "public", "live-talk"), { recursive: true });
+  mkdirSync(join(output, "server"));
   writeFileSync(join(output, "console-offers.json"), offers);
 
   for (const file of FILES) {
     const held = words(file);
 
-    if (held !== null) writeFileSync(join(served, file), held);
+    if (held !== null) writeFileSync(join(output, file), held);
   }
 
   const ran = Bun.spawnSync([process.execPath, SCRIPT], { cwd: folder, env: { ...process.env, BMO_WEB_OUTPUT_DIR: name } });
@@ -43,6 +49,13 @@ describe("the built files check", () => {
     expect(code).toBe(1);
     expect(said).toContain(FILES[1]!);
     expect(said.trim().split("\n")).toHaveLength(1);
+  });
+
+  test("fails a build that lacks a licence notice", () => {
+    const { code, said } = checked("unnoticed", (file) => (file === "server/licenses.txt" ? null : "held"));
+
+    expect(code).toBe(1);
+    expect(said).toContain("server/licenses.txt");
   });
 
   test("fails a build that holds an empty file and names it", () => {

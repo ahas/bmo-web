@@ -145,7 +145,7 @@ function authorName({ author }: Manifest): string | undefined {
   return name?.trim() || undefined;
 }
 
-function address({ repository }: Manifest): string | undefined {
+function address(repository: Manifest["repository"]): string | undefined {
   const url = typeof repository === "string" ? repository : repository?.url;
 
   return url?.replace(/^git\+/, "").replace(/^git:\/\//, "https://").replace(/^github:/, "https://github.com/");
@@ -219,7 +219,7 @@ function packageEntry(folder: string, manifest: Manifest): Entry | { refusal: st
 
   if (!ids) return refusal("this licence is not allowed");
 
-  const source = address(manifest);
+  const source = address(manifest.repository);
   const needsSource = ids.some((id) => WITH_SOURCE.has(id));
   const lgpl = terms && ids.includes(LGPL) ? { terms, folder } : undefined;
 
@@ -254,7 +254,7 @@ function lgplTerms(entry: Entry, source: NoticeInput["source"]): { words: string
         `The source of ${name} as used here ships with this software:`,
         ...files.map((file) => `  license-sources/${name}-${version}/${file}`),
         "",
-        `The application that uses it is open source: ${source.repository}${commit}`,
+        `The application that uses it is open source: ${address(source.repository)}${commit}`,
         `To run it with a changed ${name}: check out that commit, run "bun install --frozen-lockfile" in client/,`,
         `replace the library's files in ${installed},`,
         `and run "bun run build" in client/apps/web/.`
@@ -273,7 +273,7 @@ function lgplTerms(entry: Entry, source: NoticeInput["source"]): { words: string
       `${name} is a shared library of its own, loaded while the software runs. You may replace it with your own build:`,
       ...libraries.map((file) => `  node_modules/${name}/${file}`),
       "",
-      `Its source: ${address(manifest)}, version ${version}. README.md below names the libraries it holds.`
+      `Its source: ${address(manifest.repository)}, version ${version}. README.md below names the libraries it holds.`
     ].join("\n"),
     readme: { title: "README.md", body: read(join(folder, "README.md")) }
   };

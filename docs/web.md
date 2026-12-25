@@ -12416,6 +12416,12 @@ The console stands as the systemd user unit this repository's `deploy/` holds, `
   「Room screen」). Everything else is Nitro's entry as it stands.
 - **A build takes a larger heap than Node gives by default.** Bundling the server runs past the default heap
   limit, so the build script raises it to six gigabytes (`NODE_OPTIONS=--max-old-space-size=6144`).
+- **A production build writes the licence notices of the third-party work it ships,** as plain text with each
+  library's name, version, licence and full licence texts. `public/licenses.txt`, served at
+  `<base>licenses.txt`, covers what the browser loads: the packages of the app's and the workers' chunks and
+  stylesheets, the icon sets and the fonts. `server/licenses.txt` in the build's output covers the server's code
+  and its `node_modules`. The source of an LGPL library built into the console stands beside each notice that
+  lists it, under `license-sources/<name>-<version>/`. The console's own packages are left out.
 - **Each deployment is a release of its own.** The testbed builds a release into a directory of its own and flips
   the deploy tree's link to it, and the units run out of the link. A running Nitro server reads a route's chunk from
   disk the moment it is first asked, and a chunk name carries a hash of its content, so rebuilding onto the standing

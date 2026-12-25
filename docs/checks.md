@@ -320,6 +320,12 @@ to the project configs Nuxt generates into `client/apps/web/.nuxt`, and the buil
 file it compiles, so a tree holding no `.nuxt` yet, as a new worktree or bench does after its install, has the step
 prepare one first with `nuxi prepare`; a tree that already holds one keeps it untouched.
 
+The build also refuses what its licence notices may not ship: a package whose licence is not allowed, an LGPL
+library not named, a package with no licence text and no author to fill one with, a supplement read from another
+version, and a font of a package that nothing claims. Each refusal names what it refused, and
+`client/apps/web/licenses/policy.ts` is where it is decided. A package an app file starts to import while it was
+already installed does not start this step, so there the deployment's build is what refuses it.
+
 ## The repository-wide checks
 
 What must hold across the whole tree is swept by the testbed's quick checks, which the repository's

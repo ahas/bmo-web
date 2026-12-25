@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
+  "repository": "git+https://github.com/ahas/bmo-web.git",
   "type": "module",
   "scripts": {
     "dev": "bun --bun nuxi dev",

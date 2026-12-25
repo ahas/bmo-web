@@ -210,7 +210,9 @@ export interface CatalogueLesson {
   key: string;
   type: "tip" | "check";
   text: string;
-  recallCondition: string;
+  situations: string[];
+  matters: string[];
+  always: boolean;
   importance: number | null;
 }
 

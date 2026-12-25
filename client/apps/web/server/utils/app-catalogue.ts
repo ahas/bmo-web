@@ -163,9 +163,11 @@ function lessonsOf(value: unknown): CatalogueLesson[] {
     const raw = (one ?? {}) as Record<string, unknown>;
     const type = raw.type === "tip" || raw.type === "check" ? raw.type : null;
 
-    if (type === null || typeof raw.key !== "string" || typeof raw.text !== "string" || typeof raw.recallCondition !== "string") return [];
+    if (type === null || typeof raw.key !== "string" || typeof raw.text !== "string") return [];
 
-    return [{ key: raw.key, type, text: raw.text, recallCondition: raw.recallCondition, importance: typeof raw.importance === "number" ? raw.importance : null }];
+    const words = (said: unknown) => (Array.isArray(said) ? said.filter((one): one is string => typeof one === "string") : []);
+
+    return [{ key: raw.key, type, text: raw.text, situations: words(raw.situations), matters: words(raw.matters), always: raw.always === true, importance: typeof raw.importance === "number" ? raw.importance : null }];
   });
 }
 

@@ -445,5 +445,11 @@ export function sourceBlock(path: string, text: string): string {
 export function lessonsText(lessons: readonly CatalogueLesson[]): string {
   const line = (text: string) => text.replace(/\s+/g, " ").trim();
 
-  return lessons.map((lesson) => `- ${line(lesson.text)}  \n  _${line(lesson.recallCondition)}_`).join("\n");
+  return lessons
+    .map((lesson) => {
+      const said = [...lesson.situations, ...lesson.matters].map(line).join(", ");
+
+      return said === "" ? `- ${line(lesson.text)}` : `- ${line(lesson.text)}  \n  _${said}_`;
+    })
+    .join("\n");
 }

@@ -3,7 +3,7 @@
 `bmo/node_install_command` makes a node install for the person this session stands for and answers two one-line
 installs: one for Linux or WSL (bash), one for Windows (PowerShell or the command prompt). It takes no arguments.
 
-- Use it when the person asks how to install Jake on their PC, or to add their PC as a node of their own.
+- Use it when the person asks how to install the node program on their PC, or to add their PC as a node of their own.
 - Hand them both lines as code blocks, in their language, saying which runs where. The lines carry an install code
   alone, never a secret, so they may be shown in the room.
 - A line works for one PC and stays open for 24 hours. Once it has run, the PC attaches to the hub under a name

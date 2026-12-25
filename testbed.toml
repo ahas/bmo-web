@@ -38,6 +38,9 @@ base_libraries = ["bmo-app-transport", "bmo-chat", "bmo-chat-client", "bmo-ui", 
 # A package under these beginnings is another unit's unless it is named above or is this repository's own.
 guarded_packages = ["bmo-", "@bmo/"]
 
+[check.plugged]
+allow = [{ text = "bmo/node_install_command", why = "The console's own tool, which stands in this repository." }]
+
 # This repository's own rules (docs/checks.md, 「The repository-wide checks」).
 [[check.rule]]
 id = "assertion-through-unknown"

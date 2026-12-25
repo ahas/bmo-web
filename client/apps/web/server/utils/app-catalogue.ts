@@ -398,7 +398,7 @@ export function catalogueAppOf(value: CatalogueApp): CatalogueApp {
     titles: raw.builtIn === true ? {} : titles,
     descriptions,
     machine: Array.isArray(raw.machine) ? raw.machine.filter((one): one is string => typeof one === "string") : [],
-    names: raw.builtIn === true ? { ...titles, ...platformAppNames(value.name) } : {},
+    names: raw.builtIn === true ? platformAppNames(value.name, titles) : {},
     server,
     parts: partsOf(raw.parts, sole(raw.permissions)),
     leftOut: leftOutOf(raw.leftOut),

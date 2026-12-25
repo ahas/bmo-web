@@ -6,9 +6,9 @@ import { attachedService } from "./console-manifests";
 
 import type { ConsoleLanguage } from "#shared/languages";
 
-// A platform app's name in every console language (docs/web.md, 「App catalogue」): the name the sidebar reads, its
-// bundle's words at the manifest's title, merged into the console's pack. An app whose service brings no bundle is
-// named by what its extension states. The store shows a name as it is, never through the translator.
+// A platform app's name in every console language (docs/web.md, 「App catalogue」): the names its extension states
+// where they cover every console language, else its bundle's words at the manifest's title over what it states. The
+// store shows a name as it is, never through the translator.
 
 /** The name an app's bundle gives it in a language, its source language's where it carries none there, or none. */
 function bundleName(app: string, language: ConsoleLanguage): string | null {
@@ -27,9 +27,12 @@ function bundleName(app: string, language: ConsoleLanguage): string | null {
   return null;
 }
 
-/** A platform app's name in each console language by its bundle, by its key; empty where it brings none. */
-export function platformAppNames(app: string): Record<string, string> {
-  const names: Record<string, string> = {};
+/** A platform app's names by language: those it states where they cover every console language, else its bundle's
+ * over them. */
+export function platformAppNames(app: string, stated: Record<string, string>): Record<string, string> {
+  if (CONSOLE_LANGUAGES.every((language) => stated[language] !== undefined)) return stated;
+
+  const names = { ...stated };
 
   for (const language of CONSOLE_LANGUAGES) {
     const name = bundleName(app, language);

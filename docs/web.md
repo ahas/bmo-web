@@ -10696,7 +10696,8 @@ address is read with no share offered.
   dialog with their item picked.
 - **A text is read in the reader's language** where the plugin carries it, marked 번역기로 번역됨 where a translation
   wrote it, else read through the console's translator (「The original, and its translation in its place」). A 빌트인's
-  title is the console's name for its app, which the console's server lays on it as `names`.
+  title is its app's name, which the console's server lays on it as `names`: the names the service states where they
+  cover every console language, else its screen bundle's title over what it states.
 - **What an app may reach is said line by line** wherever it is shown, and in 내 개인 앱 (「Settings」): its own data
   alone, else the addresses and the secrets it names, with what the reader's secret vault lacks and what the
   organisation does not allow in the warning colour. The server answers the reader's side of it as `reach`,

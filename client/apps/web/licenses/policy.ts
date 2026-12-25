@@ -15,6 +15,9 @@ export const NOTICE_ONLY: ReadonlySet<string> = new Set([
   "Zlib"
 ]);
 
+/** Exceptions that only add a permission to their licence, which is then judged and given alone. */
+export const PERMITTING_EXCEPTIONS: ReadonlySet<string> = new Set(["LLVM-exception"]);
+
 /** Licences that ask for the source's address beside the notice. */
 export const WITH_SOURCE: ReadonlySet<string> = new Set(["MPL-2.0", "EPL-2.0"]);
 

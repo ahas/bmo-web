@@ -4,7 +4,7 @@ import { gunzipSync } from "node:zlib";
 
 import parseExpression from "spdx-expression-parse";
 
-import { FONT_SUPPLEMENTS, LGPL, LGPL_PACKAGES, NOTICE_ONLY, SUPPLEMENTS, textFile, WITH_SOURCE } from "./policy";
+import { FONT_SUPPLEMENTS, LGPL, LGPL_PACKAGES, NOTICE_ONLY, PERMITTING_EXCEPTIONS, SUPPLEMENTS, textFile, WITH_SOURCE } from "./policy";
 import type { FontSupplement, LgplTerms, LicenceText, Supplement } from "./policy";
 
 // The licence notice of what a build ships, written from the folders of the packages the bundlers took.
@@ -144,7 +144,7 @@ function choose(node: parseExpression.Info, lgplNamed: boolean): Choice | null {
     return right.cost < left.cost ? right : left;
   }
 
-  if (node.plus || node.exception) return null;
+  if (node.plus || (node.exception && !PERMITTING_EXCEPTIONS.has(node.exception))) return null;
 
   const cost = NOTICE_ONLY.has(node.license) ? 0 : WITH_SOURCE.has(node.license) ? 1 : lgplNamed && node.license === LGPL ? 2 : null;
 

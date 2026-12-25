@@ -37,7 +37,7 @@
         "@web/server-client": "workspace:*",
         "acorn": "8.19.0",
         "bmo-job-client": "file:../../vendor/bmo-job-client-0.0.0-c0d109f.tgz",
-        "bmo-text": "file:../../vendor/bmo-text-0.0.0-c083b3f.tgz",
+        "bmo-text": "file:../../vendor/bmo-text-0.0.0-3d7a412.tgz",
         "bowser": "2.14.1",
         "confbox": "0.2.4",
         "dayjs": "^1.11.23",
@@ -1010,7 +1010,7 @@
 
     "bmo-job-client": ["bmo-job-client@../../vendor/bmo-job-client-0.0.0-c0d109f.tgz", { "dependencies": { "openapi-fetch": "0.17.0" } }, "sha512-6i1imPWr2i5RQrxAh/ZOmPZMg08TVVYfrGL9VFBZGznOFl1rczVXwwtYWZ0zALGD1lXsVxtE/yv/tnDaUNJS0w=="],
 
-    "bmo-text": ["bmo-text@../../vendor/bmo-text-0.0.0-c083b3f.tgz", {}, "sha512-Wyl5Gz+09j9yfhX/2THDIqyCVXUiuOXYqhGws5YQq91rEzwXTQbio+d0VmW67d+PU7EETaww2vOpNq2m155g0Q=="],
+    "bmo-text": ["bmo-text@../../vendor/bmo-text-0.0.0-3d7a412.tgz", {}, "sha512-zihTPoF+zhf2GGQaXfC+M0frwsJVvU2HBLEx5aZn/eLkpX5QxzIOJRFN1DMr6m1deUZdPeZMez2VicqZQFxyFg=="],
 
     "bmo-ui": ["bmo-ui@./vendor/bmo-ui-1.1.0-0.nightly.20261224.tgz", { "dependencies": { "@iconify-json/material-icon-theme": "^1.2.72", "@iconify-json/material-symbols": "^1.2.93", "@modelcontextprotocol/sdk": "^1.32.1", "@nuxt/ui": "4.13.3", "@tanstack/vue-table": "8.21.3", "@unhead/vue": "^3.4.3", "dayjs": "^1.11.23", "mermaid": "12.0.0", "monaco-editor": "^0.56.0", "postcss": "^8.5.30", "postcss-value-parser": "^4.2.0", "tailwindcss": "^4.3.5", "vega": "6.4.2", "vega-embed": "7.5.0", "vega-interpreter": "2.3.2", "vega-lite": "6.5.0", "vue": "^3.5.24", "vue-router": "^5.2.0", "zod": "^4.6.7" }, "peerDependencies": { "@nuxtjs/i18n": "^10.6.0", "nuxt": "^4.5.2", "vue-i18n": "^11.4.8" }, "bin": { "bmo-ui": "./bin/bmo-ui.ts" } }, "sha512-KQkjQpg19OqVj0n82Z98gUQHtJys2SBosWMHlJCVf8kx6L2D/vRw6n0vL98yRn/oZEQJNgVXwKdZxAM4k7sbiQ=="],
 

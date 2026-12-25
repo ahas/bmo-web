@@ -57,6 +57,15 @@ describe("the licence policy", () => {
     expect(refusal).toContain("client/apps/web/licenses/policy.ts");
   });
 
+  test("takes a licence with an exception that only permits more, and no other", () => {
+    const files = { LICENSE: "terms" };
+
+    expect(written(installed({ name: "llvm", license: "Apache-2.0 WITH LLVM-exception" }, files))).toContain(
+      "llvm 1.0.0\nLicence: Apache-2.0\n"
+    );
+    expect(refused(installed({ name: "linking", license: "Apache-2.0 WITH Classpath-exception-2.0" }, files))).toHaveLength(1);
+  });
+
   test("refuses an LGPL package it does not name", () => {
     const folder = installed({ name: "unnamed", license: "LGPL-3.0-or-later" }, { LICENSE: "terms" });
 

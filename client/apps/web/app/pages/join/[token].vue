@@ -1,7 +1,7 @@
 <template>
   <!-- The join page (docs/web.md, 「The join page」): an invitation's link, opened with no sign-in. It shows the unit
        and its company, takes the person's name, a login and a password, then connects the person's machine one of two
-       ways — the desktop app, signed in to with the new account or opened on the invitation, or jake's one-line
+       ways — the desktop app, signed in to with the new account or opened on the invitation, or a one-line
        install — and says the account is ready once the machine has attached, its login leading into the start guide,
        and, where only the person's own supply can carry their runs, that their own login or key comes first. A PC that
        already has an agent is asked to be shared instead, under the tabs. Like the login, it stands on no shell. -->
@@ -179,7 +179,7 @@ async function signInAsNew(): Promise<void> {
   }
 }
 
-// The two ways the machine is connected: the desktop app first, chosen where a release is published, and jake's
+// The two ways the machine is connected: the desktop app first, chosen where a release is published, and the install
 // command, chosen where none is.
 type Way = "desktop" | "command";
 
@@ -192,7 +192,7 @@ const ways = computed(() => [
 const { baseURL } = useRuntimeConfig().app;
 const serverAddress = ref(String(useRuntimeConfig().public.consoleAddress ?? "").trim());
 
-// The desktop way is chosen until the release is first read; where none stands to download, jake's command is chosen
+// The desktop way is chosen until the release is first read; where none stands to download, the install command is chosen
 // once, and the person may still open the desktop tab to pair an app already installed.
 let wayChosen = false;
 

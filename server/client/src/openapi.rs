@@ -4,9 +4,10 @@
 
 use std::collections::BTreeMap;
 
+use bmo_app_openapi::generator;
 use schemars::JsonSchema;
 use schemars::Schema;
-use schemars::generate::{SchemaGenerator, SchemaSettings};
+use schemars::generate::{Contract, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
 use crate::chain::*;
@@ -342,13 +343,7 @@ mod supply;
 
 /// The document as JSON.
 pub fn openapi() -> Value {
-  let mut generator = SchemaSettings::draft2020_12()
-    .for_serialize()
-    .with(|settings| {
-      settings.definitions_path = SCHEMAS.into();
-      settings.meta_schema = None;
-    })
-    .into_generator();
+  let mut generator = generator(SCHEMAS, Contract::Serialize);
   let wire: Schema = generator.subschema_for::<WireError>();
   let session: Schema = generator.subschema_for::<SessionError>();
   let mut document = Document {

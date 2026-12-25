@@ -3,6 +3,7 @@
 //! runs no migrations of its own on this database; its boards and files stay unmade, and its rules over them read
 //! as absent. Every place that migrates goes through `up`.
 
+use bmo_app_store::held_versions;
 use sea_orm_migration::prelude::*;
 use sea_orm_migration::sea_orm::{
   ConnectionTrait, DatabaseConnection, DbBackend, Statement, TransactionTrait,
@@ -168,29 +169,9 @@ async fn adopt(db: &DatabaseConnection) -> Result<(), DbErr> {
   let statement = |sql: String, values: Vec<sea_orm::Value>| {
     Statement::from_sql_and_values(DbBackend::Postgres, sql, values)
   };
-  let recorded = tx
-    .query_one(statement(
-      format!("SELECT to_regclass('{MIGRATIONS_TABLE}') IS NOT NULL AS held"),
-      vec![],
-    ))
-    .await?
-    .map(|row| row.try_get::<bool>("", "held"))
-    .transpose()?
-    .unwrap_or(false);
-
-  if !recorded {
+  let Some(held) = held_versions(&tx, MIGRATIONS_TABLE).await? else {
     return Ok(());
-  }
-
-  tx.execute_unprepared(&format!(r#"LOCK TABLE "{MIGRATIONS_TABLE}" IN EXCLUSIVE MODE"#))
-    .await?;
-
-  let held = tx
-    .query_all(statement(format!(r#"SELECT "version" FROM "{MIGRATIONS_TABLE}""#), vec![]))
-    .await?
-    .into_iter()
-    .map(|row| row.try_get::<String>("", "version"))
-    .collect::<Result<Vec<_>, _>>()?;
+  };
 
   let later = |version: &str| LATER.iter().any(|step| step.name == version);
   let folded = held.iter().any(|version| version == BASELINE)

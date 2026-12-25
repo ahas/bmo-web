@@ -9,30 +9,17 @@
 pub mod secret_store;
 
 use std::collections::HashMap;
-use std::str::FromStr;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, Once};
 
+use bmo_app_testing::postgres::{Databases, address_of, drop_apart};
 use bmo_web_server::receiver::{MemberRights, Receiver};
 use bmo_web_server::routes::stand;
 use bmo_web_server::settings::Names;
 use bmo_web_server::{Refusal, Service, store};
 use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Statement, Value};
-use sqlx::postgres::{PgConnectOptions, PgConnection};
-use sqlx::{Connection as _, Executor};
 
-/// What a template's name begins with, followed by the process that made it.
-const TEMPLATE: &str = "bmo_web_tmpl_";
-/// What a copy's name begins with, followed by the process that made it and a count.
-const COPY: &str = "bmo_web_copy_";
-/// What a shared database's name begins with, followed by the process that made it and a count.
-const SHARED: &str = "bmo_web_shared_";
-/// How many times a drop ends the database's sessions and tries again before it gives up.
-const DROP_ATTEMPTS: usize = 3;
-
-static COPIES: AtomicU32 = AtomicU32::new(0);
-static SHAREDS: AtomicU32 = AtomicU32::new(0);
-static MADE: tokio::sync::OnceCell<String> = tokio::sync::OnceCell::const_new();
+static DATABASES: Databases =
+  Databases::new("bmo_web_tmpl_", "bmo_web_copy_").formerly(&["bmo_web_shared_"]);
 static SUMIDA: Once = Once::new();
 
 /// sumida's settings: its file, and sessions on a Valkey database of the tests' own. sumida reads them once, at
@@ -48,150 +35,16 @@ pub fn ready() {
   });
 }
 
-/// The suite's PostgreSQL server: the one the run names, and the testbed's own test server where it names none.
-// Panics where neither is there.
-pub fn test_address() -> String {
-  if let Ok(named) = std::env::var("BMO_TEST_POSTGRES")
-    && !named.is_empty()
-  {
-    return named;
-  }
-
-  let directory = std::env::home_dir()
-    .expect("a home directory")
-    .join(".local/state/bmo-test-postgres/socket");
-  let socket = directory.join(".s.PGSQL.5432");
-
-  assert!(
-    socket.exists(),
-    "no test PostgreSQL server: {} is missing. Running the tests through bmo-testbed stands the server up, \
-     or BMO_TEST_POSTGRES names another one.",
-    socket.display()
-  );
-
-  format!("postgres:///bmo_test?host={}", directory.display())
-}
-
-/// The test server's address with another database in place of its own.
-pub fn address_of(database: &str) -> String {
-  let mut address = url::Url::parse(&test_address()).expect("the test server's address is a URL");
-
-  address.set_path(&format!("/{database}"));
-  address.to_string()
-}
-
-async fn server() -> Result<PgConnection, sqlx::Error> {
-  let options = PgConnectOptions::from_str(&address_of("postgres"))?;
-
-  PgConnection::connect_with(&options).await
-}
-
-async fn create(admin: &mut PgConnection, database: &str, template: &str) {
-  admin
-    .execute(format!("CREATE DATABASE \"{database}\" TEMPLATE {template}").as_str())
-    .await
-    .expect("the database is made");
-}
-
-// The template this binary's copies are made from, migrated the first time a test asks, once the
-// databases a binary that is gone left behind are swept.
-async fn template() -> String {
-  MADE
-    .get_or_init(|| async {
-      let mut admin = server().await.expect("the test server answers");
-
-      sweep(&mut admin).await;
-
-      let name = format!("{TEMPLATE}{}", std::process::id());
-
-      create(&mut admin, &name, "template0 ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C'").await;
-      admin.close().await.expect("the server connection closes");
-
-      let db = connect(&name).await;
+// The name of a new copy of this binary's template, which is migrated the first time a test asks.
+async fn copy() -> String {
+  DATABASES
+    .copy(|template| async move {
+      let db = connect(&template).await;
 
       bmo_web_server::migration::up(&db).await.expect("the template migrates");
       db.close().await.expect("the template's connection closes");
-
-      name
     })
     .await
-    .clone()
-}
-
-/// Drops `database`. This role's own sessions on it are ended first, since a drop that forces every session
-/// off needs the right to end other roles' processes, an autovacuum worker's among them, which the suite's
-/// role need not hold; the plain drop then stops an autovacuum worker itself and waits for the ended sessions
-/// to leave. A session that opened between the two is ended on the next attempt.
-async fn drop_database(admin: &mut PgConnection, database: &str) -> Result<(), sqlx::Error> {
-  let mut attempt = 1;
-
-  loop {
-    sqlx::query(
-      "SELECT pg_terminate_backend(pid) FROM pg_stat_activity \
-       WHERE datname = $1 AND pid <> pg_backend_pid() AND usename = current_user",
-    )
-    .bind(database)
-    .execute(&mut *admin)
-    .await?;
-
-    match admin.execute(format!("DROP DATABASE IF EXISTS \"{database}\"").as_str()).await {
-      Ok(_) => return Ok(()),
-      Err(error) if attempt == DROP_ATTEMPTS => return Err(error),
-      Err(_) => attempt += 1,
-    }
-  }
-}
-
-/// Drops every template, copy and shared database a dead process of this harness left. A database is left
-/// alone while its process runs on this machine or a client's session is on it, so a run of another
-/// checkout's harness against the same server keeps its own; this process has made none yet, so its own id
-/// counts as gone. A database the sweep cannot drop is named on the error stream and left for the next run.
-async fn sweep(admin: &mut PgConnection) {
-  let unattended: Vec<String> = match sqlx::query_scalar(
-    "SELECT datname::text FROM pg_database d WHERE NOT EXISTS \
-     (SELECT 1 FROM pg_stat_activity a WHERE a.datname = d.datname AND a.backend_type = 'client backend')",
-  )
-  .fetch_all(&mut *admin)
-  .await
-  {
-    Ok(names) => names,
-    Err(error) => {
-      eprintln!("the scratch sweep lists no databases: {error}");
-      return;
-    }
-  };
-
-  for name in unattended {
-    let Some(process) = process_of(&name) else {
-      continue;
-    };
-
-    if lives(process) {
-      continue;
-    }
-
-    if let Err(error) = drop_database(admin, &name).await {
-      eprintln!("the scratch sweep leaves {name}: {error}");
-    }
-  }
-}
-
-/// The process id a template's, a copy's or a shared database's name carries, if the name is one the sweep
-/// drops: one of its prefixes followed by the id alone or by the id and a count.
-fn process_of(name: &str) -> Option<u32> {
-  let rest = [TEMPLATE, COPY, SHARED].into_iter().find_map(|prefix| name.strip_prefix(prefix))?;
-  let (process, count) = rest.split_once('_').unwrap_or((rest, "0"));
-
-  count.parse::<u32>().ok()?;
-  process.parse().ok()
-}
-
-/// Whether process `id`, other than this one, is running on this machine. Where the process table cannot be
-/// read every process counts as alive, so nothing is dropped on a guess.
-fn lives(id: u32) -> bool {
-  let table = std::path::Path::new("/proc");
-
-  id != std::process::id() && (!table.join("self").exists() || table.join(id.to_string()).exists())
 }
 
 /// A connection to a database of the test server, through the service's own pool.
@@ -289,8 +142,7 @@ impl SharedDatabase {
     let (database, rooms) = self
       .0
       .get_or_init(|| async {
-        let name = format!("{SHARED}{}_{}", std::process::id(), SHAREDS.fetch_add(1, Ordering::SeqCst));
-        let seeded = seed(Scratch::made(&name, true).await).await;
+        let seeded = seed(Scratch::made(true).await).await;
 
         (seeded.database.clone(), seeded.rooms.clone())
       })
@@ -312,25 +164,18 @@ impl SharedDatabase {
 impl Scratch {
   /// A copy of this binary's migrated, empty template.
   pub async fn new() -> Scratch {
-    let name = format!("{COPY}{}_{}", std::process::id(), COPIES.fetch_add(1, Ordering::SeqCst));
-
-    Self::made(&name, false).await
+    Self::made(false).await
   }
 
-  async fn made(database: &str, kept: bool) -> Scratch {
-    let template = template().await;
-    let mut admin = server().await.expect("the test server answers");
-
-    create(&mut admin, database, &format!("\"{template}\"")).await;
-    admin.close().await.expect("the server connection closes");
-
+  async fn made(kept: bool) -> Scratch {
+    let database = copy().await;
     let rooms = Rooms::default();
-    let service = stand(connect(database).await, Arc::new(rooms.clone()), names(), chrono_tz::UTC)
+    let service = stand(connect(&database).await, Arc::new(rooms.clone()), names(), chrono_tz::UTC)
       .await
       .expect("the rules stand");
 
     Scratch {
-      database: database.to_owned(),
+      database,
       service,
       rooms,
       kept,
@@ -387,8 +232,7 @@ impl Drop for Scratch {
   }
 }
 
-/// A blank database of the test's own, made from no template, for the tests of the migrations themselves; its
-/// name is a copy's, so the sweep drops it where its binary left it.
+/// A blank database of the test's own, made from no template, for the tests of the migrations themselves.
 pub struct Blank {
   database: String,
   pub db: DatabaseConnection,
@@ -396,15 +240,7 @@ pub struct Blank {
 
 impl Blank {
   pub async fn new() -> Blank {
-    // The template's making sweeps what dead binaries left first, so the sweep never meets this database.
-    template().await;
-
-    let database = format!("{COPY}{}_{}", std::process::id(), COPIES.fetch_add(1, Ordering::SeqCst));
-    let mut admin = server().await.expect("the test server answers");
-
-    create(&mut admin, &database, "template0 ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C'").await;
-    admin.close().await.expect("the server connection closes");
-
+    let database = DATABASES.blank().await;
     let db = connect(&database).await;
 
     Blank { database, db }
@@ -417,28 +253,9 @@ impl Drop for Blank {
   }
 }
 
-/// A test's own database dropped as its guard goes, the test failing where it cannot be. The database goes on a
-/// thread of its own, since a guard dropped inside the runtime may not block on it.
+/// A test's own database dropped as its guard goes, the test failing where it cannot be.
 fn dropped(database: String) {
-  let dropped = std::thread::spawn(move || {
-    tokio::runtime::Builder::new_current_thread()
-      .enable_all()
-      .build()
-      .expect("a runtime is built")
-      .block_on(async move {
-        let mut admin = server().await.map_err(|error| error.to_string())?;
-        let dropped = drop_database(&mut admin, &database)
-          .await
-          .map_err(|error| format!("{database}: {error}"));
-        let _ = admin.close().await;
-
-        dropped
-      })
-  })
-  .join()
-  .expect("the drop ends");
-
-  if let Err(error) = dropped
+  if let Err(error) = drop_apart(database, None)
     && !std::thread::panicking()
   {
     panic!("the scratch database is dropped: {error}");

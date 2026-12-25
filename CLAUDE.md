@@ -13,8 +13,8 @@ is a placeholder.
 
 - **A document is optional.** Where one is written, it states concise structural facts and goals only, as
   "feature A works through B"; an existing one that says far more may be cut down to that.
-- **No `bmo-*` dependency but the base libraries** `bmo-app-transport`, `bmo-chat`, `bmo-chat-client`,
-  `bmo-ui` and `bmo-text`, the published clients of the units the console calls (`@agency/client`,
+- **No `bmo-*` dependency but the base libraries** `bmo-app-openapi`, `bmo-app-store`, `bmo-app-testing`,
+  `bmo-app-transport`, `bmo-chat`, `bmo-chat-client`, `bmo-ui` and `bmo-text`, the published clients of the units the console calls (`@agency/client`,
   `bmo-job-client` and `@bmo/receiver-client`), and the repository's own crates
   `bmo-web-server` and `bmo-web-client`. Each of those clients is installed as the vendored tarball under
   `client/vendor/`. Another unit is reached over HTTP at the address a setting names, on the road the

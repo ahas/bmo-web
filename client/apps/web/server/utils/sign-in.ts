@@ -8,6 +8,7 @@ import { browserAddress, forgetSession } from "./accounts";
 import { watchDesktopMachines } from "./desktop-machines";
 import { settleMachine, standPersonNode } from "./person-node";
 import { sessionWrite, sessionRemembers } from "./session-life";
+import { machineWording } from "./slots";
 import { wording } from "#shared/wording";
 
 import type { Browser, SignInAnswer } from "./account-security";

@@ -7,6 +7,7 @@ import { seatsHere } from "./agent-list";
 import { filedAccount, supervisorOwner } from "./agent-ownership";
 import { defaultAnswerer } from "./owner";
 import { bundleWordOf, providerLabelOf, roadReasonOf } from "./agency-words";
+import { machineWording } from "./slots";
 import { finiteNumber, nonEmptyText, recordOrEmpty } from "#shared/answer-values";
 
 import type { Provider, Repository, Role, Supervisor } from "@agency/client";

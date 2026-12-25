@@ -47,6 +47,7 @@
           "client/apps/web/public/**"
         ]
       },
+      { "files": ["tests/server/third-party-licenses.test.ts"], "paths": ["client/apps/web/licenses/**"] },
       { "files": ["tests/server/route-scope.test.ts"], "paths": ["client/apps/web/server/api/**"] },
       { "files": ["tests/server/utils/console-key.test.ts"], "paths": ["relations.toml"] },
       {

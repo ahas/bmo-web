@@ -61,8 +61,6 @@ sha2 = "0.10.9"
 totp-rs = { version = "6.0.0", default-features = false, features = ["std", "otpauth"] }
 # The otpauth address drawn as a QR code, in SVG, by the service itself.
 qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
-# PostgreSQL's client under sea-orm, taken by itself for the pool's options.
-sqlx = { version = "0.8.6", default-features = false, features = ["postgres", "runtime-tokio"] }
 # The inert session a credit grant is judged under: sumida's membership services read the acting person
 # from a session, and the supply routes hold one with no store behind it.
 tower-sessions = "0.14.0"

@@ -25,6 +25,8 @@ export interface LiveMicrophone {
   speech: number;
   voices: number;
   silence: string | null;
+  // How many times a spoken line's sound ran out before more of it came.
+  dry: number;
   // The states of the microphone's sound context and of the answer's.
   context: string | null;
   sounding: string | null;
@@ -33,7 +35,7 @@ export interface LiveMicrophone {
 export const LIVE_MICROPHONE_FIELDS: readonly (keyof LiveMicrophone)[] = [
   ...["stage", "speaker", "seconds", "error", "label"] as const,
   ...MICROPHONE_SETTINGS,
-  ...["frames", "peak", "speech", "voices", "silence", "context", "sounding"] as const
+  ...["frames", "peak", "speech", "voices", "silence", "dry", "context", "sounding"] as const
 ];
 
 /** What a turn took on its way to the first sound, in milliseconds. */
@@ -98,7 +100,7 @@ export interface LiveHeard {
 }
 
 /** The stages of an answer's way from the end of what was said to its first sound, in the order they pass. */
-export const LIVE_STAGES = ["quietMs", "hearingMs", "keptMs", "enteredMs", "recallMs", "thinkingMs", "speakMs", "voiceMs", "playMs"] as const;
+export const LIVE_STAGES = ["quietMs", "hearingMs", "keptMs", "enteredMs", "recallMs", "toolsMs", "thinkingMs", "speakMs", "voiceMs", "playMs", "restMs"] as const;
 
 export type LiveStage = (typeof LIVE_STAGES)[number];
 

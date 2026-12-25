@@ -1373,7 +1373,7 @@
 - the live talk's loud-speaker switch, the answer sounded from the phone's speaker as on a speakerphone → 스피커 모드 (Speaker mode / スピーカーモード / 扬声器模式); the output device stays 출력 장치 and never takes this word.
 - the press on a live talk's notice that it could not listen, opening it anew → 다시 열기 (Open again / もう一度開く / 重新打开).
 - the full-window live talk and the bar it shrinks to → 작게 보기 and 크게 보기; the list of the talk's lines in it → 대화 내용. Never 최소화, 최대화, 자막.
-- what a live talk is doing → 듣는 중, 생각하는 중, 말하는 중, and before it hears, 마이크 여는 중; the parts of what a turn took → 침묵, 판단 (of the turn's end), 듣기, 첫 문장, 목소리, 재생, 합계, each with its seconds.
+- what a live talk is doing → 듣는 중, 생각하는 중, 말하는 중, and before it hears, 마이크 여는 중; the parts of what a turn took → 침묵, 글자 변환, 저장, 전달, 기억, 찾아보기 (other tools run before the answer), 생각, 전송, 목소리, 재생, 기타 (what no other part holds), 합계, each with its seconds.
 - a talk's voice still being told apart → 분석 중 (Analysing / 分析中 / 分析中); a sound heard that is no speech → `소리: {name}` (Sound / 音 / 声响), each name a noun for what sounds, without 소리.
 - a short word said while the other speaks, which takes no turn → 맞장구.
 - what makes the sound of an agent's words → 음성 엔진 (voice engine / 音声エンジン / 语音引擎); a registered one is a 목소리 서비스.

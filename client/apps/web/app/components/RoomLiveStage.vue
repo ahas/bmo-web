@@ -123,10 +123,12 @@ const STAGE_WORDS: Record<LiveStage, string> = {
   keptMs: "room.label.live_kept",
   enteredMs: "room.label.live_entered",
   recallMs: "room.label.live_recall",
+  toolsMs: "room.label.live_tools",
   thinkingMs: "room.label.live_thinking",
   speakMs: "room.label.live_speak",
   voiceMs: "room.label.live_voice",
-  playMs: "room.label.live_play"
+  playMs: "room.label.live_play",
+  restMs: "room.label.live_rest"
 };
 
 const parts = computed(() =>

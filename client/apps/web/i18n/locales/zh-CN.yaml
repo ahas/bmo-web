@@ -767,10 +767,12 @@ room:
     live_kept: "保存 {seconds}秒"
     live_entered: "传递 {seconds}秒"
     live_recall: "记忆 {seconds}秒"
+    live_tools: "查询 {seconds}秒"
     live_thinking: "思考 {seconds}秒"
     live_speak: "发送 {seconds}秒"
     live_voice: "语音 {seconds}秒"
     live_play: "播放 {seconds}秒"
+    live_rest: "其他 {seconds}秒"
     live_total: "合计 {seconds}秒"
     presence_away: 离开
     presence_last_seen: "最近在线 {ago}前"

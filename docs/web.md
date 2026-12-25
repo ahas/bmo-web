@@ -4537,6 +4537,10 @@ Four bounds keep it from growing forever.
   sound of it (`voice-briefing`, `sounding`) off `/api/briefings/{id}/sound`, one line after another in the order
   told. A message the agent writes is not read aloud. The line plays on the chosen output device where the browser
   can send it there (Chromium's kind alone).
+- **An Ogg/Opus line sounds from its first pieces** (`app/domain/live-talk-pieces.ts`): the talk decodes the sound as
+  it arrives and schedules it on its own sound context, starting once 0.2 s is decoded or the line has wholly come.
+  Where the sound runs out under it, it goes on once 0.4 s has gathered, and each such gap is counted as `dry` in the
+  microphone's closing report. A sound of another type, and another device's line followed here, plays on an element.
 - **The account's other devices play a talk's line with no player** (`app/domain/briefing.ts`). A `speech` briefing of
   a room whose talk the account holds (`live-talk`, asked as the line comes) is left to the tab that talks, and every
   other tab plays it as a briefing, one tab of a browser, silent on a device that muted the briefings and stopped by
@@ -4555,7 +4559,7 @@ Four bounds keep it from growing forever.
   agent's line that sounds, each under their name, or, at the head's button, every line of this talk; either is kept
   at its end unless the reader scrolled up.
 - **The times** are the receiver's stages of the last answer, from the end of what was said to the first sound heard
-  of it: silence, transcription, saving, delivery, memory, thinking, sending, voice, playback and their total, a stage
+  of it: silence, transcription, saving, delivery, memory, lookups, thinking, sending, voice, playback, the rest and their total, a stage
   it does not know left out. A press on them shrinks the view and goes to the words they were measured on.
 - **A line is told as it first sounds** (`sounded`), so the room times it by when it was heard. A line taken back by
   newer words or deleted is not played, or stops; one the engine stops before it sounded is not played.

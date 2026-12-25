@@ -40,6 +40,7 @@
     "motion-v": "^2.6.0",
     "nuxt": "^4.5.2",
     "nuxt-auth-utils": "^0.5.30",
+    "ogg-opus-decoder": "1.7.5",
     "openapi-fetch": "0.17.0",
     "sharp": "^0.35.4",
     "tailwindcss": "^4.1.16",

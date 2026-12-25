@@ -767,10 +767,12 @@ room:
     live_kept: "保存 {seconds}秒"
     live_entered: "受け渡し {seconds}秒"
     live_recall: "記憶 {seconds}秒"
+    live_tools: "調べ物 {seconds}秒"
     live_thinking: "思考 {seconds}秒"
     live_speak: "送信 {seconds}秒"
     live_voice: "音声 {seconds}秒"
     live_play: "再生 {seconds}秒"
+    live_rest: "その他 {seconds}秒"
     live_total: "合計 {seconds}秒"
     presence_away: 離席中
     presence_last_seen: "最終アクセス {ago}前"

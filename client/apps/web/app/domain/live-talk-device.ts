@@ -3,12 +3,15 @@ import { TAP_FFT } from "bmo-ui/app/domain/sound-tap";
 import { keptAudioChoice, playOn, thresholdsOf } from "./audio-devices";
 import { DeviceTurns, MicrophoneWatch, SilentMicrophone, SoundShut, SupersededOpen, WATCH_EVERY_MS } from "./live-microphone";
 import { LIVE_WAITS } from "./live-sound";
+import { PIECE_RATE, pieceSpeaker } from "./live-talk-pieces";
 import { MICROPHONE_SETTINGS } from "#shared/live-talk";
 
 import type { Silence } from "./live-microphone";
 import type { TalkWaits } from "./live-sound";
+import type { PieceDecoder, PieceSpeaker } from "./live-talk-pieces";
 import type { EarHandlers, SoundEvents, TalkEars, TalkPlayer, TalkRoad, TalkSpeaker } from "./live-talk";
 import type { LiveMicrophone, LiveTalkLine } from "#shared/live-talk";
+import type { OggOpusDecoder } from "ogg-opus-decoder";
 
 // The browser's side of a live talk (docs/web.md, 「Live talk」): the microphone with its voice detector, the player
 // of what the agent speaks, and the requests to the console's server.
@@ -73,6 +76,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
   let silence: Silence | null = null;
   let element: HTMLAudioElement | null = null;
   let copy: HTMLAudioElement | null = null;
+  let pieces: PieceSpeaker | null = null;
   const tell = (stage: LiveMicrophone["stage"]): void => {
     const track = stream?.getAudioTracks()[0];
 
@@ -87,6 +91,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       speech: watch.speech,
       voices: watch.voices,
       silence,
+      dry: pieces?.dry ?? 0,
       context: contexts[0]?.state ?? null,
       sounding: contexts[1]?.state ?? null
     });
@@ -145,7 +150,8 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     await playOn(sounding, chosen.output);
     await Promise.all([running(context, new SilentMicrophone("the microphone's context did not run")), running(sounding, new SoundShut("the sound's context did not run"))]);
 
-    const { MicVAD } = await import("@ricky0123/vad-web");
+    // The decoder is loaded with the detector, so that the first line does not wait for it.
+    const [{ MicVAD }, { OggOpusDecoder }] = await Promise.all([import("@ricky0123/vad-web"), import("ogg-opus-decoder")]);
     const given = stream;
     let threshold = thresholds.begin;
     const vad = await MicVAD.new({
@@ -196,6 +202,12 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
 
     context.addEventListener("error", () => fail(new SilentMicrophone("the microphone's context broke")), { signal });
     sounding.addEventListener("error", () => fail(new SoundShut("the sound's context broke")), { signal });
+    pieces = pieceSpeaker({
+      fetch: (url, signal) => fetch(url, { signal }),
+      decoder: () => pieceDecoder(new OggOpusDecoder()),
+      output: soundOutput(sounding, PIECE_RATE, taps.heard),
+      whole: talkSpeaker(element)
+    });
     watch.start();
     watched = setInterval(() => {
       // The sound's context is left as it is: a held answer suspends it on purpose.
@@ -224,7 +236,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
           void vad.destroy().catch(() => {});
         }
       },
-      speaker: talkSpeaker(element),
+      speaker: pieces,
       follower: talkSpeaker(copy),
       taps
     };
@@ -264,6 +276,22 @@ async function running(context: AudioContext, shut: Error): Promise<void> {
 }
 
 const samplesOf = (frame: Float32Array): Int16Array => Int16Array.from(frame, (one) => Math.max(-0x8000, Math.min(0x7fff, Math.round(one * 0x8000))));
+
+async function pieceDecoder(decoder: OggOpusDecoder): Promise<PieceDecoder> {
+  await decoder.ready;
+
+  const mono = ({ channelData, errors }: Awaited<ReturnType<OggOpusDecoder["decode"]>>): Float32Array<ArrayBuffer> => {
+    if (errors.length > 0) console.warn("live talk: the line's sound did not all decode", errors);
+
+    return (channelData[0] ?? new Float32Array(0)) as Float32Array<ArrayBuffer>;
+  };
+
+  return {
+    decode: async (bytes) => mono(await decoder.decode(bytes)),
+    flush: async () => mono(await decoder.flush()),
+    free: () => decoder.free()
+  };
+}
 
 /** One element playing one line after another, each from the first of its sound the server has. */
 export function talkSpeaker(element: HTMLAudioElement): TalkSpeaker {
@@ -312,16 +340,16 @@ export interface SoundOutput {
   piece: (samples: Float32Array<ArrayBuffer>) => SoundPiece;
 }
 
-export function soundOutput(context: AudioContext): SoundOutput {
+export function soundOutput(context: AudioContext, rate = SOUND_RATE, into: AudioNode = context.destination): SoundOutput {
   return {
     now: () => context.currentTime,
     piece(samples) {
-      const buffer = context.createBuffer(1, samples.length, SOUND_RATE);
+      const buffer = context.createBuffer(1, samples.length, rate);
       const source = context.createBufferSource();
 
       buffer.copyToChannel(samples, 0);
       source.buffer = buffer;
-      source.connect(context.destination);
+      source.connect(into);
 
       return {
         duration: buffer.duration,

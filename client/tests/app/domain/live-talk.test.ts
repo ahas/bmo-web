@@ -643,7 +643,7 @@ test("a microphone's report goes to its room, and failing to send it raises noth
     throw new Error("offline");
   };
 
-  const said = { stage: "closed", speaker: true, seconds: 3, error: null, frames: 9, peak: 0.1, speech: 0.9, voices: 1, silence: null, context: "running", sounding: "running" } as const;
+  const said = { stage: "closed", speaker: true, seconds: 3, error: null, frames: 9, peak: 0.1, speech: 0.9, voices: 1, silence: null, dry: 0, context: "running", sounding: "running" } as const;
 
   talkRoad(7).report(said);
   await new Promise((done) => setImmediate(done));

@@ -926,6 +926,19 @@ link is the whole key and every holder of the token reads the same.
 - **It leads nowhere else.** No other screen of this console stands within reach of it, and the page
   carries none of the console's own frame to reach them by.
 
+### A room a unit holds
+
+- **A plain room address goes to the screen that holds the room.** Before `/rooms/<chatId>` draws, the console asks
+  `GET /api/rooms/<chatId>/place`, so every road to a room that passes its router is led the same. An embedded or
+  framed page, a room in the list already read and a move within the same room's page are not asked.
+- **The holding unit names the place.** The console's server takes the room's `holder` from the receiver, finds the
+  attached bundle of that service name the reader may open, and reads the address its manifest names for
+  `sidebarUnread` with `room=<chatId>` beside it, as the reader. The unit answers `place`, the console address the
+  room stands at for that reader, or null.
+- **A place is a plain path at or below the bundle's screen path,** with no query or hash. The address's own query
+  and hash go along to it.
+- **With no place the room opens:** no holder, no such bundle, a refusal, a failure or no answer in time.
+
 ## Wording and the language pack
 
 Every word the console shows stands in its language pack, one file to a language under

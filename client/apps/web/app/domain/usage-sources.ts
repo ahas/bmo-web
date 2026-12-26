@@ -48,7 +48,7 @@ export function amountWithUnit(value: number, unit: string | null): string {
 
 /** A meter's moment of reset as a window, for the reset helpers the accounts' windows read through. */
 export function meterWindow(meter: UsageSourceMeter): HeadlineWindow {
-  return { name: meter.name, utilization: 0, resetsAt: meter.resetsAt, durationMinutes: null, limitName: null };
+  return { name: meter.name, utilization: 0, resetsAt: meter.resetsAt, seenAt: null, durationMinutes: null, limitName: null };
 }
 
 /** A meter as the title bar states it: the share it has left where it states a limit, and otherwise what is left or what

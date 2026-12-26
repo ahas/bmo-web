@@ -26,6 +26,7 @@ export function headlineOf(value: unknown): HeadlineWindow | null {
     name,
     utilization,
     resetsAt: finiteNumber(window.resetsAt),
+    seenAt: finiteNumber(window.seenAt),
     durationMinutes: finiteNumber(window.durationMinutes),
     limitName: nonEmptyText(window.limitName)
   };

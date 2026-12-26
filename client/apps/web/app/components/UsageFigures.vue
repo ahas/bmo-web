@@ -3,7 +3,8 @@
        remaining with a bar and how long is left until it resets, the balance in its currency, and a request allowance as how many are left of the day's ceiling with a bar. The rows stand on shared
        columns, so the names read down one column, the bars start on one line and the figures end on one line; the
        balance, which has no whole, keeps the bar's place empty. Where the group is narrow each bar takes a line of its
-       own under its row. A group the agency states neither windows nor a balance for says so in one line. -->
+       own under its row. Where the oldest window was read more than half an hour ago, a line under the rows says
+       how long ago. A group the agency states neither windows nor a balance for says so in one line. -->
   <div class="@container/usage-figures">
     <dl class="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 text-sm">
       <div v-for="window in props.group.windows" :key="window.name" class="col-span-full grid grid-cols-subgrid items-center gap-y-1">
@@ -55,13 +56,16 @@
       </div>
     </dl>
 
+    <p v-if="readAge !== null" class="mt-1 text-sm text-muted tabular-nums">{{ $t("usage.status.windows_read", { ago: elapsedText($t, readAge) }) }}</p>
+
     <EmptyState v-if="props.group.windows.length === 0 && props.group.balance === null" :text="$t('usage.status.no_info')" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { elapsedText } from "bmo-ui/app/domain/time";
 
-import { liveWindow, moneyText, requestsLabel, requestsPercent, requestsText, resetClock, resetDay, resetText, sharePercent, shareText, shareTone, toneClass, windowLabel } from "~/domain/usage";
+import { liveWindow, moneyText, requestsLabel, requestsPercent, requestsText, resetClock, resetDay, resetText, sharePercent, shareText, shareTone, staleReadingAge, toneClass, windowLabel } from "~/domain/usage";
 
 import type { UsageGroup, UsageTone } from "~/domain/usage";
 
@@ -70,6 +74,8 @@ const props = defineProps<{
   // The second the lengths are counted from.
   now: number;
 }>();
+
+const readAge = computed(() => staleReadingAge(props.group.windows, props.now));
 
 // A figure reads in the body's own colour while its share is quiet, a step above the names beside it, and takes the
 // share's own colour once it is worth a look.

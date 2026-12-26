@@ -3859,6 +3859,7 @@ usage:
     no_info: No usage read
     no_sources: "No usage items added"
     source_off: "Off"
+    windows_read: "Read {ago} ago"
     source_unread: "Not read yet"
     source_failed: "Read failed · {ago} ago"
   title:
@@ -5564,7 +5565,6 @@ side:
     token_ending: "{name}: the node token is ending. Time left: {time}."
     token_missing: "{name}: no node token yet."
     token_gone: "{name}: the node token no longer works."
-    on_token: "Running on the node token for now.\nThe token ends in {time} ({date})."
   error:
     check_failed: "Couldn't mark it checked."
     check_done_all_failed: "Couldn't mark them all checked."

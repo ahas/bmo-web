@@ -1,12 +1,10 @@
 import { POLL_INTERVAL_MS } from "#shared/config";
 import { loginNumbers, loginText } from "#shared/claude-logins";
-import { formatShortDay } from "bmo-ui/app/domain/time";
 import { useAdministrator } from "./access";
 import { holdsLogin } from "./accounts";
 import { useLiveRefresh } from "./events";
 import { sameKept } from "./same-kept";
 import { systemNoticeLine } from "./system-notice-text";
-import { untilText } from "./usage";
 
 import type { ClaudeAccountView, FallbackView } from "#shared/types";
 import type { Translate } from "#shared/wording";
@@ -27,8 +25,6 @@ export interface SystemNotice {
   login: "here" | "node-token";
   stands: "ending" | "gone" | "missing";
   endsAt: number | null;
-  // When the token for the work nodes ends, on an ending or ended login whose runs go out on it; null otherwise.
-  tokenEndsAt: number | null;
   command: string | null;
 }
 
@@ -47,7 +43,6 @@ export function systemNotices(accounts: readonly ClaudeAccountView[]): SystemNot
         login: "here",
         stands: account.login,
         endsAt: account.loginEndsAt,
-        tokenEndsAt: account.onToken ? account.nodeTokenEndsAt : null,
         command: account.loginCommand
       });
     }
@@ -61,7 +56,6 @@ export function systemNotices(accounts: readonly ClaudeAccountView[]): SystemNot
         login: "node-token",
         stands,
         endsAt,
-        tokenEndsAt: null,
         command: account.nodeTokenCommand
       });
     }
@@ -75,14 +69,6 @@ export function systemNoticeText(t: Translate, notice: SystemNotice, now: number
   const left = notice.endsAt === null ? 0 : notice.endsAt - now;
 
   return systemNoticeLine(t, loginText(t, notice.accountName, notice.accountNumber), notice.login, notice.stands, left);
-}
-
-/** That the account runs on its token for the work nodes meanwhile, how long the token has left and the day it ends,
- * or null. */
-export function systemTokenText(t: Translate, notice: SystemNotice, now: number): string | null {
-  if (notice.tokenEndsAt === null) return null;
-
-  return t("side.status.on_token", { time: untilText(t, notice.tokenEndsAt - now), date: formatShortDay(t, notice.tokenEndsAt) });
 }
 
 export interface SystemNotices {

@@ -3873,6 +3873,7 @@ usage:
     no_info: 読み込んだ使用量なし
     no_sources: "登録した使用量項目なし"
     source_off: "オフ"
+    windows_read: "{ago}前に読み取り"
     source_unread: "まだ読み取っていません"
     source_failed: "読み取り失敗 · {ago}前"
   title:
@@ -5584,7 +5585,6 @@ side:
     token_ending: "{name}のノード用トークンの期限が切れます（{time}）。"
     token_missing: "{name}のノード用トークンがまだありません。"
     token_gone: "{name}のノード用トークンは使えません。"
-    on_token: "現在はノード用トークンで動作しています。\nトークンは{time}に期限が切れます（{date}）。"
   error:
     check_failed: "確認済みにできませんでした。"
     check_done_all_failed: "すべてを確認済みにできませんでした。"

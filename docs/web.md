@@ -1444,7 +1444,9 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   off answers nothing, so its
   figures are not shown, whichever of them the road last ran on —
   holding that account's own session and weekly windows as the share remaining, each with a bar of that share and
-  how long is left until it resets. A group's rows stand on shared columns, so the names read down one column, the
+  how long is left until it resets. Where the oldest window of a group was read more than 30 minutes ago, a muted line
+  under its windows says how long ago, 「{ago} 전에 읽음」, since an account that has not worked for a while keeps its
+  last reading; the title bar carries no such line. A group's rows stand on shared columns, so the names read down one column, the
   bars start on one line and the figures end on one line, each row ending on its figure with what it is read against —
   how long until the window resets — just before it; a balance, which has no whole, keeps the bar's place
   empty, and where the group is narrower than about 28rem, as the panel is, each bar takes a line of its own under

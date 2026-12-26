@@ -628,7 +628,7 @@
 - the licence notice of the libraries the console ships, opened from 계정 → 오픈소스 라이선스 with 열기. Never 오픈 소스,
   저작권 고지.
 - what a provider, an account or a slot has left of its limits → 남은 사용량: its windows 세션 and 주간, each as
-  `{share}%` with `{time} 초기화` for how long is left until it resets and 초기화 지남 once past; a balance 잔액 with
+  `{share}%` with `{time} 초기화` for how long is left until it resets and 초기화 지남 once past, and `{ago} 전에 읽음` under a group whose windows were read long ago; a balance 잔액 with
   `{wait} 전` for when it was read; a request allowance 하루 요청 or 무료 모델 요청 as `{left} / {limit} 남음`; and
   읽은 사용량 없음 where nothing is read. No account or slot is marked 사용 중. Never 잔여량, 쿼터, 한도 잔량, 리셋.
 - an address a person adds whose usage the agency reads in its fixed form, shown in the usage popover to that person

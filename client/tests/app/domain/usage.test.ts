@@ -30,6 +30,7 @@ const session: HeadlineWindow = {
   utilization: 0.123,
   resetsAt: 1_788_570_000,
   durationMinutes: null,
+  seenAt: null,
   limitName: null
 };
 
@@ -408,7 +409,7 @@ describe("the day a window starts over on", () => {
 // head of the account order is not that login whenever the road has passed it over, and reading it there would
 // stand that login's red on the bar while every run answers on another.
 describe("whose window the title bar shows", () => {
-  const second = { name: "five_hour", utilization: 0.9, resetsAt: 1_788_570_000, durationMinutes: null, limitName: null };
+  const second = { name: "five_hour", utilization: 0.9, resetsAt: 1_788_570_000, seenAt: null, durationMinutes: null, limitName: null };
 
   function active(over: Partial<ActiveUsage> = {}): ActiveUsage {
     return { provider: "claude-code", label: "Claude Code", account: "default", accountName: "Account A", loginNumber: null, logins: 2, session, week: null, balance: null, ...over };
@@ -525,7 +526,7 @@ describe("a repository's week over its checkouts", () => {
 });
 
 describe("the least a person's logins have left", () => {
-  const window = (name: string, utilization: number, resetsAt: number | null = null) => ({ name, utilization, resetsAt, durationMinutes: null, limitName: null });
+  const window = (name: string, utilization: number, resetsAt: number | null = null) => ({ name, utilization, resetsAt, seenAt: null, durationMinutes: null, limitName: null });
   const login = (id: string, session: ReturnType<typeof window> | null, week: ReturnType<typeof window> | null) => ({ id, name: id, loginNumber: null, provider: "claude-code", label: "Claude Code", session, week, balance: null });
 
   test("is taken for each window apart, past resets and missing windows left out", () => {

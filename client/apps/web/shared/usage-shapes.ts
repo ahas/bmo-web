@@ -151,6 +151,8 @@ export interface HeadlineWindow {
   name: string;
   utilization: number;
   resetsAt: number | null;
+  // When the share was read, in seconds, or null where the answer states no such moment.
+  seenAt: number | null;
   durationMinutes: number | null;
   limitName: string | null;
 }
@@ -224,14 +226,10 @@ export interface ClaudeAccountView {
   login: LoginStanding;
   // The command that signs the login in again on the agency's machine, or null where no login is held there.
   loginCommand: string | null;
-  // Whether its runs there go out on its token for the work nodes now.
-  onToken: boolean;
   // The account's token for the work nodes where it is gone, never made or near its end, else null.
   nodeToken: NodeTokenNotice | null;
   // The command that makes that token, or null for an account that has none.
   nodeTokenCommand: string | null;
-  // When the token kept apart for the work nodes ends, in seconds, or null where none is held.
-  nodeTokenEndsAt: number | null;
   // When the login ends, in seconds, or null where it has no end to read — a login the CLI renews
   // for itself, or one whose file says nothing. Neither is a login that has ended.
   loginEndsAt: number | null;

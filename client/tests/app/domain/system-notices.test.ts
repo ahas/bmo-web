@@ -14,10 +14,8 @@ function account(id: string, over: Partial<ClaudeAccountView> = {}): ClaudeAccou
     credentialPath: "/home/user/.claude",
     login: "standing",
     loginCommand: `login-${id}`,
-    onToken: false,
     nodeToken: null,
     nodeTokenCommand: `token-${id}`,
-    nodeTokenEndsAt: 9_000,
     loginEndsAt: 5_000,
     roads: 0,
     restUntil: null,
@@ -29,15 +27,15 @@ describe("the system's notices", () => {
   test("come of a login near its end or ended, and of no other", () => {
     const notices = systemNotices([
       account("1"),
-      account("2", { login: "ending", onToken: true }),
+      account("2", { login: "ending" }),
       account("3", { login: "gone", loginEndsAt: null }),
       account("4", { login: "none", loginEndsAt: null }),
       account("5", { login: "gone", credentialKind: "api-key" })
     ]);
 
-    expect(notices.map((one) => [one.key, one.stands, one.command, one.tokenEndsAt])).toEqual([
-      ["s:login:2:5000", "ending", "login-2", 9_000],
-      ["s:login:3:gone", "gone", "login-3", null]
+    expect(notices.map((one) => [one.key, one.stands, one.command])).toEqual([
+      ["s:login:2:5000", "ending", "login-2"],
+      ["s:login:3:gone", "gone", "login-3"]
     ]);
     expect(notices.map((one) => one.accountNumber)).toEqual([2, 3]);
   });

@@ -67,8 +67,8 @@ describe("the slot the chat runs on", () => {
       accountName: "Account A",
       loginNumber: null,
       logins: 2,
-      session: { name: "five_hour", utilization: 0.3, resetsAt: 1_800_000_000, durationMinutes: 300, limitName: null },
-      week: { name: "seven_day", utilization: 0.6, resetsAt: 1_800_000_000, durationMinutes: 10_080, limitName: null },
+      session: { name: "five_hour", utilization: 0.3, resetsAt: 1_800_000_000, seenAt: 1, durationMinutes: 300, limitName: null },
+      week: { name: "seven_day", utilization: 0.6, resetsAt: 1_800_000_000, seenAt: 1, durationMinutes: 10_080, limitName: null },
       balance: null
     });
   });

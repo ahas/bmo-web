@@ -211,6 +211,17 @@ export function liveWindow<T extends HeadlineWindow>(window: T | null | undefine
   return window === null || window === undefined ? null : window.resetsAt === null || window.resetsAt > now ? window : null;
 }
 
+// How old a reading may grow before the panel says when it was made: the time the agency holds a reading good for.
+const STALE_READING_SECONDS = 30 * 60;
+
+/** How many seconds ago the oldest of these windows was read, once that is long enough to say; else null. */
+export function staleReadingAge(windows: readonly HeadlineWindow[], now: number): number | null {
+  const read = windows.flatMap((window) => (window.seenAt === null ? [] : [window.seenAt]));
+  const age = read.length === 0 ? 0 : now - Math.min(...read);
+
+  return age > STALE_READING_SECONDS ? age : null;
+}
+
 /** The window with the least left of each kind among one person's accounts, as they stand now; none where no account
  * has one. */
 export function lowestWindows(accounts: readonly AccountUsage[], now: number): { session: HeadlineWindow | null; week: HeadlineWindow | null } {

@@ -3866,6 +3866,7 @@ usage:
     no_info: 읽은 사용량 없음
     no_sources: "등록한 사용량 항목 없음"
     source_off: "꺼짐"
+    windows_read: "{ago} 전에 읽음"
     source_unread: "아직 읽지 않음"
     source_failed: "불러오지 못함 · {ago} 전"
   title:
@@ -5578,7 +5579,6 @@ side:
     token_ending: "{name} 노드용 토큰이 {time} 만료됩니다."
     token_missing: "{name} 노드용 토큰이 아직 없습니다."
     token_gone: "{name} 노드용 토큰을 사용할 수 없습니다."
-    on_token: "지금은 노드용 토큰으로 동작합니다.\n토큰은 {time} 만료됩니다({date})."
   error:
     check_failed: "확인 완료로 바꾸지 못했습니다."
     check_done_all_failed: "모두 확인 완료로 바꾸지 못했습니다."

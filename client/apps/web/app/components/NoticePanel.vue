@@ -43,7 +43,6 @@
               />
               <span class="min-w-0 break-words">{{ systemNoticeText(t, notice, now) }}</span>
             </span>
-            <span v-if="notice.tokenEndsAt !== null" class="whitespace-pre-line text-sm text-muted">{{ systemTokenText(t, notice, now) }}</span>
             <template v-if="notice.command !== null">
               <span class="text-sm text-muted">{{ $t("side.label.command") }}</span>
               <div class="flex items-start gap-1">
@@ -196,7 +195,7 @@ import { waitEnded } from "~/domain/held-items";
 import { useOwnerChecks } from "~/domain/owner-checks";
 import { useOpenQuestions, useQuestionsUnfolded } from "~/domain/questions";
 import { useOwnerNotices, useSideTab } from "~/domain/side-panel";
-import { systemNoticeText, systemTokenText } from "~/domain/system-notices";
+import { systemNoticeText } from "~/domain/system-notices";
 import { heldChip } from "~/domain/todos";
 
 import type { HeldWait } from "#shared/types";

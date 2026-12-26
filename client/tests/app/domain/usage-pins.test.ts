@@ -8,7 +8,7 @@ import type { AccountUsage, ActiveUsage, HeadlineWindow, UsageSource } from "../
 const NOW = 1_000_000;
 
 function window(name: string, utilization: number, resetsAt: number | null = NOW + 3600): HeadlineWindow {
-  return { name, utilization, resetsAt, durationMinutes: null, limitName: null };
+  return { name, utilization, resetsAt, seenAt: null, durationMinutes: null, limitName: null };
 }
 
 function account(id: string, utilization: number): AccountUsage {

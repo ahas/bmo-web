@@ -4616,6 +4616,10 @@ supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. 
 - **The hearing stream is asked for** the keys of the voices the receiver says the account knows (`expected`), and
   their names are put on what the engine says of those voices. It is told the receiver's `names` too, in their order,
   as the words to hear.
+- **The hearing stream is told what was said before** in a text message `{"lines": […]}`, from the `lines` the
+  receiver answers a talk's opening, a part and `sounded` with: the latest as the stream opens, then each time they
+  change. An answer without `lines` sends nothing, and an empty list clears them. They are held in the socket's memory
+  alone and never reach the browser.
 - **The server sends** `ready`, `speaking {on}`, `partial {text, voice}`,
   `part {messageId, text, voice, withdrawn, to}`, `stages {messageId, stages}`, `quiet {to}` and
   `failed {code, reason?, to?}`

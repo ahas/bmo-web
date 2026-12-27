@@ -45,6 +45,8 @@ let nextMessage = 40;
 // What the receiver was told, in the order it arrived.
 const told: string[][] = [];
 let slow = false;
+// The lines the receiver answers its talk's writes with; none is answered while undefined.
+let lines: string[] | undefined;
 
 const receiver = Bun.serve({
   hostname: "127.0.0.1",
@@ -59,7 +61,7 @@ const receiver = Bun.serve({
     if (path === `/rooms/${ROOM}/live-talks`) {
       talks.push({ method: request.method, body: await request.json() });
 
-      return answer(request.method === "POST" ? { talk: `${ROOM}-1000`, voices: [{ key: "key-1", name: "tester" }], names: ["Agent A", "tester"] } : {});
+      return answer(request.method === "POST" ? { talk: `${ROOM}-1000`, voices: [{ key: "key-1", name: "tester" }], names: ["Agent A", "tester"], lines } : {});
     }
 
     const beside = /\/(live-hearing|live-rests|live-lines\/\d+\/sounded|live-lines\/\d+\/voice-faults)$/.exec(path)?.[1];
@@ -67,7 +69,7 @@ const receiver = Bun.serve({
     if (beside !== undefined) {
       told.push([request.method, beside, await request.text()]);
 
-      return answer(beside.endsWith("sounded") ? { stages: { totalMs: 900 } } : {});
+      return answer(beside.endsWith("sounded") ? { stages: { totalMs: 900 }, lines } : {});
     }
 
     if (path === `/rooms/${ROOM}/live-sounds`) {
@@ -90,7 +92,7 @@ const receiver = Bun.serve({
       // The first is answered late, so the order kept is the socket's own.
       if (parts.length === 1 || slow) await Bun.sleep(30);
 
-      return answer({ messageId: nextMessage++, speaker: parts.length === 1 ? "tester" : "guest", unknown: null });
+      return answer({ messageId: nextMessage++, speaker: parts.length === 1 ? "tester" : "guest", unknown: null, lines });
     }
 
     return answer({ code: "not-found", error: "Not served here." }, 404);
@@ -355,5 +357,50 @@ describe("a live talk's socket", () => {
     expect(told).toEqual([["PUT", "live-lines/21/voice-faults", `{"account":1,"talk":"${talk}","code":"dry"}`]]);
 
     socket.close();
+  });
+
+  test("tells the hearing stream what was said before as it opens and as that changes, never the browser", async () => {
+    const start = hearing.frames.length;
+    const texts = (): unknown[] => hearing.frames.slice(start).filter((frame) => typeof frame === "string").map((frame) => JSON.parse(frame));
+
+    lines = ["The kettle is on."];
+
+    try {
+      const { socket, heard } = opened(tester);
+      const words = (type: string): number => heard.filter((event) => event.type === type).length;
+      const told = async (from: number, to: number) => {
+        hearing.socket!.send(part(from, from, to));
+        await until(() => words("part") === from);
+      };
+
+      await until(() => words("ready") === 1);
+      socket.send(samples(1, 2, 3, 4));
+      await until(() => hearing.frames.length === start + 2);
+      expect(typeof hearing.frames[start]).toBe("string");
+
+      lines = ["The kettle is on.", "Two cups or three?"];
+      await told(1, 2);
+      // The same lines again, then none told at all.
+      await told(2, 3);
+      lines = undefined;
+      await told(3, 4);
+      lines = ["Three cups it is."];
+      socket.send(JSON.stringify({ type: "sounded", messageId: "7", agoMs: 1, playMs: 1 }));
+      await until(() => texts().length === 3);
+      lines = [];
+      await told(4, 5);
+      await until(() => texts().length === 4);
+
+      expect(texts()).toEqual([
+        { lines: ["The kettle is on."] },
+        { lines: ["The kettle is on.", "Two cups or three?"] },
+        { lines: ["Three cups it is."] },
+        { lines: [] }
+      ]);
+      expect(heard.filter((event) => "lines" in event)).toEqual([]);
+      socket.close();
+    } finally {
+      lines = undefined;
+    }
   });
 });

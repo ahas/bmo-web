@@ -202,6 +202,7 @@ interface Opened {
   talk: string;
   voices: KnownVoice[];
   names: string[];
+  lines?: string[];
 }
 
 // What the screen is told of a voice; none where the hearing stream numbered nobody.
@@ -252,6 +253,8 @@ export class LiveSocket {
   private upstream: WebSocket | null = null;
   // What the browser sent before the hearing stream stood open.
   private waiting: Frame[] = [];
+  // The text message of the lines said before, the latest the receiver answered.
+  private saidBefore: string | null = null;
   private readonly sound = new Sound();
   private notes: Note[] = [];
   private talk: Talk | null = null;
@@ -319,6 +322,7 @@ export class LiveSocket {
 
     this.key = key;
     this.learn(opened.voices);
+    this.hearAfter(opened.lines);
     this.talk = { chatId, agent, account: speaker.account, name: speaker.name, since: Number(since), talk: opened.talk, heard: opened.names };
 
     // The socket may have closed while the talk was opened, its close having found no talk to let go.
@@ -329,6 +333,18 @@ export class LiveSocket {
 
   private learn(voices: KnownVoice[]): void {
     for (const { key, name } of voices) this.names.set(key, name);
+  }
+
+  // Absent lines say nothing of what was said before; an empty list says nothing was.
+  private hearAfter(lines: string[] | undefined): void {
+    if (lines === undefined) return;
+
+    const word = JSON.stringify({ lines });
+
+    if (word === this.saidBefore) return;
+
+    this.saidBefore = word;
+    if (this.upstream?.readyState === WebSocket.OPEN) this.upstream.send(word);
   }
 
   private hear({ agent, talk, heard }: Talk, language: string): void {
@@ -355,6 +371,7 @@ export class LiveSocket {
         if (this.over) socket.close();
       },
       open: (socket) => {
+        if (this.saidBefore !== null) socket.send(this.saidBefore);
         for (const frame of this.waiting.splice(0)) socket.send(frame);
         this.tell({ type: "ready" });
       },
@@ -421,9 +438,10 @@ export class LiveSocket {
 
     const whole = (ms: number): number => Math.max(0, Math.round(ms));
     const answer = await this.say(this.talk, `live-lines/${messageId}/sounded`, "PUT", { agoMs: whole(agoMs), playMs: whole(playMs) });
-    const stages = ((await answer?.json().catch(() => null)) as { stages?: LiveStages | null } | null | undefined)?.stages;
+    const said = (await answer?.json().catch(() => null)) as { stages?: LiveStages | null; lines?: string[] } | null | undefined;
 
-    if (stages) this.tell({ type: "stages", messageId, stages });
+    this.hearAfter(said?.lines);
+    if (said?.stages) this.tell({ type: "stages", messageId, stages: said.stages });
   }
 
   // Words are being heard, begun `ago` ms back where given, or all that was heard has been told: a send of the
@@ -572,6 +590,7 @@ export class LiveSocket {
       if (opened !== null) {
         talk.talk = opened.talk;
         this.learn(opened.voices);
+        this.hearAfter(opened.lines);
       }
 
       answer = await post();
@@ -616,12 +635,15 @@ export class LiveSocket {
       if (over) form.set("passing", this.passing);
       if (cut !== undefined) form.set("cut", exactJsonText(cut, MESSAGE_ID));
     });
-    const { messageId, speaker, unknown, withdrawn } = exactJson(answer, MESSAGE_ID) as {
+    const { messageId, speaker, unknown, withdrawn, lines } = exactJson(answer, MESSAGE_ID) as {
       messageId: ExactMessageId | null;
       speaker: string | null;
       unknown: number | null;
       withdrawn?: { messageId: ExactMessageId }[];
+      lines?: string[];
     };
+
+    this.hearAfter(lines);
 
     if (messageId !== null) forgetRoomList();
     if (speaker !== null && typeof part.speaker?.key === "string") this.names.set(part.speaker.key, speaker);

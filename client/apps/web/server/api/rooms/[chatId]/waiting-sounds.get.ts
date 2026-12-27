@@ -1,10 +1,16 @@
 import { waitingVoice } from "../../../utils/live-talk";
+import { requireWritableRoom } from "../../../utils/room-reach";
 import { SPEECH_SLOT } from "../../../utils/slots";
 import { unitFetch } from "../../../utils/units";
 
 // The names of the sounds the talk's voice makes while an answer is thought of (docs/web.md, 「Live talk」).
 export default defineEventHandler(async (event): Promise<string[]> => {
-  const voice = await waitingVoice(event);
+  await requireUserSession(event);
+
+  const chatId = requireChatId(event);
+
+  await requireWritableRoom(event, chatId);
+  const voice = await waitingVoice(chatId, await signedInUser(event));
 
   if (voice === null) return [];
 

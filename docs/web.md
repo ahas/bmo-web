@@ -4578,7 +4578,8 @@ Four bounds keep it from growing forever.
   words (opening the microphone, listening or speaking), the words said, the last times, the speaker switch where
   offered and the end button. The spectrum is two, one over the other, each moving with its own sound: the agent's
   in the mascot's mint and, narrower on top, the person's in their bubble's hue. Both are still where less movement
-  is asked for. The words are the person's last, shown as they are heard, and the
+  is asked for. The bars are read off each sound's latest samples with no smoothing (`app/domain/live-spectrum.ts`):
+  the agent's at the moment the context says is heard, the person's from the newest. The words are the person's last, shown as they are heard, and the
   agent's line that sounds, each under their name, or, at the head's button, every line of this talk; either is kept
   at its end unless the reader scrolled up.
 - **The times** are the receiver's stages of the last answer, from the end of what was said to the first sound heard

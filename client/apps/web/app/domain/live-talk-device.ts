@@ -1,13 +1,13 @@
-import { TAP_FFT } from "bmo-ui/app/domain/sound-tap";
-
 import { keptAudioChoice, playOn, thresholdsOf } from "./audio-devices";
 import { DeviceTurns, MicrophoneWatch, SilentMicrophone, SoundShut, SupersededOpen, WATCH_EVERY_MS } from "./live-microphone";
 import { LIVE_WAITS } from "./live-sound";
+import { heardTime, SPECTRUM_FFT } from "./live-spectrum";
 import { PIECE_RATE, pieceSpeaker, wavDecoder } from "./live-talk-pieces";
 import { MICROPHONE_SETTINGS } from "#shared/live-talk";
 
 import type { Silence } from "./live-microphone";
 import type { TalkWaits } from "./live-sound";
+import type { SoundTap } from "./live-spectrum";
 import type { PieceDecoder, PieceSpeaker } from "./live-talk-pieces";
 import type { EarHandlers, SoundEvents, TalkEars, TalkPlayer, TalkRoad, TalkSpeaker } from "./live-talk";
 import type { LiveMicrophone, LiveTalkLine } from "#shared/live-talk";
@@ -49,20 +49,18 @@ function appliedMicrophone(track: Pick<MediaStreamTrack, "label" | "getSettings"
   return { label: track.label.slice(0, LABEL_CHARS), ...Object.fromEntries(MICROPHONE_SETTINGS.map((name) => [name, applied[name]])) };
 }
 
-/** What a screen reads the talk's sound off: the microphone's, the answer's on its way out, and the answer's as
- * another device sounds it. */
+/** What a screen reads the talk's sound off: the microphone's, and the agent's, sounded here or by another device. */
 export interface TalkTaps {
-  mic: AnalyserNode;
-  heard: AnalyserNode;
-  elsewhere: AnalyserNode;
+  mic: SoundTap & { analyser: AnalyserNode };
+  agent: SoundTap & { analyser: AnalyserNode };
 }
 
-function analyserOf(context: AudioContext): AnalyserNode {
+function tapOf(context: AudioContext): TalkTaps["mic"] {
   const analyser = context.createAnalyser();
 
-  analyser.fftSize = TAP_FFT;
+  analyser.fftSize = SPECTRUM_FFT;
 
-  return analyser;
+  return { analyser, context };
 }
 
 export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS): Promise<{ ears: TalkEars; speaker: TalkSpeaker; taps: TalkTaps; follower: TalkSpeaker }> {
@@ -181,15 +179,14 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       onSpeechRealStart: () => handlers.started()
     });
 
-    const taps: TalkTaps = { mic: analyserOf(context), heard: analyserOf(sounding), elsewhere: analyserOf(sounding) };
-    const unheard = sounding.createGain();
+    const taps: TalkTaps = { mic: tapOf(context), agent: tapOf(sounding) };
+    // What this device sounds goes to the output and to the agent's tap, which leads to no output of its own.
+    const out = sounding.createGain();
 
-    context.createMediaStreamSource(given).connect(taps.mic);
-    taps.heard.connect(sounding.destination);
-    sounding.createMediaElementSource(element).connect(taps.heard);
-    unheard.gain.value = 0;
-    unheard.connect(sounding.destination);
-    taps.elsewhere.connect(unheard);
+    context.createMediaStreamSource(given).connect(taps.mic.analyser);
+    out.connect(sounding.destination);
+    out.connect(taps.agent.analyser);
+    sounding.createMediaElementSource(element).connect(out);
 
     const { signal } = watching;
 
@@ -205,12 +202,12 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     const fetched = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { signal });
     const oggDecoder = (type: string): Promise<PieceDecoder> | null => (type.startsWith("audio/ogg") ? pieceDecoder(new OggOpusDecoder()) : null);
 
-    pieces = pieceSpeaker({ fetch: fetched, decoder: oggDecoder, output: soundOutput(sounding, PIECE_RATE, taps.heard), whole: talkSpeaker(element) });
+    pieces = pieceSpeaker({ fetch: fetched, decoder: oggDecoder, output: soundOutput(sounding, PIECE_RATE, out), whole: talkSpeaker(element) });
     // A growing WAV cannot be placed on an element, so the follower decodes it too.
     follower = pieceSpeaker({
       fetch: fetched,
       decoder: (type) => (type.startsWith("audio/wav") ? Promise.resolve(wavDecoder()) : oggDecoder(type)),
-      output: soundOutput(sounding, PIECE_RATE, taps.elsewhere)
+      output: soundOutput(sounding, PIECE_RATE, taps.agent.analyser)
     });
     watch.start();
     watched = setInterval(() => {
@@ -349,15 +346,7 @@ export interface SoundOutput {
 export function soundOutput(context: AudioContext, rate = SOUND_RATE, into: AudioNode = context.destination): SoundOutput {
   return {
     now: () => context.currentTime,
-    heard() {
-      const { contextTime, performanceTime } = context.getOutputTimestamp?.() ?? {};
-      const at =
-        contextTime && performanceTime
-          ? contextTime + (performance.now() - performanceTime) / 1000
-          : context.currentTime - (context.outputLatency ?? context.baseLatency ?? 0);
-
-      return Math.min(at, context.currentTime);
-    },
+    heard: () => heardTime(context),
     piece(samples) {
       const buffer = context.createBuffer(1, samples.length, rate);
       const source = context.createBufferSource();

@@ -1,3 +1,5 @@
+import { SPECTRUM_BARS } from "./live-spectrum";
+
 import type { LiveState } from "./live-talk";
 import type { LiveVoice } from "#shared/live-talk";
 import type { HeardSound } from "#shared/room-shapes";
@@ -6,17 +8,14 @@ import type { Translate } from "#shared/wording";
 // The bars of a live talk's stage (docs/web.md, 「Live talk」), each from nought to one, mirrored about the middle so
 // the low pitches a voice lives in stand at the centre.
 
-/** How many of the spectrum's lowest bins stand on each side. */
-export const STAGE_BINS = 24;
-
-export function stageBars(spectrum: Uint8Array | null, still: boolean): number[] {
-  const side = Array.from({ length: STAGE_BINS }, (_, at) => {
+export function stageBars(spectrum: readonly number[] | null, still: boolean): number[] {
+  const side = Array.from({ length: SPECTRUM_BARS }, (_, at) => {
     // Falls from the middle to the ends.
-    const shape = 1 - at / STAGE_BINS;
+    const shape = 1 - at / SPECTRUM_BARS;
 
     if (still) return 0.4 * shape;
 
-    return (spectrum?.[at] ?? 0) / 255;
+    return spectrum?.[at] ?? 0;
   });
 
   return [...side.toReversed(), ...side];

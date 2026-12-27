@@ -86,7 +86,8 @@ import { useNarrow } from "bmo-ui/app/domain/screen";
 import { BMO_MINT } from "#shared/bmo-controls";
 import { LIVE_STAGES } from "#shared/live-talk";
 
-import { stageBars, stateFace, STAGE_BINS } from "~/domain/live-stage";
+import { agentBars, micBars } from "~/domain/live-spectrum";
+import { stageBars, stateFace } from "~/domain/live-stage";
 
 import type { Captions, LiveState, LiveTimes } from "~/domain/live-talk";
 import type { TalkTaps } from "~/domain/live-talk-device";
@@ -172,9 +173,6 @@ const BAR_GAP = 0.4;
 const OVER_SHARE = 0.5;
 const canvas = useTemplateRef<HTMLCanvasElement>("canvas");
 const still = useNarrow("(prefers-reduced-motion: reduce)");
-const mic = new Uint8Array(STAGE_BINS);
-const heard = new Uint8Array(STAGE_BINS);
-const elsewhere = new Uint8Array(STAGE_BINS);
 let frame: number | null = null;
 
 // One voice's row of bars, each `share` of the drawn thickness, about the middle of its slot.
@@ -210,16 +208,12 @@ function draw(): void {
       element.height = height;
     }
 
-    const taps = props.taps;
-
-    taps?.mic.getByteFrequencyData(mic);
-    taps?.heard.getByteFrequencyData(heard);
-    taps?.elsewhere.getByteFrequencyData(elsewhere);
-    elsewhere.forEach((level, at) => (heard[at] = Math.max(heard[at]!, level)));
+    // Nothing is read for bars that stand still.
+    const taps = still.value ? null : props.taps;
 
     painted.clearRect(0, 0, width, height);
-    paint(painted, stageBars(taps === null ? null : heard, still.value), 1, BMO_MINT);
-    paint(painted, stageBars(taps === null ? null : mic, still.value), OVER_SHARE, getComputedStyle(element).color);
+    paint(painted, stageBars(taps && agentBars(taps.agent), still.value), 1, BMO_MINT);
+    paint(painted, stageBars(taps && micBars(taps.mic), still.value), OVER_SHARE, getComputedStyle(element).color);
   }
 
   frame = requestAnimationFrame(draw);

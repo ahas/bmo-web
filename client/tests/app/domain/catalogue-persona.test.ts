@@ -5,9 +5,9 @@ import { personaPartName, personaText, unfilledPlaceholders } from "../../../app
 describe("a persona shared as a plugin item", () => {
   test("is filed under its supervisor's name where an item may bear it, else one made from the name", () => {
     expect(personaPartName("agent-a")).toBe("agent-a");
-    expect(personaPartName("가")).toBe("persona-eab080");
+    expect(personaPartName("\uac00")).toBe("persona-eab080");
     expect(personaPartName("Agent_A")).toMatch(/^persona-[0-9a-f]+$/);
-    expect(personaPartName("가".repeat(40)).length).toBe(64);
+    expect(personaPartName("\uac00".repeat(40)).length).toBe(64);
   });
 
   test("is read back from the last version's source without its front matter", () => {

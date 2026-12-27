@@ -4508,7 +4508,8 @@ Four bounds keep it from growing forever.
   `since` is when the talk was switched on; with no `language` the console's language of the request is heard.
 - **`POST /api/rooms/{chatId}/live-speech`** says one message of that agent's in the talk's voice, a sentence a
   request, all under one `passage` of that playback. A sentence with no letter or digit is not asked for, one the
-  engine answers 400 is left out, and where nothing sounded the `failed` carries that refusal's code.
+  engine answers 400 or `spoken-needed` is left out, and where nothing sounded the `failed` carries that refusal's
+  code.
 - **A line that was not said aloud is told with its reason** (`voiceFailureText`, `app/domain/live-talk.ts`), by the
   voice chip from its `failed` line and by a talk that is on from the receiver's `speech-unsaid`, which also lets go
   of that message's lines not heard yet.

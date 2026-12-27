@@ -201,15 +201,15 @@ function speaking({ voice, speech, account }: AnswerVoice, write: (line: LiveTal
       throw unreachable(`the voice engine was not reached: ${String(error)}`);
     });
 
-    // A sentence the engine cannot read, a code block alone among them, leaves the rest of the answer to be said.
-    if (answer.status === 400) {
-      refused ??= { reason: await engineCode(answer) };
-
-      return;
-    }
-
     if (!answer.ok || answer.body === null) {
       const reason = await engineCode(answer);
+
+      // A sentence the engine cannot read, or wants written out, leaves the rest of the answer to be said.
+      if (answer.status === 400 || reason === "spoken-needed") {
+        refused ??= { reason };
+
+        return;
+      }
 
       throw Object.assign(new Error(`the voice engine answered ${answer.status}${reason === undefined ? "" : ` ${reason}`}`), { reason });
     }

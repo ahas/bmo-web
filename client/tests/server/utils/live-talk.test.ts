@@ -30,6 +30,7 @@ const receiver = standIn("RECEIVER", (one) => {
   if (path === `/rooms/${ROOM}/messages/52`) return answer({ id: 52, agentName: "agent-b", files: [], text: "The first one." });
   if (path === `/rooms/${ROOM}/messages/55`) return answer({ id: 55, agentName: "agent-a", files: [], text: "Unread one. Unread two." });
   if (path === `/rooms/${ROOM}/messages/56`) return answer({ id: 56, agentName: "agent-a", files: [], text: "Unread one. The first one. 🎉" });
+  if (path === `/rooms/${ROOM}/messages/57`) return answer({ id: 57, agentName: "agent-a", files: [], text: "The first one. Item 12. The second one." });
   if (path === `/rooms/${ROOM}/messages/54`) return answer({ id: 54, agentName: "agent-a", files: [], fileState: "gathering", text: "[Voice] The first one." });
 
   return answer({ code: "failed", error: "Not served here." }, 500);
@@ -39,6 +40,8 @@ standIn("AGENCY", (one) => answer(one.path.split("?")[0] === "/supervisors" ? { 
 
 const voice = standInSlot("receiver/speech", (one) => {
   if (unsaid !== null) return answer({ code: unsaid, error: "No." }, 502);
+
+  if (one.body?.text === "Item 12.") return answer({ code: "spoken-needed", error: "Write it out." }, 422);
 
   const sound = sounds[String(one.body?.text)];
 
@@ -177,6 +180,16 @@ describe("a handed turn's answer said", () => {
 
     expect(voice.asked.map((one) => one.body?.text)).toEqual(["Unread one.", "The first one."]);
     expect(spoken(found)).toEqual(["The first one."]);
+    expect(found.at(-1)).toEqual({ type: "ended", answerId: null, handed: false });
+  });
+
+  test("goes on past a sentence that must be written out", async () => {
+    sounds["The first one."] = [1, 0];
+    sounds["The second one."] = [2, 0];
+
+    const found = await lines((await asked(speechRoute, message("57"))).answer);
+
+    expect(spoken(found)).toEqual(["The first one.", "The second one."]);
     expect(found.at(-1)).toEqual({ type: "ended", answerId: null, handed: false });
   });
 

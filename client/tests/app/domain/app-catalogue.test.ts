@@ -75,7 +75,7 @@ test("a plugin holding several items keeps each and is no app", () => {
 
 test("a voice is read with what it is shown by, its terms linked over https alone", () => {
   const voice = { speaks: "en", source: "Recorded.", license: "CC0", licenseUrl: "javascript:alert(1)", files: [{ name: "reference.wav", bytes: 9 }] };
-  const read = catalogueAppOf({ name: "kit", kind: "voice", parts: [{ kind: "voice", name: "narrator", voice }] } as unknown as CatalogueApp);
+  const read = catalogueAppOf({ name: "kit", kind: "voice", parts: [{ kind: "voice", name: "narrator", voice: voice as CataloguePart["voice"] } as CataloguePart] } as Partial<CatalogueApp> as CatalogueApp);
 
   expect(read.parts[0]!.voice).toEqual({ ...voice, licenseUrl: null, repository: null });
 });

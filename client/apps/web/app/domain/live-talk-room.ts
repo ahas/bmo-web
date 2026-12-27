@@ -5,6 +5,7 @@ import { useBotEvents, useLivePicture } from "./events";
 import { speakerChoosable, useAudioChoice } from "./audio-devices";
 import { talkSocket } from "./live-link";
 import { faultOf } from "./live-microphone";
+import { exactMessageIdOf } from "#shared/message-ids";
 import { lineFollower, LiveTalk, serviceFailureText, voiceFailureText } from "./live-talk";
 import { openTalkDevice, talkRoad } from "./live-talk-device";
 import { briefingSoundUrl } from "./player";
@@ -151,6 +152,7 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
       talk.stopped(event.briefingIds);
       follow?.stop(event.briefingIds);
     } else if (event.type === "speech-unsaid" && event.chatId === chatId) talk.unsaid(event.messageId, event.code);
+    else if (event.type === "speech-held" && event.chatId === chatId) talk.speechHeld(event.briefingId, exactMessageIdOf(event.messageId), event.held);
     else if (event.type === "live-voice" && event.chatId === chatId && state.value !== "off") follow?.heard(event.briefingId, event.phase, event.place);
   });
 

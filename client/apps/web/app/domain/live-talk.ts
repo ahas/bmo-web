@@ -286,6 +286,10 @@ export class LiveTalk {
   private part: ExactMessageId | null = null;
   // The lines taken back or deleted, by their messages.
   private readonly gone = new Set<ExactMessageId>();
+  // The lines held unsounded until the agent decides on them: by message those in the room, which every part lists
+  // anew, and by briefing those not in it yet, which no part lists.
+  private heldMessages = new Set<ExactMessageId>();
+  private readonly heldDrafts = new Set<number>();
   // The messages whose sound was told as not made, so a line of theirs breaking off is not told of again.
   private readonly silent = new Set<ExactMessageId>();
   private readonly unreported = new Map<number, Sounding>();
@@ -399,6 +403,8 @@ export class LiveTalk {
     this.named.clear();
     this.part = null;
     this.gone.clear();
+    this.heldMessages.clear();
+    this.heldDrafts.clear();
     this.silent.clear();
     this.unreported.clear();
     this.untoldFaults.clear();
@@ -454,6 +460,26 @@ export class LiveTalk {
     this.show();
   }
 
+  /** A spoken line of this room's is held unsounded, or held no more (`speech-held`); one already sounding goes on. */
+  speechHeld(briefingId: number, messageId: ExactMessageId | null, held: boolean): void {
+    if (this.on === null) return;
+    if (messageId !== null) this.named.set(briefingId, messageId);
+
+    this.hold(() => {
+      if (held) {
+        if (messageId === null) this.heldDrafts.add(briefingId);
+        else this.heldMessages.add(messageId);
+
+        return;
+      }
+
+      const named = this.named.get(briefingId);
+
+      this.heldDrafts.delete(briefingId);
+      if (named !== undefined) this.heldMessages.delete(named);
+    });
+  }
+
   /** What the voice engine told of one of this room's briefings. */
   speech(phase: SpeechPhase, voice: VoiceBriefing): void {
     const on = this.on;
@@ -466,6 +492,7 @@ export class LiveTalk {
     if (voice.messageId !== null) {
       this.named.set(voice.id, voice.messageId);
       this.report(voice.id);
+      this.hold();
       this.discard(this.taken);
       this.showSpoken();
     }
@@ -511,6 +538,37 @@ export class LiveTalk {
 
     return messageId !== undefined && this.gone.has(messageId);
   };
+
+  private readonly isHeld = (line: Line): boolean => {
+    const messageId = this.named.get(line.id);
+
+    return this.heldDrafts.has(line.id) || (messageId !== undefined && this.heldMessages.has(messageId));
+  };
+
+  // Applies what is now known of the held lines: one still loading goes back to wait first in turn, and one let go
+  // answers the words that held it.
+  private hold(change?: () => void): void {
+    const on = this.on;
+
+    if (on === null) return;
+
+    const waited = this.queued.filter(this.isHeld);
+
+    change?.();
+
+    for (const line of waited) if (!this.isHeld(line)) line.answers = this.part;
+
+    if (this.line !== null && !this.line.sounded && this.isHeld(this.line)) {
+      on.speaker.stop();
+      // A copy, so that nothing still told of the stopped loading is taken for the next one's.
+      this.queued.unshift({ ...this.line });
+      this.line = null;
+      this.hushed = false;
+      this.show();
+    }
+
+    this.next();
+  }
 
   // Lets the lines go, the one sounding or held and those yet to sound among them.
   private discard(goes: (line: Pick<Line, "id" | "sounded">) => boolean): void {
@@ -600,7 +658,7 @@ export class LiveTalk {
       if (event.text !== "") this.caption({ agent: this.captions.agent, person: event.text, voice: event.voice?.number });
     } else if (event.type === "part") {
       this.meetPart(event.voice, event.messageId);
-      this.withdraw(event.withdrawn);
+      this.hold(() => (this.heldMessages = new Set(event.held)));
       this.answered(on, event);
     } else if (event.type === "stages") {
       const answers = this.awaiting.get(event.messageId);
@@ -721,9 +779,11 @@ export class LiveTalk {
 
     if (on === null || this.holding || this.line !== null) return;
 
-    const line = this.queued.shift();
+    const turn = this.queued.findIndex((waiting) => !this.isHeld(waiting));
 
-    if (line === undefined) return;
+    if (turn < 0) return;
+
+    const line = this.queued.splice(turn, 1)[0]!;
 
     const run = this.run;
     const done = (): void => {

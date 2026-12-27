@@ -632,14 +632,15 @@ export class LiveSocket {
   private async keepPart(talk: Talk, raw: string, part: Part, told: number, sound: Buffer, over: boolean, cut: Note["cut"]): Promise<LiveHeard> {
     const answer = await this.send(talk, "live-parts", "part.wav", sound, told, (form) => {
       form.set("part", raw);
+      form.set("agreements", this.passing);
       if (over) form.set("passing", this.passing);
       if (cut !== undefined) form.set("cut", exactJsonText(cut, MESSAGE_ID));
     });
-    const { messageId, speaker, unknown, withdrawn, lines } = exactJson(answer, MESSAGE_ID) as {
+    const { messageId, speaker, unknown, held, lines } = exactJson(answer, MESSAGE_ID) as {
       messageId: ExactMessageId | null;
       speaker: string | null;
       unknown: number | null;
-      withdrawn?: { messageId: ExactMessageId }[];
+      held?: { messageId: ExactMessageId }[];
       lines?: string[];
     };
 
@@ -648,7 +649,7 @@ export class LiveSocket {
     if (messageId !== null) forgetRoomList();
     if (speaker !== null && typeof part.speaker?.key === "string") this.names.set(part.speaker.key, speaker);
 
-    return { messageId, voice: voiceOf(part.speaker, speaker, unknown), withdrawn: (withdrawn ?? []).map((line) => line.messageId) };
+    return { messageId, voice: voiceOf(part.speaker, speaker, unknown), held: (held ?? []).map((line) => line.messageId) };
   }
 
   private tell(event: LiveSocketEvent): void {

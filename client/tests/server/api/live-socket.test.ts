@@ -92,7 +92,7 @@ const receiver = Bun.serve({
       // The first is answered late, so the order kept is the socket's own.
       if (parts.length === 1 || slow) await Bun.sleep(30);
 
-      return answer({ messageId: nextMessage++, speaker: parts.length === 1 ? "tester" : "guest", unknown: null, lines });
+      return answer({ messageId: nextMessage++, speaker: parts.length === 1 ? "tester" : "guest", unknown: null, lines, ...(parts.length === 2 && { held: [{ messageId: 39 }] }) });
     }
 
     return answer({ code: "not-found", error: "Not served here." }, 404);
@@ -268,7 +268,9 @@ describe("a live talk's socket", () => {
 
     // What follows the parts is told after them, however long they took to keep.
     expect(heard.map((event) => event.type)).toEqual(["ready", "part", "part", "speaking", "quiet"]);
-    expect(heard[1]).toMatchObject({ messageId: "40", text: "part 1", to: 3, withdrawn: [], voice: { number: 1, speaker: "tester", unknown: null, settled: true } });
+    expect(heard[1]).toMatchObject({ messageId: "40", text: "part 1", to: 3, held: [], voice: { number: 1, speaker: "tester", unknown: null, settled: true } });
+    expect(heard[2]).toMatchObject({ held: ["39"] });
+    expect(parts.map((form) => form.get("agreements"))).toEqual(Array(2).fill(wordingIn("ko")("room.message.live_agreements")));
     expect(Number(parts[0]!.get("lag"))).toBeGreaterThanOrEqual(0);
     expect(await Promise.all(parts.map(soundOf))).toEqual([[1, 2, 3], [4, 5, 6]]);
     expect(await Promise.all(sounds.map(soundOf))).toEqual([[5, 6, 7, 8]]);

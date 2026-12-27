@@ -56,8 +56,8 @@ class Socket implements TalkSocket {
   }
 
   // A part of all that was sent.
-  part(messageId: string | null, text = "hello", voice: LiveVoice | null = null, withdrawn: string[] = []): void {
-    this.says({ type: "part", messageId, text, voice, withdrawn, to: this.samples });
+  part(messageId: string | null, text = "hello", voice: LiveVoice | null = null, held: string[] = []): void {
+    this.says({ type: "part", messageId, text, voice, held, to: this.samples });
   }
 
   types(): unknown[] {
@@ -513,20 +513,6 @@ describe("what the agent speaks", () => {
     expect(faults()).toHaveLength(1);
   });
 
-  test("never sounds once a part took it back, though the screen has yet to hear of it", async () => {
-    const t = await talk();
-
-    t.speaks();
-    t.socket().speaking(true);
-    t.one.speech("sounding", speech(1, "20"));
-    t.one.speech("sounding", speech(2, "21"));
-    t.socket().part("30", "no wait", null, ["20"]);
-    t.frames(400, false);
-    t.socket().speaking(false);
-
-    expect(t.played).toEqual(["/sound/2"]);
-  });
-
   test("is let go as its message is deleted, and unheard as the engine stops it", async () => {
     const t = await talk();
 
@@ -599,6 +585,109 @@ describe("thinking of an answer", () => {
       go();
       expect(t.one.state).toBe("listening");
     }
+  });
+});
+
+describe("a held line", () => {
+  // Words are said while line 1, of message 20, waits for the quiet, and the part they make holds it.
+  async function held() {
+    const t = await talk();
+
+    t.speaks();
+    t.socket().speaking(true);
+    t.one.speech("sounding", speech(1, "20"));
+    t.socket().part("30", "no wait", null, ["20"]);
+    t.frames(400, false);
+    t.socket().speaking(false);
+
+    return t;
+  }
+
+  test("does not sound in the quiet, is passed over in turn, and sounds as soon as it is let go", async () => {
+    const t = await held();
+
+    expect(t.played).toEqual([]);
+
+    t.one.speech("sounding", speech(2, "21"));
+    t.sounds();
+    t.ends();
+    expect(t.played).toEqual(["/sound/2"]);
+
+    t.one.speechHeld(1, "20", false);
+    expect(t.played).toEqual(["/sound/2", "/sound/1"]);
+  });
+
+  test("is let go by a later part that lists it no more", async () => {
+    const t = await held();
+
+    t.socket().part("31", "go on");
+
+    expect(t.played).toEqual(["/sound/1"]);
+  });
+
+  test("still loading is stopped, and sounds once when let go", async () => {
+    const t = await talk();
+
+    t.one.speech("sounding", speech(1, "20"));
+    t.one.speechHeld(1, "20", true);
+    expect(t.speaker).toEqual(["stop"]);
+
+    t.one.speechHeld(1, "20", false);
+    t.sounds();
+    t.ends();
+
+    expect(t.played).toEqual(["/sound/1", "/sound/1"]);
+    expect(t.own).toEqual([1]);
+  });
+
+  test("goes on where it was already sounding", async () => {
+    const t = await talk();
+
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+    t.one.speechHeld(1, "20", true);
+
+    expect([t.one.state, t.speaker]).toEqual(["speaking", []]);
+  });
+
+  test("is held though told of before its name", async () => {
+    const t = await talk();
+
+    t.socket().speaking(true);
+    t.one.speech("sounding", speech(1, null));
+    t.socket().part("30", "no wait", null, ["20"]);
+    t.one.speech("changed", speech(1, "20"));
+    t.socket().speaking(false);
+
+    expect(t.played).toEqual([]);
+  });
+
+  test("not in the room yet is held by its briefing, which no part and no name lets go", async () => {
+    const t = await talk();
+
+    t.socket().speaking(true);
+    t.one.speechHeld(1, null, true);
+    t.one.speech("sounding", speech(1, null));
+    t.socket().speaking(false);
+    t.socket().part("30", "go on");
+    t.one.speech("changed", speech(1, "20"));
+    expect(t.played).toEqual([]);
+
+    t.one.speechHeld(1, null, false);
+    expect(t.played).toEqual(["/sound/1"]);
+  });
+
+  test("given up never sounds, whether it stood in the room or not", async () => {
+    const t = await held();
+
+    t.one.speechHeld(2, null, true);
+    t.one.speech("sounding", speech(2, null));
+    t.one.speech("changed", speech(2, "22"));
+    t.one.heard([{ messageId: "20", text: "gone", deletedAt: 1 }, { messageId: "22", text: "gone", deletedAt: 1 }]);
+    t.socket().part("31", "go on");
+    t.one.speechHeld(2, null, false);
+
+    expect(t.played).toEqual([]);
   });
 });
 

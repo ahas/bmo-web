@@ -101,8 +101,8 @@ export interface LiveVoice {
 export interface LiveHeard {
   messageId: ExactMessageId | null;
   voice: LiveVoice | null;
-  // The lines of the agent's this part took back before they sounded.
-  withdrawn: ExactMessageId[];
+  // Every line of the agent's in the room held unsounded as the part was kept.
+  held: ExactMessageId[];
 }
 
 /** The stages of an answer's way from the end of what was said to its first sound, in the order they pass. */

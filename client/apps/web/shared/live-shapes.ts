@@ -212,6 +212,9 @@ export type BotEventType =
   | "live-voice"
   // Words of a live talk were not said aloud, as the receiver tells it (its `docs/receiver.md`).
   | "speech-unsaid"
+  // A spoken line of a live talk is held unsounded, or held no more, as the receiver tells it (its `docs/messages.md`,
+  // 「The live talk」).
+  | "speech-held"
   // One of the voice engine's briefings was taken in, ended, or named its line (its `docs/boundary-api.md`,
   // 「Events」).
   | "voice-briefing"
@@ -431,6 +434,14 @@ export type BotEvent = BotEventFields & ({
   document?: never;
   review?: never;
 } | {
+  type: "speech-held";
+  briefingId: number;
+  // `messageId` is null where the line is not in its room yet.
+  held: boolean;
+  todoId?: never;
+  document?: never;
+  review?: never;
+} | {
   type: "agency-run";
   // The agent the run or the session is of, and the run where the event names one; null where it names none.
   agent: string | null;
@@ -439,7 +450,7 @@ export type BotEvent = BotEventFields & ({
   document?: never;
   review?: never;
 } | {
-  type: Exclude<BotEventType, "todo" | "worker-run" | "todo-talk" | "document-talk" | "document-translation" | "code-review-talk" | "code-review" | "agency-run" | "voice-briefing" | "voice-briefings-stopped" | "live-voice" | "speech-unsaid">;
+  type: Exclude<BotEventType, "todo" | "worker-run" | "todo-talk" | "document-talk" | "document-translation" | "code-review-talk" | "code-review" | "agency-run" | "voice-briefing" | "voice-briefings-stopped" | "live-voice" | "speech-unsaid" | "speech-held">;
   todoId?: never;
   document?: never;
   review?: never;

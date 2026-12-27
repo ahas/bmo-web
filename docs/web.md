@@ -4578,6 +4578,11 @@ Four bounds keep it from growing forever.
 - **Speaking over the agent** holds the line where it stands. Where no part comes of it, or only ones that left
   nothing, the line goes on; where a part is kept, the line is let go and the receiver is told how far it was heard. A
   line not heard yet, and lines told meanwhile, wait for the quiet.
+- **A held line does not sound** until the agent keeps it. A part's `held` lists every held line that is in the room,
+  and the receiver's `speech-held` holds or lets go one line, by its briefing where it is not in the room yet. A held
+  line's turn is passed over, one still loading is stopped and waits first in turn, one already sounding goes on, and
+  one let go sounds as soon as nobody speaks. A line given up is deleted, so it never sounds. A member's stream carries
+  no `speech-held`, as it carries none of the voice engine's events.
 - **The full view** fills the window as a talk begins: the agent's name, the sound's spectrum, large, the state in
   words (opening the microphone, listening, thinking or speaking), the words said, the last times, the speaker switch where
   offered and the end button. The spectrum is two, one over the other, each moving with its own sound: the agent's
@@ -4589,8 +4594,8 @@ Four bounds keep it from growing forever.
 - **The times** are the receiver's stages of the last answer, from the end of what was said to the first sound heard
   of it: silence, transcription, saving, delivery, memory, lookups, thinking, sending, voice, playback, the rest and their total, a stage
   it does not know left out. A press on them shrinks the view and goes to the words they were measured on.
-- **A line is told as it first sounds** (`sounded`), so the room times it by when it was heard. A line taken back by
-  newer words or deleted is not played, or stops; one the engine stops before it sounded is not played.
+- **A line is told as it first sounds** (`sounded`), so the room times it by when it was heard. A line deleted is not
+  played, or stops; one the engine stops before it sounded is not played.
 - **A line whose sound fails is told once** (`voice-fault`): `broken` where it could not be played, `dry` where it
   ran out while playing, which only a line decoded as it comes can tell.
 - **The small bar over the input box** is the full view shrunk by its button, Esc or Back, the talk going on: the
@@ -4612,7 +4617,8 @@ supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. 
   first sounds, which the console's server tells the receiver at once (`live-lines/{messageId}/sounded`); and
   `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`).
 - **`over` and `cut` belong to the first part whose sound ends past where they were said.** `over` sends the pack's
-  short words of agreement as `passing`, so a part of nothing else is not kept.
+  short words of agreement as `passing`, so a part of nothing else is not kept. Every part sends the same words as
+  `agreements`, so a part of nothing else is kept and holds no line.
 - **The hearing stream is asked for** the keys of the voices the receiver says the account knows (`expected`), and
   their names are put on what the engine says of those voices. It is told the receiver's `names` too, in their order,
   as the words to hear.
@@ -4621,7 +4627,7 @@ supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. 
   change. An answer without `lines` sends nothing, and an empty list clears them. They are held in the socket's memory
   alone and never reach the browser.
 - **The server sends** `ready`, `speaking {on}`, `partial {text, voice}`,
-  `part {messageId, text, voice, withdrawn, to}`, `stages {messageId, stages}`, `quiet {to}` and
+  `part {messageId, text, voice, held, to}`, `stages {messageId, stages}`, `quiet {to}` and
   `failed {code, reason?, to?}`
   (`LiveSocketEvent`). `voice` is `{number, speaker, unknown, settled}`. `speaking` and `quiet` follow the parts told
   before them. A `failed` ends the talk only where the socket then closes.

@@ -691,6 +691,98 @@ describe("a held line", () => {
   });
 });
 
+describe("two lines of the agent's in a row", () => {
+  // A talk told its pause, with one line sounding and the next already waiting.
+  async function queued() {
+    const t = await talk();
+
+    t.socket().says({ type: "ready", betweenLinesMs: 800 });
+    t.one.speech("sounding", speech(1, "20"));
+    t.one.speech("sounding", speech(2, "21"));
+    t.sounds();
+
+    return t;
+  }
+
+  test("stand apart by the pause, each piece sent by itself", async () => {
+    const t = await queued();
+
+    t.one.speech("sounding", speech(3, "22"));
+    t.ends();
+    t.one.speechHeld(9, null, false);
+    expect(t.played).toEqual(["/sound/1"]);
+
+    t.tick(800);
+    t.fire(800);
+    expect(t.played).toEqual(["/sound/1", "/sound/2"]);
+
+    t.sounds();
+    t.ends();
+    expect(t.played).toEqual(["/sound/1", "/sound/2"]);
+
+    t.tick(800);
+    t.fire(800);
+    expect(t.played).toEqual(["/sound/1", "/sound/2", "/sound/3"]);
+  });
+
+  test("wait only what is left of the pause where the next is told of within it", async () => {
+    const t = await talk();
+
+    t.socket().says({ type: "ready", betweenLinesMs: 800 });
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+    t.ends();
+    t.tick(300);
+    t.one.speech("sounding", speech(2, "21"));
+    expect(t.played).toEqual(["/sound/1"]);
+
+    t.tick(500);
+    t.fire(500);
+    expect(t.played).toEqual(["/sound/1", "/sound/2"]);
+  });
+
+  test("leave the waiting line to words begun in the pause, and sound it at once when let go", async () => {
+    const t = await queued();
+
+    t.ends();
+    t.tick(200);
+    t.speaks();
+    t.socket().speaking(true);
+    t.fire(800);
+    t.socket().part("30", "which bench", null, ["21"]);
+    t.frames(400, false);
+    t.socket().speaking(false);
+    expect(t.played).toEqual(["/sound/1"]);
+
+    t.one.speechHeld(2, "21", false);
+    expect(t.played).toEqual(["/sound/1", "/sound/2"]);
+  });
+
+  test("do not delay the answer to words kept after the last one", async () => {
+    const t = await talk();
+
+    t.socket().says({ type: "ready", betweenLinesMs: 800 });
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+    t.ends();
+    t.socket().part("30", "and then");
+    t.one.speech("sounding", speech(2, "31"));
+
+    expect(t.played).toEqual(["/sound/1", "/sound/2"]);
+  });
+
+  test("leave no pause after a line that never sounded", async () => {
+    const t = await talk();
+
+    t.socket().says({ type: "ready", betweenLinesMs: 800 });
+    t.one.speech("sounding", speech(1, "20"));
+    t.one.speech("sounding", speech(2, "21"));
+    t.breaks();
+
+    expect(t.played).toEqual(["/sound/1", "/sound/2"]);
+  });
+});
+
 describe("words that were not said aloud", () => {
   test("are told once with their reason, and a line of that message not heard yet is never played", async () => {
     const t = await talk();

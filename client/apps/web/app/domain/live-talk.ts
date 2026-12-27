@@ -266,6 +266,11 @@ export class LiveTalk {
   private overTold = false;
   private voicedAt = -Infinity;
   private line: Line | null = null;
+  // The pause left between two lines of the agent's that would touch, as the talk's socket tells it.
+  private betweenLinesMs = 0;
+  // When the agent's last line stopped sounding, with nothing kept of the other side since.
+  private lineEndedAt: number | null = null;
+  private calledOffPause: (() => void) | null = null;
   private queued: Line[] = [];
   // The receiver says a round of the room is thinking of an answer; the room's fact, kept while the talk is off.
   private thought = false;
@@ -397,6 +402,9 @@ export class LiveTalk {
     this.holding = false;
     this.hushed = false;
     this.line = null;
+    this.lineEndedAt = null;
+    this.calledOffPause?.();
+    this.calledOffPause = null;
     this.queued = [];
     this.forget(() => true);
     this.told.clear();
@@ -581,6 +589,7 @@ export class LiveTalk {
     this.forget((id) => goes({ id, sounded: false }));
 
     if (this.line === null || !goes(this.line)) return;
+    if (this.line.sounded) this.lineEndedAt = this.deps.now();
 
     on.speaker.stop();
     this.line = null;
@@ -639,7 +648,9 @@ export class LiveTalk {
 
     if (on === null || on.link !== link) return this.closingEvent(link, event);
 
-    if (event.type === "speaking") {
+    if (event.type === "ready") {
+      this.betweenLinesMs = event.betweenLinesMs;
+    } else if (event.type === "speaking") {
       this.hearing = event.on;
 
       if (event.on) {
@@ -731,6 +742,9 @@ export class LiveTalk {
     this.caption({ agent: this.captions.agent, ...this.kept });
     this.overTold = false;
 
+    // What answers these words follows them, not the agent's last line.
+    if (kept) this.lineEndedAt = null;
+
     // A line not heard yet is not one that was spoken over: it waits for the quiet.
     if (kept && this.hushed && this.line?.sounded === true) {
       // Spoken over in words: the rest of that line is let go.
@@ -777,17 +791,30 @@ export class LiveTalk {
   private next(): void {
     const on = this.on;
 
+    this.calledOffPause?.();
+    this.calledOffPause = null;
+
     if (on === null || this.holding || this.line !== null) return;
 
     const turn = this.queued.findIndex((waiting) => !this.isHeld(waiting));
 
     if (turn < 0) return;
 
+    const pause = this.lineEndedAt === null ? 0 : this.lineEndedAt + this.betweenLinesMs - this.deps.now();
+
+    // The line stays queued, so words begun in the pause find it unsounded.
+    if (pause > 0) {
+      this.calledOffPause = this.deps.after(pause, () => this.next());
+
+      return;
+    }
+
     const line = this.queued.splice(turn, 1)[0]!;
 
     const run = this.run;
     const done = (): void => {
       if (run !== this.run || this.line !== line) return;
+      if (line.sounded) this.lineEndedAt = this.deps.now();
 
       this.line = null;
       this.next();

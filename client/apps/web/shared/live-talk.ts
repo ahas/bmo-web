@@ -115,7 +115,8 @@ export type LiveStages = Partial<Record<LiveStage, number>> & { totalMs: number 
 
 /** What the console's server says on a talk's socket, one JSON object to a text frame. */
 export type LiveSocketEvent =
-  | { type: "ready" }
+  // `betweenLinesMs` is the pause the browser leaves between two lines of the agent's that would touch.
+  | { type: "ready"; betweenLinesMs: number }
   // Whether a part is being said; false only after every part it opened was told.
   | { type: "speaking"; on: boolean }
   // The words so far of the part being said.

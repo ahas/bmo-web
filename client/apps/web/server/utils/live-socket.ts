@@ -202,6 +202,7 @@ interface Opened {
   talk: string;
   voices: KnownVoice[];
   names: string[];
+  betweenLinesMs: number;
   lines?: string[];
 }
 
@@ -323,7 +324,7 @@ export class LiveSocket {
     this.key = key;
     this.learn(opened.voices);
     this.hearAfter(opened.lines);
-    this.talk = { chatId, agent, account: speaker.account, name: speaker.name, since: Number(since), talk: opened.talk, heard: opened.names };
+    this.talk = { chatId, agent, account: speaker.account, name: speaker.name, since: Number(since), talk: opened.talk, heard: opened.names, betweenLinesMs: opened.betweenLinesMs };
 
     // The socket may have closed while the talk was opened, its close having found no talk to let go.
     if (this.over) return await this.release();
@@ -347,7 +348,7 @@ export class LiveSocket {
     if (this.upstream?.readyState === WebSocket.OPEN) this.upstream.send(word);
   }
 
-  private hear({ agent, talk, heard }: Talk, language: string): void {
+  private hear({ agent, talk, heard, betweenLinesMs }: Talk, language: string): void {
     const unit = unitAt(SPEECH_SLOT);
 
     if (unit === null) return this.fail("unreachable", FAILED);
@@ -373,7 +374,7 @@ export class LiveSocket {
       open: (socket) => {
         if (this.saidBefore !== null) socket.send(this.saidBefore);
         for (const frame of this.waiting.splice(0)) socket.send(frame);
-        this.tell({ type: "ready" });
+        this.tell({ type: "ready", betweenLinesMs });
       },
       message: (message) => this.heard(String(message.data)),
       close: () => this.fail("hearing-lost", FAILED)

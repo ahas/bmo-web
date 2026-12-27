@@ -61,7 +61,7 @@ const receiver = Bun.serve({
     if (path === `/rooms/${ROOM}/live-talks`) {
       talks.push({ method: request.method, body: await request.json() });
 
-      return answer(request.method === "POST" ? { talk: `${ROOM}-1000`, voices: [{ key: "key-1", name: "tester" }], names: ["Agent A", "tester"], lines } : {});
+      return answer(request.method === "POST" ? { talk: `${ROOM}-1000`, voices: [{ key: "key-1", name: "tester" }], names: ["Agent A", "tester"], lines, betweenLinesMs: 800 } : {});
     }
 
     const beside = /\/(live-hearing|live-rests|live-lines\/\d+\/sounded|live-lines\/\d+\/voice-faults)$/.exec(path)?.[1];
@@ -268,6 +268,7 @@ describe("a live talk's socket", () => {
 
     // What follows the parts is told after them, however long they took to keep.
     expect(heard.map((event) => event.type)).toEqual(["ready", "part", "part", "speaking", "quiet"]);
+    expect(heard[0]).toEqual({ type: "ready", betweenLinesMs: 800 });
     expect(heard[1]).toMatchObject({ messageId: "40", text: "part 1", to: 3, held: [], voice: { number: 1, speaker: "tester", unknown: null, settled: true } });
     expect(heard[2]).toMatchObject({ held: ["39"] });
     expect(parts.map((form) => form.get("agreements"))).toEqual(Array(2).fill(wordingIn("ko")("room.message.live_agreements")));

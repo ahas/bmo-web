@@ -4583,6 +4583,9 @@ Four bounds keep it from growing forever.
   line's turn is passed over, one still loading is stopped and waits first in turn, one already sounding goes on, and
   one let go sounds as soon as nobody speaks. A line given up is deleted, so it never sounds. A member's stream carries
   no `speech-held`, as it carries none of the voice engine's events.
+- **Two lines of the agent's that would touch stand apart** by the pause the socket's `ready` tells as
+  `betweenLinesMs`, the receiver's policy. Words begun in the pause hold the waiting line as any others do, and a line
+  that follows a part kept since the last one sounded waits for none.
 - **The full view** fills the window as a talk begins: the agent's name, the sound's spectrum, large, the state in
   words (opening the microphone, listening, thinking or speaking), the words said, the last times, the speaker switch where
   offered and the end button. The spectrum is two, one over the other, each moving with its own sound: the agent's

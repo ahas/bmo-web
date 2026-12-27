@@ -4,7 +4,7 @@ import { ownerKeyOf, ownerRoleOf } from "./owner-key";
 import { personalName, personalPath } from "./personal-screens";
 import { ACCOUNT_SERVICE_UNIT, CORE_UNITS, consoleKey } from "./console-key";
 import { sectionAccessOf } from "./section-access";
-import { keepAttachments } from "./slots";
+import { attachmentsKnown, keepAttachments } from "./slots";
 import { bearerOf, unitAt, unitHeaders } from "./units";
 
 import type { SignedIn } from "./accounts";
@@ -153,6 +153,13 @@ export async function attachmentsRead(environment: Record<string, string | undef
   if (Array.isArray(value?.attachments)) keepAttachments((listed = value.attachments as Attachment[]));
 
   return listed;
+}
+
+/** Whether the attachments are known, read now where they were not yet. */
+export async function attachmentsStand(environment: Record<string, string | undefined> = process.env): Promise<boolean> {
+  if (!attachmentsKnown()) await attachmentsRead(environment);
+
+  return attachmentsKnown();
 }
 
 async function answered(unit: UnitAddress, path: string, signal?: AbortSignal): Promise<unknown> {

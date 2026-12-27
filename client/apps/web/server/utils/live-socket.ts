@@ -4,6 +4,7 @@ import { exactMessageIdOf } from "#shared/message-ids";
 import { mayWrite } from "#shared/sections";
 import { wordingIn } from "#shared/wording";
 
+import { attachmentsStand } from "./console-manifests";
 import { exactJson, exactJsonText } from "./exact-json";
 import { askedLanguage } from "./languages";
 import { liveAgent, ownRoomSupervisor } from "./live-talk";
@@ -47,6 +48,23 @@ const TRY_AGAIN = 1013;
 const MESSAGE_ID: ReadonlySet<string> = new Set(["messageId"]);
 // A sound that is no speech may be told after a part it began before, so this much is held behind a part's end.
 const KEPT_BEHIND = 30 * SAMPLE_RATE;
+
+/** How often a talk whose sound comes is renewed, and how a part the receiver was not there for is posted again. */
+export const LIVE_PACE = { renewEveryMs: 5_000, repostEveryMs: 500, repostForMs: 30_000 };
+
+// The statuses that say the receiver, or what stands before it, is not there for now.
+const AWAY: ReadonlySet<number> = new Set([502, 503, 504]);
+
+// A call of the receiver's that failed: its status, or none where the call did not reach it or broke off.
+class ReceiverFailure extends Error {
+  constructor(readonly status: number | null, message: string) {
+    super(message);
+  }
+
+  get passing(): boolean {
+    return this.status === null || AWAY.has(this.status);
+  }
+}
 
 // The open sockets of each talk, by room, account and the moment it was switched on: a talk is let go with the last.
 const openTalks = new Map<string, number>();
@@ -221,15 +239,22 @@ function receiverAt(path: string, method: string, body: FormData | string): Prom
     method,
     headers: { ...unitHeaders(unit), ...(typeof body === "string" ? { "content-type": "application/json" } : {}) },
     body
+  }).catch((error: unknown) => {
+    throw new ReceiverFailure(null, `the receiver was not reached: ${String(error)}`);
   });
 }
 
-// The talk opened at the receiver, under its name there; null where the receiver refuses it.
+// The talk opened at the receiver, under its name there; null where the receiver refuses it, and thrown where it
+// does not serve.
 async function openTalk(chatId: number, account: string, name: string, since: number): Promise<Opened | null> {
   const answer = await receiverAt(`/rooms/${chatId}/live-talks`, "POST", JSON.stringify({ account: Number(account), name, since, tellsSounded: true }));
 
   if (!answer.ok) {
-    console.warn(`room ${chatId}: a live talk was not opened: ${answer.status} ${await answer.text().catch(() => "")}`);
+    const said = `${answer.status} ${await answer.text().catch(() => "")}`;
+
+    if (answer.status >= 500) throw new ReceiverFailure(answer.status, `the receiver answered ${said}`);
+
+    console.warn(`room ${chatId}: a live talk was not opened: ${said}`);
 
     return null;
   }
@@ -267,6 +292,8 @@ export class LiveSocket {
   // The parts and sounds are posted one at a time, in the order they were told, and what follows them waits its turn.
   private posted: Promise<void> = Promise.resolve();
   private over = false;
+  // When the talk was last renewed.
+  private renewed = 0;
   // The part last kept, by the hearing stream's number for it.
   private lastKept: { part: number; messageId: ExactMessageId } | null = null;
   // Whether the receiver was told that words are being heard, and how often it was told so.
@@ -298,9 +325,16 @@ export class LiveSocket {
       return this.shut(UNAUTHORIZED, "unauthorized");
     }
 
+    // A console just started knows no voice engine yet, which is not there being none.
+    if (!(await attachmentsStand())) return this.shut(TRY_AGAIN, "the attached services are not known yet");
+
     const agent = await liveAgent(chatId, signed, await ownRoomSupervisor(chatId));
 
-    if (agent === null || agent.waits === null) return this.fail("unavailable", UNAUTHORIZED);
+    if (agent === null || agent.waits === null) {
+      console.warn(`room ${chatId}: no live talk is held here: ${agent === null ? "no agent here talks live" : `${agent.name} has no waits`}`);
+
+      return this.fail("unavailable", UNAUTHORIZED);
+    }
 
     const speaker = await speakerOf(signed);
     const language = asked.searchParams.get("language") ?? "";
@@ -391,6 +425,7 @@ export class LiveSocket {
 
       this.sound.add(chunk);
       this.forward(chunk);
+      this.renew();
 
       return;
     }
@@ -432,6 +467,14 @@ export class LiveSocket {
         break;
       }
     }
+  }
+
+  // While its sound comes, the receiver holds the talk as standing.
+  private renew(): void {
+    if (this.talk === null || Date.now() - this.renewed < LIVE_PACE.renewEveryMs) return;
+
+    this.renewed = Date.now();
+    void this.say(this.talk, "live-talks", "PUT", { since: this.talk.since });
   }
 
   // Told at once, so that newer words no longer take the line back.
@@ -598,14 +641,15 @@ export class LiveSocket {
       answer = await post();
     }
 
-    if (!answer.ok) throw new Error(`the receiver answered ${answer.status} ${await answer.text().catch(() => "")}`);
+    if (!answer.ok) throw new ReceiverFailure(answer.status, `the receiver answered ${answer.status} ${await answer.text().catch(() => "")}`);
 
     return answer;
   }
 
-  // A form of the talk and its sound, `told` the moment the hearing stream told of it.
+  // A form of the talk and its sound, `told` the moment the hearing stream told of it, posted again for a while
+  // where the receiver is not there.
   private async send(talk: Talk, path: string, name: string, sound: Buffer, told: number, fill: (form: FormData) => void): Promise<string> {
-    const answer = await this.call(talk, path, "POST", () => {
+    const filled = (): FormData => {
       const form = new FormData();
 
       form.set("talk", talk.talk);
@@ -614,7 +658,19 @@ export class LiveSocket {
       form.set("file", new File([new Uint8Array(sound)], name, { type: "audio/wav" }));
 
       return form;
-    });
+    };
+    const until = Date.now() + LIVE_PACE.repostForMs;
+    let answer: Response | null = null;
+
+    while (answer === null) {
+      try {
+        answer = await this.call(talk, path, "POST", filled);
+      } catch (error) {
+        if (!(error instanceof ReceiverFailure && error.passing) || Date.now() >= until) throw error;
+
+        await new Promise((resolve) => setTimeout(resolve, LIVE_PACE.repostEveryMs));
+      }
+    }
 
     return answer.text();
   }

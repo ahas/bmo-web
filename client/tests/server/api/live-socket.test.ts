@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, setSystemTime, test } from "bun:test";
 
 import "../../support/nitro";
 import { globalsRestoredAfter } from "../../support/globals";
@@ -8,6 +8,7 @@ import { createApp, createRouter, defineEventHandler, sealSession } from "h3";
 
 import { signIn } from "../../../apps/web/server/utils/account-service";
 import { forgetSectionAccess } from "../../../apps/web/server/utils/section-access";
+import { forgetAttachments, keepAttachments, SPEECH_SLOT } from "../../../apps/web/server/utils/slots";
 import { wordingIn } from "../../../apps/web/shared/wording";
 import { standInAccountService } from "../../support/account-service";
 import { answer, attachTo, standIn } from "../../support/units";
@@ -41,6 +42,10 @@ let lost = 0;
 const parts: FormData[] = [];
 const sounds: FormData[] = [];
 const talks: { method: string; body: unknown }[] = [];
+const renewals: unknown[] = [];
+// The statuses the next openings and parts are refused with.
+const refusedOpenings: number[] = [];
+const refusedParts: number[] = [];
 let nextMessage = 40;
 // What the receiver was told, in the order it arrived.
 const told: string[][] = [];
@@ -59,6 +64,19 @@ const receiver = Bun.serve({
     if (path.startsWith("/accounts/")) return answer({ rooms: [ROOM] });
 
     if (path === `/rooms/${ROOM}/live-talks`) {
+      if (request.method === "PUT") {
+        renewals.push(await request.json());
+        if (lost === 0) return answer({});
+
+        lost -= 1;
+
+        return answer({ code: "no-talk", error: "No such talk." }, 404);
+      }
+
+      const refusal = request.method === "POST" ? refusedOpenings.shift() : undefined;
+
+      if (refusal !== undefined) return answer({ code: "refused", error: "Refused." }, refusal);
+
       talks.push({ method: request.method, body: await request.json() });
 
       return answer(request.method === "POST" ? { talk: `${ROOM}-1000`, voices: [{ key: "key-1", name: "tester" }], names: ["Agent A", "tester"], lines, betweenLinesMs: 800 } : {});
@@ -80,6 +98,9 @@ const receiver = Bun.serve({
 
     if (path === `/rooms/${ROOM}/live-parts`) {
       const form = await request.formData();
+      const refusal = refusedParts.shift();
+
+      if (refusal !== undefined) return answer({ code: "not-ready", error: "Not serving." }, refusal);
 
       if (lost > 0) {
         lost -= 1;
@@ -133,7 +154,7 @@ interface Adapter {
 
 const adapterOf = (await import(Bun.resolveSync("crossws/adapters/bun", dirname(Bun.resolveSync("h3", import.meta.dir))))).default as (options: unknown) => Adapter;
 const route = (await import("../../../apps/web/server/api/rooms/[chatId]/live")).default;
-const { talkHeld } = await import("../../../apps/web/server/utils/live-socket");
+const { LIVE_PACE, talkHeld } = await import("../../../apps/web/server/utils/live-socket");
 const { standSocketLookup } = await import("../../../apps/web/server/plugins/sockets");
 
 const app = createApp();
@@ -405,5 +426,95 @@ describe("a live talk's socket", () => {
     } finally {
       lines = undefined;
     }
+  });
+  test("renews the talk only while its sound comes, and opens it again where the receiver forgot it", async () => {
+    const { socket, heard } = opened(tester);
+
+    await until(() => heard.some((event) => event.type === "ready"));
+    talks.length = 0;
+    renewals.length = 0;
+
+    try {
+      const start = Date.now();
+
+      setSystemTime(new Date(start));
+      socket.send(samples(1));
+      socket.send(samples(2));
+      await until(() => renewals.length === 1);
+      expect(renewals[0]).toMatchObject({ account: 1, since: 1000 });
+
+      lost = 1;
+      setSystemTime(new Date(start + LIVE_PACE.renewEveryMs));
+      socket.send(samples(3));
+      await until(() => renewals.length === 3);
+      expect(talks.map((one) => one.method)).toEqual(["POST"]);
+    } finally {
+      setSystemTime();
+    }
+
+    socket.close();
+    await until(() => talks.length === 2);
+    expect(renewals).toHaveLength(3);
+  });
+
+  test("ends a talk the receiver refuses, and has one it does not serve opened again", async () => {
+    for (const [status, code, closing] of [[403, "unavailable", 1008], [503, "unreachable", 1011]] as const) {
+      refusedOpenings.push(status);
+
+      const { closed, heard } = opened(tester);
+
+      expect(await closed).toBe(closing);
+      expect(heard).toEqual([{ type: "failed", code }]);
+    }
+  });
+
+  test("asks to be tried again until the attached services are known", async () => {
+    forgetAttachments();
+
+    const early = opened(tester);
+
+    expect(await early.closed).toBe(1013);
+    expect(early.heard).toEqual([]);
+
+    keepAttachments([{ service: "voice", address: `http://127.0.0.1:${voice.port}`, icon: "", links: [], name: { en: "voice" }, fills: [{ slot: SPEECH_SLOT }] }]);
+
+    const { socket, heard } = opened(tester);
+
+    await until(() => heard.some((event) => event.type === "ready"));
+    socket.close();
+  });
+
+  test("posts a part again while the receiver is away, keeping each once and in order", async () => {
+    const pace = LIVE_PACE.repostEveryMs;
+    const { socket, heard } = opened(tester);
+    const words = (): Record<string, unknown>[] => heard.filter((event) => event.type === "part" || event.type === "failed");
+
+    await until(() => heard.some((event) => event.type === "ready"));
+    parts.length = 0;
+    LIVE_PACE.repostEveryMs = 5;
+
+    try {
+      const frames = hearing.frames.length;
+
+      socket.send(samples(1, 2, 3, 4));
+      await until(() => hearing.frames.length > frames);
+      refusedParts.push(502, 503, 504);
+      hearing.socket!.send(part(8, 0, 2));
+      hearing.socket!.send(part(9, 2, 4));
+      await until(() => words().length === 2);
+      expect(words().map((event) => event.text)).toEqual(["part 8", "part 9"]);
+      expect(await Promise.all(parts.map(soundOf))).toEqual([[1, 2], [3, 4]]);
+
+      // A refusal of the part itself is not asked again.
+      refusedParts.push(400);
+      hearing.socket!.send(part(10, 0, 4));
+      await until(() => words().length === 3);
+      expect(words()[2]).toMatchObject({ type: "failed", code: "unkept" });
+      expect(parts).toHaveLength(2);
+    } finally {
+      LIVE_PACE.repostEveryMs = pace;
+    }
+
+    socket.close();
   });
 });

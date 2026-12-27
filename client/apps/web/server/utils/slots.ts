@@ -30,10 +30,23 @@ const MACHINE_WORDS = "machines.";
 const MEMORY_SOURCE_WORDS = "memory.source.";
 
 let kept: readonly Attachment[] = [];
+let known = false;
 
 /** Stands the attachments as the account service last listed them. */
 export function keepAttachments(attachments: readonly Attachment[]): void {
   kept = attachments;
+  known = true;
+}
+
+/** Whether the attachments have been read once: until then an empty slot says nothing. */
+export function attachmentsKnown(): boolean {
+  return known;
+}
+
+/** Stands the attachments as not read yet. */
+export function forgetAttachments(): void {
+  kept = [];
+  known = false;
 }
 
 export function slotAt(slot: string, environment: Record<string, string | undefined> = process.env): UnitAddress | null {

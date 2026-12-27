@@ -344,18 +344,22 @@
                       >
                         <!-- A sticker whose file is not kept stands as its words. -->
                         <MessageAsset v-if="attachment.kind === 'sticker'" :attachment="attachment" :chat-id="props.chatId" :message-id="archivedId" :fallback="$t('room.label.sticker_preview')" />
-                        <!-- A sound the browser can play stands as the player, which carries its size and download
-                             itself; a video's still stands over the inner room, and its file line here. -->
-                        <div v-else-if="heard(attachment)" data-sound class="flex w-80 max-w-full min-w-full items-center gap-2">
-                          <AudioPlayer
-                            class="min-w-0 flex-1"
-                            :src="`${mediaUrl(attachment.kind, props.chatId, archivedId)}?item=${attachment.id}`"
-                            :download="`${mediaUrl(attachment.kind, props.chatId, archivedId)}?item=${attachment.id}&as=download`"
-                            :name="attachment.name"
-                            :size="attachment.bytes === null ? null : fileSizeText(attachment.bytes)"
-                            :trail-room="playerLast && index === filed.length - 1 ? metaWidth : null"
-                          />
-                        </div>
+                        <!-- A sound the browser can play stands as its sent name over the player, which carries its
+                             size and download itself; a video's still stands over the inner room, and its file line
+                             here. The name takes the player's width and never widens the bubble. -->
+                        <template v-else-if="heard(attachment)">
+                          <span class="w-0 min-w-full break-all">{{ attachment.name }}</span>
+                          <div data-sound class="flex w-80 max-w-full min-w-full items-center gap-2">
+                            <AudioPlayer
+                              class="min-w-0 flex-1"
+                              :src="`${mediaUrl(attachment.kind, props.chatId, archivedId)}?item=${attachment.id}`"
+                              :download="`${mediaUrl(attachment.kind, props.chatId, archivedId)}?item=${attachment.id}&as=download`"
+                              :name="attachment.name"
+                              :size="attachment.bytes === null ? null : fileSizeText(attachment.bytes)"
+                              :trail-room="playerLast && index === filed.length - 1 ? metaWidth : null"
+                            />
+                          </div>
+                        </template>
                         <!-- A file stands as a line of its own on the bubble's ground, as the messenger
                              stands one, with no frame of its own: its mark, its name over its size, and the way
                              to take it at the trailing end, a spinner while the file is awaited. The name wraps

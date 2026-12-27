@@ -6182,8 +6182,8 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
   - 링크: each web address the words hold, found as a bubble finds its previews' addresses (「링크 미리보기」), as a
     line: the address and, under it, its site, who sent it and when. Pressing the line opens the address in a new
     tab.
-  - 음악: each sound that is no voice note, as its player, with who sent it and when, or as its file line where the
-    room cannot play it.
+  - 음악: each sound that is no voice note, as its player under its sent name, with who sent it and when, or as its
+    file line where the room cannot play it.
   - 음성: each voice note, as its player, its length beside it and the words heard in it under it, as in the
     conversation, with who sent it and when.
   - Each line of 파일, 링크, 음악 and 음성 carries 메시지에서 보기 at its end, which closes the view and brings the
@@ -6780,8 +6780,8 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
      stand the meta line's step apart, so a phone's narrowest player keeps the place, the two buttons and the
      time on one line while it plays; the clock itself never breaks, and where a longer clock leaves no room,
      what follows it takes the line under.
-  4. The file's name is the player's accessible name and is said in the download's tooltip; it is not written on
-     the player.
+  4. The file's name is the player's accessible name and is said in the download's tooltip. A room's bubble and
+     its 음악 tab also write it on a line above the player, wrapped within the player's width.
 - **The waveform is read from the sound itself.**
   1. The file is fetched and decoded in the browser once the player comes near the screen, and each bar is how
      loud the sound is under it, run from the sound's quiet end to its loudest, so a voice spoken at an even

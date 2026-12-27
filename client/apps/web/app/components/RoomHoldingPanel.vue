@@ -93,6 +93,7 @@
         </div>
 
         <div v-else-if="row.kind === 'sound'" :class="[ROW, 'min-w-0 flex-1 flex-col gap-1']">
+          <span v-if="props.holding === 'music' && row.attachment.available" class="w-full min-w-0 text-sm break-all text-highlighted">{{ row.attachment.name }}</span>
           <div class="flex w-full min-w-0 items-center gap-2">
             <AudioPlayer
               v-if="row.attachment.available"

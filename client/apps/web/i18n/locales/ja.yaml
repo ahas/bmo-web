@@ -4889,8 +4889,8 @@ personal_voices:
     sample_failed: "音声を再生できませんでした。"
 
 supervisor_choices:
-  title: "ペルソナと声"
   label:
+    section: "ペルソナと声"
     persona: "ペルソナ"
     voice: "声"
     original_persona: "元のペルソナ"

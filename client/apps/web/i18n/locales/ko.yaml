@@ -4882,8 +4882,8 @@ personal_voices:
     sample_failed: "음성을 재생하지 못했습니다."
 
 supervisor_choices:
-  title: "페르소나와 목소리"
   label:
+    section: "페르소나와 목소리"
     persona: "페르소나"
     voice: "목소리"
     original_persona: "원래 페르소나"

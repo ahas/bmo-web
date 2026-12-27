@@ -2,7 +2,7 @@
   <!-- The persona and the voice a supervisor is given (docs/web.md, 「Agent management screen」, the agents tab): its
        own, or one its owner installed from the marketplace, or for a voice one they added, heard before it is chosen.
        They are saved with the dialog's one save. -->
-  <SettingsGroup :title="$t('supervisor_choices.title')">
+  <SettingsGroup :title="$t('supervisor_choices.label.section')">
     <FailedRead v-if="failed" class="py-3" :message="$t('supervisor_choices.message.read_failed')" :reading="reading" @retry="void read()" />
     <ContentSkeleton v-else-if="view === null || draft === null" :rows="2" :label="$t('supervisor_choices.message.loading')">
       <SkeletonBar class="h-8 w-full rounded-md" />

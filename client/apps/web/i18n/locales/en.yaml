@@ -4871,8 +4871,8 @@ personal_voices:
     sample_failed: "The voice could not be played."
 
 supervisor_choices:
-  title: "Persona and voice"
   label:
+    section: "Persona and voice"
     persona: "Persona"
     voice: "Voice"
     original_persona: "Original persona"

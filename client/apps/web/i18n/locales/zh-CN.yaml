@@ -4889,8 +4889,8 @@ personal_voices:
     sample_failed: "无法播放语音。"
 
 supervisor_choices:
-  title: "人设和声音"
   label:
+    section: "人设和声音"
     persona: "人设"
     voice: "声音"
     original_persona: "原人设"

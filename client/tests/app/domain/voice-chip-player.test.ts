@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { VoiceChipPlayer } from "../../../apps/web/app/domain/voice-chip-player";
+import { chipStanding, VoiceChipPlayer } from "../../../apps/web/app/domain/voice-chip-player";
 
 import type { ChipDevice } from "../../../apps/web/app/domain/voice-chip-player";
 import type { FeedItem } from "../../../apps/web/app/domain/room";
@@ -63,6 +63,21 @@ function chip(unsaid: Record<string, null> = {}, lines: LiveTalkLine[] = spoken)
 
   return { player, log, failures: () => failures, endRecording: () => endRecording!(), endSaid: () => endSaid!() };
 }
+
+describe("the chip a row stands", () => {
+  const line = (over: Partial<FeedItem>): FeedItem => ({ key: "m1", messageId: "1", ...over }) as FeedItem;
+
+  test("turns while the recording is made and is ready once it stands", () => {
+    expect(chipStanding(line({ voiceUnkept: { id: 0, making: true } }), true)).toBe("making");
+    expect(chipStanding(line({ voiceNote: { id: 7 } as FeedItem["voiceNote"] }), false)).toBe("ready");
+  });
+
+  test("goes where no recording came, unless a talk's voice can say the line again", () => {
+    expect(chipStanding(line({ voiceUnkept: { id: 0, making: false } }), true)).toBeNull();
+    expect(chipStanding(line({ sayable: true }), true)).toBe("ready");
+    expect(chipStanding(line({ sayable: true }), false)).toBeNull();
+  });
+});
 
 describe("a voice chip's player", () => {
   test("plays a line's recording to its end", async () => {

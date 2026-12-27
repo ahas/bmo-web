@@ -973,6 +973,7 @@ room:
     top_speakers: Most active senders
     unknown_message: Message not in the records
     file_awaited: File not ready yet
+    voice_making: Voice message not ready yet
     unreceivable: "Can't receive"
     voice_message: Voice message
     voice_failed: "Couldn't hear"

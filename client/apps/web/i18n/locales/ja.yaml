@@ -973,6 +973,7 @@ room:
     top_speakers: メッセージが最も多い人
     unknown_message: 記録にないメッセージ
     file_awaited: ファイルの準備中
+    voice_making: 音声メッセージの準備中
     unreceivable: 受信できません
     voice_message: 音声メッセージ
     voice_failed: 聞き取れず

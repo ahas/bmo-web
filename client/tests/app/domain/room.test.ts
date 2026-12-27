@@ -1200,6 +1200,32 @@ describe("a voice message", () => {
 
     expect(none.map((row) => row.voiceNote)).toEqual([undefined, undefined, undefined]);
   });
+
+  const unkept = (awaiting: boolean) => sound({ id: 0, type: null, available: false, awaiting });
+  const marks = (...messages: ArchivedMessage[]) => rows(messages).map((row) => [row.voiceUnkept, row.voiceNote?.id, row.sayable]);
+  const answer = (over: Partial<ArchivedMessage> = {}): ArchivedMessage => ({ ...agent(1, "[Voice] an answer"), agent: true, ...over });
+
+  test("marks a recording still being made, then keeps the recording alone", () => {
+    expect(marks(answer(unkept(true)))).toEqual([[{ id: 0, making: true }, undefined, undefined]]);
+    expect(marks(answer({ ...unkept(true), live: true }))).toEqual([[{ id: 0, making: true }, undefined, undefined]]);
+    expect(marks(answer({ live: true }))).toEqual([[undefined, 1, undefined]]);
+  });
+
+  test("marks an agent's recording that never came, a live talk's line staying sayable only while marked as voice", () => {
+    expect(marks(answer(unkept(false)))).toEqual([[{ id: 0, making: false }, undefined, undefined]]);
+    expect(marks(answer({ attachments: [], live: true }))).toEqual([[undefined, undefined, true]]);
+    expect(marks(answer({ attachments: [], live: true, text: "an answer" }))).toEqual([[undefined, undefined, undefined]]);
+  });
+
+  test("marks neither an awaited sound file, a person's lost recording nor a deleted line", () => {
+    const none = marks(
+      { ...answer(unkept(true)), text: "[File a.wav]" },
+      { ...archived(2, ""), ...unkept(false), voiceSeconds: 3 },
+      { ...answer({ ...unkept(true), live: true }), messageId: "3", deletedAt: 1_788_000_100 }
+    );
+
+    expect(none).toEqual([[undefined, undefined, undefined], [undefined, undefined, undefined], [undefined, undefined, undefined]]);
+  });
 });
 
 // One sender's messages one after another stand as one block beside one photo.

@@ -20,6 +20,13 @@ export interface ChipDevice {
 
 export type ChipState = "starting" | "playing";
 
+/** The chip a row stands: turning while its recording is made, ready to be pressed, or none. */
+export function chipStanding(row: FeedItem, speaks: boolean): "making" | "ready" | null {
+  if (row.voiceUnkept?.making === true) return "making";
+
+  return row.voiceNote !== undefined || (speaks && row.sayable === true) ? "ready" : null;
+}
+
 export interface ChipDeps {
   // Called in the press that starts a line, which is when a phone allows sound.
   open: () => ChipDevice;

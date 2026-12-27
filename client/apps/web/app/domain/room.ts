@@ -354,6 +354,12 @@ export interface FeedItem {
   // The recording of a message said aloud that the browser plays, which stands as the bubble's chip; absent on every
   // other message.
   voiceNote?: MessageAttachment;
+  // The recording of a message said aloud that does not stand yet, or of an agent's words never will: it stands no
+  // file line, and the chip turns while it is being made.
+  voiceUnkept?: { id: number; making: boolean };
+  // Whether the row is an agent's live line marked as voice with no recording standing or being made, which a talk's
+  // voice can say again.
+  sayable?: true;
   expressions?: ArchivedMessage["expressions"];
   // The formatting the message's words were sent with, on the same base as the expressions, moved as the
   // bubble's words are.
@@ -1713,6 +1719,10 @@ function feedItemOf(
   // A sticker nothing of which is kept to draw stands as its emoji, in the sticker's box.
   const emoji = deleted ? null : stickerEmojiOf(message.stickerEmoji, sticker, attachments);
   const shown = withoutMediaMark(message, { attachments, pictured, sticker, stickerEmoji: emoji !== null }, { expressions: message.expressions ?? [], formats: message.formats ?? [] });
+  const unkept = aloud && voiceNote === undefined ? attachments.find((attachment) => attachment.kind === "audio" && !attachment.available) : undefined;
+  const making = unkept?.awaiting === true;
+  const voiceUnkept = unkept !== undefined && (making || (message.agent === true && shown.text !== "")) ? { id: unkept.id, making } : undefined;
+  const sayable = !deleted && !making && voiceNote === undefined && message.agent === true && message.live === true && mediaMark(message)?.kind === "voice";
   // A message deleted on its messenger still holds what it carried in the record: its words read as they were sent,
   // the media mark taken off as for a live message, and its picture opened under them.
   const heldPicture = deleted && message.imagePath !== null;
@@ -1754,6 +1764,8 @@ function feedItemOf(
     ...(several ? { album: picturesOf(message, imageUrlFor) } : {}),
     attachments: deleted ? [] : message.attachments,
     ...(voiceNote === undefined ? {} : { voiceNote }),
+    ...(voiceUnkept === undefined ? {} : { voiceUnkept }),
+    ...(sayable ? { sayable } : {}),
     expressions: shown.expressions,
     ...(shown.formats.length === 0 ? {} : { formats: shown.formats }),
     ...(buttons.length === 0 ? {} : { buttons }),

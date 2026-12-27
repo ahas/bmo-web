@@ -5153,7 +5153,8 @@ supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. 
   break or the text's end after its bracket telling it from words of a message. A forward's own mark ahead of it stays, and the pinned button,
   the live talk's panel and a quote's tooltip leave the mark out as the bubble does. Where no file is listed and no
   picture or sticker emoji stands for it, one unavailable file line stands instead, named by the metadata's file
-  name, else the mark's, else the pack's word for the kind, and awaited while the file is being gathered. The mark
+  name, else the mark's, else the pack's word for the kind, and awaited while the file is being gathered. A
+  recording of a message said aloud stands the play chip instead (「소리 듣기」). The mark
   stays in the archive, in what an agent reads and in what copying takes.
 - **사진이 있는 말풍선** — a picture runs to the bubble's edges, with no inner room or corners of its own: the
   bubble's own corners cut it. The run's name and a quote stand over it inside the bubble's inner room, and the
@@ -6702,9 +6703,13 @@ supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. 
 
 - **A message said aloud stands a play chip just before its time, in place of the player**
   (`app/domain/voice-chip-player.ts`): a voice note, a live talk's line, a line marked as voice. A press plays it from its start, a second press stops it, and
-  another line's press takes over; it has no slider. An agent's live line that kept no recording stands the chip too
-  where the room has a live talk, and is said again by `live-speech`. The chip is off while a live talk is on, and a
+  another line's press takes over; it has no slider. The chip is off while a live talk is on, and a
   talk turning on stops what plays.
+- **A recording not yet standing stands the chip, never a file line.** While it is being made or gathered the chip
+  turns and takes no press, in the place and size the play button takes once it stands. Where an agent's words get
+  no recording, the chip goes and the words stand alone; a person's recording that cannot be received keeps its
+  unavailable file line. An agent's live line marked as voice that has no recording stands the chip where the room
+  has a live talk, and is said again by `live-speech`.
 - **Any other kept sound stands as its player.** the chat agent's voice briefings sent to a room that speak no line of it, an audio file somebody sent, and a file line whose name is a sound — MP3, WAV, OGG, OGA, OPUS, M4A, AAC,
   FLAC — whatever kind of row holds it, so a recording the chat agent sent as a file plays too. It stands in place of its file
   line as the console's own audio player, and nothing of the browser's own player shows.
@@ -6816,7 +6821,8 @@ supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. 
   Copying still takes the archived text as it is. An attachment that cannot be received stands the same line, dim,
   with 「받을 수 없음」 in place of the button. A file that cannot be taken yet but is still on its way — one the
   receiver is still gathering, or one of the reader's own going up — stands that line from the start, dim, with a
-  spinner in the button's place, until the button takes its place or the file is known not to arrive. An ordinary file is offered to a logged-in user as a forced download, and HTML and SVG are not run as console documents. Stored audio in
+  spinner in the button's place, until the button takes its place or the file is known not to arrive. A recording of
+  a message said aloud is the exception, standing the play chip (「소리 듣기」). An ordinary file is offered to a logged-in user as a forced download, and HTML and SVG are not run as console documents. Stored audio in
   an unsupported playback format can be downloaded as a file too. A download failure, size overrun and lost file stay
   as an unreceivable state, and the same attachment received again is retried. If an edit puts a different file in the
   same message, the stored bytes are swapped for the new. The name an attachment carries is derived, so two different

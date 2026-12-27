@@ -421,11 +421,11 @@
                             type="button"
                             class="relative flex h-(--chat-meta-line) items-center gap-1 rounded-sm text-sm leading-(--chat-meta-line) tabular-nums transition-colors before:absolute before:-inset-y-2 before:-start-1 before:-end-5 before:content-[''] disabled:opacity-50"
                             :class="[chipLook(true, overPicture || bare), props.selecting ? 'pointer-events-none' : 'pointer-events-auto']"
-                            :aria-label="props.chip === null ? $t('room.action.voice_play') : $t('room.action.voice_stop')"
-                            :disabled="props.talking"
+                            :aria-label="making ? $t('room.label.voice_making') : props.chip === null ? $t('room.action.voice_play') : $t('room.action.voice_stop')"
+                            :disabled="making || props.talking"
                             @click.stop="emit('voice', props.item)"
                           >
-                            <UIcon :name="chipIcon" class="size-4 shrink-0" :class="{ 'animate-spin': props.chip === 'starting' }" />
+                            <UIcon :name="chipIcon" class="size-4 shrink-0" :class="{ 'animate-spin': making || props.chip === 'starting' }" />
                             <span v-if="voiceSeconds !== null">{{ playClock(voiceSeconds) }}</span>
                           </button>
                           <span data-clock>{{ clock }}</span>
@@ -507,6 +507,7 @@ import { messageMenu, reactionStrip } from "~/domain/messagemenu";
 import { soundName } from "~/domain/live-stage";
 import { mineReaction } from "~/domain/message-acts";
 import { mediaUrl } from "~/domain/player";
+import { chipStanding } from "~/domain/voice-chip-player";
 import type { ChipState } from "~/domain/voice-chip-player";
 import { asideSlide, bubbleLook, choosingMotion, nameColour, playable, sendMark, sideLayout, wordsWrap } from "~/domain/room";
 import { secretRequestsOf, useConsoleBases, useSecretRequest } from "~/domain/secret-form";
@@ -613,12 +614,13 @@ const transcript = computed<string | null>(() => ((props.item.transcript ?? "").
 const voiceSeconds = computed<number | null>(() => props.item.voiceSeconds ?? null);
 const voiceFailed = computed<boolean>(() => props.item.voiceState === "failed");
 
-// Whether the row has a voice to play: its recording, or an agent's live line the talk's voice can say again.
-const chipped = computed<boolean>(
-  () => props.item.voiceNote !== undefined || (props.speaks && props.item.live === true && props.item.look.role === "assistant" && !props.item.deleted && props.item.messageId !== null)
-);
+// The chip of the row's voice: its recording, one being made, or an agent's live line the talk's voice can say again.
+const standing = computed(() => chipStanding(props.item, props.speaks));
+const chipped = computed<boolean>(() => standing.value !== null);
+const making = computed<boolean>(() => standing.value === "making");
 const said = computed<boolean>(() => transcript.value !== null || voiceFailed.value);
 const chipIcon = computed<string>(() => {
+  if (making.value) return "i-material-symbols-progress-activity";
   if (props.chip === null) return "i-material-symbols-play-arrow";
 
   return props.chip === "starting" ? "i-material-symbols-progress-activity" : "i-material-symbols-stop";
@@ -747,14 +749,15 @@ const stuck = computed<boolean>(() => stickerPicture.value !== null || stickerFi
 const moving = computed<MessageAttachment[]>(() => attachments.value.filter((attachment) => attachment.kind === "animation" && attachment.available));
 
 // The files that stand in the bubble: every one but the sticker, the sticker file its emoji stands for, and the animations
-// standing as pictures.
+// standing as pictures, and but the recording the chip stands for, whether or not it stands yet.
 const filed = computed<MessageAttachment[]>(() =>
   attachments.value.filter(
     (attachment) =>
       attachment !== stickerFile.value &&
       !(stickerEmoji.value !== null && attachment.kind === "sticker") &&
       !moving.value.includes(attachment) &&
-      attachment.id !== props.item.voiceNote?.id
+      attachment.id !== props.item.voiceNote?.id &&
+      attachment.id !== props.item.voiceUnkept?.id
   )
 );
 

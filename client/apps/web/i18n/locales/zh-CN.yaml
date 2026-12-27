@@ -973,6 +973,7 @@ room:
     top_speakers: 消息最多的人
     unknown_message: 记录中没有的消息
     file_awaited: 文件准备中
+    voice_making: 语音消息准备中
     unreceivable: 无法接收
     voice_message: 语音消息
     voice_failed: 未能听取

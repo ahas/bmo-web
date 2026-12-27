@@ -319,11 +319,17 @@ describe("what is said", () => {
     t.socket().onopen!();
     t.socket().says({ type: "ready", betweenLinesMs: 800 });
     await settle();
+    // Lines taken up one after another are left the pause between them, as the socket's `ready` set it.
+    expect(t.played).toEqual(["/sound/1"]);
+    t.tick(800);
+    t.fire(800);
     t.ends();
     // Still being made at the first read.
     t.lines.push(line(3));
     t.fire(LIVE_MISSED_AGAIN_MS);
     await settle();
+    t.tick(800);
+    t.fire(800);
     t.ends();
 
     expect(t.played).toEqual(["/sound/1", "/sound/2", "/sound/3"]);

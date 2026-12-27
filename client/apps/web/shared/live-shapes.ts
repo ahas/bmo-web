@@ -103,6 +103,8 @@ export interface ChatRound extends RoundReceived {
   messageId?: ExactMessageId | null;
   // Whose round it is, so a room two agents answer holds a round of each at once; null where the room gives none.
   speaker?: RoundSpeaker | null;
+  // The round answers a live talk and is still thinking over finished words; absent from any other round.
+  thinking?: boolean;
   // The Job the round waits on for its engine, while it waits; null or absent once it runs.
   waiting?: EngineHold | null;
   // The chat agent answering stands in no unit, so its stop is named by the execution the round's run opened.

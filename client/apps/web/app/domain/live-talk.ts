@@ -12,12 +12,14 @@ import type { BotEvent, ExactMessageId, VoiceBriefing } from "#shared/types";
 // A live talk in the browser (docs/web.md, 「Live talk」): what is said goes as it is said, what the agent speaks is
 // played as it is made, and neither waits for the other. The microphone, the socket and the speaker are handed in.
 
-export type LiveState = "off" | "listening" | "speaking";
+export type LiveState = "off" | "listening" | "thinking" | "speaking";
 
 // How long the engine is waited for to hear the voice the browser heard begin, and how long a closing talk waits for
 // its last part.
 export const LIVE_PART_MS = 4_000;
 export const LIVE_CLOSING_MS = 10_000;
+// How long a line told as made is awaited: the console's relay of the voice engine can miss the word that it ended.
+export const LIVE_MADE_MS = 30_000;
 // Sent past the patience as the talk closes, so that the engine surely reaches it.
 const PAST_PATIENCE_MS = 1_000;
 // A sound that stood this long before the talk began, by clocks that may differ, is none of this talk's.
@@ -265,6 +267,10 @@ export class LiveTalk {
   private voicedAt = -Infinity;
   private line: Line | null = null;
   private queued: Line[] = [];
+  // The receiver says a round of the room is thinking of an answer; the room's fact, kept while the talk is off.
+  private thought = false;
+  // The briefings told as made that are yet to sound, each with what calls off its wait.
+  private readonly coming = new Map<number, () => void>();
   private readonly told = new Set<number>();
   // The room's message each spoken line stands under, as far as it has been named.
   private readonly named = new Map<number, ExactMessageId>();
@@ -345,7 +351,7 @@ export class LiveTalk {
       const feed = new MicFeed((samples) => link.sound(samples));
 
       this.on = { ears: opened.ears, speaker: opened.speaker, link, feed, since };
-      this.move("listening");
+      this.show();
     } catch (error) {
       if (run === this.run) this.deps.failed("open", error);
     } finally {
@@ -388,6 +394,7 @@ export class LiveTalk {
     this.hushed = false;
     this.line = null;
     this.queued = [];
+    this.forget(() => true);
     this.told.clear();
     this.named.clear();
     this.part = null;
@@ -410,6 +417,20 @@ export class LiveTalk {
     this.said = messages;
     this.withdraw(messages.flatMap((one) => (one.messageId !== null && one.deletedAt != null ? [one.messageId] : [])));
     this.showSpoken();
+    this.show();
+  }
+
+  /** Whether the receiver says an answer to the room's words is being thought of. */
+  thinks(on: boolean): void {
+    this.thought = on;
+    this.show();
+  }
+
+  /** The console's stream broke: nothing tells any more what is being thought of or made. */
+  lost(): void {
+    this.thought = false;
+    this.forget(() => true);
+    this.show();
   }
 
   /** The voice engine stopped these briefings: those not heard yet are not played. */
@@ -417,6 +438,7 @@ export class LiveTalk {
     for (const id of briefingIds) this.told.add(id);
 
     this.discard((line) => !line.sounded && briefingIds.includes(line.id));
+    this.show();
   }
 
   /** Words of this room's were not said aloud (`speech-unsaid`): a line of that message not heard yet is let go. */
@@ -429,6 +451,7 @@ export class LiveTalk {
 
     this.silent.add(messageId);
     this.discard((line) => !line.sounded && this.named.get(line.id) === messageId);
+    this.show();
   }
 
   /** What the voice engine told of one of this room's briefings. */
@@ -436,6 +459,9 @@ export class LiveTalk {
     const on = this.on;
 
     if (on === null || voice.kind !== "speech" || !voice.plays) return;
+
+    if (phase === "sounding" || phase === "ended") this.forget((id) => id === voice.id);
+    else if (phase === "created" && voice.state === "waiting" && !this.told.has(voice.id)) this.awaitMade(voice.id);
 
     if (voice.messageId !== null) {
       this.named.set(voice.id, voice.messageId);
@@ -448,12 +474,13 @@ export class LiveTalk {
 
     const stands = phase === "sounding" || (phase === "ended" && voice.state === "done" && (voice.soundAt ?? 0) >= on.since - SINCE_MARGIN_MS);
 
-    if (!stands || this.told.has(voice.id)) return;
+    if (!stands || this.told.has(voice.id)) return this.show();
 
     this.told.add(voice.id);
     this.queued.push({ id: voice.id, at: this.deps.now(), sounded: false, faults: new Set(), answers: this.part });
     this.discard(this.taken);
     this.next();
+    this.show();
   }
 
   private withdraw(messageIds: readonly ExactMessageId[]): void {
@@ -462,26 +489,44 @@ export class LiveTalk {
     this.discard(this.taken);
   }
 
-  private readonly taken = (line: Line): boolean => {
+  private awaitMade(briefingId: number): void {
+    this.forget((id) => id === briefingId);
+    this.coming.set(briefingId, this.deps.after(LIVE_MADE_MS, () => {
+      this.coming.delete(briefingId);
+      this.show();
+    }));
+  }
+
+  private forget(goes: (briefingId: number) => boolean): void {
+    for (const [id, calledOff] of this.coming) {
+      if (!goes(id)) continue;
+
+      calledOff();
+      this.coming.delete(id);
+    }
+  }
+
+  private readonly taken = (line: Pick<Line, "id">): boolean => {
     const messageId = this.named.get(line.id);
 
     return messageId !== undefined && this.gone.has(messageId);
   };
 
-  // Lets the lines go, the one sounding or held among them.
-  private discard(goes: (line: Line) => boolean): void {
+  // Lets the lines go, the one sounding or held and those yet to sound among them.
+  private discard(goes: (line: Pick<Line, "id" | "sounded">) => boolean): void {
     const on = this.on;
 
     if (on === null) return;
 
     this.queued = this.queued.filter((line) => !goes(line));
 
+    this.forget((id) => goes({ id, sounded: false }));
+
     if (this.line === null || !goes(this.line)) return;
 
     on.speaker.stop();
     this.line = null;
     this.hushed = false;
-    this.move("listening");
     this.next();
   }
 
@@ -494,12 +539,13 @@ export class LiveTalk {
     this.holding = true;
 
     if (!this.hearing) this.awaitHearing();
-    if (this.line === null || this.hushed) return;
+    if (this.line !== null && !this.hushed) {
+      this.hushed = true;
+      on.speaker.hush();
+      this.over(on);
+    }
 
-    this.hushed = true;
-    on.speaker.hush();
-    this.over(on);
-    this.move("listening");
+    this.show();
   }
 
   // A voice the engine does not hear in time was no speech.
@@ -542,6 +588,7 @@ export class LiveTalk {
         this.holding = true;
         this.unheard?.();
         this.unheard = null;
+        this.show();
       } else if (this.unheard === null) {
         // A voice still awaited, or sounding now, is not the one whose end this tells.
         if (this.sounding()) this.awaitHearing();
@@ -657,14 +704,16 @@ export class LiveTalk {
   }
 
   private goOn(on: Open): void {
-    if (this.holding) return;
+    if (!this.holding) {
+      if (this.hushed) {
+        this.hushed = false;
+        on.speaker.resume();
+      } else {
+        this.next();
+      }
+    }
 
-    if (!this.hushed) return this.next();
-
-    this.hushed = false;
-    on.speaker.resume();
-
-    if (this.line?.sounded === true) this.move("speaking");
+    this.show();
   }
 
   private next(): void {
@@ -681,8 +730,8 @@ export class LiveTalk {
       if (run !== this.run || this.line !== line) return;
 
       this.line = null;
-      this.move("listening");
       this.next();
+      this.show();
     };
 
     this.line = line;
@@ -700,7 +749,7 @@ export class LiveTalk {
           this.report(line.id);
         }
 
-        this.move("speaking");
+        this.show();
       },
       ended: done,
       dry: () => {
@@ -769,6 +818,16 @@ export class LiveTalk {
   private caption(captions: Captions): void {
     this.captions = captions;
     this.deps.caption(captions);
+  }
+
+  // Which state an open talk is in, by what stands now.
+  private show(): void {
+    if (this.on === null) return;
+    if (this.line?.sounded === true && !this.hushed) return this.move("speaking");
+
+    const due = this.thought || this.line?.sounded === false || this.queued.length > 0 || this.coming.size > 0;
+
+    this.move(!this.holding && due ? "thinking" : "listening");
   }
 
   private move(state: LiveState): void {

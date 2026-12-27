@@ -497,6 +497,7 @@ room:
   status:
     resending: 다시 보내는 중
     live_listening: "듣는 중"
+    live_thinking: "생각하는 중"
     live_speaking: "말하는 중"
     live_opening: "마이크 여는 중"
     agent_listening: "{subject} 듣는 중"

@@ -324,6 +324,7 @@ function roomPicture(picture: LiveSnapshot, rooms: ReadRooms): LiveSnapshot {
     instructions: round.instructions,
     ...(round.messageId === undefined ? {} : { messageId: round.messageId }),
     ...(round.speaker === undefined ? {} : { speaker: round.speaker }),
+    ...(round.thinking === undefined ? {} : { thinking: round.thinking }),
   }));
 
   const queued = (picture.queued ?? []).filter((message) => rooms.has(message.chatId));

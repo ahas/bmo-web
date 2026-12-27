@@ -4523,7 +4523,9 @@ Four bounds keep it from growing forever.
 - **A browser that lets a request go** ends the receiver's answer and the voice's with it.
 - **The button right of the clip** turns the talk on and off (`app/domain/live-talk.ts`). A talk has no turns: what
   is said goes as it is said, what the agent speaks is played as it is made, and neither waits for the other. Its
-  states are listening, and speaking while a spoken line sounds.
+  state is speaking while a spoken line sounds, else listening while something is being said, else thinking while a
+  round of the live picture says `thinking` or a line is made and yet to sound (awaited half a minute), else
+  listening. A broken event stream lets the thinking go.
 - **All the microphone's sound goes**, silence included, and the hearing side decides where a part begins and ends.
   While a line of the agent's sounds, blank sound of the same length goes in its place, the microphone's 300 ms late,
   until the voice detector says a voice has surely begun; what was held back then goes as it was heard
@@ -4577,7 +4579,7 @@ Four bounds keep it from growing forever.
   nothing, the line goes on; where a part is kept, the line is let go and the receiver is told how far it was heard. A
   line not heard yet, and lines told meanwhile, wait for the quiet.
 - **The full view** fills the window as a talk begins: the agent's name, the sound's spectrum, large, the state in
-  words (opening the microphone, listening or speaking), the words said, the last times, the speaker switch where
+  words (opening the microphone, listening, thinking or speaking), the words said, the last times, the speaker switch where
   offered and the end button. The spectrum is two, one over the other, each moving with its own sound: the agent's
   in the mascot's mint and, narrower on top, the person's in their bubble's hue. Both are still where less movement
   is asked for. The bars are read off each sound's latest samples with no smoothing (`app/domain/live-spectrum.ts`):

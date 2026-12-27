@@ -1,7 +1,7 @@
 import { useIsland } from "bmo-ui/app/domain/island";
 
 import { liveTalkingState } from "./briefing";
-import { useBotEvents } from "./events";
+import { useBotEvents, useLivePicture } from "./events";
 import { speakerChoosable, useAudioChoice } from "./audio-devices";
 import { talkSocket } from "./live-link";
 import { faultOf } from "./live-microphone";
@@ -145,13 +145,18 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
     void start();
   }
 
-  useBotEvents((event) => {
+  const { connected } = useBotEvents((event) => {
     if (event.type === "voice-briefing" && event.voice.chatId === chatId) talk.speech(event.phase, event.voice);
     else if (event.type === "voice-briefings-stopped") {
       talk.stopped(event.briefingIds);
       follow?.stop(event.briefingIds);
     } else if (event.type === "speech-unsaid" && event.chatId === chatId) talk.unsaid(event.messageId, event.code);
     else if (event.type === "live-voice" && event.chatId === chatId && state.value !== "off") follow?.heard(event.briefingId, event.phase, event.place);
+  });
+
+  useLivePicture((picture) => talk.thinks(picture.rounds.some((round) => round.chatId === chatId && round.thinking === true)));
+  watch(connected, (on) => {
+    if (!on) talk.lost();
   });
 
   onMounted(() => (choosable.value = speakerChoosable()));

@@ -17,7 +17,7 @@ function data(frame: string | null): unknown {
   return frame === null ? null : JSON.parse(/^data: (.*)$/m.exec(frame)![1]!);
 }
 
-const round = { chatId: ROOM_ID, since: 5, messages: 2, instructions: 1, waiting: { job: 9 }, stop: { execution: 4 } };
+const round = { chatId: ROOM_ID, since: 5, messages: 2, instructions: 1, thinking: true, waiting: { job: 9 }, stop: { execution: 4 } };
 const picture = {
   at: 7,
   runs: [{ agent: "search" }],
@@ -132,7 +132,7 @@ describe("the bot's stream cut to the rooms a user reads", () => {
     const cut = {
       at: 7,
       compacting: [],
-      rounds: [{ chatId: ROOM_ID, since: 5, messages: 2, instructions: 1 }],
+      rounds: [{ chatId: ROOM_ID, since: 5, messages: 2, instructions: 1, thinking: true }],
       queued: [{ chatId: ROOM_ID, messageId: 13, since: 6 }]
     };
 

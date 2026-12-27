@@ -490,6 +490,7 @@ room:
   status:
     resending: 正在重新发送
     live_listening: "正在听"
+    live_thinking: "正在思考"
     live_speaking: "正在说"
     live_opening: "正在打开麦克风"
     agent_listening: "{subject}正在聆听"

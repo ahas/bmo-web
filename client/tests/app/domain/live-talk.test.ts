@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { globalsRestoredAfter } from "../../support/globals";
 
-import { lineFollower, LIVE_CLOSING_MS, LIVE_PART_MS, LiveTalk, serviceFailureText, voiceFailureText } from "../../../apps/web/app/domain/live-talk";
+import { lineFollower, LIVE_CLOSING_MS, LIVE_MADE_MS, LIVE_PART_MS, LiveTalk, serviceFailureText, voiceFailureText } from "../../../apps/web/app/domain/live-talk";
 import { linesOf, microphoneAsked, talkPlayer, talkRoad } from "../../../apps/web/app/domain/live-talk-device";
 
 import type { TalkSocket } from "../../../apps/web/app/domain/live-link";
@@ -540,6 +540,65 @@ describe("what the agent speaks", () => {
     t.one.heard([{ messageId: "20", text: "gone", deletedAt: 1 }]);
     expect(t.speaker).toEqual(["stop"]);
     expect(t.played).toEqual(["/sound/1", "/sound/3"]);
+  });
+});
+
+describe("thinking of an answer", () => {
+  test("lets the microphone go as it is, gives way to a voice, and ends where no answer comes", async () => {
+    const t = await talk();
+
+    t.one.thinks(true);
+    expect(t.one.state).toBe("thinking");
+    t.frames(320, false);
+    expect(t.socket().real).toBe(t.mic());
+
+    t.speaks();
+    expect(t.one.state).toBe("listening");
+    t.frames(400, false);
+    t.socket().speaking(true);
+    t.socket().part(null);
+    t.socket().speaking(false);
+    expect(t.one.state).toBe("thinking");
+
+    t.one.thinks(false);
+    expect(t.one.state).toBe("listening");
+    t.one.thinks(true);
+    t.one.lost();
+    expect(t.one.state).toBe("listening");
+  });
+
+  test("lasts past the round until the line made of it sounds", async () => {
+    const t = await talk();
+
+    t.one.thinks(true);
+    t.one.speech("created", speech(1, null));
+    t.one.thinks(false);
+    expect(t.one.state).toBe("thinking");
+    t.one.speech("sounding", speech(1, "20"));
+    expect(t.one.state).toBe("thinking");
+    t.sounds();
+    expect(t.one.state).toBe("speaking");
+    t.ends();
+    expect(t.one.state).toBe("listening");
+  });
+
+  test("is not left by a line that is never made, stopped, unsaid, taken back or lost", async () => {
+    const t = await talk();
+    const gone = [
+      () => t.one.speech("ended", { ...speech(1, "20"), state: "failed" }),
+      () => t.one.stopped([2]),
+      () => t.one.unsaid("20", "speaking-failed"),
+      () => t.one.heard([{ messageId: "20", text: "gone", deletedAt: 1 }]),
+      () => t.one.lost(),
+      () => t.fire(LIVE_MADE_MS)
+    ];
+
+    for (const [at, go] of gone.entries()) {
+      t.one.speech("created", speech(at + 1, at < 4 ? "20" : "21"));
+      expect(t.one.state).toBe("thinking");
+      go();
+      expect(t.one.state).toBe("listening");
+    }
   });
 });
 

@@ -24,6 +24,7 @@ export function stageBars(spectrum: readonly number[] | null, still: boolean): n
 /** The icon, movement and word key a talk's state is shown with; a talk not yet on is opening its microphone. */
 export function stateFace(state: LiveState): { icon: string; moves: string; words: string } {
   if (state === "listening") return { icon: "i-material-symbols-mic", moves: "motion-safe:animate-pulse", words: "room.status.live_listening" };
+  if (state === "thinking") return { icon: "i-material-symbols-psychology-outline", moves: "motion-safe:animate-pulse", words: "room.status.live_thinking" };
   if (state === "speaking") return { icon: "i-material-symbols-volume-up", moves: "motion-safe:animate-pulse", words: "room.status.live_speaking" };
 
   return { icon: "i-material-symbols-progress-activity", moves: "motion-safe:animate-spin", words: "room.status.live_opening" };

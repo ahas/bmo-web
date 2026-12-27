@@ -490,6 +490,7 @@ room:
   status:
     resending: Sending again
     live_listening: "Listening"
+    live_thinking: "Thinking"
     live_speaking: "Speaking"
     live_opening: "Opening the microphone"
     agent_listening: "{subject} is listening"

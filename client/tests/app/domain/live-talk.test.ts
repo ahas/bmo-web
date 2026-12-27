@@ -271,7 +271,7 @@ describe("what is said", () => {
 
     for (let at = 1; at <= 5; at++) {
       t.socket().onopen!();
-      t.socket().says({ type: "ready" });
+      t.socket().says({ type: "ready", betweenLinesMs: 800 });
       t.socket().onclose!({ code: 1011 });
       t.fire(1_000 * at);
     }

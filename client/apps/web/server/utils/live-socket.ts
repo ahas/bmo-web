@@ -155,6 +155,7 @@ interface Talk {
   talk: string;
   // The words the hearing stream is told of, the most wanted first.
   heard: string[];
+  betweenLinesMs: number;
 }
 
 // Who the hearing stream says a voice is.

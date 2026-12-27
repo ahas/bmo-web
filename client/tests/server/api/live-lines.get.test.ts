@@ -16,8 +16,9 @@ const row = (id: number, state: string, soundAt: number | null) => ({ id, chatId
 const voice = standInSlot("receiver/speech", () => answer({ items: [row(3, "waiting", null), row(2, "speaking", 20), row(1, "done", 10)], more: false }));
 
 const { default: handler } = await import("../../../apps/web/server/api/rooms/[chatId]/live-lines.get");
-// The route reads the event's context alone, so it is handed no more than that.
-const read = (rooms: number[]) => handler({ context: { readableRooms: new Set(rooms) } } as Parameters<typeof handler>[0]);
+const route: (event: never) => Promise<unknown> = handler;
+// The route reads the event's context alone, which no whole H3 event is built for here.
+const read = (rooms: number[]) => route({ context: { readableRooms: new Set(rooms) } } as never);
 
 describe("a room's spoken lines", () => {
   test("are answered oldest first, each as the event of where it stands", async () => {

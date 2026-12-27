@@ -127,3 +127,10 @@ export type LiveSocketEvent =
 export const LIVE_VOICE_PHASES = ["playing", "paused", "ended"] as const;
 
 export type LiveVoicePhase = (typeof LIVE_VOICE_PHASES)[number];
+
+/** Where a playing line was heard on the device sounding it: `second` of the line at `at` (ms) of the console server's
+ * clock. */
+export interface LivePlace {
+  second: number;
+  at: number;
+}

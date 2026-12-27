@@ -5,7 +5,7 @@ import { LIVE_WAITS, MicFeed, PER_MS } from "./live-sound";
 
 import type { TalkSocket } from "./live-link";
 import type { TalkWaits } from "./live-sound";
-import type { LiveSocketEvent, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase } from "#shared/live-talk";
+import type { LivePlace, LiveSocketEvent, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
 import type { BotEvent, ExactMessageId, VoiceBriefing } from "#shared/types";
 
@@ -88,7 +88,8 @@ export interface SoundEvents {
 
 /** Plays one spoken line at a time, from the first of its sound that stands. */
 export interface TalkSpeaker {
-  play: (url: string, events: SoundEvents) => void;
+  // `place` answers the second of the line to be heard now, for one that follows another's sounding.
+  play: (url: string, events: SoundEvents, place?: () => number) => void;
   // Holds the line where it stands, and lets it go on from there.
   hush: () => void;
   resume: () => void;
@@ -98,26 +99,58 @@ export interface TalkSpeaker {
   close: () => void;
 }
 
-/** Follows a line another device of the account sounds, on a speaker that is not heard here. A line that cannot be
- * followed moves nothing but the spectrum, so nothing is said of it. */
-export function lineFollower(speaker: Pick<TalkSpeaker, "play" | "hush" | "resume" | "stop">, soundUrl: (briefingId: number) => string): (briefingId: number, phase: LiveVoicePhase) => void {
-  let following: number | null = null;
+export interface LineFollower {
+  // How a line stands on the device sounding it, and where it was heard there as that was told.
+  heard: (briefingId: number, phase: LiveVoicePhase, place?: LivePlace) => void;
+  // This device sounds the line itself, so another's sounding of it is followed no more.
+  own: (briefingId: number) => void;
+  stop: (briefingIds: readonly number[]) => void;
+}
+
+/** Follows a line another device of the account sounds, on a speaker that is not heard here, by the console server's
+ * clock `now`. A line that cannot be followed moves nothing but the spectrum, so nothing is said of it. */
+export function lineFollower(speaker: Pick<TalkSpeaker, "play" | "hush" | "resume" | "stop">, soundUrl: (briefingId: number) => string, now: () => number): LineFollower {
+  // `stood` is the second a held line stands at.
+  let following: { id: number; place: LivePlace; stood: number | null } | null = null;
+  // The lines never to be followed: a late word of one must not start it again.
+  const left = new Set<number>();
+  const secondOf = ({ second, at }: LivePlace): number => second + (now() - at) / 1000;
   // A line played to its end is let go, or a later resume would start it over.
   const stop = (): void => {
     following = null;
     speaker.stop();
   };
+  const leave = (briefingIds: readonly number[]): void => {
+    for (const id of briefingIds) left.add(id);
 
-  return (briefingId, phase) => {
-    if (phase === "playing") {
-      if (briefingId === following) return speaker.resume();
+    if (following !== null && left.has(following.id)) stop();
+  };
 
-      following = briefingId;
-      speaker.play(soundUrl(briefingId), { sounding: () => {}, ended: stop, failed: () => {} });
-    } else if (briefingId === following) {
-      if (phase === "paused") speaker.hush();
-      else stop();
-    }
+  return {
+    heard(briefingId, phase, place) {
+      if (left.has(briefingId)) return;
+
+      if (phase !== "playing") {
+        if (briefingId !== following?.id) return;
+        if (phase === "ended") return stop();
+
+        following.stood ??= secondOf(following.place);
+        speaker.hush();
+      } else if (briefingId === following?.id) {
+        if (place) following.place = place;
+        else if (following.stood !== null) following.place = { second: following.stood, at: now() };
+
+        following.stood = null;
+        speaker.resume();
+      } else {
+        const line = { id: briefingId, place: place ?? { second: 0, at: now() }, stood: null };
+
+        following = line;
+        speaker.play(soundUrl(briefingId), { sounding: () => {}, ended: stop, failed: () => {} }, () => secondOf(line.place));
+      }
+    },
+    own: (briefingId) => leave([briefingId]),
+    stop: leave
   };
 }
 
@@ -168,6 +201,8 @@ export interface TalkDeps {
   // A new socket of the talk switched on at `since`.
   socket: (since: number) => TalkSocket;
   soundUrl: (briefingId: number) => string;
+  // A line begins to sound on this device.
+  sounding?: (briefingId: number) => void;
   waits: () => TalkWaits | undefined;
   now: () => number;
   // Runs once after a while; answers how to call that off.
@@ -649,6 +684,7 @@ export class LiveTalk {
 
         if (!line.sounded) {
           line.sounded = true;
+          this.deps.sounding?.(line.id);
           this.showSpoken();
           const now = this.deps.now();
 

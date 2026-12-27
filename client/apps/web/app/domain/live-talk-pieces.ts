@@ -10,8 +10,11 @@ const START_SECONDS = 0.2;
 const REFILL_SECONDS = 0.4;
 // Ahead of the clock, so that the first piece is not clipped and the next does not overlap it.
 const LEAD_SECONDS = 0.02;
+// How far a placed line may stand from its place before it is put there again.
+const DRIFT_SECONDS = 0.02;
+const WAV_HEAD_BYTES = 44;
 
-/** Decodes one Ogg/Opus stream, piece by piece, to mono samples at `PIECE_RATE`. */
+/** Decodes one stream, piece by piece, to mono samples at `PIECE_RATE`. */
 export interface PieceDecoder {
   decode: (bytes: Uint8Array) => Promise<Float32Array<ArrayBuffer>>;
   flush: () => Promise<Float32Array<ArrayBuffer>>;
@@ -20,15 +23,86 @@ export interface PieceDecoder {
 
 export interface PieceDeps {
   fetch: (url: string, signal: AbortSignal) => Promise<Response>;
-  decoder: () => Promise<PieceDecoder>;
+  // The decoder of a sound of this type; null where it is not decoded as it comes.
+  decoder: (type: string) => Promise<PieceDecoder> | null;
   output: SoundOutput;
-  // Plays the lines that are no Ogg/Opus.
-  whole: TalkSpeaker;
+  // Plays the lines that have no decoder; without it they fail.
+  whole?: TalkSpeaker;
 }
 
 export interface PieceSpeaker extends TalkSpeaker {
   // How many times a line's sound ran out before more of it came.
   readonly dry: number;
+}
+
+/** Decodes the WAV a line grows as while a registered speech service says it: a 44-byte head, then 16-bit mono
+ * samples. Read here because `decodeAudioData` takes a whole file alone. */
+export function wavDecoder(): PieceDecoder {
+  let held = new Uint8Array(0);
+  // Input samples one output sample advances by; null until the head is read.
+  let step: number | null = null;
+  let taken = 0;
+  let made = 0;
+  let previous = 0;
+
+  // Linear interpolation up to `PIECE_RATE`, carried across the pieces.
+  const stretched = (input: Float32Array, last: boolean): Float32Array<ArrayBuffer> => {
+    const before = taken;
+
+    taken += input.length;
+
+    if (step === null || taken === 0) return new Float32Array(0);
+
+    const until = last ? Math.round(taken / step) : Math.floor((taken - 1) / step) + 1;
+    const out = new Float32Array(Math.max(0, until - made));
+
+    for (let index = 0; index < out.length; index++) {
+      const at = (made + index) * step;
+      const whole = Math.floor(at);
+      const left = whole < before ? previous : input[whole - before]!;
+      const right = whole + 1 < taken ? input[whole + 1 - before]! : left;
+
+      out[index] = left + (right - left) * (at - whole);
+    }
+
+    made += out.length;
+    previous = input.at(-1) ?? previous;
+
+    return out;
+  };
+
+  return {
+    async decode(bytes) {
+      let all = new Uint8Array(held.length + bytes.length);
+
+      all.set(held);
+      all.set(bytes, held.length);
+
+      if (step === null) {
+        if (all.length < WAV_HEAD_BYTES) {
+          held = all;
+
+          return new Float32Array(0);
+        }
+
+        const head = new DataView(all.buffer);
+
+        if (head.getUint16(22, true) !== 1 || head.getUint16(34, true) !== 16) throw new Error("the spoken line's WAV is not 16-bit mono");
+
+        step = head.getUint32(24, true) / PIECE_RATE;
+        all = all.subarray(WAV_HEAD_BYTES);
+      }
+
+      const view = new DataView(all.buffer, all.byteOffset, all.length);
+      const samples = Float32Array.from({ length: all.length >> 1 }, (_, index) => view.getInt16(index * 2, true) / 0x8000);
+
+      held = all.slice(samples.length * 2);
+
+      return stretched(samples, false);
+    },
+    flush: async () => stretched(new Float32Array(0), true),
+    free: () => {}
+  };
 }
 
 class PieceLine {
@@ -48,13 +122,15 @@ class PieceLine {
   private complete = false;
   private broken: unknown = null;
   private over = false;
-  // The line is the whole player's.
-  private handed = false;
+  // The whole player, once the line is its own.
+  private handedTo: TalkSpeaker | null = null;
 
   constructor(
     private readonly deps: PieceDeps,
     private readonly events: SoundEvents,
-    private readonly ranDry: () => void
+    private readonly ranDry: () => void,
+    // The second of the line to be heard now, where it is placed by another's sounding.
+    private readonly place?: () => number
   ) {}
 
   async read(url: string): Promise<void> {
@@ -63,9 +139,12 @@ class PieceLine {
 
       if (!answer.ok || answer.body === null) throw new Error(`the spoken line was answered ${answer.status}`);
       if (this.over) return;
-      if (!answer.headers.get("content-type")?.startsWith("audio/ogg")) return this.handOver(url);
 
-      await this.decode(answer.body);
+      const decoder = this.deps.decoder(answer.headers.get("content-type") ?? "");
+
+      if (decoder === null) return this.handOver(url);
+
+      await this.decode(answer.body, await decoder);
 
       if (this.total === 0) throw new Error("the spoken line holds no sound");
     } catch (error) {
@@ -82,7 +161,7 @@ class PieceLine {
   hush(): void {
     this.held = true;
 
-    if (this.handed) return this.deps.whole.hush();
+    if (this.handedTo) return this.handedTo.hush();
 
     this.halt(this.heardSamples());
   }
@@ -90,7 +169,8 @@ class PieceLine {
   resume(): void {
     this.held = false;
 
-    if (this.handed) return this.deps.whole.resume();
+    if (this.handedTo) return this.handedTo.resume();
+    if (this.adrift()) this.halt(this.from);
 
     this.advance();
   }
@@ -99,25 +179,28 @@ class PieceLine {
     this.over = true;
     this.abort.abort();
 
-    if (this.handed) return this.deps.whole.stop();
+    if (this.handedTo) return this.handedTo.stop();
 
     this.halt(this.heardSamples());
   }
 
   heardSeconds(): number {
-    return this.handed ? this.deps.whole.heardSeconds() : this.heardSamples() / PIECE_RATE;
+    return this.handedTo ? this.handedTo.heardSeconds() : this.heardSamples() / PIECE_RATE;
   }
 
   private handOver(url: string): void {
-    this.handed = true;
-    this.abort.abort();
-    this.deps.whole.play(url, this.events);
+    const { whole } = this.deps;
 
-    if (this.held) this.deps.whole.hush();
+    if (whole === undefined) throw new Error("the spoken line's sound cannot be decoded");
+
+    this.handedTo = whole;
+    this.abort.abort();
+    whole.play(url, this.events);
+
+    if (this.held) whole.hush();
   }
 
-  private async decode(body: ReadableStream<Uint8Array>): Promise<void> {
-    const decoder = await this.deps.decoder();
+  private async decode(body: ReadableStream<Uint8Array>, decoder: PieceDecoder): Promise<void> {
     const reader = body.getReader();
 
     try {
@@ -151,17 +234,25 @@ class PieceLine {
   private advance(): void {
     if (this.over || this.held || this.anchor !== null) return;
 
+    // Sounded to its end, which a place taken afresh must not say again.
+    if (this.complete && this.from === this.total) return this.finish();
+
+    const anchor = this.deps.output.now() + LEAD_SECONDS;
+
+    if (this.place) this.from = this.placedAt(anchor);
+
     const left = this.total - this.from;
 
-    if (left === 0) {
+    if (left <= 0) {
       if (this.complete) this.finish();
 
       return;
     }
 
-    if (!this.complete && left < this.need * PIECE_RATE) return;
+    // A placed line is late already, so nothing is gathered for it.
+    if (!this.place && !this.complete && left < this.need * PIECE_RATE) return;
 
-    this.anchor = this.deps.output.now() + LEAD_SECONDS;
+    this.anchor = anchor;
     let before = 0;
 
     for (const piece of this.pieces) {
@@ -171,6 +262,17 @@ class PieceLine {
     }
 
     this.events.sounding();
+  }
+
+  // The sample to be scheduled at `anchor`, so that it is heard when the line's place says.
+  private placedAt(anchor: number): number {
+    return Math.max(0, Math.round((this.place!() + anchor - this.deps.output.heard()) * PIECE_RATE));
+  }
+
+  private adrift(): boolean {
+    if (!this.place || this.anchor === null) return false;
+
+    return Math.abs(this.placedAt(this.anchor) - this.from) > DRIFT_SECONDS * PIECE_RATE;
   }
 
   private schedule(samples: Float32Array<ArrayBuffer>): void {
@@ -227,9 +329,9 @@ export function pieceSpeaker(deps: PieceDeps): PieceSpeaker {
   const stop = (): void => line?.stop();
 
   return {
-    play(url, events) {
+    play(url, events, place) {
       stop();
-      line = new PieceLine(deps, events, () => dry++);
+      line = new PieceLine(deps, events, () => dry++, place);
       void line.read(url);
     },
     hush: () => line?.hush(),
@@ -238,7 +340,7 @@ export function pieceSpeaker(deps: PieceDeps): PieceSpeaker {
     heardSeconds: () => line?.heardSeconds() ?? 0,
     close() {
       stop();
-      deps.whole.close();
+      deps.whole?.close();
     },
     get dry() {
       return dry;

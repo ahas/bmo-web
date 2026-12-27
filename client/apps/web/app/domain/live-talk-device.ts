@@ -3,7 +3,7 @@ import { TAP_FFT } from "bmo-ui/app/domain/sound-tap";
 import { keptAudioChoice, playOn, thresholdsOf } from "./audio-devices";
 import { DeviceTurns, MicrophoneWatch, SilentMicrophone, SoundShut, SupersededOpen, WATCH_EVERY_MS } from "./live-microphone";
 import { LIVE_WAITS } from "./live-sound";
-import { PIECE_RATE, pieceSpeaker } from "./live-talk-pieces";
+import { PIECE_RATE, pieceSpeaker, wavDecoder } from "./live-talk-pieces";
 import { MICROPHONE_SETTINGS } from "#shared/live-talk";
 
 import type { Silence } from "./live-microphone";
@@ -26,6 +26,9 @@ const LABEL_CHARS = 120;
 const RUNNING_MS = 2_000;
 // How long after opening the microphone is reported, by when sound has come in if it is going to.
 const REPORT_AFTER_MS = 5_000;
+// How often the console's server is asked its clock, and how long each answer is waited for.
+const CLOCK_ASKS = 3;
+const CLOCK_ASK_MS = 2_000;
 
 // Shared by every room's screen, since leaving one for another hands the microphone over too.
 const turns = new DeviceTurns((ms) => new Promise((done) => setTimeout(done, ms)));
@@ -75,8 +78,9 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
   let fault: unknown = null;
   let silence: Silence | null = null;
   let element: HTMLAudioElement | null = null;
-  let copy: HTMLAudioElement | null = null;
   let pieces: PieceSpeaker | null = null;
+  // Sounds nothing here: a line another device sounds is played on it for the spectrum alone.
+  let follower: PieceSpeaker | null = null;
   const tell = (stage: LiveMicrophone["stage"]): void => {
     const track = stream?.getAudioTracks()[0];
 
@@ -108,7 +112,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     for (const track of stream?.getTracks() ?? []) track.stop();
 
     element?.pause();
-    copy?.pause();
+    follower?.close();
     turn.free(contexts.length === 0 ? null : contexts.splice(0).map((one) => one.close()));
   };
   const contextOf = (): AudioContext => {
@@ -134,9 +138,6 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
 
     element = new Audio(SILENT_WAV);
     void element.play().catch(() => {});
-    // Sounds nothing here: a line another device sounds is played on it for the spectrum alone.
-    copy = new Audio(SILENT_WAV);
-    void copy.play().catch(() => {});
 
     const asked = navigator.mediaDevices.getUserMedia(microphoneAsked(chosen.input, !chosen.speaker));
     wake(context);
@@ -189,7 +190,6 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     unheard.gain.value = 0;
     unheard.connect(sounding.destination);
     taps.elsewhere.connect(unheard);
-    sounding.createMediaElementSource(copy).connect(taps.elsewhere);
 
     const { signal } = watching;
 
@@ -202,11 +202,15 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
 
     context.addEventListener("error", () => fail(new SilentMicrophone("the microphone's context broke")), { signal });
     sounding.addEventListener("error", () => fail(new SoundShut("the sound's context broke")), { signal });
-    pieces = pieceSpeaker({
-      fetch: (url, signal) => fetch(url, { signal }),
-      decoder: () => pieceDecoder(new OggOpusDecoder()),
-      output: soundOutput(sounding, PIECE_RATE, taps.heard),
-      whole: talkSpeaker(element)
+    const fetched = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { signal });
+    const oggDecoder = (type: string): Promise<PieceDecoder> | null => (type.startsWith("audio/ogg") ? pieceDecoder(new OggOpusDecoder()) : null);
+
+    pieces = pieceSpeaker({ fetch: fetched, decoder: oggDecoder, output: soundOutput(sounding, PIECE_RATE, taps.heard), whole: talkSpeaker(element) });
+    // A growing WAV cannot be placed on an element, so the follower decodes it too.
+    follower = pieceSpeaker({
+      fetch: fetched,
+      decoder: (type) => (type.startsWith("audio/wav") ? Promise.resolve(wavDecoder()) : oggDecoder(type)),
+      output: soundOutput(sounding, PIECE_RATE, taps.elsewhere)
     });
     watch.start();
     watched = setInterval(() => {
@@ -237,7 +241,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
         }
       },
       speaker: pieces,
-      follower: talkSpeaker(copy),
+      follower,
       taps
     };
   } catch (error) {
@@ -337,12 +341,23 @@ export interface SoundPiece {
 /** What the player asks of a sound context. */
 export interface SoundOutput {
   now: () => number;
+  // The time on the same clock of the sound that reaches the ear now.
+  heard: () => number;
   piece: (samples: Float32Array<ArrayBuffer>) => SoundPiece;
 }
 
 export function soundOutput(context: AudioContext, rate = SOUND_RATE, into: AudioNode = context.destination): SoundOutput {
   return {
     now: () => context.currentTime,
+    heard() {
+      const { contextTime, performanceTime } = context.getOutputTimestamp?.() ?? {};
+      const at =
+        contextTime && performanceTime
+          ? contextTime + (performance.now() - performanceTime) / 1000
+          : context.currentTime - (context.outputLatency ?? context.baseLatency ?? 0);
+
+      return Math.min(at, context.currentTime);
+    },
     piece(samples) {
       const buffer = context.createBuffer(1, samples.length, rate);
       const source = context.createBufferSource();
@@ -367,7 +382,7 @@ export function soundOutput(context: AudioContext, rate = SOUND_RATE, into: Audi
 }
 
 /** A line's pieces played one after another; whoever made the context closes it. */
-export function talkPlayer(output: SoundOutput): TalkPlayer {
+export function talkPlayer(output: Pick<SoundOutput, "now" | "piece">): TalkPlayer {
   const playing = new Set<SoundPiece>();
   let next = 0;
   let waiting: (() => void)[] = [];
@@ -423,8 +438,23 @@ export async function* linesOf(body: ReadableStream<Uint8Array>): AsyncGenerator
   }
 }
 
-export function talkRoad(chatId: number): TalkRoad & { report: (said: LiveMicrophone) => void } {
+export function talkRoad(chatId: number): TalkRoad & { report: (said: LiveMicrophone) => void; clockAhead: () => Promise<number> } {
   return {
+    // How far the server's clock stands ahead of this device's, by the answer that came back soonest; with no answer
+    // the two are taken as one.
+    async clockAhead() {
+      let best = { trip: Infinity, ahead: 0 };
+
+      for (let ask = 0; ask < CLOCK_ASKS; ask++) {
+        const sent = Date.now();
+        const answer = await $fetch<{ at: number }>(`/api/rooms/${chatId}/live-talk`, { timeout: CLOCK_ASK_MS, retry: 0 }).catch(() => null);
+        const got = Date.now();
+
+        if (answer !== null && got - sent < best.trip) best = { trip: got - sent, ahead: answer.at - (sent + got) / 2 };
+      }
+
+      return best.ahead;
+    },
     // Kept alive past a page being left, and its failure is nothing to the talk.
     report(said) {
       void $fetch(`/api/rooms/${chatId}/live-microphone`, { method: "POST", body: said, keepalive: true }).catch(() => {});

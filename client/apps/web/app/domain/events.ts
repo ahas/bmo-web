@@ -615,10 +615,10 @@ function open(): void {
   source.addEventListener("live-voice", (message) => {
     heard = true;
 
-    const { chatId, briefingId, phase } = fieldsOf((message as MessageEvent<string>).data) ?? {};
+    const { chatId, briefingId, phase, second, at } = fieldsOf((message as MessageEvent<string>).data) ?? {};
 
     if (typeof chatId === "number" && typeof briefingId === "number" && LIVE_VOICE_PHASES.includes(phase as LiveVoicePhase)) {
-      hand({ id: 0, at: Math.floor(Date.now() / 1000), type: "live-voice", chatId, messageId: null, briefingId, phase: phase as LiveVoicePhase });
+      hand({ id: 0, at: Math.floor(Date.now() / 1000), type: "live-voice", chatId, messageId: null, briefingId, phase: phase as LiveVoicePhase, ...(typeof second === "number" && typeof at === "number" && { place: { second, at } }) });
     }
   });
 

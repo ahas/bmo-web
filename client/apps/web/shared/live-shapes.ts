@@ -1,7 +1,7 @@
 // The shapes of what is running now, as the live screens read it.
 
 import type { AgentLogContextState, AgentLogTool, AgentMode } from "./agent-shapes";
-import type { LiveVoicePhase } from "./live-talk";
+import type { LivePlace, LiveVoicePhase } from "./live-talk";
 import type { ExactMessageId, JudgementLine, VoiceBriefing } from "./room-shapes";
 
 // The shapes of units not yet split, which no screen of this console reads while they are not.
@@ -417,6 +417,7 @@ export type BotEvent = BotEventFields & ({
   type: "live-voice";
   briefingId: number;
   phase: LiveVoicePhase;
+  place?: LivePlace;
   todoId?: never;
   document?: never;
   review?: never;

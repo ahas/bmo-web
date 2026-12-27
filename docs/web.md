@@ -4512,10 +4512,11 @@ Four bounds keep it from growing forever.
 - **A line that was not said aloud is told with its reason** (`voiceFailureText`, `app/domain/live-talk.ts`), by the
   voice chip from its `failed` line and by a talk that is on from the receiver's `speech-unsaid`, which also lets go
   of that message's lines not heard yet.
-- **`GET /api/rooms/{chatId}/live-talk`** answers `{on}`: whether the signed-in account holds a talk in the room, on
-  any device. A talk counts as held for five seconds after its last socket, while a broken one is opened again.
+- **`GET /api/rooms/{chatId}/live-talk`** answers `{on, at}`: whether the signed-in account holds a talk in the room, on
+  any device, and the server's clock (ms). A talk counts as held for five seconds after its last socket, while a broken one is opened again.
 - **`POST /api/rooms/{chatId}/live-voice`** takes `{briefingId, phase}` (`playing`, `paused`, `ended`), how a line of
-  the talk stands on the sending device. While the account holds the talk, its own open tabs alone hear it as the
+  the talk stands on the sending device; with `playing`, `second` and `at` may say that this second of the line was
+  heard there at that time of the server's clock. While the account holds the talk, its own open tabs alone hear it as the
   console's `live-voice` event.
 - **A browser that lets a request go** ends the receiver's answer and the voice's with it.
 - **The button right of the clip** turns the talk on and off (`app/domain/live-talk.ts`). A talk has no turns: what
@@ -4561,14 +4562,15 @@ Four bounds keep it from growing forever.
 - **An Ogg/Opus line sounds from its first pieces** (`app/domain/live-talk-pieces.ts`): the talk decodes the sound as
   it arrives and schedules it on its own sound context, starting once 0.2 s is decoded or the line has wholly come.
   Where the sound runs out under it, it goes on once 0.4 s has gathered, and each such gap is counted as `dry` in the
-  microphone's closing report. A sound of another type, and another device's line followed here, plays on an element.
+  microphone's closing report. A sound of another type plays on an element.
 - **The account's other devices play a talk's line with no player** (`app/domain/briefing.ts`). A `speech` briefing of
   a room whose talk the account holds (`live-talk`, asked as the line comes) is left to the tab that talks, and every
   other tab plays it as a briefing, one tab of a browser, silent on a device that muted the briefings and stopped by
   the engine's stop. Such a line tells `live-voice` how it stands from when it is first heard. Paused by another sound
   of the page's it waits that sound out, and paused otherwise, or refused by the browser, it goes, having no press.
-- **A line another device sounds** moves the agent's spectrum on the talking one: at its `live-voice` the talk plays
-  the same sound on a second player that is not heard, held and let go as the sounding device tells.
+- **A line another device sounds** moves the agent's spectrum on the talking one: at its `live-voice` the talk decodes
+  the same sound (Ogg/Opus or WAV) on a second player that is not heard, placed where the line is heard there, held and
+  let go as the sounding device tells. A line this device sounds itself, or one that was stopped, is not followed.
 - **Speaking over the agent** holds the line where it stands. Where no part comes of it, or only ones that left
   nothing, the line goes on; where a part is kept, the line is let go and the receiver is told how far it was heard. A
   line not heard yet, and lines told meanwhile, wait for the quiet.

@@ -93,6 +93,7 @@ async function talk() {
   const timers: { ms: number; run: () => void; off: boolean }[] = [];
   const played: string[] = [];
   const speaker: string[] = [];
+  const own: number[] = [];
   let events: SoundEvents | null = null;
   const one = new LiveTalk({
     async open(handlers) {
@@ -121,6 +122,7 @@ async function talk() {
       return socket;
     },
     soundUrl: (id) => `/sound/${id}`,
+    sounding: (id) => own.push(id),
     waits: () => ({ silenceMs: 300, patienceMs: 1_200 }),
     now: () => clock,
     after: (ms, run) => {
@@ -166,6 +168,7 @@ async function talk() {
     timers,
     played,
     speaker,
+    own,
     frames,
     socket: () => sockets.at(-1)!,
     // Speech long enough to be surely speech.
@@ -333,6 +336,7 @@ describe("what the agent speaks", () => {
     t.sounds();
     t.ends();
     expect(t.played).toEqual(["/sound/1", "/sound/2"]);
+    expect(t.own).toEqual([1, 2]);
     expect(t.one.state).toBe("listening");
   });
 
@@ -633,6 +637,32 @@ test("a chosen microphone is asked for without requiring it", () => {
   expect(microphoneAsked("mic-a").audio).toMatchObject({ echoCancellation: true, deviceId: { ideal: "mic-a" } });
 });
 
+test("the server's clock is read off the answer that came back soonest, and as this one's where none answers", async () => {
+  const globals: Record<string, unknown> = globalThis;
+  const real = Date.now;
+  let now = 1_000;
+  // Each answer's round trip, and how far ahead the server's clock reads in it.
+  const asks = [{ trip: 400, ahead: 900 }, { trip: 20, ahead: 500 }, { trip: 100, ahead: 700 }];
+
+  Date.now = () => now;
+
+  try {
+    globals.$fetch = async () => {
+      const { trip, ahead } = asks.shift()!;
+
+      now += trip;
+
+      return { at: now - trip / 2 + ahead };
+    };
+    expect(await talkRoad(7).clockAhead()).toBe(500);
+
+    globals.$fetch = async () => Promise.reject(new Error("offline"));
+    expect(await talkRoad(7).clockAhead()).toBe(0);
+  } finally {
+    Date.now = real;
+  }
+});
+
 test("a microphone's report goes to its room, and failing to send it raises nothing", async () => {
   const sent: [string, unknown][] = [];
   const globals: Record<string, unknown> = globalThis;
@@ -652,32 +682,78 @@ test("a microphone's report goes to its room, and failing to send it raises noth
 });
 
 describe("following another device's line", () => {
-  test("plays a line once, holds and carries it on, and lets go of the followed line alone", () => {
+  // The server's clock, and what the follower asks of its speaker.
+  function followed() {
     const did: string[] = [];
+    const clock = { now: 10_000 };
     let ended = (): void => {};
+    let place = (): number => 0;
     const follow = lineFollower(
       {
-        play: (url, events) => {
+        play: (url, events, at) => {
           did.push(`play ${url}`);
           ended = events.ended;
+          place = at!;
         },
         hush: () => void did.push("hush"),
         resume: () => void did.push("resume"),
         stop: () => void did.push("stop")
       },
-      (id) => `/sound/${id}`
+      (id) => `/sound/${id}`,
+      () => clock.now
     );
 
-    follow(7, "playing");
-    follow(7, "paused");
-    follow(7, "playing");
-    follow(8, "paused");
-    follow(8, "ended");
-    follow(7, "ended");
-    follow(8, "playing");
+    return { follow, did, clock, place: () => place(), ended: () => ended() };
+  }
+
+  test("plays a line once, holds and carries it on, and lets go of the followed line alone", () => {
+    const { follow, did, ended } = followed();
+
+    follow.heard(7, "playing");
+    follow.heard(7, "paused");
+    follow.heard(7, "playing");
+    follow.heard(8, "paused");
+    follow.heard(8, "ended");
+    follow.heard(7, "ended");
+    follow.heard(8, "playing");
     ended();
-    follow(8, "playing");
+    follow.heard(8, "playing");
 
     expect(did).toEqual(["play /sound/7", "hush", "resume", "stop", "play /sound/8", "stop", "play /sound/8"]);
+  });
+
+  test("stands where the sounding device told, or where no place came, from the start and then where it was held", () => {
+    const told = followed();
+
+    told.follow.heard(7, "playing", { second: 2, at: 9_500 });
+    expect(told.place()).toBe(2.5);
+    told.follow.heard(7, "playing", { second: 4, at: 10_000 });
+    expect(told.place()).toBe(4);
+
+    const untold = followed();
+
+    untold.follow.heard(7, "playing");
+    untold.clock.now += 1_000;
+    expect(untold.place()).toBe(1);
+    untold.follow.heard(7, "paused");
+    untold.clock.now += 5_000;
+    untold.follow.heard(7, "playing");
+    expect(untold.place()).toBe(1);
+  });
+
+  test("lets a line go as this device sounds it or it is stopped, and never follows it again", () => {
+    const { follow, did } = followed();
+
+    follow.heard(7, "playing");
+    follow.own(7);
+    follow.heard(7, "playing");
+    follow.own(8);
+    follow.heard(8, "playing");
+    follow.heard(9, "playing");
+    follow.stop([9, 10]);
+    follow.heard(9, "playing");
+    follow.heard(10, "playing");
+
+    expect(did).toEqual(["play /sound/7", "stop", "play /sound/9", "stop"]);
   });
 });

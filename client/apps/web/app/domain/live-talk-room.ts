@@ -11,7 +11,7 @@ import { briefingSoundUrl } from "./player";
 import { appUrl } from "./urls";
 
 import type { MicrophoneFault } from "./live-microphone";
-import type { Captions, LiveState, LiveTimes, SaidMessage, TalkFailure, TalkVoices } from "./live-talk";
+import type { Captions, LineFollower, LiveState, LiveTimes, SaidMessage, TalkFailure, TalkVoices } from "./live-talk";
 import type { TalkTaps } from "./live-talk-device";
 import type { TalkWaits } from "./live-sound";
 import type { Translate } from "#shared/wording";
@@ -40,13 +40,17 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
   const notice = `live-talk:${chatId}`;
   const road = talkRoad(chatId);
   // Follows what another device sounds, while this one's talk stands.
-  let follow: ReturnType<typeof lineFollower> | null = null;
+  let follow: LineFollower | null = null;
+  let serverAheadMs = 0;
   const talk = new LiveTalk({
     async open(handlers) {
+      // Not awaited: the microphone and the sound are asked for within the press.
+      void road.clockAhead().then((ahead) => (serverAheadMs = ahead));
+
       const opened = await openTalkDevice(handlers, appUrl("/live-talk/"), road.report, waits());
 
       taps.value = opened.taps;
-      follow = lineFollower(opened.follower, briefingSoundUrl);
+      follow = lineFollower(opened.follower, briefingSoundUrl, () => Date.now() + serverAheadMs);
 
       return opened;
     },
@@ -58,6 +62,7 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
       return talkSocket(url.href);
     },
     soundUrl: briefingSoundUrl,
+    sounding: (briefingId) => follow?.own(briefingId),
     waits,
     now: Date.now,
     after: (ms, run) => {
@@ -142,9 +147,11 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
 
   useBotEvents((event) => {
     if (event.type === "voice-briefing" && event.voice.chatId === chatId) talk.speech(event.phase, event.voice);
-    else if (event.type === "voice-briefings-stopped") talk.stopped(event.briefingIds);
-    else if (event.type === "speech-unsaid" && event.chatId === chatId) talk.unsaid(event.messageId, event.code);
-    else if (event.type === "live-voice" && event.chatId === chatId && state.value !== "off") follow?.(event.briefingId, event.phase);
+    else if (event.type === "voice-briefings-stopped") {
+      talk.stopped(event.briefingIds);
+      follow?.stop(event.briefingIds);
+    } else if (event.type === "speech-unsaid" && event.chatId === chatId) talk.unsaid(event.messageId, event.code);
+    else if (event.type === "live-voice" && event.chatId === chatId && state.value !== "off") follow?.heard(event.briefingId, event.phase, event.place);
   });
 
   onMounted(() => (choosable.value = speakerChoosable()));

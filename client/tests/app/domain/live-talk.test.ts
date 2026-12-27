@@ -882,6 +882,7 @@ test("a talk that cannot open the microphone says so and stays off", async () =>
   const one = new LiveTalk({
     open: () => Promise.reject(new Error("denied")),
     socket: () => new Socket(),
+    lines: async () => [],
     soundUrl: () => "",
     waits: () => undefined,
     now: () => 0,

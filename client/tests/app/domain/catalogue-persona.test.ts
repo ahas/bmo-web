@@ -2,12 +2,15 @@ import { describe, expect, test } from "bun:test";
 
 import { personaPartName, personaText, unfilledPlaceholders } from "../../../apps/web/app/domain/catalogue-persona";
 
+// A supervisor name no item may bear.
+const FOREIGN = String.fromCodePoint(0xac00);
+
 describe("a persona shared as a plugin item", () => {
   test("is filed under its supervisor's name where an item may bear it, else one made from the name", () => {
     expect(personaPartName("agent-a")).toBe("agent-a");
-    expect(personaPartName("\uac00")).toBe("persona-eab080");
+    expect(personaPartName(FOREIGN)).toBe("persona-eab080");
     expect(personaPartName("Agent_A")).toMatch(/^persona-[0-9a-f]+$/);
-    expect(personaPartName("\uac00".repeat(40)).length).toBe(64);
+    expect(personaPartName(FOREIGN.repeat(40)).length).toBe(64);
   });
 
   test("is read back from the last version's source without its front matter", () => {

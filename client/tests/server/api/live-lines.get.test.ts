@@ -17,12 +17,15 @@ const voice = standInSlot("receiver/speech", () => answer({ items: [row(3, "wait
 
 const { default: handler } = await import("../../../apps/web/server/api/rooms/[chatId]/live-lines.get");
 // The route reads the event's context alone, so it is handed no more than that.
-const route = handler as (event: { context: { readableRooms: Set<number> } }) => Promise<{ phase: string; voice: { id: number } }[]>;
-const read = (rooms: number[]) => route({ context: { readableRooms: new Set(rooms) } });
+const read = (rooms: number[]) => handler({ context: { readableRooms: new Set(rooms) } } as Parameters<typeof handler>[0]);
 
 describe("a room's spoken lines", () => {
   test("are answered oldest first, each as the event of where it stands", async () => {
-    expect((await read([ROOM])).map((line) => [line.voice.id, line.phase])).toEqual([[1, "ended"], [2, "sounding"], [3, "created"]]);
+    expect(await read([ROOM])).toMatchObject([
+      { phase: "ended", voice: { id: 1 } },
+      { phase: "sounding", voice: { id: 2 } },
+      { phase: "created", voice: { id: 3 } }
+    ]);
     expect(voice.asked[0]!.path).toBe(`/briefings?chatId=${ROOM}&kind=speech&limit=20`);
   });
 

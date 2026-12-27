@@ -28,7 +28,7 @@
 
       <ul v-if="waiting.length > 0" class="flex min-w-0 flex-col gap-1 text-sm text-muted">
         <li v-for="one in waiting" :key="one.item" class="break-words">
-          {{ previewText(one.title, locale) }} · {{ $t(one.state === "failed" ? "personal_voices.status.failed" : "personal_voices.status.fetching") }}
+          {{ previewText(one.title, locale) }} · {{ $t(STATE_WORDS[one.state]) }}
           <TranslatedText v-if="one.failure !== null" :text="one.failure" text-class="text-sm text-error" />
         </li>
       </ul>
@@ -48,7 +48,7 @@ import { choiceChange, choiceDraft, voiceChoices } from "~/domain/supervisor-cho
 
 import { engineVoiceName } from "#shared/personal-voices";
 
-import type { SupervisorChoices } from "#shared/personal-voices";
+import type { SupervisorChoices, VoiceChoice } from "#shared/personal-voices";
 import type { ChoiceDraft } from "~/domain/supervisor-choices";
 
 interface Props {
@@ -56,6 +56,8 @@ interface Props {
   // Whether the supervisor is the reader's own, whose voices alone they can hear.
   owned: boolean;
 }
+
+const STATE_WORDS = { fetching: "personal_voices.status.fetching", failed: "personal_voices.status.failed" } as const;
 
 const props = defineProps<Props>();
 const { t, locale } = useI18n();
@@ -84,7 +86,7 @@ const voiceItems = computed(() => {
   const original = voice.original === null || engineVoiceName(voice.original) ? t("supervisor_choices.label.original_voice") : t("supervisor_choices.label.original_voice_named", { name: voice.original });
   const choice = (one: SupervisorChoices["voice"]["installed"][number]) => ({
     value: one.item,
-    label: one.state === "ready" ? previewText(one.title, locale.value) : `${previewText(one.title, locale.value)} · ${t(one.state === "failed" ? "personal_voices.status.failed" : "personal_voices.status.fetching")}`,
+    label: one.state === "fetching" || one.state === "failed" ? `${previewText(one.title, locale.value)} · ${t(STATE_WORDS[one.state])}` : previewText(one.title, locale.value),
     disabled: one.state !== "ready"
   });
   const group = (label: string, held: SupervisorChoices["voice"]["installed"]) => (held.length === 0 ? [] : [[{ type: "label" as const, label: t(label) }, ...held.map(choice)]]);
@@ -95,7 +97,7 @@ const voiceItems = computed(() => {
 const chosen = computed(() => voiceChoices(view.value).find((one) => one.item === draft.value?.voice) ?? null);
 // The voice chosen in the field, where the reader can hear it.
 const heard = computed(() => (props.owned && chosen.value?.state === "ready" && engineVoiceName(chosen.value.voiceName) ? chosen.value.voiceName : null));
-const waiting = computed(() => (view.value?.speech === "answering" ? voiceChoices(view.value).filter((one) => one.state !== "ready") : []));
+const waiting = computed(() => voiceChoices(view.value).filter((one): one is VoiceChoice & { state: "fetching" | "failed" } => one.state === "fetching" || one.state === "failed"));
 const speechLine = computed(() => (view.value === null || view.value.speech === "answering" ? undefined : t(view.value.speech === "unfilled" ? "personal_voices.message.unfilled" : "personal_voices.message.unanswered")));
 
 function listen(voiceName: string): void {

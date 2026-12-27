@@ -83,7 +83,7 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { CATEGORY_WORDS, FILTER_WORDS, KIND_WORDS, LINK_WORDS, LISTING_WORDS, previewText } from "~/domain/app-catalogue";
 import { ICON_SVG_MOST, LINK_KEYS, badLinks, listingEdit, listingForm, mayShareAnew, openedScopes, ownPlugin, shareTargets } from "~/domain/catalogue-listing";
 
-import { personaPartName, personaText, unfilledPlaceholders } from "~/domain/catalogue-persona";
+import { personaText, unfilledPlaceholders } from "~/domain/catalogue-persona";
 
 import { CATALOGUE_CATEGORIES, SHARE_SCOPES, copiedItems, pluginName } from "#shared/app-catalogue";
 
@@ -163,7 +163,7 @@ const VOICE_STATE_WORDS: Readonly<Record<VoiceState, string>> = {
   failed: "personal_voices.status.failed"
 };
 
-const wornPersonas = computed(() => new Map((personas.value?.personas ?? []).map((one) => [personaPartName(one.supervisor), one])));
+const wornPersonas = computed(() => new Map((personas.value?.personas ?? []).map((one) => [one.supervisor, one])));
 const personaOf = (part: string) => written.value[part] ?? wornPersonas.value.get(part)?.text ?? "";
 const personaTitle = (part: string) => {
   const worn = wornPersonas.value.get(part);

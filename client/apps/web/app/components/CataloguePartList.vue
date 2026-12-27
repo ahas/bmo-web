@@ -26,7 +26,7 @@
           <!-- What a voice speaks, where it came from, the terms it is used under and what it takes to fetch. -->
           <dl v-if="part.voice !== null" class="pair-list gap-x-4 gap-y-1 text-sm">
             <dt class="text-muted">{{ $t("app_catalogue.label.voice_speaks") }}</dt>
-            <dd class="break-words text-default">{{ languageOf(part.voice.speaks) }}</dd>
+            <dd class="break-words text-default">{{ languageNameIn(part.voice.speaks, locale) }}</dd>
             <dt class="text-muted">{{ $t("app_catalogue.label.voice_source") }}</dt>
             <dd class="break-words text-default">{{ part.voice.source }}</dd>
             <dt class="text-muted">{{ $t("app_catalogue.label.voice_license") }}</dt>
@@ -86,6 +86,7 @@
 
 <script setup lang="ts">
 import { fileSizeText } from "#shared/file-sizes";
+import { languageNameIn } from "#shared/languages";
 import { KIND_ICONS, KIND_POINTS, KIND_WORDS, POINT_TEXTS, connectionRows, lessonsText, localized } from "~/domain/app-catalogue";
 
 import type { PermissionReach } from "#shared/app-permissions";
@@ -115,7 +116,6 @@ const groups = computed(() => {
   return kinds.map((kind) => ({ kind, parts: props.parts.filter((part) => part.kind === kind) }));
 });
 
-const languageOf = (tag: string) => new Intl.DisplayNames([locale.value], { type: "language" }).of(tag) ?? tag;
 const titleOf = (part: CataloguePart) => localized(part.titles, locale.value, props.language).text || part.name;
 const asksNothing = (part: CataloguePart) => part.permissions.network.length === 0 && part.permissions.secrets.length === 0;
 const told = (part: CataloguePart) => (part.kind === "app" ? (props.tools[part.name] ?? "") : "");

@@ -86,3 +86,15 @@ export function ownName(language: ConsoleLanguage): string {
 
   return new Intl.DisplayNames([script], { type: "language" }).of(script) ?? language;
 }
+
+/** The name of a language a tag names, in a reader's locale; the tag itself where it is no language tag, as one an
+ * outside repository writes may be. */
+export function languageNameIn(tag: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: "language" }).of(tag) ?? tag;
+  } catch (error) {
+    if (error instanceof RangeError) return tag;
+
+    throw error;
+  }
+}

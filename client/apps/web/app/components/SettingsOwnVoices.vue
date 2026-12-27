@@ -22,7 +22,7 @@
       <SettingsList :rows="held.voices" :columns="columns" :row-key="(one: PersonalVoice) => one.name" :fields="fields" :empty="$t('personal_voices.message.none')" :loading-label="$t('personal_voices.status.loading')">
         <template #title="{ row }"><span class="break-words">{{ titleOf(row) }}</span></template>
         <template #sub="{ row }">
-          <span class="block">{{ languageOf(row.speaks) }} · {{ row.source }} · {{ $t(STATE_WORDS[row.state]) }}</span>
+          <span class="block">{{ languageNameIn(row.speaks, locale) }} · {{ row.source }} · {{ $t(STATE_WORDS[row.state]) }}</span>
           <TranslatedText v-if="row.failure !== null" :text="row.failure" text-class="text-sm text-error" />
         </template>
         <template #name-cell="{ row }">
@@ -31,7 +31,7 @@
             <TranslatedText v-if="row.original.failure !== null" :text="row.original.failure" text-class="text-sm text-error" />
           </span>
         </template>
-        <template #speaks-cell="{ row }"><span>{{ languageOf(row.original.speaks) }}</span></template>
+        <template #speaks-cell="{ row }"><span>{{ languageNameIn(row.original.speaks, locale) }}</span></template>
         <template #source-cell="{ row }"><span class="break-words">{{ row.original.source }}</span></template>
         <template #state-cell="{ row }">
           <HintTip :text="$t(STATE_WORDS[row.original.state])" class="inline-flex">
@@ -75,6 +75,7 @@ import { previewText } from "~/domain/app-catalogue";
 import { useConfirm } from "~/domain/confirm";
 import { useSamplePlayer } from "~/domain/sample-player";
 
+import { languageNameIn } from "#shared/languages";
 import { engineVoiceName } from "#shared/personal-voices";
 
 import type { SearchField } from "bmo-ui/shared/search";
@@ -111,7 +112,6 @@ const sharedNote = ref("");
 const player = useSamplePlayer((reason) => (refusal.value = reason));
 
 const titleOf = (voice: PersonalVoice) => previewText(voice.title, locale.value);
-const languageOf = (tag: string) => new Intl.DisplayNames([locale.value], { type: "language" }).of(tag) ?? tag;
 
 let poll: ReturnType<typeof setTimeout> | undefined;
 let gone = false;

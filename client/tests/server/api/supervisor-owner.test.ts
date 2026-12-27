@@ -111,8 +111,15 @@ describe("a supervisor's choices, read by a member with no supervisors section",
     session = { user: { name: "member", id: MEMBER }, sid: "bmo.sid=member", administrator: false };
     const read = { name: "choices", method: "GET", path: (agent: string) => `/api/supervisors/${agent}/choices`, handler: await routeOf(import("../../../apps/web/server/api/supervisors/[name]/choices.get")) };
 
-    expect(await answered(read, "u5")).toBe(404);
-    expect(await answered(read, `u${MEMBER}`)).not.toBe(404);
+    const reached = () => agency.asked.map((one) => one.path.split("?")[0]).filter((path) => path?.endsWith("/choices"));
+
+    for (const change of [read, CHANGES.find((one) => one.name === "choices")!]) {
+      agency.asked.length = 0;
+      expect(await answered(change, "u5")).toBe(404);
+      expect(reached()).toEqual([]);
+      await answered(change, `u${MEMBER}`);
+      expect(reached()).toEqual([`/supervisors/u${MEMBER}/choices`]);
+    }
     service.sections.set(MEMBER, new Map([["supervisors", { read: true, write: true }]]));
     forgetSectionAccess(String(MEMBER));
   });

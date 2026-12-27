@@ -4593,7 +4593,7 @@ apps:
 # the personal apps section and the administrator's platform app requests.
 app_catalogue:
   label:
-    persona_of: "{name}的人设"
+    persona_of: "{name}的角色设定"
     voice_speaks: "语言"
     voice_source: "来源"
     voice_license: "使用条件"
@@ -4764,7 +4764,7 @@ app_catalogue:
     update_plugin: "要更新此插件吗？"
   message:
     persona_personal: "如有个人信息，请删除。"
-    persona_empty: "{name}的人设内容为空。"
+    persona_empty: "{name}的角色设定内容为空。"
     persona_placeholders: "请将{name}中的{keys}占位符替换为实际内容。"
     share_unreached: "电脑已关机，无法读取应用和 MCP 服务器。"
     link_https: "链接只能填写 https:// 地址。"
@@ -4804,7 +4804,7 @@ app_catalogue:
     loading: "正在加载插件市场…"
     registry_loading: "正在加载注册表…"
   error:
-    personas_unread: "无法加载人设。"
+    personas_unread: "无法加载角色设定。"
     voices_unread: "无法加载语音。"
     read_failed: "无法加载插件市场。"
     github_failed: 无法读取仓库。

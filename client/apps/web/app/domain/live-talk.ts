@@ -207,7 +207,7 @@ export interface TalkDeps {
   // Called as the button is pressed, so that the microphone and the sound are asked for in that press.
   open: (handlers: EarHandlers) => Promise<{ ears: TalkEars; speaker: TalkSpeaker }>;
   // A new socket of the talk switched on at `since`.
-  socket: (since: number) => TalkSocket;
+  socket: (since: number, at: number) => TalkSocket;
   soundUrl: (briefingId: number) => string;
   // The room's latest spoken lines as they stand, each as the event that would have told of it.
   lines: () => Promise<readonly BotEvent[]>;
@@ -350,7 +350,7 @@ export class LiveTalk {
       }
 
       const link = new LiveLink({
-        socket: () => this.deps.socket(since),
+        socket: (at) => this.deps.socket(since, at),
         after: this.deps.after,
         now: this.deps.now,
         event: (event) => this.event(link, event),

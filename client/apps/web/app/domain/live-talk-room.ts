@@ -56,8 +56,8 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
 
       return opened;
     },
-    socket(since) {
-      const url = new URL(appUrl(`/api/rooms/${chatId}/live?since=${since}`), location.href);
+    socket(since, at) {
+      const url = new URL(appUrl(`/api/rooms/${chatId}/live?since=${since}&at=${at}`), location.href);
 
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
 

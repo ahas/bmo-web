@@ -90,6 +90,7 @@ async function talk() {
   const failures: TalkFailure[] = [];
   const reasons: (string | undefined)[] = [];
   const sockets: Socket[] = [];
+  const starts: number[] = [];
   const timers: { ms: number; run: () => void; off: boolean }[] = [];
   const played: string[] = [];
   const speaker: string[] = [];
@@ -116,10 +117,11 @@ async function talk() {
         }
       };
     },
-    socket: () => {
+    socket: (_since, at) => {
       const socket = new Socket();
 
       sockets.push(socket);
+      starts.push(at);
 
       return socket;
     },
@@ -168,6 +170,7 @@ async function talk() {
     failures,
     reasons,
     sockets,
+    starts,
     timers,
     played,
     speaker,
@@ -264,6 +267,8 @@ describe("what is said", () => {
 
     expect(t.sockets).toHaveLength(2);
     expect(t.socket().samples).toBe(t.mic() - letGo);
+    // The new socket is told where in the talk's sound what it is sent begins.
+    expect(t.starts).toEqual([0, letGo]);
 
     t.socket().onclose!({ code: 1008 });
     expect(t.failures).toEqual(["turn"]);
@@ -289,7 +294,7 @@ describe("what is said", () => {
 
     // Back within the minute, it goes on.
     t.socket().onopen!();
-    t.socket().says({ type: "ready" });
+    t.socket().says({ type: "ready", betweenLinesMs: 800 });
     expect([t.failures, t.one.state]).toEqual([[], "listening"]);
     expect(waits.slice(0, 4)).toEqual([250, 500, 1_000, 1_000]);
 
@@ -312,7 +317,7 @@ describe("what is said", () => {
     t.fire(250);
     t.lines.push(line(1), line(2));
     t.socket().onopen!();
-    t.socket().says({ type: "ready" });
+    t.socket().says({ type: "ready", betweenLinesMs: 800 });
     await settle();
     t.ends();
     // Still being made at the first read.

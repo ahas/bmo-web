@@ -68,6 +68,8 @@ class ReceiverFailure extends Error {
 
 // The open sockets of each talk, by room, account and the moment it was switched on: a talk is let go with the last.
 const openTalks = new Map<string, number>();
+// What each talk's sockets are still posting, which the socket opened after them waits for.
+const posting = new Map<string, Promise<void>>();
 
 // How long a talk still counts as held after its last socket, so the gap before the browser opens it again is none.
 const HELD_AFTER_MS = 5_000;
@@ -98,6 +100,10 @@ class Sound {
   private chunks: Buffer[] = [];
   private start = 0;
   private received = 0;
+
+  get bytes(): number {
+    return this.received;
+  }
 
   add(chunk: Buffer): void {
     this.chunks.push(chunk);
@@ -176,6 +182,11 @@ interface Talk {
   betweenLinesMs: number;
 }
 
+// Silences the part of a frame, `before` bytes into the socket's sound, that lies before byte `kept`.
+function hush(frame: Buffer, before: number, kept: number): void {
+  if (kept > before) frame.fill(0, 0, Math.min(kept - before, frame.length));
+}
+
 // Who the hearing stream says a voice is.
 interface Speaker {
   key?: string | null;
@@ -223,6 +234,8 @@ interface Opened {
   names: string[];
   betweenLinesMs: number;
   lines?: string[];
+  // The sample of all the talk's sound its kept parts reach.
+  kept?: number;
 }
 
 // What the screen is told of a voice; none where the hearing stream numbered nobody.
@@ -292,6 +305,10 @@ export class LiveSocket {
   // The parts and sounds are posted one at a time, in the order they were told, and what follows them waits its turn.
   private posted: Promise<void> = Promise.resolve();
   private over = false;
+  // The sample of all the talk's sound this socket's first one is, where its browser says.
+  private base: number | null = null;
+  // The bytes at the start of this socket's sound that were kept already, which the hearing stream is given as silence.
+  private hushed = 0;
   // When the talk was last renewed.
   private renewed = 0;
   // The part last kept, by the hearing stream's number for it.
@@ -317,6 +334,9 @@ export class LiveSocket {
     const asked = new URL(request.url, "http://console.invalid");
     const chatId = Number(/\/rooms\/(-?\d+)\/live$/.exec(asked.pathname)?.[1] ?? NaN);
     const since = asked.searchParams.get("since") ?? "";
+    const at = asked.searchParams.get("at") ?? "";
+
+    this.base = /^\d{1,15}$/.test(at) ? Number(at) : null;
     const signed = await signedIn(request);
 
     if (signed === "unanswered") return this.shut(TRY_AGAIN, "the accounts do not answer");
@@ -349,6 +369,9 @@ export class LiveSocket {
     openTalks.set(key, (openTalks.get(key) ?? 0) + 1);
 
     try {
+      // So that the receiver's answer counts what an earlier socket of the talk was still posting.
+      await posting.get(key);
+
       opened = await openTalk(chatId, speaker.account, speaker.name, Number(since));
     } finally {
       if (opened === null) leave(key);
@@ -363,6 +386,8 @@ export class LiveSocket {
 
     // The socket may have closed while the talk was opened, its close having found no talk to let go.
     if (this.over) return await this.release();
+
+    this.hushKept(opened.kept ?? 0);
 
     this.hear(this.talk, /^[a-z]{2,3}$/.test(language) ? language : said.split("-")[0]!);
   }
@@ -381,6 +406,23 @@ export class LiveSocket {
 
     this.saidBefore = word;
     if (this.upstream?.readyState === WebSocket.OPEN) this.upstream.send(word);
+  }
+
+  // Sound sent again that a kept part already holds is silenced, so that no part is cut from it a second time.
+  private hushKept(kept: number): void {
+    if (this.base === null) return;
+
+    this.hushed = Math.max(kept - this.base, 0) * SAMPLE_BYTES;
+
+    let before = 0;
+
+    // All that was received still waits for the hearing stream, in the very buffers the parts are cut from.
+    for (const frame of this.waiting) {
+      if (typeof frame === "string") continue;
+
+      hush(frame as Buffer, before, this.hushed);
+      before += frame.length;
+    }
   }
 
   private hear({ agent, talk, heard, betweenLinesMs }: Talk, language: string): void {
@@ -423,6 +465,7 @@ export class LiveSocket {
     if (typeof data !== "string") {
       const chunk = Buffer.from(data);
 
+      hush(chunk, this.sound.bytes, this.hushed);
       this.sound.add(chunk);
       this.forward(chunk);
       this.renew();
@@ -573,6 +616,16 @@ export class LiveSocket {
 
   private queue(next: () => void | Promise<void>): void {
     this.posted = this.posted.then(next);
+    if (this.key !== null) posting.set(this.key, this.posted);
+  }
+
+  // The event as the hearing told it, with where it lies in all the talk's sound.
+  private placed(raw: string, span: { start?: number; end: number }): string {
+    if (this.base === null) return raw;
+
+    const { start, end } = span;
+
+    return JSON.stringify({ ...(JSON.parse(raw) as object), ...(start === undefined ? {} : { start: this.base + start }), end: this.base + end });
   }
 
   private part(raw: string, part: Part): void {
@@ -593,7 +646,7 @@ export class LiveSocket {
 
     this.queue(async () => {
       try {
-        const kept = await this.keepPart(talk, raw, part, told, sound, over, cut);
+        const kept = await this.keepPart(talk, this.placed(raw, { end: part.to }), part, told, sound, over, cut);
 
         if (kept.messageId !== null && part.id !== undefined) this.lastKept = { part: part.id, messageId: kept.messageId };
         // The kept part ended the hearing told before it, and no other is told while the speaker goes on.
@@ -616,7 +669,9 @@ export class LiveSocket {
 
     this.queue(async () => {
       try {
-        await this.send(talk, "live-sounds", "sound.wav", sound, told, (form) => form.set("sound", raw));
+        const placed = this.placed(raw, { start: from, end: to });
+
+        await this.send(talk, "live-sounds", "sound.wav", sound, told, (form) => form.set("sound", placed));
         forgetRoomList();
       } catch (error) {
         console.warn(`room ${talk.chatId}: a sound of a live talk was not kept: ${String(error)}`);
@@ -742,7 +797,11 @@ export class LiveSocket {
     if (key === null || talk === null) return;
 
     this.key = null;
-    await this.posted;
+
+    const posted = this.posted;
+
+    await posted;
+    if (posting.get(key) === posted) posting.delete(key);
 
     if (!leave(key)) return;
 

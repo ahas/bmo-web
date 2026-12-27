@@ -46,6 +46,9 @@ const renewals: unknown[] = [];
 // The statuses the next openings and parts are refused with.
 const refusedOpenings: number[] = [];
 const refusedParts: number[] = [];
+// How far the talk's kept parts reach, and what a part's keeping waits for.
+let keptTo = 0;
+let holding: Promise<void> | null = null;
 let nextMessage = 40;
 // What the receiver was told, in the order it arrived.
 const told: string[][] = [];
@@ -79,7 +82,7 @@ const receiver = Bun.serve({
 
       talks.push({ method: request.method, body: await request.json() });
 
-      return answer(request.method === "POST" ? { talk: `${ROOM}-1000`, voices: [{ key: "key-1", name: "tester" }], names: ["Agent A", "tester"], lines, betweenLinesMs: 800 } : {});
+      return answer(request.method === "POST" ? { talk: `${ROOM}-1000`, voices: [{ key: "key-1", name: "tester" }], names: ["Agent A", "tester"], lines, betweenLinesMs: 800, kept: keptTo } : {});
     }
 
     const beside = /\/(live-hearing|live-rests|live-lines\/\d+\/sounded|live-lines\/\d+\/voice-faults)$/.exec(path)?.[1];
@@ -108,6 +111,7 @@ const receiver = Bun.serve({
         return answer({ code: "no-talk", error: "No such talk." }, 404);
       }
 
+      await holding;
       told.push([request.method, "live-parts", ""]);
       parts.push(form);
       // The first is answered late, so the order kept is the socket's own.
@@ -198,9 +202,9 @@ async function cookieOf(id: number, name: string): Promise<string> {
 
 const tester = await cookieOf(1, "tester");
 
-function opened(cookie: string | null) {
+function opened(cookie: string | null, query = "since=1000") {
   const SocketWith = WebSocket as new (url: string, options: string | string[] | Bun.WebSocketOptions) => WebSocket;
-  const socket = new SocketWith(`ws://127.0.0.1:${console_.port}/api/rooms/${ROOM}/live?since=1000`, { headers: cookie === null ? {} : { cookie } });
+  const socket = new SocketWith(`ws://127.0.0.1:${console_.port}/api/rooms/${ROOM}/live?${query}`, { headers: cookie === null ? {} : { cookie } });
   const heard: Record<string, unknown>[] = [];
   const closed = new Promise<number>((resolve) => socket.addEventListener("close", (close) => resolve(close.code)));
 
@@ -482,6 +486,67 @@ describe("a live talk's socket", () => {
 
     await until(() => heard.some((event) => event.type === "ready"));
     socket.close();
+  });
+
+  test("gives the hearing silence for sound sent again that was kept, and tells where each part lies", async () => {
+    keptTo = 102;
+    parts.length = 0;
+    hearing.frames.length = 0;
+
+    const { socket, heard } = opened(tester, "since=1000&at=100");
+
+    // Sent before the talk is open, so it waits for the hearing stream.
+    socket.addEventListener("open", () => socket.send(samples(1, 2, 3)));
+
+    try {
+      await until(() => heard.some((event) => event.type === "ready") && hearing.frames.length === 1);
+      socket.send(samples(4, 5));
+      await until(() => hearing.frames.length === 2);
+      expect(hearing.frames).toEqual([[...samples(0, 0, 3)], [...samples(4, 5)]]);
+
+      hearing.socket!.send(part(20, 2, 5));
+      await until(() => heard.some((event) => event.type === "part"));
+      expect(JSON.parse(String(parts[0]!.get("part")))).toMatchObject({ id: 20, from: 2, to: 5, end: 105 });
+      expect(await soundOf(parts[0]!)).toEqual([3, 4, 5]);
+    } finally {
+      keptTo = 0;
+    }
+
+    socket.close();
+  });
+
+  test("opens a talk again only once an earlier socket of it has posted its parts", async () => {
+    const gate = Promise.withResolvers<void>();
+    const first = opened(tester);
+    const openings = (): number => talks.filter((one) => one.method === "POST").length;
+
+    await until(() => first.heard.some((event) => event.type === "ready"));
+
+    const frames = hearing.frames.length;
+
+    first.socket.send(samples(1, 2));
+    await until(() => hearing.frames.length > frames);
+    holding = gate.promise;
+
+    try {
+      hearing.socket!.send(part(21, 0, 2));
+      hearing.socket!.send(JSON.stringify({ type: "partial", text: "so" }));
+      await until(() => first.heard.some((event) => event.type === "partial"));
+      first.socket.close();
+
+      const before = openings();
+      const next = opened(tester);
+
+      await Bun.sleep(100);
+      expect(openings()).toBe(before);
+      gate.resolve();
+      await until(() => next.heard.some((event) => event.type === "ready"));
+      expect(openings()).toBe(before + 1);
+      next.socket.close();
+    } finally {
+      holding = null;
+      gate.resolve();
+    }
   });
 
   test("posts a part again while the receiver is away, keeping each once and in order", async () => {

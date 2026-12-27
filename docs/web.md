@@ -4505,8 +4505,8 @@ Four bounds keep it from growing forever.
 - **A supervisor's settings offer the services its owner may use** (`GET /api/supervisors/{name}/speech-services`),
   whoever reads them, with the default first; a chosen one no longer offered stands as 삭제된 등록. The two waits are
   written in seconds, an empty one being the agency's default.
-- **`GET /api/rooms/{chatId}/live?since=<ms>&language=<code>`** is the talk's socket (「The live talk's socket」).
-  `since` is when the talk was switched on; with no `language` the console's language of the request is heard.
+- **`GET /api/rooms/{chatId}/live?since=<ms>&at=<sample>&language=<code>`** is the talk's socket (「The live talk's
+  socket」). `since` is when the talk was switched on and `at` where its sound starts in all the talk's; with no `language` the console's language of the request is heard.
 - **`POST /api/rooms/{chatId}/live-speech`** says one message of that agent's in the talk's voice, a sentence a
   request, all under one `passage` of that playback. A sentence with no letter or digit is not asked for, one the
   engine answers 400 or `spoken-needed` is left out, and where nothing sounded the `failed` carries that refusal's
@@ -4541,7 +4541,8 @@ Four bounds keep it from growing forever.
   gone, and how sure a voice must be follows the chosen input sensitivity (「Settings」, the voice section).
 - **A socket that breaks** is opened again (`app/domain/live-link.ts`) after 0.25 s, 0.5 s and then every second, for
   60 s from the break (a socket that stood ten seconds ends the break), and the sound a part may still be cut from,
-  what no `part` or `quiet` has covered, is sent again first. A refused one (1008), or one that says the talk is
+  what no `part` or `quiet` has covered, is sent again first. Each socket is told with `at`, the sample of all the
+  talk's sound its first one is. A refused one (1008), or one that says the talk is
   unavailable, ends the talk.
 - **Lines made while the socket was broken** are read from `live-lines` as the next one is `ready`, and once more ten
   seconds on; a line already told is not played again.
@@ -4655,6 +4656,10 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
   502, 503 or 504, is made again every half second for 30 s, the ones after it waiting.
 - **The receiver is told of the hearing**: `live-hearing` on as `speaking` begins and again after a part whose speaker
   speaks on, from where that part ended, and off at `speaking` false once the parts before it are posted; `live-rests` for a part the hearing says `rested`.
+- **Sound sent again that was kept** reaches the hearing stream as silence: the receiver answers the opening with
+  `kept`, the sample its parts reach, and the server, once what an earlier socket of the talk was posting is posted,
+  silences what lies before it. A part is posted with its `end` and a sound with its `start` and `end` in all the
+  talk's sound, by which and by its `id` the receiver keeps each once.
 - **A closed socket** ends the talk's hearing, and speech no `part` has covered is dropped.
 
 

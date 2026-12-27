@@ -24,7 +24,8 @@ export function talkSocket(url: string): TalkSocket {
 }
 
 export interface LinkDeps {
-  socket: () => TalkSocket;
+  // A socket told that the first sample it will be sent is sample `at` of all the talk's sound.
+  socket: (at: number) => TalkSocket;
   after: (ms: number, run: () => void) => () => void;
   now: () => number;
   event: (event: LiveSocketEvent) => void;
@@ -52,6 +53,8 @@ export class LiveLink {
   // The sound a part may still be cut from, `from` the sample of this socket its first one is.
   private held: Int16Array[] = [];
   private from = 0;
+  // The sample of all the talk's sound the first one held is, which no new socket starts over.
+  private at = 0;
   private unsent: LiveSocketWord[] = [];
   private tries = 0;
   private brokeAt: number | null = null;
@@ -92,11 +95,12 @@ export class LiveLink {
       else this.held[0] = first.slice(taken);
 
       this.from += taken;
+      this.at += taken;
     }
   }
 
   private connect(): void {
-    const socket = this.deps.socket();
+    const socket = this.deps.socket(this.at);
 
     this.socket = socket;
     this.refusal = undefined;

@@ -39,6 +39,9 @@ const receiver = standIn("RECEIVER", (one) => {
 standIn("AGENCY", (one) => answer(one.path.split("?")[0] === "/supervisors" ? { items: [supervisor], more: false } : {}));
 
 const voice = standInSlot("receiver/speech", (one) => {
+  if (one.path.split("?")[0] === "/voices/voice-a/waiting-sounds") return answer({ items: ["one"], more: false });
+  if (one.path === "/voices/voice-a/waiting-sounds/one") return new Response(new Uint8Array([7, 0]), { headers: { "content-type": "audio/wav" } });
+  if (one.path.startsWith("/voices/")) return answer({ code: "not-found", error: "No." }, 404);
   if (unsaid !== null) return answer({ code: unsaid, error: "No." }, 502);
 
   if (one.body?.text === "Item 12.") return answer({ code: "spoken-needed", error: "Write it out." }, 422);
@@ -58,6 +61,8 @@ globals.signedInUser = async () => ({ id: OWNER, name: "tester", administrator: 
 globals.requireReadableRoom = async () => undefined;
 
 const speechRoute = await routeOf<Response>(import("../../../apps/web/server/api/rooms/[chatId]/live-speech.post"));
+const waitingListRoute = await routeOf<string[]>(import("../../../apps/web/server/api/rooms/[chatId]/waiting-sounds.get"));
+const waitingRoute = await routeOf<Response>(import("../../../apps/web/server/api/rooms/[chatId]/waiting-sounds/[name].get"));
 const microphoneRoute = await routeOf<null>(import("../../../apps/web/server/api/rooms/[chatId]/live-microphone.post"));
 
 const room = { params: { chatId: String(ROOM) }, context: { readableRooms: new Set([ROOM]) } };
@@ -230,5 +235,44 @@ describe("a handed turn's answer said", () => {
     expect((await asked(speechRoute, message("51"))).status).toBe(409);
     supervisor = { ...supervisor, liveOn: true };
     expect(voice.asked).toEqual([]);
+  });
+});
+
+describe("a talk's waiting sounds", () => {
+  const sound = { ...room, params: { chatId: String(ROOM), name: "one" } };
+
+  test("are the agent's own voice's, and none where a chosen service says the lines or the voice hands none out", async () => {
+    voice.asked.length = 0;
+
+    expect((await asked(waitingListRoute, room)).answer).toEqual(["one"]);
+    expect([...new Uint8Array(await (await asked(waitingRoute, sound)).answer!.arrayBuffer())]).toEqual([7, 0]);
+    expect(voice.asked.map((one) => one.headers?.["owner-key"] ?? null)).toEqual([null, null]);
+
+    const held = supervisor;
+
+    try {
+      supervisor = { ...held, voice: "voice-b" };
+      expect((await asked(waitingListRoute, room)).answer).toEqual([]);
+      supervisor = { ...held, liveVoice: 4 };
+      expect((await asked(waitingListRoute, room)).answer).toEqual([]);
+      expect((await asked(waitingRoute, sound)).status).toBe(404);
+    } finally {
+      supervisor = held;
+    }
+  });
+
+  test("are refused to an account that may not write in the room", async () => {
+    const session = globals.requireUserSession;
+
+    globals.requireUserSession = async () => ({ user: { name: "tester", id: OWNER + 1 }, sid: "bmo.sid=tester" });
+    voice.asked.length = 0;
+
+    try {
+      expect((await asked(waitingListRoute, room)).status).toBe(403);
+      expect((await asked(waitingRoute, sound)).status).toBe(403);
+      expect(voice.asked).toEqual([]);
+    } finally {
+      globals.requireUserSession = session;
+    }
   });
 });

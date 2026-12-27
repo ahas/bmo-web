@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { globalsRestoredAfter } from "../../support/globals";
 
 import { lineFollower, LIVE_CLOSING_MS, LIVE_MADE_MS, LIVE_MISSED_AGAIN_MS, LIVE_PART_MS, LiveTalk, serviceFailureText, voiceFailureText } from "../../../apps/web/app/domain/live-talk";
+import { LIVE_WAITING_FIRST_MS, LIVE_WAITING_GAP_MS } from "../../../apps/web/app/domain/live-waiting";
 import { linesOf, microphoneAsked, talkPlayer, talkRoad } from "../../../apps/web/app/domain/live-talk-device";
 
 import type { TalkSocket } from "../../../apps/web/app/domain/live-link";
@@ -95,6 +96,9 @@ async function talk() {
   const played: string[] = [];
   const speaker: string[] = [];
   const own: number[] = [];
+  // The waiting sounds made, by their places, and the stops.
+  const waitings: (number | "stop")[] = [];
+  let sounded = (): void => {};
   let events: SoundEvents | null = null;
   // The room's spoken lines as a read of them answers.
   const lines: BotEvent[] = [];
@@ -114,9 +118,18 @@ async function talk() {
           stop: () => speaker.push("stop"),
           heardSeconds: () => 1.25,
           close: () => {}
+        },
+        waiting: {
+          count: () => 4,
+          play: (index, ended) => {
+            waitings.push(index);
+            sounded = ended;
+          },
+          stop: () => waitings.push("stop")
         }
       };
     },
+    random: () => 0,
     socket: (_since, at) => {
       const socket = new Socket();
 
@@ -176,6 +189,9 @@ async function talk() {
     speaker,
     own,
     lines,
+    waitings,
+    endsWaiting: () => sounded(),
+    pending: () => timers.filter((timer) => !timer.off && [LIVE_WAITING_FIRST_MS, LIVE_WAITING_GAP_MS].includes(timer.ms)).length,
     frames,
     socket: () => sockets.at(-1)!,
     // Speech long enough to be surely speech.
@@ -642,6 +658,81 @@ describe("thinking of an answer", () => {
   });
 });
 
+describe("a waiting sound", () => {
+  async function waited() {
+    const t = await talk();
+
+    t.one.thinks(true);
+    t.fire(LIVE_WAITING_FIRST_MS);
+
+    return t;
+  }
+
+  test("is not heard by the microphone, whose sound goes again once it ends", async () => {
+    const t = await waited();
+    const { real } = t.socket();
+
+    t.frames(640, false);
+    expect([t.waitings, t.socket().real]).toEqual([[0], real]);
+    expect(t.socket().samples).toBeGreaterThan(real);
+
+    t.endsWaiting();
+    t.frames(320, false);
+    expect(t.socket().real).toBeGreaterThan(real);
+    expect(t.socket().words).toEqual([]);
+  });
+
+  test("stops for a voice, for a line and for a lost stream", async () => {
+    const gone: ((t: Awaited<ReturnType<typeof talk>>) => void)[] = [(t) => t.speaks(), (t) => t.one.speech("sounding", speech(1, "20")), (t) => t.one.lost(), (t) => t.one.thinks(false)];
+
+    for (const go of gone) {
+      const t = await waited();
+
+      go(t);
+      expect(t.waitings).toEqual([0, "stop"]);
+      expect(t.pending()).toBe(0);
+      expect(t.socket().words).toEqual([]);
+    }
+  });
+
+  test("holds up no line's start", async () => {
+    const t = await waited();
+
+    t.one.speech("sounding", speech(1, "20"));
+    expect(t.played).toEqual(["/sound/1"]);
+  });
+
+  test("is none where the answer comes first or is on its way", async () => {
+    const answered = await talk();
+
+    answered.one.thinks(true);
+    answered.one.thinks(false);
+    answered.fire(LIVE_WAITING_FIRST_MS);
+
+    const coming = await talk();
+
+    coming.one.thinks(true);
+    coming.one.speech("created", speech(1, null));
+    coming.fire(LIVE_WAITING_FIRST_MS);
+
+    expect([answered.waitings, coming.waitings]).toEqual([[], []]);
+  });
+
+  test("comes three times at most in one spell, none of the last half picked again", async () => {
+    const t = await waited();
+
+    for (let at = 0; at < 5; at++) t.fire(LIVE_WAITING_GAP_MS);
+
+    expect(t.waitings).toEqual([0, 1, 2]);
+    expect(t.pending()).toBe(0);
+
+    t.one.thinks(false);
+    t.one.thinks(true);
+    t.fire(LIVE_WAITING_FIRST_MS);
+    expect(t.waitings.at(-1)).toBe(0);
+  });
+});
+
 describe("a held line", () => {
   // Words are said while line 1, of message 20, waits for the quiet, and the part they make holds it.
   async function held() {
@@ -896,6 +987,7 @@ test("a talk that cannot open the microphone says so and stays off", async () =>
     lines: async () => [],
     soundUrl: () => "",
     waits: () => undefined,
+    random: () => 0,
     now: () => 0,
     after: () => () => {},
     changed: () => {},

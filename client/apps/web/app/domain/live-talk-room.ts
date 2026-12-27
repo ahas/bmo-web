@@ -49,7 +49,7 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
       // Not awaited: the microphone and the sound are asked for within the press.
       void road.clockAhead().then((ahead) => (serverAheadMs = ahead));
 
-      const opened = await openTalkDevice(handlers, appUrl("/live-talk/"), road.report, waits());
+      const opened = await openTalkDevice(handlers, appUrl("/live-talk/"), road.report, waits(), appUrl(`/api/rooms/${chatId}/waiting-sounds`));
 
       taps.value = opened.taps;
       follow = lineFollower(opened.follower, briefingSoundUrl, () => Date.now() + serverAheadMs);
@@ -68,6 +68,7 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
     sounding: (briefingId) => follow?.own(briefingId),
     waits,
     now: Date.now,
+    random: Math.random,
     after: (ms, run) => {
       const timer = setTimeout(run, ms);
 

@@ -2,9 +2,11 @@ import { withoutMark } from "#shared/text-marks";
 
 import { LiveLink } from "./live-link";
 import { LIVE_WAITS, MicFeed, PER_MS } from "./live-sound";
+import { WaitingSounds } from "./live-waiting";
 
 import type { TalkSocket } from "./live-link";
 import type { TalkWaits } from "./live-sound";
+import type { WaitingPlayer } from "./live-waiting";
 import type { LivePlace, LiveSocketEvent, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase, VoiceFault } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
 import type { BotEvent, ExactMessageId, VoiceBriefing } from "#shared/types";
@@ -205,7 +207,7 @@ export type SpeechPhase = Extract<BotEvent, { type: "voice-briefing" }>["phase"]
 
 export interface TalkDeps {
   // Called as the button is pressed, so that the microphone and the sound are asked for in that press.
-  open: (handlers: EarHandlers) => Promise<{ ears: TalkEars; speaker: TalkSpeaker }>;
+  open: (handlers: EarHandlers) => Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer }>;
   // A new socket of the talk switched on at `since`.
   socket: (since: number, at: number) => TalkSocket;
   soundUrl: (briefingId: number) => string;
@@ -217,6 +219,8 @@ export interface TalkDeps {
   now: () => number;
   // Runs once after a while; answers how to call that off.
   after: (ms: number, run: () => void) => () => void;
+  // A number from 0 up to 1, by which the waiting sounds are picked and spaced.
+  random: () => number;
   changed: (state: LiveState) => void;
   timed: (times: LiveTimes) => void;
   caption: (captions: Captions) => void;
@@ -252,6 +256,7 @@ interface Open {
   speaker: TalkSpeaker;
   link: LiveLink;
   feed: MicFeed;
+  waiting: WaitingSounds;
   since: number;
 }
 
@@ -369,7 +374,9 @@ export class LiveTalk {
       });
       const feed = new MicFeed((samples) => link.sound(samples));
 
-      this.on = { ears: opened.ears, speaker: opened.speaker, link, feed, since };
+      const waiting = new WaitingSounds({ player: opened.waiting, feed, ears: opened.ears, after: this.deps.after, random: this.deps.random });
+
+      this.on = { ears: opened.ears, speaker: opened.speaker, link, feed, waiting, since };
       this.show();
     } catch (error) {
       if (run === this.run) this.deps.failed("open", error);
@@ -389,6 +396,7 @@ export class LiveTalk {
       const patienceMs = (this.deps.waits() ?? LIVE_WAITS).patienceMs;
       const waiting = this.hearing || this.holding || this.deps.now() - this.voicedAt < patienceMs;
 
+      on.waiting.end();
       on.ears.close();
       on.speaker.close();
       on.feed.quiet();
@@ -453,6 +461,7 @@ export class LiveTalk {
   /** The console's stream broke: nothing tells any more what is being thought of or made. */
   lost(): void {
     this.thought = false;
+    this.on?.waiting.end();
     this.forget(() => true);
     this.show();
   }
@@ -855,6 +864,8 @@ export class LiveTalk {
     };
 
     this.line = line;
+    // The line does not wait for it to fade.
+    on.waiting.cut();
     on.speaker.play(this.deps.soundUrl(line.id), {
       sounding: () => {
         if (run !== this.run || this.line !== line || this.hushed) return;
@@ -942,12 +953,20 @@ export class LiveTalk {
 
   // Which state an open talk is in, by what stands now.
   private show(): void {
-    if (this.on === null) return;
-    if (this.line?.sounded === true && !this.hushed) return this.move("speaking");
+    const on = this.on;
+
+    if (on === null) return;
 
     const due = this.thought || this.line?.sounded === false || this.queued.length > 0 || this.coming.size > 0;
+    const state = this.line?.sounded === true && !this.hushed ? "speaking" : !this.holding && due ? "thinking" : "listening";
 
-    this.move(!this.holding && due ? "thinking" : "listening");
+    // Before the move, which may hold the microphone for a line.
+    if (state !== "thinking") on.waiting.end();
+
+    this.move(state);
+
+    // A line on its way will be heard soon enough.
+    if (state === "thinking") on.waiting.think(this.thought && this.line === null && this.queued.length === 0 && this.coming.size === 0);
   }
 
   private move(state: LiveState): void {

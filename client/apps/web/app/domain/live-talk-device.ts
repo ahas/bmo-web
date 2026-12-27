@@ -3,6 +3,7 @@ import { DeviceTurns, MicrophoneWatch, SilentMicrophone, SoundShut, SupersededOp
 import { LIVE_WAITS } from "./live-sound";
 import { heardTime, SPECTRUM_FFT } from "./live-spectrum";
 import { PIECE_RATE, pieceSpeaker, wavDecoder } from "./live-talk-pieces";
+import { waitingPlayer } from "./live-waiting";
 import { MICROPHONE_SETTINGS } from "#shared/live-talk";
 
 import type { Silence } from "./live-microphone";
@@ -10,6 +11,7 @@ import type { TalkWaits } from "./live-sound";
 import type { SoundTap } from "./live-spectrum";
 import type { PieceDecoder, PieceSpeaker } from "./live-talk-pieces";
 import type { EarHandlers, SoundEvents, TalkEars, TalkPlayer, TalkRoad, TalkSpeaker } from "./live-talk";
+import type { WaitingPlayer } from "./live-waiting";
 import type { LiveMicrophone, LiveTalkLine } from "#shared/live-talk";
 import type { OggOpusDecoder } from "ogg-opus-decoder";
 
@@ -63,7 +65,7 @@ function tapOf(context: AudioContext): TalkTaps["mic"] {
   return { analyser, context };
 }
 
-export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS): Promise<{ ears: TalkEars; speaker: TalkSpeaker; taps: TalkTaps; follower: TalkSpeaker }> {
+export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string): Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker }> {
   const turn = turns.take();
   const contexts: AudioContext[] = [];
   const watching = new AbortController();
@@ -209,6 +211,8 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       decoder: (type) => (type.startsWith("audio/wav") ? Promise.resolve(wavDecoder()) : oggDecoder(type)),
       output: soundOutput(sounding, PIECE_RATE, taps.agent.analyser)
     });
+    // On a loudspeaker a voice over such a sound is not told apart from it, so none is made there.
+    const waiting = waitingList === undefined || chosen.speaker ? undefined : waitingPlayer(sounding, out, waitingList, signal);
     watch.start();
     watched = setInterval(() => {
       // The sound's context is left as it is: a held answer suspends it on purpose.
@@ -238,6 +242,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
         }
       },
       speaker: pieces,
+      waiting,
       follower,
       taps
     };

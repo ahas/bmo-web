@@ -4528,6 +4528,15 @@ Four bounds keep it from growing forever.
   state is speaking while a spoken line sounds, else listening while something is being said, else thinking while a
   round of the live picture says `thinking` or a line is made and yet to sound (awaited half a minute), else
   listening. A broken event stream lets the thinking go.
+- **A waiting sound of the agent's voice** tells that a long thought has not stopped (`app/domain/live-waiting.ts`). It
+  is made only while the state is thinking, a round says `thinking` and no line is on its way: the first after six
+  seconds of that, each next seven to twelve after the last, three at most in one spell, picked at random past the half
+  made last. It fades at once when the thinking ends or a line is taken up, which does not wait for it. The microphone
+  sends blank sound while it sounds, as under a line, and nothing of it is shown, kept in the room or told the server.
+  None is made on a loudspeaker, where a voice over it is not told apart.
+- **`GET /api/rooms/{chatId}/waiting-sounds`** names those sounds, and `/waiting-sounds/{name}` answers one as WAV, to
+  whom `live-speech` answers. The list is empty where a chosen speech service says the agent's lines or the voice hands
+  none out.
 - **All the microphone's sound goes**, silence included, and the hearing side decides where a part begins and ends.
   While a line of the agent's sounds, blank sound of the same length goes in its place, the microphone's 300 ms late,
   until the voice detector says a voice has surely begun; what was held back then goes as it was heard

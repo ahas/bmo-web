@@ -1,15 +1,22 @@
+import { wording } from "#shared/wording";
+
+import { signedInUser } from "./accounts";
 import { supervisorOwner } from "./agent-ownership";
 import { agencyRoute } from "./agency";
 import { accountRooms } from "./console-rooms";
+import { fail } from "./fail";
 import { receiverCall, receiver, receiverRoute } from "./receiver";
+import { requireChatId } from "./request";
 import { roadFetch } from "./road";
 import { privacyIn } from "./room-privacy";
+import { requireWritableRoom } from "./room-reach";
 import { SPEECH_SLOT } from "./slots";
 import { unitAt, unitHeaders } from "./units";
 
 import type { LiveTalkLine } from "#shared/live-talk";
 import type { SignedIn } from "./accounts";
 import type { ReceiverRoom } from "./receiver";
+import type { H3Event } from "h3";
 
 // A live talk as the console's server carries it (docs/web.md, 「Live talk」): who answers it in a room, and a message's
 // words said by the voice engine sentence by sentence.
@@ -106,6 +113,21 @@ export async function ownRoomSupervisor(chatId: number): Promise<string | null> 
   const own = await receiverRoute<{ supervisor?: string | null }>(`/rooms/${chatId}/own-room`);
 
   return typeof own.supervisor === "string" ? own.supervisor : null;
+}
+
+/** The voice whose waiting sounds the signed-in person's talk in the room makes: the agent's own, and none where a
+ * chosen speech service says its lines. Refused as a line's saying is. */
+export async function waitingVoice(event: H3Event): Promise<string | null> {
+  await requireUserSession(event);
+
+  const chatId = requireChatId(event);
+
+  await requireWritableRoom(event, chatId);
+  const agent = await liveAgent(chatId, await signedInUser(event), await ownRoomSupervisor(chatId));
+
+  if (agent === null) throw fail(409, wording("room.error.live_unavailable"));
+
+  return agent.speech === null && agent.voice !== "" ? agent.voice : null;
 }
 
 // The sentences of words still arriving: each handed on once, when more follows it or it closes on its own mark.

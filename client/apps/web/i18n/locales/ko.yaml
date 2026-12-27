@@ -4638,6 +4638,7 @@ app_catalogue:
     unit_door: "조직 → 앱·도구·스킬에서 켜고 잠그고 회수합니다."
     kind_persona: 페르소나
     kind_memory_pack: 기억 묶음
+    kind_voice: 음성
     kind_system_prompt: 시스템 프롬프트
     built_in: 빌트인
     built_in_off: 빌트인 (꺼짐)
@@ -4756,13 +4757,14 @@ app_catalogue:
     missing_parts: "포함할 항목을 선택해 주세요."
     missing_name: "키를 입력해 주세요."
     icon_too_big: "아이콘은 64KB 이하의 SVG 파일만 업로드할 수 있습니다."
-    inject_personas: "이 계정 에이전트의 브레인에 페르소나로 추가됩니다.\n삭제하거나 끄면 제거됩니다."
+    inject_personas: "설치만으로는 바뀌지 않고, 감독관 설정에서 고르면 그 감독관의 페르소나가 바뀝니다.\n삭제하면 원래 페르소나로 돌아갑니다."
     inject_memory_packs: "이 계정의 모든 에이전트 브레인에 각 지침이 기억으로 추가됩니다.\n삭제하거나 끄면 제거됩니다."
     inject_system_prompts: "이 계정의 에이전트가 받는 지시에 추가됩니다.\n삭제하거나 끄면 제거됩니다."
     inject_tools: "이 계정 에이전트의 툴 목록에 추가됩니다.\n삭제하거나 끄면 제거됩니다."
     inject_apps: "이 계정에 앱이 추가되고, 화면이 있는 앱은 콘솔에 화면이 추가됩니다.\n공유받은 앱은 내 PC에서 원본을 받아 빌드하고 실행하며, 데이터는 그 PC에만 저장됩니다."
     inject_skills: "플랫폼에 보관되며, 내가 적용한 에이전트만 사용합니다.\n권한은 필요하지 않습니다."
     inject_mcp_servers: "이 서버가 연결되고, 내가 적용한 에이전트가 이 MCP 서버의 도구를 사용합니다."
+    inject_voices: "설치만으로는 바뀌지 않고, 감독관 설정에서 고르면 그 감독관의 목소리가 바뀝니다.\n삭제하면 원래 목소리로 돌아갑니다."
     update_effect: "모든 구성 항목을 새 버전으로 업데이트합니다."
     update_grown: "새 버전이 더 많은 권한을 요구합니다."
     clone_effect: "내 개인 앱이 되어 감독관에게 수정을 요청할 수 있습니다.\n원본과 연결이 끊겨, 원작자의 새 버전은 더 이상 받지 않습니다."
@@ -4808,6 +4810,9 @@ app_catalogue:
     forbidden: 이 작업을 할 권한이 없습니다.
     no_user: "사용자 계정이 없어 마켓플레이스를 쓸 수 없습니다."
     translator_unavailable: 번역기가 없어 다른 언어를 채우지 못했습니다.
+    voice_not_ready: "아직 준비되지 않은 음성입니다."
+    no_speech: "이 BMO에는 음성을 낼 장비가 없습니다."
+    share_refused: "공유할 수 없는 항목이 있습니다. 페르소나의 {'{{…}}'} 자리표시자는 실제 글로 바꾸고, 설치한 항목은 빼세요."
     registry_failed: "레지스트리를 불러오지 못했습니다."
     registry_unread: "스킬을 읽지 못했거나 파일 확인을 통과하지 못했습니다."
     registry_refused: "파일 확인이나 검토를 통과하지 못했습니다. 다시 읽어 주세요."
@@ -4816,6 +4821,20 @@ app_catalogue:
     registry_missing: "레지스트리에서 찾을 수 없습니다."
     registry_busy: "레지스트리 요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요."
     listing_refused: "소개 정보를 저장하지 못했습니다. 링크는 https 주소여야 하고, 아이콘은 64KB까지입니다."
+
+personal_voices:
+  error:
+    no_user: "사용자 계정이 없는 로그인입니다."
+    not_found: "음성을 찾을 수 없습니다."
+    make_withheld: "음성을 추가할 권한이 없습니다."
+    refused: "이 음성을 추가할 수 없습니다. 주소와 입력한 값을 확인하세요."
+    not_ready: "아직 준비되지 않은 음성입니다."
+    no_speech: "이 BMO에는 음성을 낼 장비가 없습니다."
+    unreached: "음성 서비스가 응답하지 않습니다."
+    incomplete: "필수 항목을 입력하세요."
+    no_sample: "이 언어는 미리 듣기를 지원하지 않습니다."
+    reader_away: "음성 장비가 꺼져 있어 지금은 들을 수 없습니다."
+    sample_failed: "음성을 재생하지 못했습니다."
 
 # The personal apps section (docs/web.md, 「Settings」, the personal apps section): a reader's own tools, made and run on
 # their PC, each with its version, when it was put and what it may reach.

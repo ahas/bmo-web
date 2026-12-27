@@ -4645,6 +4645,7 @@ app_catalogue:
     unit_door: "在 组织 → 应用·工具·技能 中开启、锁定和收回。"
     kind_persona: 角色设定
     kind_memory_pack: 记忆包
+    kind_voice: 语音
     kind_system_prompt: 系统提示
     built_in: 内置
     built_in_off: 内置（已关闭）
@@ -4763,13 +4764,14 @@ app_catalogue:
     missing_parts: "请至少选择一个项目。"
     missing_name: "请输入键名。"
     icon_too_big: "图标只能上传不超过 64KB 的 SVG 文件。"
-    inject_personas: "作为人设的一行进入此账号智能体的大脑。\n删除或关闭后移除。"
+    inject_personas: "仅安装不会改变任何设置，在监督者设置中选择后，该监督者的角色设定才会更改。\n删除后恢复原来的角色设定。"
     inject_memory_packs: "每条指令作为记忆进入此账号所有智能体的大脑。\n删除或关闭后移除。"
     inject_system_prompts: "加入此账号的指令层，与其他指令一起交给智能体。\n删除或关闭后移除。"
     inject_tools: "进入此账号智能体的工具列表。\n删除或关闭后移除。"
     inject_apps: "应用加入此账号，带界面的应用会在控制台中加入界面。\n共享的应用由你的电脑取得源码构建并运行，数据只留在那台电脑上。"
     inject_skills: "保存在平台上，只有你附加的智能体会读取。\n不要求任何权限。"
     inject_mcp_servers: "此服务器被连接，你附加的智能体会使用此 MCP 服务器的工具。"
+    inject_voices: "仅安装不会改变任何设置，在监督者设置中选择后，该监督者的声音才会更改。\n删除后恢复原来的声音。"
     update_effect: "插件包含的所有内容将一并更新到新版本。"
     update_grown: "新版本需要更多权限。"
     clone_effect: "它会成为你自己的个人应用，可以让主管帮你修改。\n它与原应用断开联系，因此不再接收作者的新版本。"
@@ -4815,6 +4817,9 @@ app_catalogue:
     forbidden: 你无权执行此操作。
     no_user: "没有用户账户，无法使用插件市场。"
     translator_unavailable: 没有翻译器,未能补全其他语言。
+    voice_not_ready: "该语音尚未准备好。"
+    no_speech: "此 BMO 没有可以发声的设备。"
+    share_refused: "有项目无法共享。请将角色设定中的 {'{{…}}'} 占位符改为实际文字，并去掉已安装的项目。"
     registry_failed: "无法读取注册表。"
     registry_unread: "无法读取该技能，或其文件未通过校验。"
     registry_refused: "未通过文件校验或审查。请重新读取。"
@@ -4823,6 +4828,20 @@ app_catalogue:
     registry_missing: "注册表中找不到。"
     registry_busy: "对注册表的请求过多。请稍后重试。"
     listing_refused: "无法保存简介信息。链接必须是 https 地址，图标最大 64KB。"
+
+personal_voices:
+  error:
+    no_user: "该登录没有用户账号。"
+    not_found: "找不到该语音。"
+    make_withheld: "你没有添加语音的权限。"
+    refused: "无法添加该语音。请检查地址和填写的内容。"
+    not_ready: "该语音尚未准备好。"
+    no_speech: "此 BMO 没有可以发声的设备。"
+    unreached: "语音服务没有响应。"
+    incomplete: "请填写必填项。"
+    no_sample: "该语言不支持试听。"
+    reader_away: "语音设备已关闭，目前无法试听。"
+    sample_failed: "无法播放语音。"
 
 personal_apps:
   label:

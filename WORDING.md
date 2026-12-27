@@ -221,7 +221,7 @@
   회수; the reviewer's text → 검토 보고서 (검토 중 while it is written); a head's consent → 승인 (승인 대기); the request to
   ship it for every company → 플랫폼 앱 요청; what it asks for → 요구 권한; the lessons a version leaves in its holders'
   agents' brains → 기억 묶음, never 메모리 팩, 기억 꾸러미. Never 마켓, 배포 for a share, 철회, 롤백.
-- the kinds of what the 마켓플레이스 shares → 종류: 앱, 스킬, MCP, 페르소나, 기억 묶음, 시스템 프롬프트 and 툴, every kind at once in its
+- the kinds of what the 마켓플레이스 shares → 종류: 앱, 스킬, MCP, 페르소나, 음성, 기억 묶음, 시스템 프롬프트 and 툴, every kind at once in its
   filter → 모든 종류 (MCP 서버 in a sentence and a heading, as 이 MCP 서버의 도구);
   a skill asking for nothing → 권한 없음, under it 적용된 에이전트에서만 지침으로 사용됩니다; how an MCP server connects → 연결,
   its 방식 원격 or 내 PC에서 실행, its 주소, 인증 (없음, Bearer 토큰, `{header} 헤더`), 비밀 and 명령; an item's text filled in
@@ -1371,6 +1371,8 @@
   말, 실제 말. Never 보정, 오인식, 치환.
 - the settings section holding a browser's audio and the saved voices → 음성 (Audio / 音声 / 音频), the word the voice app
   and the room's voice-note tab also go by; 목소리 stays for a person's own voice, a saved one (저장한 목소리) and a talk's voice.
+- a voice the 마켓플레이스 shares or a person adds, as a thing → 음성 (Voice / 音声 / 语音), one a person added → 내 음성; what a
+  감독관 speaks in → 목소리 (음성 설치, 목소리 변경). A persona or a voice installed applies only once chosen: 감독관 설정에서 고르면.
 - the microphone chosen → 입력 장치, the speaker → 출력 장치 (Input device, Output device / 入力デバイス, 出力デバイス / 输入设备, 输出设备),
   one with no name 마이크 {n} or 스피커 {n}, the browser's own choice 기본값, a kept one the browser does not list 저장한 장치; how quiet a voice may be and still begin a turn →
   입력 감도 (Input sensitivity / 入力感度 / 输入灵敏度). Never 마이크 감도, 음량.

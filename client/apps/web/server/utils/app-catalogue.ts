@@ -27,6 +27,7 @@ import type {
   CataloguePart,
   CataloguePartRef,
   CataloguePartTool,
+  CataloguePartVoice,
   CataloguePermissions,
   CataloguePreview,
   CataloguePromotion,
@@ -67,6 +68,8 @@ const CALL: AgencyCall = {
     "name-taken": "app_catalogue.error.name_taken",
     "translator-unavailable": "app_catalogue.error.translator_unavailable",
     locked: "app_catalogue.error.locked",
+    "voice-not-ready": "app_catalogue.error.voice_not_ready",
+    "no-speech": "app_catalogue.error.no_speech",
     forbidden: "app_catalogue.error.forbidden"
   },
   passStatus: [403, 404, 409, 422, 502]
@@ -74,6 +77,9 @@ const CALL: AgencyCall = {
 
 // A listing is refused for what it says: a link that is no `https` address, an icon too large, an unknown category.
 const LISTING_CALL: AgencyCall = { ...CALL, codes: { ...CALL.codes, "bad-request": "app_catalogue.error.listing_refused", "app-refused": "app_catalogue.error.listing_refused" } };
+
+// A share is refused for what it holds: a persona still naming a placeholder, or an item that is not the reader's own.
+const SHARE_CALL: AgencyCall = { ...CALL, codes: { ...CALL.codes, "bad-request": "app_catalogue.error.share_refused" }, passStatus: [400, ...(CALL.passStatus ?? [])] };
 
 // A registry's refusals say what a repository's do not: a page read too often, a skill its gates turn away.
 const REGISTRY_CALL: AgencyCall = {
@@ -284,6 +290,27 @@ function toolsOf(value: unknown): CataloguePartTool[] {
   });
 }
 
+// What a voice is shown by, its terms' address kept only over https.
+function voiceOf(value: unknown): CataloguePartVoice | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+
+  const raw = value as Record<string, unknown>;
+  const files = (Array.isArray(raw.files) ? raw.files : []).flatMap((one) => {
+    const file = recordOrEmpty(one);
+
+    return typeof file.name === "string" && typeof file.bytes === "number" ? [{ name: file.name, bytes: file.bytes }] : [];
+  });
+
+  return {
+    speaks: nonEmptyText(raw.speaks) ?? "",
+    source: nonEmptyText(raw.source) ?? "",
+    license: nonEmptyText(raw.license) ?? "",
+    licenseUrl: linkOf(raw.licenseUrl),
+    files,
+    repository: nonEmptyText(raw.repository)
+  };
+}
+
 // What a plugin holds. A record from before plugins names no parts: it holds the one item its old fields tell of.
 function partsOf(value: unknown, sole: () => CataloguePart): CataloguePart[] {
   const listed = (Array.isArray(value) ? value : []).flatMap((one): CataloguePart[] => {
@@ -302,7 +329,8 @@ function partsOf(value: unknown, sole: () => CataloguePart): CataloguePart[] {
         permissions: permissionsOf(raw.permissions),
         tools: toolsOf(raw.tools),
         hooks: Array.isArray(raw.hooks) ? raw.hooks.filter((hook): hook is string => typeof hook === "string") : [],
-        server: kind === "mcp" ? catalogueServerOf(raw.server) : null
+        server: kind === "mcp" ? catalogueServerOf(raw.server) : null,
+        voice: kind === "voice" ? voiceOf(raw.voice) : null
       }
     ];
   });
@@ -321,7 +349,7 @@ function solePart(
   permissions: unknown,
   server: CatalogueServer | null
 ): CataloguePart {
-  return { kind: kind === "plugin" ? "app" : kind, name, path: "", titles, descriptions, permissions: permissionsOf(permissions), tools: [], hooks: [], server };
+  return { kind: kind === "plugin" ? "app" : kind, name, path: "", titles, descriptions, permissions: permissionsOf(permissions), tools: [], hooks: [], server, voice: null };
 }
 
 function leftOutOf(value: unknown): CatalogueLeftOut[] {
@@ -477,7 +505,7 @@ export interface CatalogueShare {
 
 /** A plugin of the reader's own items shared with the targets named. */
 export async function shareApp(signed: SignedIn, body: CatalogueShare): Promise<CatalogueApp> {
-  return catalogueAppOf(await agencyRoute<CatalogueApp>("POST", `/catalogue/${accountOf(signed)}/apps`, body, CALL));
+  return catalogueAppOf(await agencyRoute<CatalogueApp>("POST", `/catalogue/${accountOf(signed)}/apps`, body, SHARE_CALL));
 }
 
 /** The acts on one app, each answered with the app as it then stands. */

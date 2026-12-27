@@ -226,6 +226,11 @@ describe("a console route as another user meets it", () => {
       { file: "account/personal-skills/[name].get", method: "GET", path: "/api/account/personal-skills/notes" },
       { file: "account/personal-skills/[name].put", method: "PUT", path: "/api/account/personal-skills/notes" },
       { file: "account/personal-skills/[name].delete", method: "DELETE", path: "/api/account/personal-skills/notes" },
+      { file: "account/personal-voices.get", method: "GET", path: "/api/account/personal-voices" },
+      { file: "account/personal-voices/[name].put", method: "PUT", path: "/api/account/personal-voices/narrator" },
+      { file: "account/personal-voices/[name].delete", method: "DELETE", path: "/api/account/personal-voices/narrator" },
+      { file: "account/personal-voices/[name]/sample.get", method: "GET", path: "/api/account/personal-voices/o-0123456789abcdef/sample" },
+      { file: "account/personal-personas.get", method: "GET", path: "/api/account/personal-personas" },
       { file: "account/messengers.get", method: "GET", path: "/api/account/messengers" },
       { file: "account/messengers/keeping.get", method: "GET", path: "/api/account/messengers/keeping" },
       { file: "account/messengers/[service].put", method: "PUT", path: "/api/account/messengers/teams" },
@@ -324,6 +329,16 @@ describe("a console route as another user meets it", () => {
     expect(await answer({ file: "models.post", method: "POST", path: "/api/models" })).toBe(404);
     expect(await answer({ file: "model-catalogue.get", method: "GET", path: "/api/model-catalogue" })).toBe(404);
     expect(await answer({ file: "rooms.get", method: "GET", path: "/api/rooms" })).toBe(404);
+  });
+
+  test("a write of the supervisors opens a supervisor's choices and no other replacement", async () => {
+    service.sections.set(4, new Map([["supervisors", { read: true, write: true }]]));
+    forgetSectionAccess("4");
+    session = { user: { name: "no-account", id: 4 }, sid: "bmo.sid=no-account", administrator: false };
+
+    expect(await answer({ file: "supervisors/[name]/choices.put", method: "PUT", path: "/api/supervisors/agent-a/choices" })).toBe(200);
+    expect(await answer({ file: "supervisors/[name]/sleep.put", method: "PUT", path: "/api/supervisors/agent-a/sleep" })).toBe(404);
+    forgetSectionAccess("4");
   });
 
   test("a write opens its part's reads and changes alone", async () => {

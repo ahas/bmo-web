@@ -281,6 +281,18 @@ describe("a shared item of the store", () => {
     expect(agency.asked.length).toBe(before);
   });
 
+  test("a persona is shared with its words and a voice by its name, a persona with none refused", async () => {
+    const parts = [{ kind: "persona", name: "guide", text: "Speak plainly.", title: "Guide" }, { kind: "voice", name: "narrator", description: "" }];
+
+    expect((await asked(share, { body: { name: "voice-kit", targets: [], parts } })).status).toBe(200);
+    expect(agency.asked.at(-1)?.body).toMatchObject({ parts: [parts[0], { kind: "voice", name: "narrator" }] });
+
+    const before = agency.asked.length;
+
+    expect((await asked(share, { body: { name: "voice-kit", targets: [], parts: [{ kind: "persona", name: "guide", text: " " }] } })).status).toBe(400);
+    expect(agency.asked.length).toBe(before);
+  });
+
   test("the fill of its other languages asks the agency's translate, answered as the item then stands", async () => {
     const got = (await asked(translate, { params: { id: "1-notes" }, body: {} })).answer!;
 

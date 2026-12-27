@@ -42,7 +42,8 @@ export const KIND_WORDS: Readonly<Record<PluginKind, string>> = {
   "system-prompt": "app_catalogue.label.kind_system_prompt",
   app: "app_catalogue.label.kind_app",
   skill: "app_catalogue.label.kind_skill",
-  mcp: "app_catalogue.label.kind_mcp"
+  mcp: "app_catalogue.label.kind_mcp",
+  voice: "app_catalogue.label.kind_voice"
 };
 
 /** The categories the list can be narrowed to, `other` standing for a plugin naming none. */
@@ -112,7 +113,7 @@ export const LINK_WORDS: Readonly<Record<keyof CatalogueLinks, string>> = {
   privacy: "app_catalogue.label.link_privacy"
 };
 
-export type InjectionPoint = "personas" | "memory_packs" | "system_prompts" | "tools" | "apps" | "skills" | "mcp_servers";
+export type InjectionPoint = "personas" | "memory_packs" | "system_prompts" | "tools" | "apps" | "skills" | "mcp_servers" | "voices";
 
 /** What a reader is told installing puts into the platform at each point. */
 export const POINT_TEXTS: Readonly<Record<InjectionPoint, string>> = {
@@ -122,7 +123,8 @@ export const POINT_TEXTS: Readonly<Record<InjectionPoint, string>> = {
   tools: "app_catalogue.message.inject_tools",
   apps: "app_catalogue.message.inject_apps",
   skills: "app_catalogue.message.inject_skills",
-  mcp_servers: "app_catalogue.message.inject_mcp_servers"
+  mcp_servers: "app_catalogue.message.inject_mcp_servers",
+  voices: "app_catalogue.message.inject_voices"
 };
 
 /** The point an item of each kind injects at. */
@@ -132,7 +134,8 @@ export const KIND_POINTS: Readonly<Record<CatalogueKind, InjectionPoint>> = {
   mcp: "mcp_servers",
   persona: "personas",
   "system-prompt": "system_prompts",
-  "memory-pack": "memory_packs"
+  "memory-pack": "memory_packs",
+  voice: "voices"
 };
 
 /** A previewed item's text for a reader of a locale: the one string, that locale's, else the first. */
@@ -163,7 +166,8 @@ export const KIND_ICONS: Readonly<Record<PluginKind, string>> = {
   mcp: "i-material-symbols-hub-outline",
   persona: "i-material-symbols-face-2-outline",
   "system-prompt": "i-material-symbols-terminal-outline",
-  "memory-pack": "i-material-symbols-psychology-outline"
+  "memory-pack": "i-material-symbols-psychology-outline",
+  voice: "i-material-symbols-record-voice-over-outline"
 };
 
 /** The icon an item is shown by: its listing's own, else its manifest's, SVG text or the name of one the screen draws,

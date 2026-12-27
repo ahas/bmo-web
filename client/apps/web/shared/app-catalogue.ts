@@ -19,8 +19,8 @@ export const SHARE_SCOPES = ["team", "heads", "company"] as const;
 export type ShareScope = (typeof SHARE_SCOPES)[number];
 
 /** The kinds of item the catalogue shares: a personal app, a skill an agent reads, an MCP server, a persona, a
- * system prompt and a memory pack (bmo-pocket's `docs/catalogue.md`); a record naming none is an app. */
-export const CATALOGUE_KINDS = ["app", "skill", "mcp", "persona", "system-prompt", "memory-pack"] as const;
+ * system prompt, a memory pack and a voice (bmo-pocket's `docs/catalogue.md`); a record naming none is an app. */
+export const CATALOGUE_KINDS = ["app", "skill", "mcp", "persona", "system-prompt", "memory-pack", "voice"] as const;
 
 export type CatalogueKind = (typeof CATALOGUE_KINDS)[number];
 
@@ -61,6 +61,18 @@ export interface CataloguePart {
   tools: CataloguePartTool[];
   hooks: string[];
   server: CatalogueServer | null;
+  voice: CataloguePartVoice | null;
+}
+
+/** What a voice is shown by before it is installed: the language it speaks, where it comes from, the terms it is used
+ * under, the files fetched for it and the repository they are fetched from. */
+export interface CataloguePartVoice {
+  speaks: string;
+  source: string;
+  license: string;
+  licenseUrl: string | null;
+  files: { name: string; bytes: number }[];
+  repository: string | null;
 }
 
 /** Something a plugin's bundle holds that is neither installed nor run: a `hook`, a `command`, an `agent`, an `mcp`
@@ -108,11 +120,12 @@ export interface CatalogueListingEdit {
   developer?: string | null;
 }
 
-/** One of the reader's own items a share names. */
-export interface CataloguePartRef {
-  kind: "app" | "skill" | "mcp";
-  name: string;
-}
+/** One of the reader's own items a share names: an app or an MCP server of their PC, a skill at home, a voice they
+ * added, or a persona, whose words travel here. */
+export type CataloguePartRef =
+  | { kind: "app" | "skill" | "mcp"; name: string }
+  | { kind: "persona"; name: string; text: string; title?: string; description?: string }
+  | { kind: "voice"; name: string; title?: string; description?: string };
 
 /** The locales an item's text may be written in, the console's own. */
 export const TEXT_LOCALES = ["ko", "en", "ja", "zh-CN"] as const;
@@ -416,7 +429,7 @@ export function linkUnit(link: string): number | null {
 export function copiedItems(apps: CatalogueApp[], me: string): Set<string> {
   const copied = apps.filter((app) => app.installed !== null && app.maker !== me && app.owner !== me);
 
-  return new Set(copied.flatMap((app) => app.parts.filter((part) => part.kind !== "skill").map((part) => part.name)));
+  return new Set(copied.flatMap((app) => app.parts.filter((part) => part.kind === "app" || part.kind === "mcp").map((part) => part.name)));
 }
 
 /** An app's id in its catalogue: the maker's account, a dash and the app's name. */

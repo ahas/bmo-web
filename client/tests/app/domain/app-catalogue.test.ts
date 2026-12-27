@@ -73,6 +73,13 @@ test("a plugin holding several items keeps each and is no app", () => {
   expect(read.parts.map((part) => [part.kind, part.name])).toEqual([["skill", "one"], ["mcp", "two"]]);
 });
 
+test("a voice is read with what it is shown by, its terms linked over https alone", () => {
+  const voice = { speaks: "en", source: "Recorded.", license: "CC0", licenseUrl: "javascript:alert(1)", files: [{ name: "reference.wav", bytes: 9 }] };
+  const read = catalogueAppOf({ name: "kit", kind: "voice", parts: [{ kind: "voice", name: "narrator", voice }] } as unknown as CatalogueApp);
+
+  expect(read.parts[0]!.voice).toEqual({ ...voice, licenseUrl: null, repository: null });
+});
+
 test("a plugin's id carries a name with dashes", () => {
   expect(catalogueId("12-note-taking")).toBe(true);
   expect(catalogueId("12-kit-2")).toBe(true);
@@ -140,6 +147,9 @@ test("a publisher's link is kept only over https", () => {
 
 test("a publisher who installed their own plugin can still share what it holds", () => {
   const holding = (name: string, maker: string, owner: string) => item({ maker, owner, installed: { version: "v1", how: "self" }, parts: [{ kind: "app", name } as CataloguePart] });
+  // An installed voice or persona shares no name with the apps of the reader's PC.
+  const spoken = item({ maker: "2", owner: "2", installed: { version: "v1", how: "self" }, parts: [{ kind: "voice", name: "weekly" } as CataloguePart, { kind: "persona", name: "notes" } as CataloguePart] });
 
+  expect([...copiedItems([spoken], "1")]).toEqual([]);
   expect([...copiedItems([holding("made", "1", "2"), holding("owned", "2", "1"), holding("theirs", "2", "2")], "1")]).toEqual(["theirs"]);
 });

@@ -4627,6 +4627,7 @@ app_catalogue:
     unit_door: "Turned on, locked and recalled on Organization → Apps, tools & skills."
     kind_persona: Persona
     kind_memory_pack: Memory pack
+    kind_voice: Voice
     kind_system_prompt: System prompt
     built_in: Built-in
     built_in_off: Built-in (off)
@@ -4745,13 +4746,14 @@ app_catalogue:
     missing_parts: "Pick at least one item."
     missing_name: "Enter a key."
     icon_too_big: "An icon must be an SVG file of 64 KB or less."
-    inject_personas: "It stands as one line of the persona in your agents' brains.\nIt goes when deleted or turned off."
+    inject_personas: "Installing changes nothing. Choosing it in a supervisor's settings changes that supervisor's persona.\nDeleting it returns the original persona."
     inject_memory_packs: "Each one stands as a memory in the brain of every agent this account owns.\nThey go when deleted or turned off."
     inject_system_prompts: "It joins this account's instruction layer and is given to your agents with the rest.\nIt goes when deleted or turned off."
     inject_tools: "It stands in your agents' tool list.\nIt goes when deleted or turned off."
     inject_apps: "The app joins this account, and an app with a screen adds it to the console.\nA shared app is built and run on your PC from its source, and its data stays on that PC."
     inject_skills: "Kept on the platform and read only by the agents you attach it to.\nIt asks for no permissions."
     inject_mcp_servers: "The server is connected, and the agents you attach it to use this MCP server's tools."
+    inject_voices: "Installing changes nothing. Choosing it in a supervisor's settings changes that supervisor's voice.\nDeleting it returns the original voice."
     update_effect: "Everything the plugin holds moves to the new version."
     update_grown: "The new version asks for more permissions."
     clone_effect: "It becomes your own personal app, which your supervisor can change for you.\nIt is cut off from the original, so it no longer receives its maker's new versions."
@@ -4797,6 +4799,9 @@ app_catalogue:
     forbidden: You may not do this.
     no_user: "There is no user account, so the marketplace can't be used."
     translator_unavailable: There is no translator, so the other languages could not be filled.
+    voice_not_ready: "This voice is not ready yet."
+    no_speech: "This BMO has no device that can speak."
+    share_refused: "Something here cannot be shared. Write out any {'{{…}}'} placeholder in a persona, and leave out installed items."
     registry_failed: "The registry could not be read."
     registry_unread: "The skill could not be read, or its files did not pass the check."
     registry_refused: "The skill did not pass the file check or the review. Read it again."
@@ -4805,6 +4810,20 @@ app_catalogue:
     registry_missing: "It was not found in the registry."
     registry_busy: "The registry has had too many requests. Try again shortly."
     listing_refused: "The listing could not be saved. A link must be an https address, and an icon at most 64 KB."
+
+personal_voices:
+  error:
+    no_user: "This login has no user account."
+    not_found: "The voice was not found."
+    make_withheld: "You are not allowed to add a voice."
+    refused: "This voice cannot be added. Check the address and what you entered."
+    not_ready: "This voice is not ready yet."
+    no_speech: "This BMO has no device that can speak."
+    unreached: "The voice service is not answering."
+    incomplete: "Fill in the required field."
+    no_sample: "There is no sample in this language."
+    reader_away: "The voice device is off, so it cannot be heard now."
+    sample_failed: "The voice could not be played."
 
 personal_apps:
   label:

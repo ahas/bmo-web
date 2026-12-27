@@ -197,6 +197,12 @@ export const openedRoutes: readonly OpenedRoute[] = [
   { method: "GET", path: /^\/api\/account\/personal-skills(?:\/[^/]+)?$/, scope: "user" },
   { method: "PUT", path: /^\/api\/account\/personal-skills\/[^/]+$/, scope: "user" },
   { method: "DELETE", path: /^\/api\/account\/personal-skills\/[^/]+$/, scope: "user" },
+  // The reader's own voices and personas, and a sample of a voice: every signed-in login asks for their own, the agency
+  // and the voice engine holding each account's apart (docs/web.md, 「Settings」, the voice section).
+  { method: "GET", path: /^\/api\/account\/(?:personal-voices|personal-personas)$/, scope: "user" },
+  { method: "PUT", path: /^\/api\/account\/personal-voices\/[^/]+$/, scope: "user" },
+  { method: "DELETE", path: /^\/api\/account\/personal-voices\/[^/]+$/, scope: "user" },
+  { method: "GET", path: /^\/api\/account\/personal-voices\/[^/]+\/sample$/, scope: "user" },
   // What the reader attached to each of their agents: every signed-in login asks for their own (docs/web.md,
   // 「System and organisation」, the agents tab at the reader's own node).
   { method: "GET", path: /^\/api\/account\/attachments$/, scope: "user" },
@@ -413,6 +419,7 @@ export const openedRoutes: readonly OpenedRoute[] = [
   section(SUPERVISORS, "POST", /^\/api\/supervisors(?:\/.*)?$/),
   section(SUPERVISORS, "PATCH", /^\/api\/supervisors(?:\/.*)?$/),
   section(SUPERVISORS, "DELETE", /^\/api\/supervisors(?:\/.*)?$/),
+  section(SUPERVISORS, "PUT", /^\/api\/supervisors\/[^/]+\/choices$/),
   section(ROLES, "GET", /^\/api\/roles(?:\/.*)?$/),
   section(ROLES, "POST", /^\/api\/roles(?:\/.*)?$/),
   section(ROLES, "PATCH", /^\/api\/roles(?:\/.*)?$/),

@@ -8,11 +8,21 @@ import { fail } from "../../utils/fail";
 
 import type { CatalogueApp, CatalogueListingEdit, CataloguePartRef, CatalogueTarget } from "#shared/app-catalogue";
 
+// What a shared persona or voice is called and described by, each left out where nothing is written.
+function namedBy(title: unknown, description: unknown): { title?: string; description?: string } {
+  return {
+    ...(typeof title === "string" && title.trim() !== "" ? { title } : {}),
+    ...(typeof description === "string" && description.trim() !== "" ? { description } : {})
+  };
+}
+
 function partRef(value: unknown): CataloguePartRef {
-  const { kind, name } = (value ?? {}) as { kind?: unknown; name?: unknown };
+  const { kind, name, text, title, description } = (value ?? {}) as { kind?: unknown; name?: unknown; text?: unknown; title?: unknown; description?: unknown };
 
   if ((kind === "app" || kind === "mcp") && typeof name === "string" && personalAppName(name)) return { kind, name };
   if (kind === "skill" && typeof name === "string" && skillName(name)) return { kind, name };
+  if (kind === "voice" && typeof name === "string" && skillName(name)) return { kind, name, ...namedBy(title, description) };
+  if (kind === "persona" && typeof name === "string" && skillName(name) && typeof text === "string" && text.trim() !== "") return { kind, name, text, ...namedBy(title, description) };
 
   throw fail(400, wording("app_catalogue.error.not_found"));
 }

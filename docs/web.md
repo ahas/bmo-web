@@ -4520,6 +4520,8 @@ Four bounds keep it from growing forever.
   the talk stands on the sending device; with `playing`, `second` and `at` may say that this second of the line was
   heard there at that time of the server's clock. While the account holds the talk, its own open tabs alone hear it as the
   console's `live-voice` event.
+- **`GET /api/rooms/{chatId}/live-lines`** answers the room's latest 20 spoken lines, oldest first, each as the voice
+  event of where it stands (`ended`, `sounding` or `created`), to whoever may read the room.
 - **A browser that lets a request go** ends the receiver's answer and the voice's with it.
 - **The button right of the clip** turns the talk on and off (`app/domain/live-talk.ts`). A talk has no turns: what
   is said goes as it is said, what the agent speaks is played as it is made, and neither waits for the other. Its
@@ -4537,9 +4539,12 @@ Four bounds keep it from growing forever.
   service's `reason` is said as the side that failed, why and what to do. The detector's worklet, model and runtime are
   served under the console's own `/live-talk/`. It listens on the chosen microphone, the default one where that is
   gone, and how sure a voice must be follows the chosen input sensitivity (「Settings」, the voice section).
-- **A socket that breaks** is opened again (`app/domain/live-link.ts`), up to four times in a row (a socket that stood
-  ten seconds starts the count again), and the sound a part may still be cut from, what no `part` or `quiet` has
-  covered, is sent again first. A refused one (1008), or one that says the talk is unavailable, ends the talk.
+- **A socket that breaks** is opened again (`app/domain/live-link.ts`) after 0.25 s, 0.5 s and then every second, for
+  60 s from the break (a socket that stood ten seconds ends the break), and the sound a part may still be cut from,
+  what no `part` or `quiet` has covered, is sent again first. A refused one (1008), or one that says the talk is
+  unavailable, ends the talk.
+- **Lines made while the socket was broken** are read from `live-lines` as the next one is `ready`, and once more ten
+  seconds on; a line already told is not played again.
 - **Turning the talk off** closes the microphone and the sound at once. Where something was being said, the pause that
   ends it is made up in blank sound and the socket is kept until the engine says nothing is being said, at most ten
   seconds.
@@ -4567,6 +4572,8 @@ Four bounds keep it from growing forever.
   it arrives and schedules it on its own sound context, starting once 0.2 s is decoded or the line has wholly come.
   Where the sound runs out under it, it goes on once 0.4 s has gathered, and each such gap is counted as `dry` in the
   microphone's closing report. A sound of another type plays on an element.
+- **A line whose sound breaks off**, or is answered 404 or 5xx or not at all, is asked again from its start every
+  second, up to 20 times since it last gave more, and goes on past what was already decoded.
 - **The account's other devices play a talk's line with no player** (`app/domain/briefing.ts`). A `speech` briefing of
   a room whose talk the account holds (`live-talk`, asked as the line comes) is left to the tab that talks, and every
   other tab plays it as a briefing, one tab of a browser, silent on a device that muted the briefings and stopped by
@@ -4613,6 +4620,12 @@ Four bounds keep it from growing forever.
 The console's server judges sign-in, the right to change the room and its live agent once, as the socket opens, then
 opens the receiver's `POST /rooms/{roomId}/live-talks` and the voice engine's `GET /hearing-streams` with the
 supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. A supervisor with no waits opens none.
+While the browser's sound comes, the talk is renewed at the receiver (`PUT` of the same path) every five seconds.
+
+- **A socket that cannot be served** says how it may be asked again. A console that has not yet read the attached
+  services, or whose accounts do not answer, closes 1013; a receiver that answers the opening 5xx or not at all closes
+  1011 (`unreachable`); a receiver that refuses the opening, or a room with no live agent, closes 1008
+  (`unavailable`).
 
 - **The browser sends** its sound as binary frames (16 kHz mono 16-bit little-endian) and one JSON object to a text
   frame (`LiveSocketWord` of `shared/live-talk.ts`): `over` and `cut {messageId, seconds}` as speech begins over the
@@ -4638,7 +4651,8 @@ supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. 
   and **a sound** that is no speech likewise to `live-sounds`, one at a time in the order told, the talk opened again
   once on `no-talk`. A sound may begin before a part told earlier ends, so sound is let go at `quiet`, and otherwise
   only well behind a part's end. `to` counts the samples sent over this socket. `messageId` is null where the part
-  left nothing. `lag` says how long the server held the event.
+  left nothing. `lag` says how long the server held the event. A post that does not reach the receiver, or is answered
+  502, 503 or 504, is made again every half second for 30 s, the ones after it waiting.
 - **The receiver is told of the hearing**: `live-hearing` on as `speaking` begins and again after a part whose speaker
   speaks on, from where that part ended, and off at `speaking` false once the parts before it are posted; `live-rests` for a part the hearing says `rested`.
 - **A closed socket** ends the talk's hearing, and speech no `part` has covered is dropped.

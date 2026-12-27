@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 
 import { globalsRestoredAfter } from "../../support/globals";
 
-import { lineFollower, LIVE_CLOSING_MS, LIVE_MADE_MS, LIVE_PART_MS, LiveTalk, serviceFailureText, voiceFailureText } from "../../../apps/web/app/domain/live-talk";
+import { lineFollower, LIVE_CLOSING_MS, LIVE_MADE_MS, LIVE_MISSED_AGAIN_MS, LIVE_PART_MS, LiveTalk, serviceFailureText, voiceFailureText } from "../../../apps/web/app/domain/live-talk";
 import { linesOf, microphoneAsked, talkPlayer, talkRoad } from "../../../apps/web/app/domain/live-talk-device";
 
 import type { TalkSocket } from "../../../apps/web/app/domain/live-link";
 import type { Captions, EarHandlers, LiveState, LiveTimes, SoundEvents, TalkFailure, TalkVoices } from "../../../apps/web/app/domain/live-talk";
 import type { LiveSocketEvent, LiveTalkLine, LiveVoice } from "../../../apps/web/shared/live-talk";
-import type { VoiceBriefing } from "../../../apps/web/shared/types";
+import type { BotEvent, VoiceBriefing } from "../../../apps/web/shared/types";
 
 // A live talk in the browser (docs/web.md, 「Live talk」): all the microphone's sound sent as it comes and the agent's lines played as
 // they are made, with the microphone, the socket and the speaker standing in.
@@ -95,6 +95,8 @@ async function talk() {
   const speaker: string[] = [];
   const own: number[] = [];
   let events: SoundEvents | null = null;
+  // The room's spoken lines as a read of them answers.
+  const lines: BotEvent[] = [];
   const one = new LiveTalk({
     async open(handlers) {
       ears = handlers;
@@ -122,6 +124,7 @@ async function talk() {
       return socket;
     },
     soundUrl: (id) => `/sound/${id}`,
+    lines: async () => lines,
     sounding: (id) => own.push(id),
     waits: () => ({ silenceMs: 300, patienceMs: 1_200 }),
     now: () => clock,
@@ -169,6 +172,7 @@ async function talk() {
     played,
     speaker,
     own,
+    lines,
     frames,
     socket: () => sockets.at(-1)!,
     // Speech long enough to be surely speech.
@@ -255,7 +259,7 @@ describe("what is said", () => {
 
     t.frames(640, true);
     t.socket().onclose!({ code: 1006 });
-    t.fire(1_000);
+    t.fire(250);
     t.socket().onopen!();
 
     expect(t.sockets).toHaveLength(2);
@@ -266,19 +270,58 @@ describe("what is said", () => {
     expect(t.one.state).toBe("off");
   });
 
-  test("is given up after sockets that broke as soon as they stood", async () => {
+  test("is opened again for a minute after it broke, and given up past it", async () => {
     const t = await talk();
+    const waits: number[] = [];
+    const broken = (): void => {
+      t.socket().onclose!({ code: 1013 });
 
-    for (let at = 1; at <= 5; at++) {
-      t.socket().onopen!();
-      t.socket().says({ type: "ready", betweenLinesMs: 800 });
-      t.socket().onclose!({ code: 1011 });
-      t.fire(1_000 * at);
-    }
+      const timer = t.timers.findLast((one) => !one.off && [250, 500, 1_000].includes(one.ms));
 
-    expect(t.sockets).toHaveLength(5);
+      if (timer === undefined) return;
+
+      waits.push(timer.ms);
+      t.tick(timer.ms);
+      t.fire(timer.ms);
+    };
+
+    for (let at = 0; at < 30; at++) broken();
+
+    // Back within the minute, it goes on.
+    t.socket().onopen!();
+    t.socket().says({ type: "ready" });
+    expect([t.failures, t.one.state]).toEqual([[], "listening"]);
+    expect(waits.slice(0, 4)).toEqual([250, 500, 1_000, 1_000]);
+
+    for (let at = 0; at < 100 && t.one.state !== "off"; at++) broken();
+
+    expect(waits.reduce((all, one) => all + one, 0)).toBeLessThanOrEqual(60_000);
+    expect(waits.reduce((all, one) => all + one, 0)).toBeGreaterThan(59_000);
     expect(t.failures).toEqual(["turn"]);
     expect(t.one.state).toBe("off");
+  });
+
+  test("that broke takes up the lines made meanwhile, each played once", async () => {
+    const t = await talk();
+    const line = (id: number): BotEvent => ({ id: 0, at: 0, type: "voice-briefing", chatId: 1, messageId: null, phase: "sounding", voice: speech(id, null) });
+
+    t.one.speech("sounding", speech(1, null));
+    t.sounds();
+    t.ends();
+    t.socket().onclose!({ code: 1006 });
+    t.fire(250);
+    t.lines.push(line(1), line(2));
+    t.socket().onopen!();
+    t.socket().says({ type: "ready" });
+    await settle();
+    t.ends();
+    // Still being made at the first read.
+    t.lines.push(line(3));
+    t.fire(LIVE_MISSED_AGAIN_MS);
+    await settle();
+    t.ends();
+
+    expect(t.played).toEqual(["/sound/1", "/sound/2", "/sound/3"]);
   });
 
   test("as the talk is turned off still reaches its part before the socket closes", async () => {

@@ -13,6 +13,12 @@ const LEAD_SECONDS = 0.02;
 // How far a placed line may stand from its place before it is put there again.
 const DRIFT_SECONDS = 0.02;
 const WAV_HEAD_BYTES = 44;
+// A line broken off is asked again this often, this many times since it last gave more.
+const RETRY_MS = 1_000;
+const RETRIES = 20;
+
+// A line's sound that did not come or stopped coming, which asking again may bring.
+class LineBroken extends Error {}
 
 /** Decodes one stream, piece by piece, to mono samples at `PIECE_RATE`. */
 export interface PieceDecoder {
@@ -28,6 +34,7 @@ export interface PieceDeps {
   output: SoundOutput;
   // Plays the lines that have no decoder; without it they fail.
   whole?: TalkSpeaker;
+  pause?: (ms: number) => Promise<void>;
 }
 
 export interface PieceSpeaker extends TalkSpeaker {
@@ -134,28 +141,63 @@ class PieceLine {
   ) {}
 
   async read(url: string): Promise<void> {
-    try {
-      const answer = await this.deps.fetch(url, this.abort.signal);
+    const pause = this.deps.pause ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+    let tries = 0;
 
-      if (!answer.ok || answer.body === null) throw new Error(`the spoken line was answered ${answer.status}`);
-      if (this.over) return;
+    for (;;) {
+      const before = this.total;
 
-      const decoder = this.deps.decoder(answer.headers.get("content-type") ?? "");
+      try {
+        if (!(await this.readOnce(url))) return;
+        if (this.total === 0) throw new Error("the spoken line holds no sound");
 
-      if (decoder === null) return this.handOver(url);
+        break;
+      } catch (error) {
+        // A line let go aborts its own reading.
+        if (this.over) return;
+        if (this.total > before) tries = 0;
 
-      await this.decode(answer.body, await decoder);
+        if (!(error instanceof LineBroken) || tries++ >= RETRIES) {
+          this.broken = error;
+          break;
+        }
 
-      if (this.total === 0) throw new Error("the spoken line holds no sound");
-    } catch (error) {
-      // A line let go aborts its own reading.
-      if (this.over) return;
+        await pause(RETRY_MS);
 
-      this.broken = error;
+        if (this.over) return;
+      }
     }
 
     this.complete = true;
     this.advance();
+  }
+
+  // The line's sound read from its start to its end; false where it is no longer this line's to read.
+  private async readOnce(url: string): Promise<boolean> {
+    const answer = await this.deps.fetch(url, this.abort.signal).catch((error: unknown) => {
+      throw new LineBroken(`the spoken line was not reached: ${String(error)}`);
+    });
+
+    if (!answer.ok || answer.body === null) {
+      const said = `the spoken line was answered ${answer.status}`;
+
+      // Not found, and not served, are what a voice engine just started again answers.
+      throw answer.status === 404 || answer.status >= 500 ? new LineBroken(said) : new Error(said);
+    }
+
+    if (this.over) return false;
+
+    const decoder = this.deps.decoder(answer.headers.get("content-type") ?? "");
+
+    if (decoder === null) {
+      this.handOver(url);
+
+      return false;
+    }
+
+    await this.decode(answer.body, await decoder);
+
+    return true;
   }
 
   hush(): void {
@@ -202,11 +244,23 @@ class PieceLine {
 
   private async decode(body: ReadableStream<Uint8Array>, decoder: PieceDecoder): Promise<void> {
     const reader = body.getReader();
+    // What an earlier reading already decoded is not said again.
+    let known = this.total;
+    const take = (samples: Float32Array<ArrayBuffer>): void => {
+      const skipped = Math.min(known, samples.length);
+
+      known -= skipped;
+      this.take(samples.subarray(skipped));
+    };
+    const next = () =>
+      reader.read().catch((error: unknown) => {
+        throw new LineBroken(`the spoken line broke off: ${String(error)}`);
+      });
 
     try {
-      for (let next = await reader.read(); !next.done; next = await reader.read()) this.take(await decoder.decode(next.value));
+      for (let read = await next(); !read.done; read = await next()) take(await decoder.decode(read.value));
 
-      this.take(await decoder.flush());
+      take(await decoder.flush());
     } finally {
       decoder.free();
     }

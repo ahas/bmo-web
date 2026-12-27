@@ -16,6 +16,7 @@ import type { Captions, LineFollower, LiveState, LiveTimes, SaidMessage, TalkFai
 import type { TalkTaps } from "./live-talk-device";
 import type { TalkWaits } from "./live-sound";
 import type { Translate } from "#shared/wording";
+import type { BotEvent } from "#shared/types";
 
 // The live talk of one room's screen, closed as the screen goes (docs/web.md, 「Live talk」).
 export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits | undefined) {
@@ -63,6 +64,7 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
       return talkSocket(url.href);
     },
     soundUrl: briefingSoundUrl,
+    lines: () => $fetch<BotEvent[]>(appUrl(`/api/rooms/${chatId}/live-lines`)),
     sounding: (briefingId) => follow?.own(briefingId),
     waits,
     now: Date.now,

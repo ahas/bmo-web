@@ -275,3 +275,75 @@ test("a 24 kHz WAV cut at odd bytes is decoded whole at 48 kHz", async () => {
 
   expect(out).toEqual(doubled.map((one) => Math.fround(one)));
 });
+
+// A line asked again after each way it broke, every answer counting its own samples from its start.
+function broken(answers: (number | "lost" | { pages: number; breaks: boolean })[]) {
+  const clock = sounds();
+  const told: string[] = [];
+  let asked = 0;
+  const speaker = pieceSpeaker({
+    fetch: async () => {
+      const answer = answers[asked++] ?? 404;
+
+      if (answer === "lost") throw new Error("connection refused");
+      if (typeof answer === "number") return new Response(null, { status: answer });
+
+      let left = answer.pages;
+
+      return new Response(
+        new ReadableStream({
+          pull: (controller) => {
+            if (left-- > 0) controller.enqueue(new Uint8Array(1));
+            else if (answer.breaks) controller.error(new Error("cut"));
+            else controller.close();
+          }
+        }),
+        { headers: { "content-type": "audio/ogg" } }
+      );
+    },
+    decoder: () => {
+      let decoded = 0;
+
+      return Promise.resolve({
+        decode: async () => Float32Array.from({ length: PAGE }, () => decoded++),
+        flush: async () => new Float32Array(0),
+        free: () => {}
+      });
+    },
+    output: clock.output,
+    pause: async () => {}
+  });
+
+  speaker.play("/line", { sounding: () => {}, ended: () => told.push("ended"), failed: () => told.push("failed") });
+
+  return {
+    ...clock,
+    told,
+    asked: () => asked,
+    async read() {
+      for (let turn = 0; turn < 50; turn++) await new Promise((done) => setImmediate(done));
+
+      clock.pass(10);
+    }
+  };
+}
+
+test("a line broken off is asked again and goes on, nothing left out or said twice", async () => {
+  const line = broken([{ pages: 3, breaks: true }, "lost", 404, 503, { pages: 5, breaks: false }]);
+
+  await line.read();
+  await line.read();
+  expect(line.asked()).toBe(5);
+  expect(line.heard()).toEqual(Array.from({ length: 5 * PAGE }, (_, at) => at));
+  expect(line.told).toEqual(["ended"]);
+});
+
+test("a line that does not come back is given up, and one refused is not asked again", async () => {
+  const gone = broken([]);
+  const refused = broken([403]);
+
+  await gone.read();
+  await refused.read();
+  expect([gone.asked(), gone.told]).toEqual([21, ["failed"]]);
+  expect([refused.asked(), refused.told]).toEqual([1, ["failed"]]);
+});

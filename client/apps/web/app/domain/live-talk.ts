@@ -20,6 +20,8 @@ export const LIVE_PART_MS = 4_000;
 export const LIVE_CLOSING_MS = 10_000;
 // How long a line told as made is awaited: the console's relay of the voice engine can miss the word that it ended.
 export const LIVE_MADE_MS = 30_000;
+// When the lines missed while the socket was broken are read once more, for those still being made at the first read.
+export const LIVE_MISSED_AGAIN_MS = 10_000;
 // Sent past the patience as the talk closes, so that the engine surely reaches it.
 const PAST_PATIENCE_MS = 1_000;
 // A sound that stood this long before the talk began, by clocks that may differ, is none of this talk's.
@@ -207,6 +209,8 @@ export interface TalkDeps {
   // A new socket of the talk switched on at `since`.
   socket: (since: number) => TalkSocket;
   soundUrl: (briefingId: number) => string;
+  // The room's latest spoken lines as they stand, each as the event that would have told of it.
+  lines: () => Promise<readonly BotEvent[]>;
   // A line begins to sound on this device.
   sounding?: (briefingId: number) => void;
   waits: () => TalkWaits | undefined;
@@ -260,6 +264,8 @@ export class LiveTalk {
   private hushed = false;
   // The engine hears a part being said.
   private hearing = false;
+  // The socket broke, and what was told meanwhile is still to be read.
+  private missed = false;
   // Calls off the wait for the engine to hear the voice the browser heard begin.
   private unheard: (() => void) | null = null;
   // Words were told as spoken over the line, and no part has taken them yet.
@@ -346,9 +352,13 @@ export class LiveTalk {
       const link = new LiveLink({
         socket: () => this.deps.socket(since),
         after: this.deps.after,
+        now: this.deps.now,
         event: (event) => this.event(link, event),
         broke: () => {
-          if (run === this.run) this.deafened();
+          if (run !== this.run) return;
+
+          this.missed = true;
+          this.deafened();
         },
         lost: (code) => {
           if (run !== this.run) return this.closed(link);
@@ -397,6 +407,7 @@ export class LiveTalk {
     this.unheard?.();
     this.unheard = null;
     this.hearing = false;
+    this.missed = false;
     this.overTold = false;
     this.voicedAt = -Infinity;
     this.holding = false;
@@ -407,7 +418,6 @@ export class LiveTalk {
     this.calledOffPause = null;
     this.queued = [];
     this.forget(() => true);
-    this.told.clear();
     this.named.clear();
     this.part = null;
     this.gone.clear();
@@ -650,6 +660,14 @@ export class LiveTalk {
 
     if (event.type === "ready") {
       this.betweenLinesMs = event.betweenLinesMs;
+
+      if (this.missed) {
+        const run = this.run;
+
+        this.missed = false;
+        void this.takeUp(run);
+        this.deps.after(LIVE_MISSED_AGAIN_MS, () => void this.takeUp(run));
+      }
     } else if (event.type === "speaking") {
       this.hearing = event.on;
 
@@ -681,6 +699,21 @@ export class LiveTalk {
 
       // A socket about to close says why once it is given up.
       if (event.to !== undefined || event.reason !== undefined) this.deps.failed("turn", event.code, event.reason);
+    }
+  }
+
+  // The lines made while the socket was broken, which no event tells again.
+  private async takeUp(run: number): Promise<void> {
+    if (run !== this.run) return;
+
+    try {
+      const lines = await this.deps.lines();
+
+      if (run !== this.run) return;
+
+      for (const line of lines) if (line.type === "voice-briefing") this.speech(line.phase, line.voice);
+    } catch (error) {
+      console.warn("live talk: the lines missed were not read:", error);
     }
   }
 

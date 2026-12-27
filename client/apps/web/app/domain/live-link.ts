@@ -26,6 +26,7 @@ export function talkSocket(url: string): TalkSocket {
 export interface LinkDeps {
   socket: () => TalkSocket;
   after: (ms: number, run: () => void) => () => void;
+  now: () => number;
   event: (event: LiveSocketEvent) => void;
   // The talk cannot be carried on; `code` where the console's server said why.
   lost: (code: string | undefined) => void;
@@ -36,9 +37,12 @@ export interface LinkDeps {
 const bytesOf = (samples: Int16Array): ArrayBuffer => new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength).slice().buffer;
 
 const REFUSED = 1008;
-const RETRIES = 4;
+// The waits before the first tries, and before each one after them.
+const FIRST_RETRIES_MS = [250, 500];
 const RETRY_MS = 1_000;
-// A socket that stood this long starts the count of retries again: `ready` alone does not say the hearing goes on.
+// How long after it broke a talk's socket is still opened again.
+export const LIVE_AWAY_MS = 60_000;
+// A socket that stood this long ends the break: `ready` alone does not say the hearing goes on.
 export const LIVE_STOOD_MS = 10_000;
 
 export class LiveLink {
@@ -50,6 +54,7 @@ export class LiveLink {
   private from = 0;
   private unsent: LiveSocketWord[] = [];
   private tries = 0;
+  private brokeAt: number | null = null;
   private refusal: string | undefined;
   private calledOff: (() => void) | null = null;
   private stood: (() => void) | null = null;
@@ -109,7 +114,12 @@ export class LiveLink {
 
       const event = JSON.parse(String(message.data)) as LiveSocketEvent;
 
-      if (event.type === "ready") this.stood = this.deps.after(LIVE_STOOD_MS, () => (this.tries = 0));
+      if (event.type === "ready") {
+        this.stood = this.deps.after(LIVE_STOOD_MS, () => {
+          this.tries = 0;
+          this.brokeAt = null;
+        });
+      }
       if (event.type === "failed") this.refusal = event.code;
       if ((event.type === "part" || event.type === "failed" || event.type === "quiet") && event.to !== undefined) this.drop(event.to);
 
@@ -124,14 +134,19 @@ export class LiveLink {
       this.from = 0;
       this.deps.broke();
 
-      if (code === REFUSED || this.refusal === "unavailable" || this.tries >= RETRIES) {
+      this.brokeAt ??= this.deps.now();
+
+      const wait = FIRST_RETRIES_MS[this.tries] ?? RETRY_MS;
+
+      if (code === REFUSED || this.refusal === "unavailable" || this.deps.now() - this.brokeAt + wait > LIVE_AWAY_MS) {
         this.closed = true;
         this.deps.lost(this.refusal);
 
         return;
       }
 
-      this.calledOff = this.deps.after(RETRY_MS * ++this.tries, () => this.connect());
+      this.tries++;
+      this.calledOff = this.deps.after(wait, () => this.connect());
     };
   }
 }

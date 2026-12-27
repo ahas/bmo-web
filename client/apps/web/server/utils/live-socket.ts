@@ -1,4 +1,5 @@
 import { LANGUAGE_COOKIE } from "#shared/languages";
+import { VOICE_FAULTS } from "#shared/live-talk";
 import { exactMessageIdOf } from "#shared/message-ids";
 import { mayWrite } from "#shared/sections";
 import { wordingIn } from "#shared/wording";
@@ -403,6 +404,12 @@ export class LiveSocket {
         const messageId = exactMessageIdOf(word.messageId);
 
         if (messageId !== null && Number.isFinite(word.agoMs) && Number.isFinite(word.playMs)) void this.sounded(messageId, word.agoMs, word.playMs);
+        break;
+      }
+      case "voice-fault": {
+        const messageId = exactMessageIdOf(word.messageId);
+
+        if (messageId !== null && VOICE_FAULTS.includes(word.code) && this.talk !== null) void this.say(this.talk, `live-lines/${messageId}/voice-faults`, "PUT", { code: word.code });
         break;
       }
     }

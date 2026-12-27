@@ -331,7 +331,12 @@ export function pieceSpeaker(deps: PieceDeps): PieceSpeaker {
   return {
     play(url, events, place) {
       stop();
-      line = new PieceLine(deps, events, () => dry++, place);
+      const ranDry = (): void => {
+        dry++;
+        events.dry?.();
+      };
+
+      line = new PieceLine(deps, events, ranDry, place);
       void line.read(url);
     },
     hush: () => line?.hush(),

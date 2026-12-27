@@ -80,7 +80,13 @@ export type LiveSocketWord =
   // What the last `over` and `cut` were said of was no speech.
   | { type: "uncut" }
   // A line began to sound `agoMs` ago, its first sound having been held `playMs` before it played.
-  | { type: "sounded"; messageId: ExactMessageId; agoMs: number; playMs: number };
+  | { type: "sounded"; messageId: ExactMessageId; agoMs: number; playMs: number }
+  // A line's sound could not be played, or ran out while it played.
+  | { type: "voice-fault"; messageId: ExactMessageId; code: VoiceFault };
+
+export const VOICE_FAULTS = ["broken", "dry"] as const;
+
+export type VoiceFault = (typeof VOICE_FAULTS)[number];
 
 /** A voice of the talk as far as it is told apart. `number` stays while the talk does, `speaker` is the name it is
  * known by and `unknown` the number of a voice nobody registered; `settled` once nothing more is to be told of it. */

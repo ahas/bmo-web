@@ -3613,7 +3613,8 @@ table.
   language chosen here comes before the other person's and the account's, the account's being for the console's
   screens, notices and mail alone (the agency's `docs/supervisors.md`, 「Its settings」). The 실시간 대화 tab holds whether
   its live talk is on, which session answers it and, for a separate one, its model and whether the two sessions talk
-  to each other, then what hears it (듣기) and says it (목소리) and the two waits (「Live talk」);
+  to each other, then what hears it (듣기) and says it (목소리), the two waits (「Live talk」) and 자체 대화 개선 모드,
+  whether the agent looks back over a talk once it ends (`liveReview`, off where none was saved);
   and, for a supervisor whose sends its settings'
   pieces make (its `promptShape`), its own
   settings as the agency holds them (its `docs/api.md`, 「supervisors」, a supervisor's settings): 생성 파라미터, each
@@ -4588,6 +4589,8 @@ Four bounds keep it from growing forever.
   it does not know left out. A press on them shrinks the view and goes to the words they were measured on.
 - **A line is told as it first sounds** (`sounded`), so the room times it by when it was heard. A line taken back by
   newer words or deleted is not played, or stops; one the engine stops before it sounded is not played.
+- **A line whose sound fails is told once** (`voice-fault`): `broken` where it could not be played, `dry` where it
+  ran out while playing, which only a line decoded as it comes can tell.
 - **The small bar over the input box** is the full view shrunk by its button, Esc or Back, the talk going on: the
   state, the last words on one line, an enlarge button and the end button. A press on the state or the words
   enlarges it again.
@@ -4604,7 +4607,8 @@ supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. 
 - **The browser sends** its sound as binary frames (16 kHz mono 16-bit little-endian) and one JSON object to a text
   frame (`LiveSocketWord` of `shared/live-talk.ts`): `over` and `cut {messageId, seconds}` as speech begins over the
   agent's voice, in that order, `uncut` where no part is to take them; `sounded {messageId, agoMs, playMs}` as a line
-  first sounds, which the console's server tells the receiver at once (`live-lines/{messageId}/sounded`).
+  first sounds, which the console's server tells the receiver at once (`live-lines/{messageId}/sounded`); and
+  `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`).
 - **`over` and `cut` belong to the first part whose sound ends past where they were said.** `over` sends the pack's
   short words of agreement as `passing`, so a part of nothing else is not kept.
 - **The hearing stream is asked for** the keys of the voices the receiver says the account knows (`expected`), and

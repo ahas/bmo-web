@@ -1366,6 +1366,8 @@
   three fields → 텍스트 메시지, 음성 메시지, 보이스브리핑; none chosen → 상대방 언어에 맞춤. Never 응답 언어, 강제 언어.
 - the chip that plays one message's voice beside its time → its names 음성 메시지 재생, 음성 메시지 정지, and while the recording is made 음성 메시지 준비 중.
 - a talk held aloud with an agent, each side answering as the other stops → 실시간 대화: 실시간 대화, 실시간 대화 설정; its switch → 실시간 대화 사용; the model that answers it first → 답하는 모델, none of its own → 따로 두지 않음 (never 사용 안 함, which reads as the talk turned off), listed as 공급자 모델 and 로컬 모델. Never 음성 채팅, 통화, 라이브 토크.
+- the switch that has an agent look back over an ended live talk and fix what felt awkward in it → 자체 대화 개선 모드
+  (Self-improving conversations / 会話の自己改善モード / 对话自我改进模式).
 - the words the transcriber mishears kept with what was said, and its settings section → 받아쓰기 교정 (Hearing
   corrections / 文字起こしの補正 / 转写纠正); one row → 교정: 교정 추가, 교정 삭제, 교정 없음; its two sides → 잘못 들은
   말, 실제 말. Never 보정, 오인식, 치환.

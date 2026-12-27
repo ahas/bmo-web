@@ -3556,6 +3556,7 @@ agents:
     workspace_id: "ワークスペース ID"
     live_silence: "話し終わりの待ち時間(秒)"
     live_patience: "言いかけの待ち時間(秒)"
+    live_review: "会話の自己改善モード"
   message:
     output_language_precedence: "ここで選んだ言語は、相手の言語やアカウントの言語より優先されます。\nアカウントの言語はコンソール画面、通知、メールにのみ使われます。"
     provider_key_new_off: "新しいキーを選ぶと値を入力できます。"
@@ -3619,6 +3620,7 @@ agents:
     workspace_hint: "組織のキーはどのワークスペースにも属さないため、要求ごとにワークスペースを指定します。ワークスペース内で作ったキーなら既定を選んでください。"
     live_silence_hint: "この長さの無音で話し終わりとみなします。{min}～{max}秒、空欄は{fallback}秒。"
     live_patience_hint: "言いかけに聞こえるときはこの長さまで待ちます。{min}～{max}秒、空欄は{fallback}秒。"
+    live_review_hint: "会話が終わると、不自然だった点を振り返って直します。"
   placeholder:
     provider_name: "my-engine"
     sign_in_code: コードを貼り付け

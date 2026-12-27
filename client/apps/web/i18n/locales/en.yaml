@@ -3544,6 +3544,7 @@ agents:
     workspace_id: "Workspace ID"
     live_silence: "End-of-speech pause (s)"
     live_patience: "Unfinished-speech pause (s)"
+    live_review: "Self-improving conversations"
   message:
     output_language_precedence: "A language chosen here comes before the other person's language and the account language.\nThe account language is used only for console screens, notifications and mail."
     provider_key_new_off: "Choose a new key to type its value."
@@ -3605,6 +3606,7 @@ agents:
     workspace_hint: "An organisation's key belongs to no one workspace, so every request names one. For a key made inside a workspace, choose the default."
     live_silence_hint: "This much quiet counts as finished. {min}–{max} s, {fallback} s if empty."
     live_patience_hint: "When speech sounds unfinished, it waits this long. {min}–{max} s, {fallback} s if empty."
+    live_review_hint: "After a talk ends, it looks back over what felt awkward and fixes it."
   placeholder:
     provider_name: "my-engine"
     sign_in_code: Paste code

@@ -5,7 +5,7 @@ import { LIVE_WAITS, MicFeed, PER_MS } from "./live-sound";
 
 import type { TalkSocket } from "./live-link";
 import type { TalkWaits } from "./live-sound";
-import type { LivePlace, LiveSocketEvent, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase } from "#shared/live-talk";
+import type { LivePlace, LiveSocketEvent, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase, VoiceFault } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
 import type { BotEvent, ExactMessageId, VoiceBriefing } from "#shared/types";
 
@@ -86,6 +86,8 @@ export interface SoundEvents {
   sounding: () => void;
   ended: () => void;
   failed: (error: unknown) => void;
+  // The sound ran out and more of it came, where the speaker can tell.
+  dry?: () => void;
 }
 
 /** Plays one spoken line at a time, from the first of its sound that stands. */
@@ -226,6 +228,7 @@ interface Line {
   // When it was told of.
   at: number;
   sounded: boolean;
+  readonly faults: Set<VoiceFault>;
   // The words last kept when it was told of.
   answers: ExactMessageId | null;
 }
@@ -280,6 +283,8 @@ export class LiveTalk {
   // The messages whose sound was told as not made, so a line of theirs breaking off is not told of again.
   private readonly silent = new Set<ExactMessageId>();
   private readonly unreported = new Map<number, Sounding>();
+  // A line's faults the server is yet to be told, its message not named.
+  private readonly untoldFaults = new Map<number, VoiceFault[]>();
   // What each line told as sounded answered, until the server tells its stages.
   private readonly awaiting = new Map<ExactMessageId, ExactMessageId | null>();
   // `heard` once the engine was hearing a part of what the closing talk said.
@@ -389,6 +394,7 @@ export class LiveTalk {
     this.gone.clear();
     this.silent.clear();
     this.unreported.clear();
+    this.untoldFaults.clear();
     this.awaiting.clear();
     this.kept = { person: "" };
     this.voices.clear();
@@ -445,7 +451,7 @@ export class LiveTalk {
     if (!stands || this.told.has(voice.id)) return;
 
     this.told.add(voice.id);
-    this.queued.push({ id: voice.id, at: this.deps.now(), sounded: false, answers: this.part });
+    this.queued.push({ id: voice.id, at: this.deps.now(), sounded: false, faults: new Set(), answers: this.part });
     this.discard(this.taken);
     this.next();
   }
@@ -697,26 +703,47 @@ export class LiveTalk {
         this.move("speaking");
       },
       ended: done,
+      dry: () => {
+        if (run === this.run && this.line === line && !this.hushed) this.fault(line, "dry");
+      },
       failed: (error) => {
         const messageId = this.named.get(line.id);
 
-        if (run === this.run && this.line === line && (messageId === undefined || !this.silent.has(messageId))) this.deps.failed("voice", error);
+        if (run === this.run && this.line === line && (messageId === undefined || !this.silent.has(messageId))) {
+          this.deps.failed("voice", error);
+          this.fault(line, "broken");
+        }
 
         done();
       }
     });
   }
 
-  // Told once the line's message is named, however long after it began to sound.
+  private fault(line: Line, code: VoiceFault): void {
+    if (line.faults.has(code)) return;
+
+    line.faults.add(code);
+    this.untoldFaults.set(line.id, [...(this.untoldFaults.get(line.id) ?? []), code]);
+    this.report(line.id);
+  }
+
+  // Told once the line's message is named, however long after it began to sound or failed.
   private report(briefingId: number): void {
-    const sounding = this.unreported.get(briefingId);
     const messageId = this.named.get(briefingId);
 
-    if (this.on === null || sounding === undefined || messageId === undefined) return;
+    if (this.on === null || messageId === undefined) return;
 
-    this.unreported.delete(briefingId);
-    this.awaiting.set(messageId, sounding.answers);
-    this.on.link.word({ type: "sounded", messageId, agoMs: this.deps.now() - sounding.at, playMs: sounding.playMs });
+    const sounding = this.unreported.get(briefingId);
+
+    if (sounding !== undefined) {
+      this.unreported.delete(briefingId);
+      this.awaiting.set(messageId, sounding.answers);
+      this.on.link.word({ type: "sounded", messageId, agoMs: this.deps.now() - sounding.at, playMs: sounding.playMs });
+    }
+
+    for (const code of this.untoldFaults.get(briefingId) ?? []) this.on.link.word({ type: "voice-fault", messageId, code });
+
+    this.untoldFaults.delete(briefingId);
   }
 
   private showSpoken(): void {

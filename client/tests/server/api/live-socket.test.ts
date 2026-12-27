@@ -62,7 +62,7 @@ const receiver = Bun.serve({
       return answer(request.method === "POST" ? { talk: `${ROOM}-1000`, voices: [{ key: "key-1", name: "tester" }], names: ["Agent A", "tester"] } : {});
     }
 
-    const beside = /\/(live-hearing|live-rests|live-lines\/\d+\/sounded)$/.exec(path)?.[1];
+    const beside = /\/(live-hearing|live-rests|live-lines\/\d+\/sounded|live-lines\/\d+\/voice-faults)$/.exec(path)?.[1];
 
     if (beside !== undefined) {
       told.push([request.method, beside, await request.text()]);
@@ -347,6 +347,12 @@ describe("a live talk's socket", () => {
     await until(() => words("stages") === 1);
     expect(told[0]).toEqual(["PUT", "live-lines/9007199254740993/sounded", `{"account":1,"talk":"${talk}","agoMs":5,"playMs":120}`]);
     expect(heard.at(-1)).toEqual({ type: "stages", messageId: "9007199254740993", stages: { totalMs: 900 } });
+
+    told.length = 0;
+    socket.send(JSON.stringify({ type: "voice-fault", messageId: "20", code: "unheard-of" }));
+    socket.send(JSON.stringify({ type: "voice-fault", messageId: "21", code: "dry" }));
+    await until(() => told.length > 0);
+    expect(told).toEqual([["PUT", "live-lines/21/voice-faults", `{"account":1,"talk":"${talk}","code":"dry"}`]]);
 
     socket.close();
   });

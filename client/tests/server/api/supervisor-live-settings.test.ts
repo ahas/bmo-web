@@ -22,7 +22,8 @@ const agency = standIn("AGENCY", (one) => {
       liveOn: one.body?.liveOn === true,
       liveAnswer: one.body?.liveAnswer ?? null,
       liveRoad: one.body?.liveRoad ?? null,
-      liveExchange: one.body?.liveExchange ?? null
+      liveExchange: one.body?.liveExchange ?? null,
+      liveReview: one.body?.liveReview ?? null
     },
     registrations: [{ name: "model-a", label: "Model A" }]
   });
@@ -42,6 +43,17 @@ describe("a supervisor's live talk settings", () => {
 
       expect(agency.asked.find((one) => one.method === "PATCH")!.body).toEqual({ by: "tester", ...change });
       expect(saved.answer).toMatchObject({ ...change, registrations: [{ name: "model-a", label: "Model A" }] });
+    }
+  });
+
+  test("carry whether an ended talk is looked back over, off where none was saved", async () => {
+    for (const [change, held] of [[{}, false], [{ liveReview: true }, true], [{ liveReview: false }, false]] as const) {
+      agency.asked.length = 0;
+
+      const saved = await asked(route, { params: { name: "u1" }, body: change });
+
+      expect(agency.asked.find((one) => one.method === "PATCH")!.body).toEqual({ by: "tester", ...change });
+      expect(saved.answer).toMatchObject({ liveReview: held });
     }
   });
 

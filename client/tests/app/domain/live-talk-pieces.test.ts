@@ -80,7 +80,7 @@ function talk({ type = "audio/ogg", place, element: hasElement = true }: { type?
   });
   const settle = () => new Promise((done) => setImmediate(done));
 
-  speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed") }, place && (() => place(clock.at())));
+  speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed"), dry: () => told.push("dry") }, place && (() => place(clock.at())));
 
   return {
     ...clock,
@@ -152,10 +152,10 @@ test("a line whose sound ran out gathers 0.4 s before it goes on, and the gap is
   await line.come(2);
   line.pass(0.5);
   await line.come(3);
-  expect(line.told).toEqual(["sounding"]);
+  expect(line.told).toEqual(["sounding", "dry"]);
   expect(line.speaker.dry).toBe(1);
   await line.come(1);
-  expect(line.told).toEqual(["sounding", "sounding"]);
+  expect(line.told).toEqual(["sounding", "dry", "sounding"]);
   await line.close();
   line.pass(1);
   expect(line.heard()).toEqual(line.all());

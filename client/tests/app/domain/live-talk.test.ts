@@ -178,6 +178,7 @@ async function talk() {
     },
     sounds: () => events!.sounding(),
     breaks: () => events!.failed(new Error("broke off")),
+    dries: () => events!.dry!(),
     ends: () => events!.ended(),
     fire: (ms: number) => timers.filter((timer) => timer.ms === ms && !timer.off).forEach((timer) => (timer.off = true, timer.run())),
     tick: (ms: number) => (clock += ms),
@@ -475,6 +476,41 @@ describe("what the agent speaks", () => {
 
     t.socket().says({ type: "stages", messageId: "20", stages: { recallMs: 200, totalMs: 900 } });
     expect(t.times).toEqual([{ recallMs: 200, totalMs: 900, messageId: "10" }]);
+  });
+
+  test("that fails to play is told broken, once its message is named", async () => {
+    const t = await talk();
+
+    t.one.speech("sounding", speech(1, null));
+    t.breaks();
+    expect(t.socket().words).toEqual([]);
+
+    t.one.speech("changed", speech(1, "20"));
+    t.one.speech("changed", speech(1, "20"));
+
+    expect(t.socket().words).toEqual([{ type: "voice-fault", messageId: "20", code: "broken" }]);
+  });
+
+  test("whose sound runs out is told dry once, and a line a person cut off tells nothing", async () => {
+    const t = await talk();
+    const faults = () => t.socket().words.filter((word) => word.type === "voice-fault");
+
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+    t.dries();
+    t.dries();
+    expect(faults()).toEqual([{ type: "voice-fault", messageId: "20", code: "dry" }]);
+
+    t.ends();
+    t.one.speech("sounding", speech(2, "21"));
+    t.sounds();
+    t.speaks();
+    t.dries();
+    t.socket().part("30", "no wait");
+    t.dries();
+    t.breaks();
+
+    expect(faults()).toHaveLength(1);
   });
 
   test("never sounds once a part took it back, though the screen has yet to hear of it", async () => {

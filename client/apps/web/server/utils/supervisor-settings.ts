@@ -49,6 +49,7 @@ export function supervisorSettingsOf(answer: unknown): SupervisorSettingsView {
     liveSilenceMs: whole(settings.liveSilenceMs),
     livePatienceMs: whole(settings.livePatienceMs),
     liveWaits: (item.liveWaits ?? null) as SupervisorSettingsView["liveWaits"],
+    liveReview: settings.liveReview === true,
     messageLanguage: text(settings.messageLanguage),
     voiceLanguage: text(settings.voiceLanguage),
     briefingLanguage: text(settings.briefingLanguage),

@@ -1,6 +1,6 @@
 <template>
   <!-- A plugin of the reader's own items shared into their company's marketplace, or its listing edited (docs/web.md,
-       「App catalogue」). A share stands in three tabs: what it holds, picked from their apps, MCP servers and skills;
+       「App catalogue」). A share stands in three tabs: what it holds, picked from their apps, MCP servers, skills, personas and voices, a persona's words edited before they are sent;
        how it is presented; and whom it is shared with. A new version opens with what the last one held. An edit of the
        listing shows that tab alone and makes no version. -->
   <SettingsDialog v-model:open="open" :title="$t(title)" :description="target === null ? undefined : (target.titles[locale] ?? target.title)" :dirty="dirty">
@@ -17,6 +17,9 @@
             <p v-for="one in readFailures" :key="one" role="alert" class="text-sm text-error">{{ one }}</p>
             <p v-if="unreached" class="break-keep text-sm text-warning">{{ $t("app_catalogue.message.share_unreached") }}</p>
             <PickList :model-value="picked" :items="itemChoices" :label="$t('app_catalogue.label.tab_contents')" :disabled="busy" @update:model-value="(next) => (picked = next)" />
+            <UFormField v-for="persona in pickedPersonas" :key="persona.name" :label="$t('app_catalogue.label.persona_of', { name: persona.title })" :description="$t('app_catalogue.message.persona_personal')">
+              <GrowingTextarea :model-value="personaOf(persona.name)" class="w-full" :rows="4" :disabled="busy" @update:model-value="(words) => (written[persona.name] = String(words))" />
+            </UFormField>
           </div>
         </template>
         <template #listing>
@@ -77,15 +80,18 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { CATEGORY_WORDS, FILTER_WORDS, KIND_WORDS, LINK_WORDS, LISTING_WORDS } from "~/domain/app-catalogue";
+import { CATEGORY_WORDS, FILTER_WORDS, KIND_WORDS, LINK_WORDS, LISTING_WORDS, previewText } from "~/domain/app-catalogue";
 import { ICON_SVG_MOST, LINK_KEYS, badLinks, listingEdit, listingForm, mayShareAnew, openedScopes, ownPlugin, shareTargets } from "~/domain/catalogue-listing";
+
+import { personaPartName, personaText, unfilledPlaceholders } from "~/domain/catalogue-persona";
 
 import { CATALOGUE_CATEGORIES, SHARE_SCOPES, copiedItems, pluginName } from "#shared/app-catalogue";
 
 import type { ListingForm } from "~/domain/catalogue-listing";
-import type { Catalogue, CatalogueApp, CataloguePartRef, ShareScope } from "#shared/app-catalogue";
+import type { Catalogue, CatalogueApp, CataloguePartRef, CatalogueSource, ShareScope } from "#shared/app-catalogue";
 import type { PersonalApps } from "#shared/personal-apps";
 import type { PersonalSkills } from "#shared/personal-skills";
+import type { PersonalPersonas, PersonalVoices, VoiceState } from "#shared/personal-voices";
 
 interface Props {
   mode?: "share" | "listing";
@@ -115,6 +121,12 @@ const catalogue = ref<Catalogue | null>(null);
 const target = ref<CatalogueApp | null>(null);
 const apps = ref<PersonalApps | null>(null);
 const skills = ref<PersonalSkills | null>(null);
+const personas = ref<PersonalPersonas | null>(null);
+const voices = ref<PersonalVoices | null>(null);
+// The words of a persona that stand instead of the supervisor's: the last version's, or those typed.
+const written = ref<Record<string, string>>({});
+// The titles the last version filed its personas under.
+const titled = ref<Record<string, string>>({});
 const readFailures = ref<string[]>([]);
 const failure = ref("");
 const reading = ref(false);
@@ -145,6 +157,20 @@ const language = computed(() => target.value?.language ?? locale.value);
 
 const keyOf = (kind: string, one: string) => `${kind}:${one}`;
 
+const VOICE_STATE_WORDS: Readonly<Record<VoiceState, string>> = {
+  fetching: "personal_voices.status.fetching",
+  ready: "personal_voices.status.ready",
+  failed: "personal_voices.status.failed"
+};
+
+const wornPersonas = computed(() => new Map((personas.value?.personas ?? []).map((one) => [personaPartName(one.supervisor), one])));
+const personaOf = (part: string) => written.value[part] ?? wornPersonas.value.get(part)?.text ?? "";
+const personaTitle = (part: string) => {
+  const worn = wornPersonas.value.get(part);
+
+  return titled.value[part] ?? worn?.label ?? worn?.supervisor ?? part;
+};
+
 // The reader's own items, and after them what was picked but is not among them, kept in view so it can be taken off.
 const items = computed<Item[]>(() => {
   const copies = copiedItems(catalogue.value?.apps ?? [], catalogue.value?.me ?? "");
@@ -159,7 +185,11 @@ const items = computed<Item[]>(() => {
     })),
     ...(skills.value?.skills ?? [])
       .filter((one) => one.origin === "own")
-      .map((one) => ({ key: keyOf("skill", one.name), kind: "skill" as const, name: one.name, title: one.titles[locale.value] ?? one.title ?? one.name, line: one.summaries[locale.value] ?? one.summary ?? one.description, missing: false }))
+      .map((one) => ({ key: keyOf("skill", one.name), kind: "skill" as const, name: one.name, title: one.titles[locale.value] ?? one.title ?? one.name, line: one.summaries[locale.value] ?? one.summary ?? one.description, missing: false })),
+    ...[...wornPersonas.value].map(([part, one]) => ({ key: keyOf("persona", part), kind: "persona" as const, name: part, title: one.label ?? one.supervisor, line: "", missing: false })),
+    ...(voices.value?.voices ?? [])
+      .filter((one) => one.state === "ready" || picked.value.includes(keyOf("voice", one.name)))
+      .map((one) => ({ key: keyOf("voice", one.name), kind: "voice" as const, name: one.name, title: previewText(one.title, locale.value), line: one.state === "ready" ? one.source : t(VOICE_STATE_WORDS[one.state]), missing: false }))
   ];
   const held = new Set(own.map((one) => one.key));
   const gone = picked.value
@@ -168,15 +198,32 @@ const items = computed<Item[]>(() => {
       const [kind, ...rest] = key.split(":");
       const one = rest.join(":");
 
-      // Nothing is said of an item whose list was not read.
-      return { key, kind: kind as Item["kind"], name: one, title: one, line: "", missing: (kind === "skill" ? skills.value : apps.value) !== null };
+      // Nothing is said of an item whose list was not read; a persona carries its own words.
+      if (kind === "persona") return { key, kind: "persona" as const, name: one, title: personaTitle(one), line: "", missing: false };
+
+      const list = kind === "skill" ? skills.value : kind === "voice" ? voices.value : apps.value;
+
+      return { key, kind: kind as Item["kind"], name: one, title: one, line: "", missing: list !== null };
     });
 
   return [...own, ...gone];
 });
 const itemChoices = computed(() => items.value.map((one) => ({ value: one.key, label: one.title, description: [t(KIND_WORDS[one.kind]), one.missing ? t("app_catalogue.label.item_gone") : one.line].filter(Boolean).join(" · ") })));
 // An app and an MCP server are read off the reader's PC as they are shared.
-const unreached = computed(() => apps.value?.reached === false && picked.value.some((key) => !key.startsWith("skill:")));
+const unreached = computed(() => apps.value?.reached === false && picked.value.some((key) => key.startsWith("app:") || key.startsWith("mcp:")));
+const pickedPersonas = computed(() => items.value.filter((one) => one.kind === "persona" && picked.value.includes(one.key)));
+// What keeps a persona's words from being sent, as the agency would refuse them.
+const personaFaults = computed(() =>
+  pickedPersonas.value.flatMap((one) => {
+    const words = personaOf(one.name);
+
+    if (words.trim() === "") return [t("app_catalogue.message.persona_empty", { name: one.title })];
+
+    const left = unfilledPlaceholders(words);
+
+    return left.length === 0 ? [] : [t("app_catalogue.message.persona_placeholders", { name: one.title, keys: left.map((key) => `{{${key}}}`).join(", ") })];
+  })
+);
 
 const categoryItems = computed(() => [...CATALOGUE_CATEGORIES, "other" as const].map((value) => ({ value, label: t(CATEGORY_WORDS[value]) })));
 const iconPreview = computed(() => ({ kind: "plugin" as const, extension: null, listing: { ...(target.value?.listing ?? EMPTY_LISTING), icon: { svg: form.value.svg === "" ? null : form.value.svg, name: form.value.iconName } } }));
@@ -204,13 +251,14 @@ const missing = computed<string[]>(() => {
 
   return [
     ...(picked.value.length === 0 ? [t("app_catalogue.message.missing_parts")] : []),
+    ...personaFaults.value,
     ...(name.value === "" || nameFault.value !== undefined ? [t("app_catalogue.message.missing_name")] : []),
     ...links,
     ...(targets.value.length === 0 ? [t("app_catalogue.message.missing_targets")] : [])
   ];
 });
 
-const said = () => JSON.stringify([name.value, picked.value.toSorted(), scopes.value.toSorted(), form.value]);
+const said = () => JSON.stringify([name.value, picked.value.toSorted(), pickedPersonas.value.map((one) => personaOf(one.name)), scopes.value.toSorted(), form.value]);
 const dirty = computed(() => opened.value !== null && opened.value.said !== said());
 
 const scope = () => (props.company === null ? {} : { company: props.company });
@@ -239,13 +287,20 @@ async function read(): Promise<void> {
     const read = await $fetch<Catalogue>("/api/account/app-catalogue", { query: scope() });
 
     if (props.mode === "share") {
-      [apps.value, skills.value] = await Promise.all([
+      [apps.value, skills.value, personas.value, voices.value] = await Promise.all([
         listed<PersonalApps>("/api/account/personal-apps", t("personal_apps.error.read_failed")),
-        listed<PersonalSkills>("/api/account/personal-skills", t("skills.error.read_failed"))
+        listed<PersonalSkills>("/api/account/personal-skills", t("skills.error.read_failed")),
+        listed<PersonalPersonas>("/api/account/personal-personas", t("app_catalogue.error.personas_unread")),
+        listed<PersonalVoices>("/api/account/personal-voices", t("app_catalogue.error.voices_unread"))
       ]);
     }
 
-    fill(read);
+    const found = foundOf(read);
+
+    written.value = {};
+    titled.value = {};
+    if (props.mode === "share" && found !== null) await lastPersonas(found);
+    fill(read, found);
   } catch (error) {
     catalogue.value = null;
     failure.value = failureText(error, t("app_catalogue.error.read_failed"));
@@ -254,11 +309,35 @@ async function read(): Promise<void> {
   }
 }
 
-function fill(read: Catalogue): void {
+// The plugin this dialog shares a new version of, or edits; none for a new one.
+function foundOf(read: Catalogue): CatalogueApp | null {
+  if (props.appId !== null) return read.apps.find((one) => one.id === props.appId) ?? null;
+
+  const own = props.preselect === null ? null : ownPlugin(read, props.preselect.name);
+
+  return own !== null && mayShareAnew(read, own) ? own : null;
+}
+
+// The words and titles the last version's personas were shared with, read from its source; one that was not read stays
+// empty rather than taking the supervisor's words of now.
+async function lastPersonas(found: CatalogueApp): Promise<void> {
+  const parts = found.parts.filter((part) => part.kind === "persona");
+
+  if (parts.length === 0) return;
+
+  const source = await listed<CatalogueSource>(`/api/account/app-catalogue/${found.id}/source`, t("app_catalogue.error.source_failed"));
+
+  for (const part of parts) {
+    written.value[part.name] = (source === null ? null : personaText(source.files, part.path)) ?? "";
+    const title = part.titles[found.language ?? locale.value] ?? Object.values(part.titles)[0];
+
+    if (title !== undefined) titled.value[part.name] = title;
+  }
+}
+
+function fill(read: Catalogue, found: CatalogueApp | null): void {
   const asked = props.preselect;
-  const own = asked === null ? null : ownPlugin(read, asked.name);
-  const found = props.appId === null ? (own !== null && mayShareAnew(read, own) ? own : null) : (read.apps.find((one) => one.id === props.appId) ?? null);
-  const held = found?.parts.flatMap((part) => (part.kind === "app" || part.kind === "mcp" || part.kind === "skill" ? [keyOf(part.kind, part.name)] : [])) ?? [];
+  const held = found?.parts.flatMap((part) => (part.kind === "app" || part.kind === "mcp" || part.kind === "skill" || part.kind === "persona" || part.kind === "voice" ? [keyOf(part.kind, part.name)] : [])) ?? [];
 
   catalogue.value = read;
   target.value = found;
@@ -297,10 +376,13 @@ async function chooseIcon(event: Event): Promise<void> {
 }
 
 function sharing(): Promise<CatalogueApp> {
-  const parts = picked.value.map((key) => {
+  const parts = picked.value.map((key): CataloguePartRef => {
     const [kind, ...rest] = key.split(":");
+    const one = rest.join(":");
 
-    return { kind: kind as CataloguePartRef["kind"], name: rest.join(":") };
+    if (kind === "persona") return { kind, name: one, text: personaOf(one), title: personaTitle(one) };
+
+    return { kind: kind as Exclude<CataloguePartRef["kind"], "persona">, name: one };
   });
   const listing = edit.value ?? undefined;
 

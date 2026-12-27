@@ -1731,6 +1731,7 @@ settings:
   title:
     settings: 설정
   label:
+    tab_agent_voices: "에이전트 목소리"
     supervisor: 감독관
     col_facts: "사양"
     col_written: "작성"
@@ -4585,6 +4586,11 @@ apps:
 # the personal apps section and the administrator's platform app requests.
 app_catalogue:
   label:
+    persona_of: "{name} 페르소나"
+    voice_speaks: "언어"
+    voice_source: "출처"
+    voice_license: "사용 조건"
+    voice_size: "크기"
     item_gone: "내 항목에 없음"
     plugin_name: "키"
     plugin_name_hint: "주소에 쓰이며 처음 공유할 때만 정합니다."
@@ -4750,6 +4756,9 @@ app_catalogue:
     install_plugin: "플러그인을 설치할까요?"
     update_plugin: "플러그인을 업데이트할까요?"
   message:
+    persona_personal: "개인 정보가 있으면 지우세요."
+    persona_empty: "{name}의 페르소나 글이 비어 있습니다."
+    persona_placeholders: "{name}의 {keys} 자리표시자를 실제 글로 바꾸세요."
     share_unreached: "PC가 꺼져 있습니다."
     link_https: "링크는 https:// 주소만 입력할 수 있습니다."
     plugin_name_shape: "영문 소문자로 시작하고 영문 소문자, 숫자, -, _ 로 64자 이내로 입력해 주세요."
@@ -4788,6 +4797,8 @@ app_catalogue:
     loading: "마켓플레이스 불러오는 중…"
     registry_loading: "레지스트리 불러오는 중…"
   error:
+    personas_unread: "페르소나를 불러오지 못했습니다."
+    voices_unread: "음성을 불러오지 못했습니다."
     read_failed: "마켓플레이스를 불러오지 못했습니다."
     github_failed: 저장소를 불러오지 못했습니다.
     act_failed: 요청을 처리하지 못했습니다.
@@ -4823,7 +4834,41 @@ app_catalogue:
     listing_refused: "소개 정보를 저장하지 못했습니다. 링크는 https 주소여야 하고, 아이콘은 64KB까지입니다."
 
 personal_voices:
+  title:
+    group: "내 음성"
+    add: "음성 추가"
+  label:
+    name: "이름"
+    title: "음성 이름"
+    address: "음성 파일 주소"
+    adapter: "어댑터 파일 주소"
+    speaks: "언어"
+    reference: "녹음에서 하는 말"
+    source: "출처"
+    license: "사용 조건"
+    license_url: "사용 조건 주소"
+    state: "상태"
+  action:
+    listen: "듣기"
+    stop: "정지"
+  status:
+    loading: "음성을 불러오는 중"
+    fetching: "받는 중"
+    ready: "준비됨"
+    failed: "실패"
+  message:
+    none: "추가한 음성이 없습니다."
+    name_hint: "영문 소문자, 숫자, 하이픈"
+    name_shape: "영문 소문자로 시작하고 소문자, 숫자, 하이픈만 쓰세요."
+    name_taken: "이미 쓰는 이름입니다."
+    address_hint: "공개 GitHub 저장소의 .wav 파일 주소"
+    reference_hint: "녹음 파일에서 말하는 문장을 그대로 적으세요."
+    unfilled: "이 BMO에는 음성을 낼 장비가 없습니다."
+    unanswered: "음성 서비스가 응답하지 않습니다."
+    delete_ask: "음성을 삭제할까요?"
+    delete_effect: "이 음성을 쓰던 감독관은 원래 목소리로 돌아갑니다."
   error:
+    delete_failed: "음성을 삭제하지 못했습니다."
     no_user: "사용자 계정이 없는 로그인입니다."
     not_found: "음성을 찾을 수 없습니다."
     make_withheld: "음성을 추가할 권한이 없습니다."
@@ -4835,6 +4880,20 @@ personal_voices:
     no_sample: "이 언어는 미리 듣기를 지원하지 않습니다."
     reader_away: "음성 장비가 꺼져 있어 지금은 들을 수 없습니다."
     sample_failed: "음성을 재생하지 못했습니다."
+
+supervisor_choices:
+  title: "페르소나와 목소리"
+  label:
+    persona: "페르소나"
+    voice: "목소리"
+    original_persona: "원래 페르소나"
+    original_voice: "원래 목소리"
+    original_voice_named: "원래 목소리 ({name})"
+    installed: "설치한 음성"
+    own: "내 음성"
+  message:
+    loading: "페르소나와 목소리를 불러오는 중"
+    read_failed: "페르소나와 목소리를 불러오지 못했습니다."
 
 # The personal apps section (docs/web.md, 「Settings」, the personal apps section): a reader's own tools, made and run on
 # their PC, each with its version, when it was put and what it may reach.

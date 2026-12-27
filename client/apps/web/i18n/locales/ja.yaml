@@ -1720,6 +1720,7 @@ settings:
   title:
     settings: 設定
   label:
+    tab_agent_voices: "エージェントの声"
     supervisor: スーパーバイザー
     col_facts: "仕様"
     col_written: "作成"
@@ -4592,6 +4593,11 @@ apps:
 # the personal apps section and the administrator's platform app requests.
 app_catalogue:
   label:
+    persona_of: "{name}のペルソナ"
+    voice_speaks: "言語"
+    voice_source: "出典"
+    voice_license: "利用条件"
+    voice_size: "サイズ"
     item_gone: "自分の項目にありません"
     plugin_name: "キー"
     plugin_name_hint: "アドレスに使われます。初回の共有でのみ決めます。"
@@ -4757,6 +4763,9 @@ app_catalogue:
     install_plugin: "プラグインをインストールしますか?"
     update_plugin: "プラグインをアップデートしますか?"
   message:
+    persona_personal: "個人情報があれば削除してください。"
+    persona_empty: "{name}のペルソナの文章が空です。"
+    persona_placeholders: "{name}の{keys}プレースホルダーを実際の文章に置き換えてください。"
     share_unreached: "PCがオフのため、アプリとMCPサーバーを読み取れません。"
     link_https: "リンクには https:// のアドレスのみ入力できます。"
     plugin_name_shape: "英小文字で始め、英小文字、数字、-、_ を64文字以内で入力してください。"
@@ -4795,6 +4804,8 @@ app_catalogue:
     loading: "マーケットプレイスを読み込み中…"
     registry_loading: "レジストリを読み込み中…"
   error:
+    personas_unread: "ペルソナを読み込めませんでした。"
+    voices_unread: "音声を読み込めませんでした。"
     read_failed: "マーケットプレイスを読み込めませんでした。"
     github_failed: リポジトリを読み込めませんでした。
     act_failed: 依頼を処理できませんでした。
@@ -4830,7 +4841,41 @@ app_catalogue:
     listing_refused: "紹介情報を保存できませんでした。リンクは https のアドレス、アイコンは 64KB までです。"
 
 personal_voices:
+  title:
+    group: "自分の音声"
+    add: "音声を追加"
+  label:
+    name: "名前"
+    title: "音声名"
+    address: "音声ファイルのアドレス"
+    adapter: "アダプターファイルのアドレス"
+    speaks: "言語"
+    reference: "録音で話している言葉"
+    source: "出典"
+    license: "利用条件"
+    license_url: "利用条件のアドレス"
+    state: "状態"
+  action:
+    listen: "試聴"
+    stop: "停止"
+  status:
+    loading: "音声を読み込み中"
+    fetching: "取得中"
+    ready: "準備完了"
+    failed: "失敗"
+  message:
+    none: "追加した音声はありません。"
+    name_hint: "英小文字、数字、ハイフン"
+    name_shape: "英小文字で始め、小文字、数字、ハイフンだけを使ってください。"
+    name_taken: "すでに使われている名前です。"
+    address_hint: "公開GitHubリポジトリの.wavファイルのアドレス"
+    reference_hint: "録音で話している文をそのまま入力してください。"
+    unfilled: "このBMOには音声を出す機器がありません。"
+    unanswered: "音声サービスが応答しません。"
+    delete_ask: "音声を削除しますか？"
+    delete_effect: "この音声を使っていたスーパーバイザーは元の声に戻ります。"
   error:
+    delete_failed: "音声を削除できませんでした。"
     no_user: "ユーザーアカウントのないログインです。"
     not_found: "音声が見つかりません。"
     make_withheld: "音声を追加する権限がありません。"
@@ -4842,6 +4887,20 @@ personal_voices:
     no_sample: "この言語は試聴できません。"
     reader_away: "音声機器が停止しているため、今は聞けません。"
     sample_failed: "音声を再生できませんでした。"
+
+supervisor_choices:
+  title: "ペルソナと声"
+  label:
+    persona: "ペルソナ"
+    voice: "声"
+    original_persona: "元のペルソナ"
+    original_voice: "元の声"
+    original_voice_named: "元の声（{name}）"
+    installed: "インストールした音声"
+    own: "自分の音声"
+  message:
+    loading: "ペルソナと声を読み込み中"
+    read_failed: "ペルソナと声を読み込めませんでした。"
 
 personal_apps:
   label:

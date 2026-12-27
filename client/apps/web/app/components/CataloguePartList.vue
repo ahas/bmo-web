@@ -23,6 +23,21 @@
             <TranslatedText v-else-if="text.text !== ''" :text="text.text" kind="document" text-class="break-words text-sm" />
           </template>
 
+          <!-- What a voice speaks, where it came from, the terms it is used under and what it takes to fetch. -->
+          <dl v-if="part.voice !== null" class="pair-list gap-x-4 gap-y-1 text-sm">
+            <dt class="text-muted">{{ $t("app_catalogue.label.voice_speaks") }}</dt>
+            <dd class="break-words text-default">{{ languageOf(part.voice.speaks) }}</dd>
+            <dt class="text-muted">{{ $t("app_catalogue.label.voice_source") }}</dt>
+            <dd class="break-words text-default">{{ part.voice.source }}</dd>
+            <dt class="text-muted">{{ $t("app_catalogue.label.voice_license") }}</dt>
+            <dd class="break-words text-default">
+              <ULink v-if="part.voice.licenseUrl !== null" :to="part.voice.licenseUrl" target="_blank" rel="noopener noreferrer" external class="text-primary underline underline-offset-2">{{ part.voice.license }}</ULink>
+              <template v-else>{{ part.voice.license }}</template>
+            </dd>
+            <dt class="text-muted">{{ $t("app_catalogue.label.voice_size") }}</dt>
+            <dd class="tabular-nums text-default">{{ fileSizeText(part.voice.files.reduce((sum, file) => sum + file.bytes, 0)) }}</dd>
+          </dl>
+
           <ul v-if="part.kind === 'skill' && asksNothing(part)" class="flex min-w-0 flex-col gap-1 text-sm">
             <li class="text-default">{{ $t("app_catalogue.label.skill_permissions") }}</li>
             <li class="break-keep text-muted">{{ $t("app_catalogue.label.skill_permissions_note") }}</li>
@@ -70,6 +85,7 @@
 </template>
 
 <script setup lang="ts">
+import { fileSizeText } from "#shared/file-sizes";
 import { KIND_ICONS, KIND_POINTS, KIND_WORDS, POINT_TEXTS, connectionRows, lessonsText, localized } from "~/domain/app-catalogue";
 
 import type { PermissionReach } from "#shared/app-permissions";
@@ -99,6 +115,7 @@ const groups = computed(() => {
   return kinds.map((kind) => ({ kind, parts: props.parts.filter((part) => part.kind === kind) }));
 });
 
+const languageOf = (tag: string) => new Intl.DisplayNames([locale.value], { type: "language" }).of(tag) ?? tag;
 const titleOf = (part: CataloguePart) => localized(part.titles, locale.value, props.language).text || part.name;
 const asksNothing = (part: CataloguePart) => part.permissions.network.length === 0 && part.permissions.secrets.length === 0;
 const told = (part: CataloguePart) => (part.kind === "app" ? (props.tools[part.name] ?? "") : "");

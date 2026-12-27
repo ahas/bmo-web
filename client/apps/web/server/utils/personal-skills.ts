@@ -1,5 +1,6 @@
-import { parseYAML, stringifyYAML } from "confbox";
+import { stringifyYAML } from "confbox";
 
+import { markdownParts } from "#shared/markdown-parts";
 import { skillName } from "#shared/personal-skills";
 import { wording } from "#shared/wording";
 
@@ -68,31 +69,6 @@ export async function ownSkills(signed: SignedIn): Promise<PersonalSkills> {
   return { skills: (read.skills ?? []).map(skillOf).toSorted((one, other) => one.name.localeCompare(other.name)) };
 }
 
-/** `SKILL.md` cut into its front matter and its body. The fence is the front matter's own lines, `---` alone on a line
- * opening the file and closing the YAML; what stands between them is read by confbox as YAML. A file with no front
- * matter is all body. */
-export function skillParts(text: string): { front: Record<string, unknown>; body: string } {
-  const lines = text.replace(/^﻿/, "").split(/\r?\n/);
-
-  if (lines[0]?.trim() !== "---") return { front: {}, body: text };
-
-  const closing = lines.findIndex((line, at) => at > 0 && line.trim() === "---");
-
-  if (closing === -1) return { front: {}, body: text };
-
-  let front: unknown;
-
-  try {
-    front = parseYAML(lines.slice(1, closing).join("\n"));
-  } catch {
-    front = {};
-  }
-
-  const body = lines.slice(closing + 1).join("\n").replace(/^\n+/, "");
-
-  return { front: front !== null && typeof front === "object" && !Array.isArray(front) ? (front as Record<string, unknown>) : {}, body };
-}
-
 /** `SKILL.md` written from a form: the front matter it stood with, its name and description set, then the body. */
 export function skillFile(front: Record<string, unknown>, name: string, save: SkillSave): string {
   const matter = stringifyYAML({ ...front, name, description: save.description.trim() }).trimEnd();
@@ -116,7 +92,7 @@ function filesOf(read: AgencySkill): Record<string, string> {
 /** A skill as its form reads it. */
 export function skillForm(name: string, read: AgencySkill): SkillForm {
   const files = filesOf(read);
-  const { front, body } = skillParts(files[SKILL_FILE] ?? "");
+  const { front, body } = markdownParts(files[SKILL_FILE] ?? "");
   const references: SkillReference[] = Object.entries(files)
     .filter(([path]) => path !== SKILL_FILE)
     .map(([path, text]) => ({ path, text }))
@@ -150,7 +126,7 @@ export async function saveSkill(signed: SignedIn, name: string, save: SkillSave)
     throw error;
   });
   const files = standing === null ? {} : filesOf(standing);
-  const { front } = skillParts(files[SKILL_FILE] ?? "");
+  const { front } = markdownParts(files[SKILL_FILE] ?? "");
 
   await agencyRoute("PUT", `/personal-skills/${accountOf(signed)}/${name}`, { files: { ...files, [SKILL_FILE]: skillFile(front, name, save) } }, CALL);
 

@@ -3446,6 +3446,12 @@ it is handed and is lent to unit screens (「Lent editors」).
   설정하게 해줘. 지금처럼 셀 누르면 그 값 설정하게 하는 방식은 폐기.」 A switch shows as 켬 or 끔 in its cell. The more-menu
   keeps the row's other acts — its session, a removal — and never its settings. Dialogs are the
   row's settings and asking once before a removal. 
+- **A supervisor's own settings hold its persona and voice** (the agency's `docs/supervisors.md`, 「A chosen persona
+  and voice」): each the supervisor's own, or one its owner installed from the marketplace, and for the voice one they
+  added. A voice still being fetched or failed stands disabled, with why, and where nothing speaks the voice is not
+  chosen and says so. The sample of the voice chosen is heard where the supervisor is the reader's own. The kinds that
+  moved alone are sent with the form's one save (`PUT /api/supervisors/{name}/choices`), which a supervisor's owner
+  reaches whatever sections they hold.
 - **A supervisor's own settings hold its 이름 표시** (the agency's `docs/supervisors.md`, 「Its name tag」): the words its
   answers carry before them where they go out in its owner's own account, an emoji in it as written, one line of
   at most forty characters. The field stands empty where none is set, its placeholder the default the receiver
@@ -8401,6 +8407,11 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
     `DELETE /api/account/voiceprint` call the receiver's `/accounts/{account}/voices` and
     `/accounts/{account}/voices/{key}` (its `docs/api.md`) with the account set to the signed-in account's number and
     to nothing the request carries; `DELETE` takes the voice's `key` in its query, and no answer holds a print.
+    The 에이전트 목소리 tab lists the voices the reader added for their agents (`/api/account/personal-voices`): each
+    with its language, source and state, why a failed one failed, its sample heard, shared to the marketplace once
+    ready, and deleted once asked. 음성 추가 takes the addresses of its files in a public GitHub repository, what the
+    recording says, and its source and terms of use. A list holding a voice still being fetched is read again until
+    none is.
   - **메신저 계정 sets the messenger account the reader uses on each chat service** (docs/accounts.md, 「A person's
     messenger accounts」): each chat service the receiver lists stands as a row under its name in the pack (「A chat road's name」), and after them each node service a unit declared (docs/accounts.md, 「Node services」) under the name it declares, read through a node alone and saying 내 PC에 이 프로그램이 설치돼 있고 로그인돼 있어야 해요. for what must stand there, each row saying the account set there, 선택
     안 함 where none is, `내 로그인 · {handle}` or `{node}에 로그인된 계정`, the node by its label, and
@@ -10702,7 +10713,12 @@ address is read with no share offered.
 - **Install and update ask first,** in one dialog opened by the page and by the installs from outside: every item the
   plugin holds with what it asks for, the lessons it carries, what is left out (a hook warned of), and for an update
   what is added, removed and asks for more than the reader's version.
-- **Sharing** is one dialog in three tabs: 구성 항목 picks among the reader's own apps, MCP servers and skills; 소개 is
+- **What a plugin holds** names for a voice the language it speaks, its source, its terms of use (a link where it has
+  an address) and the size of its files.
+- **Sharing** is one dialog in three tabs: 구성 항목 picks among the reader's own apps, MCP servers, skills, ready
+  voices and their supervisors' personas, a picked persona's words edited before they go with a note to take out
+  personal information, one with no words or a placeholder left refused; a new version opens with the last version's
+  words; 소개 is
   the key, given on the first share only, and the listing (name, description, category, details, SVG icon, links);
   공유 대상 is the scopes the organisation allows, people, groups and units already named being kept. A share under a
   key the reader already uses is a new version of that plugin and opens with what the last one held. Only the listing

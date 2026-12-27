@@ -1720,6 +1720,7 @@ settings:
   title:
     settings: 设置
   label:
+    tab_agent_voices: "代理声音"
     supervisor: 主管
     col_facts: "配置"
     col_written: "写入时间"
@@ -4592,6 +4593,11 @@ apps:
 # the personal apps section and the administrator's platform app requests.
 app_catalogue:
   label:
+    persona_of: "{name}的人设"
+    voice_speaks: "语言"
+    voice_source: "来源"
+    voice_license: "使用条件"
+    voice_size: "大小"
     item_gone: "不在你的项目中"
     plugin_name: "键名"
     plugin_name_hint: "用于地址，仅在首次共享时设置。"
@@ -4757,6 +4763,9 @@ app_catalogue:
     install_plugin: "要安装此插件吗？"
     update_plugin: "要更新此插件吗？"
   message:
+    persona_personal: "如有个人信息，请删除。"
+    persona_empty: "{name}的人设内容为空。"
+    persona_placeholders: "请将{name}中的{keys}占位符替换为实际内容。"
     share_unreached: "电脑已关机，无法读取应用和 MCP 服务器。"
     link_https: "链接只能填写 https:// 地址。"
     plugin_name_shape: "请以小写字母开头，使用小写字母、数字、- 和 _，最多 64 个字符。"
@@ -4795,6 +4804,8 @@ app_catalogue:
     loading: "正在加载插件市场…"
     registry_loading: "正在加载注册表…"
   error:
+    personas_unread: "无法加载人设。"
+    voices_unread: "无法加载语音。"
     read_failed: "无法加载插件市场。"
     github_failed: 无法读取仓库。
     act_failed: 无法处理请求。
@@ -4830,7 +4841,41 @@ app_catalogue:
     listing_refused: "无法保存简介信息。链接必须是 https 地址，图标最大 64KB。"
 
 personal_voices:
+  title:
+    group: "我的语音"
+    add: "添加语音"
+  label:
+    name: "名称"
+    title: "语音名称"
+    address: "语音文件地址"
+    adapter: "适配器文件地址"
+    speaks: "语言"
+    reference: "录音中说的话"
+    source: "来源"
+    license: "使用条件"
+    license_url: "使用条件地址"
+    state: "状态"
+  action:
+    listen: "试听"
+    stop: "停止"
+  status:
+    loading: "正在加载语音"
+    fetching: "正在获取"
+    ready: "已就绪"
+    failed: "失败"
+  message:
+    none: "尚未添加语音。"
+    name_hint: "小写字母、数字和连字符"
+    name_shape: "以小写字母开头，只能使用小写字母、数字和连字符。"
+    name_taken: "该名称已被使用。"
+    address_hint: "公开 GitHub 仓库中 .wav 文件的地址"
+    reference_hint: "请按原样输入录音中说的句子。"
+    unfilled: "此 BMO 没有可发声的设备。"
+    unanswered: "语音服务没有响应。"
+    delete_ask: "要删除该语音吗？"
+    delete_effect: "使用该语音的主管将恢复原来的声音。"
   error:
+    delete_failed: "无法删除语音。"
     no_user: "该登录没有用户账号。"
     not_found: "找不到该语音。"
     make_withheld: "你没有添加语音的权限。"
@@ -4842,6 +4887,20 @@ personal_voices:
     no_sample: "该语言不支持试听。"
     reader_away: "语音设备已关闭，目前无法试听。"
     sample_failed: "无法播放语音。"
+
+supervisor_choices:
+  title: "人设和声音"
+  label:
+    persona: "人设"
+    voice: "声音"
+    original_persona: "原人设"
+    original_voice: "原声音"
+    original_voice_named: "原声音（{name}）"
+    installed: "已安装的语音"
+    own: "我的语音"
+  message:
+    loading: "正在加载人设和声音"
+    read_failed: "无法加载人设和声音。"
 
 personal_apps:
   label:

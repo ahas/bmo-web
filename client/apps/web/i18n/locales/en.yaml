@@ -1716,6 +1716,7 @@ settings:
   title:
     settings: Settings
   label:
+    tab_agent_voices: "Agent voices"
     supervisor: Supervisor
     col_facts: "Specs"
     col_written: "Written"
@@ -4574,6 +4575,11 @@ apps:
 # the personal apps section and the administrator's platform app requests.
 app_catalogue:
   label:
+    persona_of: "{name} persona"
+    voice_speaks: "Language"
+    voice_source: "Source"
+    voice_license: "Terms of use"
+    voice_size: "Size"
     item_gone: "Not among your items"
     plugin_name: "Key"
     plugin_name_hint: "Used in the address. Set only on the first share."
@@ -4739,6 +4745,9 @@ app_catalogue:
     install_plugin: "Install the plugin?"
     update_plugin: "Update the plugin?"
   message:
+    persona_personal: "Remove any personal information."
+    persona_empty: "The persona text of {name} is empty."
+    persona_placeholders: "Replace the placeholders {keys} of {name} with real words."
     share_unreached: "Your PC is off, so apps and MCP servers cannot be read."
     link_https: "Links must be https:// addresses."
     plugin_name_shape: "Start with a lower-case letter; use lower-case letters, digits, - and _, up to 64 characters."
@@ -4777,6 +4786,8 @@ app_catalogue:
     loading: "Loading the marketplace…"
     registry_loading: "Loading the registry…"
   error:
+    personas_unread: "Could not load the personas."
+    voices_unread: "Could not load the voices."
     read_failed: "The marketplace could not be loaded."
     github_failed: The repository could not be read.
     act_failed: The request could not be done.
@@ -4812,7 +4823,41 @@ app_catalogue:
     listing_refused: "The listing could not be saved. A link must be an https address, and an icon at most 64 KB."
 
 personal_voices:
+  title:
+    group: "My voices"
+    add: "Add voice"
+  label:
+    name: "Name"
+    title: "Voice name"
+    address: "Voice file address"
+    adapter: "Adapter file address"
+    speaks: "Language"
+    reference: "Words spoken in the recording"
+    source: "Source"
+    license: "Terms of use"
+    license_url: "Terms of use address"
+    state: "State"
+  action:
+    listen: "Listen"
+    stop: "Stop"
+  status:
+    loading: "Loading voices"
+    fetching: "Fetching"
+    ready: "Ready"
+    failed: "Failed"
+  message:
+    none: "No voices added."
+    name_hint: "Lowercase letters, digits and hyphens"
+    name_shape: "Start with a lowercase letter and use lowercase letters, digits and hyphens only."
+    name_taken: "This name is already in use."
+    address_hint: "Address of a .wav file in a public GitHub repository"
+    reference_hint: "Write the sentence the recording says, word for word."
+    unfilled: "This BMO has no equipment to speak with."
+    unanswered: "The voice service is not answering."
+    delete_ask: "Delete this voice?"
+    delete_effect: "Supervisors speaking in it go back to their original voice."
   error:
+    delete_failed: "Could not delete the voice."
     no_user: "This login has no user account."
     not_found: "The voice was not found."
     make_withheld: "You are not allowed to add a voice."
@@ -4824,6 +4869,20 @@ personal_voices:
     no_sample: "There is no sample in this language."
     reader_away: "The voice device is off, so it cannot be heard now."
     sample_failed: "The voice could not be played."
+
+supervisor_choices:
+  title: "Persona and voice"
+  label:
+    persona: "Persona"
+    voice: "Voice"
+    original_persona: "Original persona"
+    original_voice: "Original voice"
+    original_voice_named: "Original voice ({name})"
+    installed: "Installed voices"
+    own: "My voices"
+  message:
+    loading: "Loading persona and voice"
+    read_failed: "Could not load the persona and voice."
 
 personal_apps:
   label:

@@ -1,6 +1,6 @@
 <template>
-  <!-- The voice section (docs/web.md, 「Settings」, the voice section): this browser's audio devices and the voices saved
-       for the reader from their live talks, each deleted once asked. -->
+  <!-- The voice section (docs/web.md, 「Settings」, the voice section): this browser's audio devices, the voices saved
+       for the reader from their live talks, each deleted once asked, and the voices they added for their agents. -->
   <div class="flex flex-col gap-6">
     <DialogTabs v-model="tab" :tabs="tabs" :aria-label="$t('common.aria.dialog_tabs')" reading flush>
       <template #audio>
@@ -31,6 +31,9 @@
       </template>
     </SettingsGroup>
       </template>
+      <template #agent-voices>
+        <SettingsOwnVoices />
+      </template>
     </DialogTabs>
   </div>
 </template>
@@ -56,7 +59,8 @@ const dropping = ref("");
 const tab = ref("audio");
 const tabs = computed(() => [
   { value: "audio", label: t("settings.label.tab_audio") },
-  { value: "voices", label: t("settings.label.tab_voices") }
+  { value: "voices", label: t("settings.label.tab_voices") },
+  { value: "agent-voices", label: t("settings.label.tab_agent_voices") }
 ]);
 
 function descriptionOf(voice: VoicePrint): string {

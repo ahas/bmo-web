@@ -7,6 +7,7 @@ import { standInHandler } from "../../support/route-handler";
 import { answer, standIn } from "../../support/units";
 
 import type { RouteEvent } from "../../support/nitro";
+import { forgetSectionAccess } from "../../../apps/web/server/utils/section-access";
 
 // A supervisor changed or removed (docs/web.md, 「Access」): a member whose supervisors section writes passes the route
 // scope, and then changes or removes their own account's BMO alone — one the agency files under them — every other
@@ -61,7 +62,8 @@ const CHANGES: { name: string; method: string; path: (agent: string) => string; 
   { name: "change", method: "PATCH", path: (agent) => `/api/supervisors/${agent}`, handler: await routeOf(import("../../../apps/web/server/api/supervisors/[name].patch")), body: { label: "A label" } },
   { name: "remove", method: "DELETE", path: (agent) => `/api/supervisors/${agent}`, handler: await routeOf(import("../../../apps/web/server/api/supervisors/[name].delete")) },
   { name: "settings", method: "PATCH", path: (agent) => `/api/supervisors/${agent}/settings`, handler: await routeOf(import("../../../apps/web/server/api/supervisors/[name]/settings.patch")), body: {} },
-  { name: "sleep", method: "PUT", path: (agent) => `/api/supervisors/${agent}/sleep`, handler: await routeOf(import("../../../apps/web/server/api/supervisors/[name]/sleep.put")), body: { on: false, hour: null } }
+  { name: "sleep", method: "PUT", path: (agent) => `/api/supervisors/${agent}/sleep`, handler: await routeOf(import("../../../apps/web/server/api/supervisors/[name]/sleep.put")), body: { on: false, hour: null } },
+  { name: "choices", method: "PUT", path: (agent) => `/api/supervisors/${agent}/choices`, handler: await routeOf(import("../../../apps/web/server/api/supervisors/[name]/choices.put")), body: { persona: null } }
 ];
 
 // What the route scope and then the route answer a request: the scope's refusal, or the route's own status.
@@ -100,6 +102,20 @@ describe("a supervisor changed or removed by a member whose supervisors section 
       expect(await answered(change, `u${MEMBER}`)).not.toBe(404);
     });
   }
+});
+
+describe("a supervisor's choices, read by a member with no supervisors section", () => {
+  test("opens for their own and is absent for another account's", async () => {
+    service.sections.set(MEMBER, new Map());
+    forgetSectionAccess(String(MEMBER));
+    session = { user: { name: "member", id: MEMBER }, sid: "bmo.sid=member", administrator: false };
+    const read = { name: "choices", method: "GET", path: (agent: string) => `/api/supervisors/${agent}/choices`, handler: await routeOf(import("../../../apps/web/server/api/supervisors/[name]/choices.get")) };
+
+    expect(await answered(read, "u5")).toBe(404);
+    expect(await answered(read, `u${MEMBER}`)).not.toBe(404);
+    service.sections.set(MEMBER, new Map([["supervisors", { read: true, write: true }]]));
+    forgetSectionAccess(String(MEMBER));
+  });
 });
 
 describe("a supervisor changed or removed by the administrator", () => {

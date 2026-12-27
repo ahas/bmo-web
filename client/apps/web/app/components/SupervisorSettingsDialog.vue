@@ -1,6 +1,6 @@
 <template>
   <!-- A supervisor's settings (docs/web.md, 「Agent management screen」, the agents tab): one form with one save at its foot,
-       its fields in tabs as an agent's are — its own settings, output languages, sleep and memory sharing in one, its
+       its fields in tabs as an agent's are — the persona and voice it is given, its own settings, output languages, sleep and memory sharing in one, its
        live talk in another; for a supervisor whose sends its settings'
        pieces make its generation settings, reference, persona and system prompt, and for the one whose sends its window
        makes the texts its system prompt is composed of. Every tab stays mounted while another is shown, so a change made
@@ -28,6 +28,8 @@
               <PictureSetting kind="agent" :subject="supervisor.name" :avatar="agentPicture(supervisor, faces)" />
             </div>
           </SettingsGroup>
+
+          <SupervisorChoiceFields ref="choiceBlock" :name="props.name" :owned="owned" />
 
           <SupervisorFields ref="supervisorBlock" :supervisor="supervisor" :call-names="!ownBmo" @saved="(saved) => (supervisor = saved)" @unsaved="(held) => (roadUnsaved = held)" />
 
@@ -106,14 +108,10 @@ const signedId = useSignedUser();
 // The reader's own BMO, whose profile above holds its name, its call names and its picture: a supervisor of their own
 // account, and for an administrator, whose account every platform supervisor stands under, the one named after it.
 const administrator = useAdministrator();
-const ownBmo = computed(
-  () =>
-    supervisor.value !== null &&
-    supervisor.value.ownerAccount !== null &&
-    signedId.value !== null &&
-    String(signedId.value) === String(supervisor.value.ownerAccount) &&
-    (!administrator.value || supervisor.value.name === `u${signedId.value}`)
+const owned = computed(
+  () => supervisor.value !== null && supervisor.value.ownerAccount !== null && signedId.value !== null && String(signedId.value) === String(supervisor.value.ownerAccount)
 );
+const ownBmo = computed(() => owned.value && (!administrator.value || supervisor.value?.name === `u${signedId.value}`));
 // The picture set for it, its face; it is kept under a number its words stand under, so it is set only once the
 // receiver names one.
 const faces = useAgentFaces();
@@ -124,7 +122,7 @@ const numbered = computed(() => faceRows.value.some((face) => face.name === prop
 const tab = ref("general");
 const attached = useAttached();
 const tabs = computed(() => [
-  { value: "general", label: t("agents.label.agent_tab_general"), fields: ["supervisor", "own", "language", "sleep"] },
+  { value: "general", label: t("agents.label.agent_tab_general"), fields: ["choice", "supervisor", "own", "language", "sleep"] },
   ...(attached.value.speech ? [{ value: "live", label: t("agents.title.live_talk"), fields: ["live"] }] : []),
   ...(supervisor.value?.promptShape === "pieces" || supervisor.value?.promptShape === "window"
     ? [{ value: "prompt", label: t("agents.label.agent_prompt"), fields: ["pieces", "documents"] }]
@@ -133,6 +131,7 @@ const tabs = computed(() => [
 
 // The blocks whose save was refused.
 const blocks = {
+  choice: useTemplateRef<{ refused: boolean }>("choiceBlock"),
   supervisor: useTemplateRef<{ refused: boolean }>("supervisorBlock"),
   live: useTemplateRef<{ refused: boolean }>("liveBlock"),
   language: useTemplateRef<{ refused: boolean }>("languageBlock"),

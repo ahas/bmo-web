@@ -1,4 +1,6 @@
-import type { LiveBeat } from "#shared/live-talk";
+import { joinedBeats, NOTHING_BEATEN } from "#shared/live-talk";
+
+import type { LiveBeaten } from "#shared/live-talk";
 
 // Where a live talk's sound stopped (docs/web.md, 「The live talk's socket」): each talk's last sound, held across its
 // sockets, and what its browser said of itself since. Times and codes alone, never anything said.
@@ -12,7 +14,7 @@ const CONSOLE_CLOSES: ReadonlySet<number> = new Set([1011, 1013]);
 
 export type LiveGapPlace = "phone" | "network" | "console";
 
-export interface LiveGap extends Omit<LiveBeat, "n"> {
+export interface LiveGap extends LiveBeaten {
   where: LiveGapPlace;
   // None where the console started since the sound stopped, which then lasted an unknown time.
   gapMs: number | null;
@@ -21,31 +23,16 @@ export interface LiveGap extends Omit<LiveBeat, "n"> {
   uptimeMs: number;
 }
 
-type Said = Omit<LiveBeat, "n">;
-
 interface Talk {
   soundAt: number | null;
   touchedAt: number;
   lateMs: number;
   // The gap the sound is back from, told at the next beat.
   gap: { ms: number | null; lateMs: number } | null;
-  said: Said;
+  said: LiveBeaten;
 }
 
-const NOTHING: Said = { sleptMs: 0, unmadeMs: 0, hidden: false, offline: false, broke: null };
-
-/** Two beats' words as one. */
-export function joinedBeats(one: Said, next: Said): Said {
-  return {
-    sleptMs: Math.max(one.sleptMs, next.sleptMs),
-    unmadeMs: Math.max(one.unmadeMs, next.unmadeMs),
-    hidden: one.hidden || next.hidden,
-    offline: one.offline || next.offline,
-    broke: next.broke ?? one.broke
-  };
-}
-
-function placeOf(gapMs: number, lateMs: number, said: Said): LiveGapPlace {
+function placeOf(gapMs: number, lateMs: number, said: LiveBeaten): LiveGapPlace {
   if (Math.max(said.sleptMs, said.unmadeMs) >= gapMs / 2) return "phone";
   if (lateMs >= gapMs / 2 || (said.broke !== null && CONSOLE_CLOSES.has(said.broke))) return "console";
 
@@ -76,7 +63,7 @@ export class LiveGaps {
     if (ms >= GAP_MS) {
       talk.gap = { ms, lateMs: Math.max(talk.lateMs, this.lateAt(now)) };
     } else if (talk.gap === null) {
-      talk.said = NOTHING;
+      talk.said = NOTHING_BEATEN;
     }
 
     talk.soundAt = until;
@@ -85,7 +72,7 @@ export class LiveGaps {
   }
 
   /** The gap the sound is back from, where this beat is the first to follow it. */
-  beat(key: string, said: Said, now: number): LiveGap | null {
+  beat(key: string, said: LiveBeaten, now: number): LiveGap | null {
     const talk = this.talk(key, now);
     const { gap } = talk;
 
@@ -99,7 +86,7 @@ export class LiveGaps {
     const where = gap.ms === null ? "console" : placeOf(gap.ms, gap.lateMs, told);
 
     talk.gap = null;
-    talk.said = NOTHING;
+    talk.said = NOTHING_BEATEN;
 
     return { where, gapMs: gap.ms, lateMs: gap.lateMs, uptimeMs: now - this.startedAt, ...told };
   }
@@ -128,7 +115,7 @@ export class LiveGaps {
     let talk = this.talks.get(key);
 
     if (talk === undefined) {
-      talk = { soundAt: null, touchedAt: now, lateMs: 0, gap: null, said: NOTHING };
+      talk = { soundAt: null, touchedAt: now, lateMs: 0, gap: null, said: NOTHING_BEATEN };
       this.talks.set(key, talk);
     }
 

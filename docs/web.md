@@ -4589,10 +4589,15 @@ Four bounds keep it from growing forever.
   served under the console's own `/live-talk/`. It listens on the chosen microphone, the default one where that is
   gone, and how sure a voice must be follows the chosen input sensitivity (「Settings」, the voice section).
 - **A socket that breaks** is opened again (`app/domain/live-link.ts`) after 0.25 s, 0.5 s and then every second, for
-  60 s from the break (a socket that stood ten seconds ends the break), and the sound a part may still be cut from,
+  240 s from the break (a socket that stood ten seconds ends the break), and the sound a part may still be cut from,
   what no `part` or `quiet` has covered, is sent again first. Each socket is told with `at`, the sample of all the
   talk's sound its first one is. A refused one (1008), or one that says the talk is
   unavailable, ends the talk.
+- **A talk says its connection is uneven** where its words may not be reaching the server, in place of its state on
+  the full view and on the bar it shrinks to. The browser beats each second (`beat`, 「The live talk's socket」), and
+  the sign stands from a socket breaking, from a beat unanswered for 2 s or a first socket not open in 2 s, and while
+  a microphone that gave sound is muted or has given no frame for 2 s. After a break it goes once the new socket is
+  `ready` and has answered a beat sent behind the sound held.
 - **Lines made while the socket was broken** are read from `live-lines` as the next one is `ready`, and once more ten
   seconds on; a line already told is not played again.
 - **Turning the talk off** closes the microphone and the sound at once. Where something was being said, the pause that
@@ -4624,8 +4629,8 @@ Four bounds keep it from growing forever.
     cut the music; speaker mode keeps the phone out of call mode.
 - **A talk's device is opened one at a time** (`app/domain/live-microphone.ts`): the next waits until the one before
   has stopped its tracks and closed its sound contexts, and a short pause after. A talk ends where its sound
-  contexts do not run, or the microphone stays muted, gives no frames, or has given nothing but zeros since it
-  opened. A talk that could not listen says why in a notice with a press to open it again, and turns speaker mode
+  contexts do not run, its track ends, or a microphone that has given nothing but zeros since it opened stays muted,
+  gives no frames or goes on giving zeros. One that has given sound ends no talk by stopping for a while. A talk that could not listen says why in a notice with a press to open it again, and turns speaker mode
   off unless the microphone was refused.
 - **`POST /api/rooms/{chatId}/live-microphone`** logs how a talk's microphone was opened and whether sound came in
   (`LiveMicrophone` of `shared/live-talk.ts`) in one line and answers 204, so it is read where no sound reached the

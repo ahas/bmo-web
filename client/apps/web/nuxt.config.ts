@@ -31,6 +31,8 @@ export default defineNuxtConfig({
   // brings」); bmo-ui's `docs/console-bundles.md` is the contract.
   extends: ["bmo-ui"],
   modules: ["./modules/console-shared", "./modules/live-talk-assets", "./modules/third-party-licenses", "nuxt-auth-utils", "@nuxtjs/i18n"],
+  // Marks first drawn when the network is down, so they are built in rather than asked of the server.
+  icon: { clientBundle: { icons: ["material-symbols:signal-disconnected"] } },
   // The console's own styles, stated after the layers' (the conversation's measures and colours, its
   // documents and its interface faces); what bmo-ui's stylesheet carries is the layer's.
   css: ["~/assets/css/main.css"],

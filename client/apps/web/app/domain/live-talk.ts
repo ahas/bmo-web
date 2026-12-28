@@ -4,7 +4,7 @@ import { LiveLink } from "./live-link";
 import { LIVE_WAITS, MicFeed, PER_MS } from "./live-sound";
 import { WaitingSounds } from "./live-waiting";
 
-import type { TalkSocket } from "./live-link";
+import type { LinkDeps, TalkSocket } from "./live-link";
 import type { TalkWaits } from "./live-sound";
 import type { WaitingPlayer } from "./live-waiting";
 import type { LivePlace, LiveSocketEvent, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase, VoiceFault } from "#shared/live-talk";
@@ -86,6 +86,8 @@ export interface EarHandlers {
   // A voice that is surely speech has begun.
   started: () => void;
   failed: (error: unknown) => void;
+  // A microphone that gave sound gives none for now, or gives it again.
+  stalled: (on: boolean) => void;
 }
 
 export interface SoundEvents {
@@ -225,6 +227,10 @@ export interface TalkDeps {
   now: () => number;
   // Runs once after a while; answers how to call that off.
   after: (ms: number, run: () => void) => () => void;
+  every: LinkDeps["every"];
+  page: LinkDeps["page"];
+  // Whether what is said is not getting through, from the microphone or on the way to the server.
+  uneven: (on: boolean) => void;
   // A number from 0 up to 1, by which the waiting sounds are picked and spaced.
   random: () => number;
   changed: (state: LiveState) => void;
@@ -277,6 +283,9 @@ export class LiveTalk {
   private hushed = false;
   // The engine hears a part being said.
   private hearing = false;
+  private stalled = false;
+  private unreached = false;
+  private uneven = false;
   // The socket broke, and what was told meanwhile is still to be read.
   private missed = false;
   // Calls off the wait for the engine to hear the voice the browser heard begin.
@@ -352,6 +361,12 @@ export class LiveTalk {
 
           this.stop();
           this.deps.failed("mic", error);
+        },
+        stalled: (on) => {
+          if (run !== this.run) return;
+
+          this.stalled = on;
+          this.tellUneven();
         }
       });
 
@@ -365,8 +380,16 @@ export class LiveTalk {
       const link = new LiveLink({
         socket: (at) => this.deps.socket(since, at),
         after: this.deps.after,
+        every: this.deps.every,
         now: this.deps.now,
+        page: this.deps.page,
         event: (event) => this.event(link, event),
+        uneven: (on) => {
+          if (run !== this.run) return;
+
+          this.unreached = on;
+          this.tellUneven();
+        },
         broke: () => {
           if (run !== this.run) return;
 
@@ -430,6 +453,9 @@ export class LiveTalk {
     this.unheard?.();
     this.unheard = null;
     this.hearing = false;
+    this.stalled = false;
+    this.unreached = false;
+    this.tellUneven();
     this.missed = false;
     this.overTold = false;
     this.voicedAt = -Infinity;
@@ -969,6 +995,15 @@ export class LiveTalk {
   private caption(captions: Captions): void {
     this.captions = captions;
     this.deps.caption(captions);
+  }
+
+  private tellUneven(): void {
+    const on = this.stalled || this.unreached;
+
+    if (this.uneven === on) return;
+
+    this.uneven = on;
+    this.deps.uneven(on);
   }
 
   // Which state an open talk is in, by what stands now.

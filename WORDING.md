@@ -173,6 +173,8 @@
 - the session that answers a live talk → 답변 세션, its choices 별도 세션 (the default) and 현재 세션; the model of the
   separate one left unset → 감독관과 같은 모델; whether the two pass words to each other → 세션 간 소통. Never 스피커,
   띵커, 대화 에이전트, 핸드오프.
+- what a live talk says in place of its state while what is said does not reach the server → 연결 불안정. Never 연결
+  끊김 (a node's state), 네트워크 오류, 연결이 고르지 않음.
 - a supervisor's session kept for one room alone, its switch on the room's 대화상대 and in the dialogs that name it →
   방 전용 세션. Never 별도 세션 (the live talk's), 전용 프로그램, 개별 세션.
 - the supervisors a room names, which answer it → 부를 수 있는 감독관; the agents already answering in the room are never
@@ -1314,6 +1316,7 @@
   translation writes that thing by its own word.
 - 감독관 → supervisor / スーパーバイザー / 主管.
 - 실시간 대화 → live talk / リアルタイム会話 / 实时对话.
+- 연결 불안정 → unstable connection / 接続が不安定 / 连接不稳定.
 - 프리셋 → preset / プリセット / 预设; 마인드맵 → mind map / マインドマップ / 思维导图.
 - 노드 → node / ノード / 节点; 링크 → link / リンク / 链接.
 - 파이프라인 → pipeline / パイプライン / 流水线; 연결선 → wire / 接続線 / 连线; 합류 → join / 合流 / 汇合.

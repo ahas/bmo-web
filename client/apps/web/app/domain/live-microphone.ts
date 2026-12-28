@@ -8,6 +8,8 @@ export const CLOSE_MS = 2_000;
 
 export const WATCH_EVERY_MS = 1_000;
 export const SILENT_MS = 8_000;
+// How long without a frame a microphone that has given sound is told stalled.
+export const STALLED_MS = 2_000;
 // Two steps of a sixteen-bit sample: at or under this nothing but zeros came in.
 const ZERO_PEAK = 2 / 32768;
 
@@ -76,6 +78,7 @@ export class MicrophoneWatch {
   speech = 0;
   voices = 0;
   muted = false;
+  private unframed = false;
   private at = 0;
   private seen = 0;
   private openMs = 0;
@@ -91,6 +94,7 @@ export class MicrophoneWatch {
 
   frame(speech: number, samples: Float32Array): void {
     this.frames++;
+    this.unframed = false;
     this.speech = Math.max(this.speech, speech);
 
     for (const sample of samples) this.peak = Math.max(this.peak, Math.abs(sample));
@@ -100,7 +104,16 @@ export class MicrophoneWatch {
     this.voices++;
   }
 
-  /** Asked every `WATCH_EVERY_MS`; a page that slept counts as two such steps at most. */
+  /** Why a microphone that has given sound gives none for now, which ends no talk; null while it does, or never has. */
+  get stalled(): Exclude<Silence, "zeros"> | null {
+    if (this.peak <= ZERO_PEAK) return null;
+    if (this.muted) return "muted";
+
+    return this.unframed ? "no-frames" : null;
+  }
+
+  /** Asked every `WATCH_EVERY_MS`; a page that slept counts as two such steps at most. Why the talk cannot listen,
+   * told only of a microphone that never gave sound. */
   silence(): Silence | null {
     const now = this.now();
     const passed = Math.min(now - this.at, 2 * WATCH_EVERY_MS);
@@ -110,12 +123,14 @@ export class MicrophoneWatch {
     this.mutedMs = this.muted ? this.mutedMs + passed : 0;
     this.unframedMs = this.frames === this.seen ? this.unframedMs + passed : 0;
     this.seen = this.frames;
+    this.unframed = this.unframedMs >= STALLED_MS;
 
+    // A quiet room, and a stall, after any sound are no fault.
+    if (this.peak > ZERO_PEAK) return null;
     if (this.mutedMs >= SILENT_MS) return "muted";
     if (this.unframedMs >= SILENT_MS) return "no-frames";
 
-    // A quiet room after any sound is no fault.
-    return this.openMs >= SILENT_MS && this.peak <= ZERO_PEAK ? "zeros" : null;
+    return this.openMs >= SILENT_MS ? "zeros" : null;
   }
 }
 

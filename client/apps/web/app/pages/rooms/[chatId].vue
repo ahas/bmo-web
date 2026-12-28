@@ -141,6 +141,7 @@
               <RoomLiveStage
                 v-model:open="liveFull"
                 :state="liveState"
+                :uneven="liveUneven"
                 :taps="liveTaps"
                 :captions="liveCaptions"
                 :person="livePerson"
@@ -496,7 +497,7 @@
             <!-- What the next message answers or quotes: the whole message a reply answers and the passages chosen
                  from any, one chip each, until they are sent or dropped. -->
             <template v-if="replyTarget !== null || passageQuotes.length > 0 || (liveOn && !liveFull)" #lead>
-              <RoomLiveStatus v-if="liveOn && !liveFull" :state="liveState" :captions="liveCaptions" @enlarge="liveFull = true" @stop="stopTalk" />
+              <RoomLiveStatus v-if="liveOn && !liveFull" :state="liveState" :uneven="liveUneven" :captions="liveCaptions" @enlarge="liveFull = true" @stop="stopTalk" />
               <RoomQuoteChips v-if="replyTarget !== null || passageQuotes.length > 0" v-model:quotes="passageQuotes" :reply="replyTarget" @jump="jumpTo" @cancel-reply="cancelReply" />
             </template>
           </ChatComposer>
@@ -672,7 +673,7 @@ const roomFeed = useRoomFeed(t, chatId, () => {
   void followMove();
 });
 const quoteOrigins = useQuoteOrigins(chatId, roomFeed.messages);
-const { state: liveState, opening: liveOpening, times: liveTimes, captions: liveCaptions, voices: liveVoices, taps: liveTaps, speaker: liveSpeaker, toggleSpeaker: toggleLiveSpeaker, toggle: toggleLive, stop: stopLive, heard: liveHeard } = useLiveTalk(chatId, t, () => sessionActs.value?.liveWaits);
+const { state: liveState, opening: liveOpening, uneven: liveUneven, times: liveTimes, captions: liveCaptions, voices: liveVoices, taps: liveTaps, speaker: liveSpeaker, toggleSpeaker: toggleLiveSpeaker, toggle: toggleLive, stop: stopLive, heard: liveHeard } = useLiveTalk(chatId, t, () => sessionActs.value?.liveWaits);
 
 watch(roomFeed.messages, liveHeard);
 

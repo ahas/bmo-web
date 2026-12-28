@@ -75,7 +75,9 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
   let speaker = false;
   let askedAt = performance.now();
   let fault: unknown = null;
+  // Why the talk could not listen, or why the microphone last stalled.
   let silence: Silence | null = null;
+  let stalled = false;
   let pieces: PieceSpeaker | null = null;
   // Sounds nothing here: a line another device sounds is played on it for the spectrum alone.
   let follower: PieceSpeaker | null = null;
@@ -101,6 +103,15 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
   const fail = (error: unknown): void => {
     fault = error;
     handlers.failed(error);
+  };
+  const lookStalled = (): void => {
+    const why = watch.stalled;
+
+    silence = why ?? silence;
+    if ((why !== null) === stalled) return;
+
+    stalled = why !== null;
+    handlers.stalled(stalled);
   };
   const release = (): void => {
     watching.abort();
@@ -190,8 +201,13 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     for (const track of given.getAudioTracks()) {
       watch.muted = track.muted;
       track.addEventListener("ended", () => fail(new Error("the microphone ended")), { signal });
-      track.addEventListener("mute", () => (watch.muted = true), { signal });
-      track.addEventListener("unmute", () => (watch.muted = false), { signal });
+      const muted = (on: boolean): void => {
+        watch.muted = on;
+        lookStalled();
+      };
+
+      track.addEventListener("mute", () => muted(true), { signal });
+      track.addEventListener("unmute", () => muted(false), { signal });
     }
 
     context.addEventListener("error", () => fail(new SilentMicrophone("the microphone's context broke")), { signal });
@@ -212,12 +228,13 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       // The sound's context is left as it is: a held answer suspends it on purpose.
       if (context.state !== "running") wake(context);
 
-      silence = watch.silence();
+      const fault = watch.silence();
 
-      if (silence === null) return;
+      if (fault === null) return lookStalled();
 
+      silence = fault;
       clearInterval(watched);
-      fail(new SilentMicrophone(silence));
+      fail(new SilentMicrophone(fault));
     }, WATCH_EVERY_MS);
     reporting = setTimeout(() => tell("opened"), REPORT_AFTER_MS);
 

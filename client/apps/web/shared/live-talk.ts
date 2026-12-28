@@ -97,6 +97,22 @@ export interface LiveBeat {
   broke: number | null;
 }
 
+/** What beats say, without their number. */
+export type LiveBeaten = Omit<LiveBeat, "n">;
+
+export const NOTHING_BEATEN: Readonly<LiveBeaten> = { sleptMs: 0, unmadeMs: 0, hidden: false, offline: false, broke: null };
+
+/** Two beats' words as one. */
+export function joinedBeats(one: LiveBeaten, next: LiveBeaten): LiveBeaten {
+  return {
+    sleptMs: Math.max(one.sleptMs, next.sleptMs),
+    unmadeMs: Math.max(one.unmadeMs, next.unmadeMs),
+    hidden: one.hidden || next.hidden,
+    offline: one.offline || next.offline,
+    broke: next.broke ?? one.broke
+  };
+}
+
 export const VOICE_FAULTS = ["broken", "dry"] as const;
 
 export type VoiceFault = (typeof VOICE_FAULTS)[number];

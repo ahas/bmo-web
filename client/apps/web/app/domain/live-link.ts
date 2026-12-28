@@ -1,7 +1,10 @@
-import type { LiveSocketEvent, LiveSocketWord } from "#shared/live-talk";
+import { joinedBeats, NOTHING_BEATEN } from "#shared/live-talk";
+
+import type { LiveBeaten, LiveSocketEvent, LiveSocketWord } from "#shared/live-talk";
 
 // The socket of one live talk as the browser holds it (docs/web.md, 「The live talk's socket」): it is opened again
-// where it breaks, and the sound a part may still be cut from is sent again first.
+// where it breaks, and the sound a part may still be cut from is sent again first. A beat each second tells the
+// console's server what stood still here, and by its answer whether what is said reaches it.
 
 export interface TalkSocket {
   send: (data: string | ArrayBuffer) => void;
@@ -33,6 +36,11 @@ export interface LinkDeps {
   lost: (code: string | undefined) => void;
   // A socket broke; the one opened in its place hears from the start.
   broke: () => void;
+  // Runs every `ms` until called off.
+  every: (ms: number, run: () => void) => () => void;
+  page: () => { hidden: boolean; offline: boolean };
+  // Whether what is said may not be reaching the console's server.
+  uneven: (on: boolean) => void;
 }
 
 const bytesOf = (samples: Int16Array): ArrayBuffer => new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength).slice().buffer;
@@ -41,8 +49,11 @@ const REFUSED = 1008;
 // The waits before the first tries, and before each one after them.
 const FIRST_RETRIES_MS = [250, 500];
 const RETRY_MS = 1_000;
-// How long after it broke a talk's socket is still opened again.
-export const LIVE_AWAY_MS = 60_000;
+// How long after it broke a talk's socket is still opened again; under the receiver's wait for a lost talk.
+export const LIVE_AWAY_MS = 240_000;
+export const LIVE_BEAT_MS = 1_000;
+// How long a beat goes unanswered, or the first socket unopened, before the connection is uneven.
+export const LIVE_UNEVEN_MS = 2_000;
 // A socket that stood this long ends the break: `ready` alone does not say the hearing goes on.
 export const LIVE_STOOD_MS = 10_000;
 
@@ -61,12 +72,30 @@ export class LiveLink {
   private refusal: string | undefined;
   private calledOff: (() => void) | null = null;
   private stood: (() => void) | null = null;
+  private readonly startedAt: number;
+  private readonly beating: () => void;
+  private beats = 0;
+  // The beats sent over this socket and not answered, the oldest first.
+  private unanswered: { n: number; at: number; said: LiveBeaten }[] = [];
+  // What no beat has carried yet.
+  private untold: LiveBeaten = { ...NOTHING_BEATEN };
+  private tickedAt: number;
+  private soundedAt: number | null = null;
+  private opened = false;
+  // A socket broke, and the one in its place has yet to say it is ready and answer a beat.
+  private rejoining = false;
+  private ready = false;
+  private uneven = false;
 
   constructor(private readonly deps: LinkDeps) {
+    this.startedAt = this.tickedAt = deps.now();
     this.connect();
+    this.beating = deps.every(LIVE_BEAT_MS, () => this.tick());
   }
 
   sound(samples: Int16Array): void {
+    this.untold.unmadeMs = Math.max(this.untold.unmadeMs, this.unmadeMs());
+    this.soundedAt = this.deps.now();
     this.held.push(samples);
 
     if (this.standing) this.socket!.send(bytesOf(samples));
@@ -79,11 +108,70 @@ export class LiveLink {
 
   close(): void {
     this.closed = true;
+    this.beating();
     this.calledOff?.();
     this.stood?.();
     this.socket?.close();
     this.socket = null;
     this.standing = false;
+  }
+
+  private unmadeMs(): number {
+    return this.soundedAt === null ? 0 : this.deps.now() - this.soundedAt;
+  }
+
+  private tick(): void {
+    const now = this.deps.now();
+
+    this.untold.sleptMs = Math.max(this.untold.sleptMs, now - this.tickedAt - LIVE_BEAT_MS);
+    this.tickedAt = now;
+
+    if (this.overdue() || (!this.opened && now - this.startedAt >= LIVE_UNEVEN_MS)) this.tellUneven(true);
+
+    this.beat();
+  }
+
+  // What is to be told is kept while no socket stands.
+  private beat(): void {
+    const { hidden, offline } = this.deps.page();
+
+    this.untold = joinedBeats(this.untold, { ...NOTHING_BEATEN, unmadeMs: this.unmadeMs(), hidden, offline });
+
+    if (!this.standing) return;
+
+    const n = ++this.beats;
+    const said = this.untold;
+
+    this.socket!.send(JSON.stringify({ type: "beat", n, ...this.unansweredAnd(said) }));
+    this.unanswered.push({ n, at: this.deps.now(), said });
+    this.untold = { ...NOTHING_BEATEN };
+  }
+
+  // What the unanswered beats said, joined with `said`.
+  private unansweredAnd(said: LiveBeaten): LiveBeaten {
+    return joinedBeats(this.unanswered.reduce<LiveBeaten>((all, beat) => joinedBeats(all, beat.said), NOTHING_BEATEN), said);
+  }
+
+  private answered(n: number): void {
+    this.unanswered = this.unanswered.filter((beat) => beat.n > n);
+
+    if (this.rejoining && !this.ready) return;
+
+    this.rejoining = false;
+    if (!this.overdue()) this.tellUneven(false);
+  }
+
+  private overdue(): boolean {
+    const oldest = this.unanswered[0];
+
+    return oldest !== undefined && this.deps.now() - oldest.at >= LIVE_UNEVEN_MS;
+  }
+
+  private tellUneven(on: boolean): void {
+    if (this.uneven === on) return;
+
+    this.uneven = on;
+    this.deps.uneven(on);
   }
 
   private drop(to: number): void {
@@ -109,16 +197,22 @@ export class LiveLink {
       if (this.socket !== socket) return;
 
       this.standing = true;
+      this.opened = true;
       // What was said of the agent's voice goes first, so that the part cut from the sound takes it.
       for (const word of this.unsent.splice(0)) socket.send(JSON.stringify(word));
       for (const samples of this.held) socket.send(bytesOf(samples));
+      // Behind the sound held, so that its answer says that arrived.
+      if (this.rejoining) this.beat();
     };
     socket.onmessage = (message) => {
       if (this.socket !== socket) return;
 
       const event = JSON.parse(String(message.data)) as LiveSocketEvent;
 
+      if (event.type === "beat") return this.answered(event.n);
+
       if (event.type === "ready") {
+        this.ready = true;
         this.stood = this.deps.after(LIVE_STOOD_MS, () => {
           this.tries = 0;
           this.brokeAt = null;
@@ -133,6 +227,11 @@ export class LiveLink {
       if (this.socket !== socket || this.closed) return;
 
       this.standing = false;
+      this.ready = false;
+      this.rejoining = true;
+      this.untold = { ...this.unansweredAnd(this.untold), broke: code };
+      this.unanswered = [];
+      this.tellUneven(true);
       this.stood?.();
       // A new socket counts its samples from the first one it is sent.
       this.from = 0;
@@ -144,6 +243,7 @@ export class LiveLink {
 
       if (code === REFUSED || this.refusal === "unavailable" || this.deps.now() - this.brokeAt + wait > LIVE_AWAY_MS) {
         this.closed = true;
+        this.beating();
         this.deps.lost(this.refusal);
 
         return;

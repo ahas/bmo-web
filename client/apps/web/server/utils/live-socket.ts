@@ -1,5 +1,5 @@
 import { LANGUAGE_COOKIE } from "#shared/languages";
-import { VOICE_FAULTS } from "#shared/live-talk";
+import { joinedBeats, VOICE_FAULTS } from "#shared/live-talk";
 import { exactMessageIdOf } from "#shared/message-ids";
 import { mayWrite } from "#shared/sections";
 import { wordingIn } from "#shared/wording";
@@ -7,7 +7,7 @@ import { wordingIn } from "#shared/wording";
 import { attachmentsStand } from "./console-manifests";
 import { exactJson, exactJsonText } from "./exact-json";
 import { askedLanguage } from "./languages";
-import { joinedBeats, liveGaps } from "./live-gaps";
+import { liveGaps } from "./live-gaps";
 import { liveAgent, ownRoomSupervisor } from "./live-talk";
 import { speakerOf } from "./console-rooms";
 import { cookiesOf, signedIn } from "./bundle-relay";

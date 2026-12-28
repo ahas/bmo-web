@@ -21,8 +21,10 @@ export function stageBars(spectrum: readonly number[] | null, still: boolean): n
   return [...side.toReversed(), ...side];
 }
 
-/** The icon, movement and word key a talk's state is shown with; a talk not yet on is opening its microphone. */
-export function stateFace(state: LiveState): { icon: string; moves: string; words: string } {
+/** The icon, movement and word key a talk's state is shown with; a talk not yet on is opening its microphone, and one
+ * on whose words are not getting through says so in place of its state. */
+export function stateFace(state: LiveState, uneven: boolean): { icon: string; moves: string; words: string } {
+  if (uneven && state !== "off") return { icon: "i-material-symbols-signal-disconnected", moves: "motion-safe:animate-pulse", words: "room.status.live_uneven" };
   if (state === "listening") return { icon: "i-material-symbols-mic", moves: "motion-safe:animate-pulse", words: "room.status.live_listening" };
   if (state === "thinking") return { icon: "i-material-symbols-psychology-outline", moves: "motion-safe:animate-pulse", words: "room.status.live_thinking" };
   if (state === "speaking") return { icon: "i-material-symbols-volume-up", moves: "motion-safe:animate-pulse", words: "room.status.live_speaking" };

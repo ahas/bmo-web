@@ -29,6 +29,9 @@ const FRAME = 512;
 class Socket implements TalkSocket {
   // The words sent, the samples of sound, and how many of those are not blank.
   words: Record<string, unknown>[] = [];
+  beats: Record<string, unknown>[] = [];
+  // What was sent, in the order it was: `sound`, or a word's type.
+  sent: unknown[] = [];
   samples = 0;
   real = 0;
   closed = false;
@@ -37,8 +40,13 @@ class Socket implements TalkSocket {
   onclose: ((closed: { code: number }) => void) | null = null;
 
   send(data: string | ArrayBuffer): void {
-    if (typeof data === "string") this.words.push(JSON.parse(data) as Record<string, unknown>);
-    else {
+    if (typeof data === "string") {
+      const word = JSON.parse(data) as Record<string, unknown>;
+
+      this.sent.push(word.type);
+      (word.type === "beat" ? this.beats : this.words).push(word);
+    } else {
+      this.sent.push("sound");
       this.samples += data.byteLength / 2;
       this.real += new Int16Array(data).filter((one) => one !== 0).length;
     }
@@ -59,6 +67,10 @@ class Socket implements TalkSocket {
   // A part of all that was sent.
   part(messageId: string | null, text = "hello", voice: LiveVoice | null = null, held: string[] = []): void {
     this.says({ type: "part", messageId, text, voice, held, to: this.samples });
+  }
+
+  answers(): void {
+    this.says({ type: "beat", n: this.beats.at(-1)!.n as number });
   }
 
   types(): unknown[] {
@@ -98,6 +110,8 @@ async function talk(opening?: (one: LiveTalk) => void) {
   const played: string[] = [];
   const speaker: string[] = [];
   const own: number[] = [];
+  const uneven: boolean[] = [];
+  const beating: { run: () => void; off: boolean }[] = [];
   // The waiting sounds made, by their places, and the stops.
   const waitings: (number | "stop")[] = [];
   let sounded = (): void => {};
@@ -153,6 +167,15 @@ async function talk(opening?: (one: LiveTalk) => void) {
 
       return () => void (timer.off = true);
     },
+    every: (_, run) => {
+      const timer = { run, off: false };
+
+      beating.push(timer);
+
+      return () => void (timer.off = true);
+    },
+    page: () => ({ hidden: false, offline: false }),
+    uneven: (on) => uneven.push(on),
     changed: (state) => states.push(state),
     timed: (next) => times.push(next),
     caption: (next) => captions.push(next),
@@ -192,6 +215,13 @@ async function talk(opening?: (one: LiveTalk) => void) {
     speaker,
     own,
     lines,
+    uneven,
+    stalls: (on: boolean) => ears.stalled(on),
+    // A step of the beat's timer, `ms` after the one before.
+    beats(ms = 1_000): void {
+      clock += ms;
+      for (const timer of beating) if (!timer.off) timer.run();
+    },
     waitings,
     endsWaiting: () => sounded(),
     pending: () => timers.filter((timer) => !timer.off && [LIVE_WAITING_FIRST_MS, LIVE_WAITING_GAP_MS].includes(timer.ms)).length,
@@ -294,7 +324,7 @@ describe("what is said", () => {
     expect(t.one.state).toBe("off");
   });
 
-  test("is opened again for a minute after it broke, and given up past it", async () => {
+  test("is opened again for four minutes after it broke, and given up past them", async () => {
     const t = await talk();
     const waits: number[] = [];
     const broken = (): void => {
@@ -311,18 +341,79 @@ describe("what is said", () => {
 
     for (let at = 0; at < 30; at++) broken();
 
-    // Back within the minute, it goes on.
+    // Back within them, it goes on.
     t.socket().onopen!();
     t.socket().says({ type: "ready", betweenLinesMs: 800 });
     expect([t.failures, t.one.state]).toEqual([[], "listening"]);
     expect(waits.slice(0, 4)).toEqual([250, 500, 1_000, 1_000]);
 
-    for (let at = 0; at < 100 && t.one.state !== "off"; at++) broken();
+    for (let at = 0; at < 400 && t.one.state !== "off"; at++) broken();
 
-    expect(waits.reduce((all, one) => all + one, 0)).toBeLessThanOrEqual(60_000);
-    expect(waits.reduce((all, one) => all + one, 0)).toBeGreaterThan(59_000);
+    expect(waits.reduce((all, one) => all + one, 0)).toBeLessThanOrEqual(240_000);
+    expect(waits.reduce((all, one) => all + one, 0)).toBeGreaterThan(239_000);
     expect(t.failures).toEqual(["turn"]);
     expect(t.one.state).toBe("off");
+  });
+
+  test("reads uneven at once as the socket breaks, until the next is ready and answers a beat sent behind the sound held", async () => {
+    const t = await talk();
+
+    t.frames(320, false);
+    t.socket().onclose!({ code: 1006 });
+    expect(t.uneven).toEqual([true]);
+
+    // Three minutes without a socket, the sound held meanwhile.
+    t.tick(180_000);
+    t.frames(320, false);
+    t.fire(250);
+
+    const next = t.socket();
+
+    next.onopen!();
+    expect(next.sent).toEqual([...Array<string>(20).fill("sound"), "beat"]);
+    expect(next.beats[0]).toMatchObject({ broke: 1006 });
+    expect(next.beats[0]!.unmadeMs as number).toBeGreaterThanOrEqual(180_000);
+
+    // A console just started answers before it can serve, and closes.
+    next.answers();
+    expect(t.uneven).toEqual([true]);
+    next.says({ type: "ready", betweenLinesMs: 800 });
+    t.frames(32, false);
+    t.beats();
+    next.answers();
+    expect(t.uneven).toEqual([true, false]);
+    // What a beat answered carried is told no more.
+    t.frames(32, false);
+    t.beats();
+    expect(next.beats.at(-1)!.broke).toBeNull();
+    for (const stood of ["sleptMs", "unmadeMs"]) expect(next.beats.at(-1)![stood] as number).toBeLessThan(2_000);
+  });
+
+  test("reads uneven where a beat goes unanswered for 2 s, telling in the next what it said", async () => {
+    const t = await talk();
+
+    t.socket().says({ type: "ready", betweenLinesMs: 800 });
+    // The page's timer stood still for five seconds before the first.
+    t.beats(6_000);
+    t.beats();
+    expect(t.uneven).toEqual([]);
+    t.beats();
+    expect(t.uneven).toEqual([true]);
+    expect(t.socket().beats.at(-1)).toMatchObject({ sleptMs: 5_000 });
+
+    t.socket().answers();
+    expect(t.uneven).toEqual([true, false]);
+  });
+
+  test("reads uneven while the microphone stalls, and no longer once the talk is off", async () => {
+    const t = await talk();
+
+    t.stalls(true);
+    t.stalls(false);
+    t.stalls(true);
+    t.one.stop();
+
+    expect(t.uneven).toEqual([true, false, true, false]);
   });
 
   test("plays once a line told sounding, then ended, while it opened", async () => {
@@ -1031,6 +1122,9 @@ test("a talk that cannot open the microphone says so and stays off", async () =>
     random: () => 0,
     now: () => 0,
     after: () => () => {},
+    every: () => () => {},
+    page: () => ({ hidden: false, offline: false }),
+    uneven: () => {},
     changed: () => {},
     timed: () => {},
     caption: () => {},

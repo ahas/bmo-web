@@ -492,6 +492,7 @@ room:
   status:
     resending: Sending again
     live_listening: "Listening"
+    live_uneven: "Unstable connection"
     live_thinking: "Thinking"
     live_speaking: "Speaking"
     live_opening: "Opening the microphone"

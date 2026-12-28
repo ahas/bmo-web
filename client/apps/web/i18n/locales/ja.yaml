@@ -492,6 +492,7 @@ room:
   status:
     resending: 再送信中
     live_listening: "聞き取り中"
+    live_uneven: "接続が不安定"
     live_thinking: "考え中"
     live_speaking: "発話中"
     live_opening: "マイクを準備中"

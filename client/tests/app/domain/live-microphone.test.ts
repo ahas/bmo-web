@@ -100,9 +100,37 @@ test("zeros, no frames and a muted track are each found after eight seconds", ()
   expect(
     watched((watch) => {
       watch.muted = true;
-      watch.frame(0, loud);
+      watch.frame(0, quiet);
     })
   ).toEqual({ silence: "muted", at: SILENT_MS });
+});
+
+test("a microphone that gave sound ends no talk as it is muted or stops, and is stalled until it goes on", () => {
+  let now = 0;
+  const watch = new MicrophoneWatch(() => now);
+  const after = (seconds: number, feed: () => void = () => {}) => {
+    const found = Array.from({ length: seconds }, () => {
+      now += WATCH_EVERY_MS;
+      feed();
+
+      return watch.silence();
+    });
+
+    expect(found.every((silence) => silence === null)).toBe(true);
+
+    return watch.stalled;
+  };
+
+  watch.start();
+  expect(after(1, () => watch.frame(0, loud))).toBeNull();
+  expect(after(1)).toBeNull();
+  expect(after(20)).toBe("no-frames");
+  expect(after(1, () => watch.frame(0, quiet))).toBeNull();
+
+  watch.muted = true;
+  expect(after(20, () => watch.frame(0, quiet))).toBe("muted");
+  watch.muted = false;
+  expect(watch.stalled).toBeNull();
 });
 
 test("silence after any sound is no fault", () => {

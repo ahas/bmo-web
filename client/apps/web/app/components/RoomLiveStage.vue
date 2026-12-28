@@ -96,6 +96,7 @@ import type { ExactMessageId } from "#shared/types";
 
 const props = defineProps<{
   state: LiveState;
+  uneven: boolean;
   taps: TalkTaps | null;
   captions: Captions;
   person: string;
@@ -108,7 +109,7 @@ const open = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{ stop: []; speaker: []; jump: [messageId: ExactMessageId] }>();
 const { t } = useI18n();
 
-const face = computed(() => stateFace(props.state));
+const face = computed(() => stateFace(props.state, props.uneven));
 const latest = computed(() =>
   [
     { who: "person", name: props.person, words: props.captions.person },

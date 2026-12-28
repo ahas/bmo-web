@@ -22,6 +22,7 @@ import type { BotEvent } from "#shared/types";
 export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits | undefined) {
   const state = ref<LiveState>("off");
   const opening = ref(false);
+  const uneven = ref(false);
   const times = ref<LiveTimes | null>(null);
   const captions = ref<Captions>({ person: "", agent: "" });
   const voices = shallowRef<TalkVoices>({ voices: new Map(), lines: new Map() });
@@ -73,6 +74,13 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
 
       return () => clearTimeout(timer);
     },
+    every: (ms, run) => {
+      const timer = setInterval(run, ms);
+
+      return () => clearInterval(timer);
+    },
+    page: () => ({ hidden: document.hidden, offline: !navigator.onLine }),
+    uneven: (on) => (uneven.value = on),
     changed: (next) => {
       state.value = next;
 
@@ -180,5 +188,5 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
 
   const speaker = computed(() => (choosable.value ? choice.value.speaker : null));
 
-  return { state, opening, speaker, toggleSpeaker, times, captions, voices, taps, toggle, stop: end, heard: (messages: SaidMessage[]) => talk.heard(messages) };
+  return { state, opening, uneven, speaker, toggleSpeaker, times, captions, voices, taps, toggle, stop: end, heard: (messages: SaidMessage[]) => talk.heard(messages) };
 }

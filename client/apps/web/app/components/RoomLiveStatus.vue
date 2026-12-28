@@ -21,9 +21,9 @@ import { stateFace } from "~/domain/live-stage";
 
 import type { Captions, LiveState } from "~/domain/live-talk";
 
-const props = defineProps<{ state: LiveState; captions: Captions }>();
+const props = defineProps<{ state: LiveState; uneven: boolean; captions: Captions }>();
 const emit = defineEmits<{ enlarge: []; stop: [] }>();
 
-const face = computed(() => stateFace(props.state));
+const face = computed(() => stateFace(props.state, props.uneven));
 const words = computed(() => props.captions.agent || props.captions.person);
 </script>

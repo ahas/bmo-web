@@ -8,6 +8,7 @@
     <slot />
   </div>
   <AgentSessionDialog v-model:open="sessionOpen" :ask="sessionAsk" />
+  <FolderDialog v-model:asked="askedFolder" />
   <RoomRemovalDialog v-if="removing !== null" v-model:open="removalOpen" :chat-id="removing.chatId" :title="removing.title" />
 </template>
 
@@ -27,6 +28,12 @@ import type { ContextMenuItem } from "@nuxt/ui";
 import type { RoomEntry, RoomGovernance, RoomSessionActs } from "#shared/types";
 import type { AgentSessionAsk } from "~/domain/agent-session";
 import { useHeldMenuLift } from "~/domain/held-menu";
+import { newFolderId } from "~/domain/folder-dialog";
+import { askedNewGroup, groupName } from "~/domain/room-groups";
+import { useSidebarLayout } from "~/domain/sidebar-layout";
+
+import type { SidebarChange } from "#shared/sidebar-layout";
+import type { AskedFolder } from "~/domain/folder-dialog";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -70,8 +77,8 @@ async function readActs(chatId: number): Promise<RoomActs> {
   return { entry, governs: governance.governs, session: agents };
 }
 
-// The menu's height with every entry the reads can add, seven in three groups.
-const FILLED_MENU_PX = 280;
+// The menu's height with every entry it and the reads can add, nine in three groups.
+const FILLED_MENU_PX = 352;
 
 // Only the latest press fills the menu: one asked over another room while the first's reads were out wins.
 let asked = 0;
@@ -125,7 +132,12 @@ function roomActs(chatId: number, acts: RoomActs | null): ContextMenuItem[][] {
         onSelect: () => void (whose === "mine" ? ownPins.change({ room: chatId, pinned: on }) : pin(chatId, on))
       }));
 
-  const reading: ContextMenuItem[] = [{ label: t("room.action.info"), icon: "i-material-symbols-info-outline", onSelect: () => void openInfo(chatId) }, ...pinning];
+  const reading: ContextMenuItem[] = [
+    { label: t("room.action.info"), icon: "i-material-symbols-info-outline", onSelect: () => void openInfo(chatId) },
+    ...pinning,
+    // A room pinned for everyone stands above the groups, so it is offered none.
+    ...(room === undefined || room.pinned || !arrangement.known.value ? [] : grouping(chatId))
+  ];
 
   if (acts === null) return [reading, [{ label: t("common.status.loading"), loading: true, disabled: true }]];
 
@@ -144,6 +156,39 @@ function roomActs(chatId: number, acts: RoomActs | null): ContextMenuItem[][] {
   }, () => void clearRecord(chatId, title));
 
   return [reading, session, takesAway].filter((group) => group.length > 0);
+}
+
+// Into another group or a new one, and out of the one it is in. A room the reader pinned is let go as it goes into a
+// group, which it would not stand in while pinned.
+function grouping(chatId: number): ContextMenuItem[] {
+  const groups = arrangement.value.value.roomGroups;
+  const holding = groups.find((group) => group.rooms.includes(chatId));
+  const into = (change: SidebarChange) => {
+    void arrangement.change(change);
+
+    if (ownPins.rooms.value.includes(chatId)) void ownPins.change({ room: chatId, pinned: false });
+  };
+  const create = () => {
+    const id = newFolderId();
+
+    into({ kind: "add-group", id, name: null, colour: "sky", rooms: [chatId] });
+    askedFolder.value = askedNewGroup(t, arrangement, id);
+  };
+  const others = groups.filter((group) => group.id !== holding?.id);
+
+  return [
+    {
+      label: t("screens.action.move_to_group"),
+      icon: "i-material-symbols-drive-file-move-outline",
+      children: [
+        others.map((group) => ({ label: groupName(t, group), icon: "i-material-symbols-folder", onSelect: () => into({ kind: "group-room", room: chatId, group: group.id }) })),
+        [{ label: t("screens.action.group_new"), icon: "i-material-symbols-create-new-folder-outline", onSelect: create }]
+      ]
+    },
+    ...(holding === undefined
+      ? []
+      : [{ label: t("screens.action.leave_group"), icon: "i-material-symbols-folder-off-outline", onSelect: () => void arrangement.change({ kind: "group-room", room: chatId, group: null }) }])
+  ];
 }
 
 // The room information opens on the room's own screen, which holds what the sheet reads.
@@ -201,6 +246,8 @@ async function leave(chatId: number, title: string): Promise<void> {
 useHoldMenu({ surface: () => surface.value });
 
 const lift = useHeldMenuLift();
+const arrangement = useSidebarLayout();
+const askedFolder = ref<AskedFolder | null>(null);
 
 function onMenu(open: boolean): void {
   menuOpen = open;

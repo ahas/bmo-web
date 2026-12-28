@@ -20,7 +20,7 @@
               <SidebarReadName :name="String(item.label)" :original="item.original" />
             </template>
           </UNavigationMenu>
-          <UNavigationMenu v-else :items="[foldedFolder(menu)]" collapsed tooltip popover orientation="vertical">
+          <UNavigationMenu v-else :items="[folded(menu)]" collapsed tooltip popover orientation="vertical">
             <template #read-name-label="{ item }">
               <SidebarReadName :name="String(item.label)" :original="item.original" />
             </template>
@@ -52,6 +52,7 @@
               :count="row.menu.count"
               :open="isOpen(row.folder)"
               :acts="folderActs(row.menu)"
+              :menu-label="$t('screens.action.folder_menu', { name: row.label })"
               @toggle="setFold(row.folder, !isOpen(row.folder))"
             />
           </div>
@@ -120,8 +121,8 @@ import { newFolderId } from "~/domain/folder-dialog";
 import { useHeldMenuLift } from "~/domain/held-menu";
 import { COUNT_BADGE, countText } from "~/domain/numbers";
 import { unreadLabel } from "~/domain/room-list";
-import { FOLDED_MARK, folderName, namedWhenFolded } from "~/domain/screens";
-import { folderTone } from "~/domain/folder-colours";
+import { folderName, namedWhenFolded } from "~/domain/screens";
+import { foldedFolder } from "~/domain/folded-folder";
 
 import type { ContextMenuItem, DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
 import type { SidebarRow } from "#shared/sidebar-layout";
@@ -205,23 +206,9 @@ function joined(from: number, onto: number): Promise<void> | undefined {
   return nextTick();
 }
 
-// A folded folder of the folded sidebar: its mark, dotted while it holds something new, its apps opening beside it.
-function foldedFolder(menu: FolderMenu): AppItem {
-  const entry: AppItem = {
-    label: menu.name,
-    icon: "i-material-symbols-folder",
-    value: menu.folder.id,
-    children: menu.items,
-    ui: { linkLeadingIcon: folderTone(menu.folder.colour) }
-  };
-
-  if (menu.count === 0) return entry;
-
-  return {
-    ...entry,
-    ui: { ...entry.ui, link: `${FOLDED_MARK} after:bg-primary` },
-    "aria-description": t("screens.aria.screen_unread", { name: menu.name, count: countText(menu.count) })
-  };
+// A folded folder of the folded sidebar, its apps opening beside it.
+function folded(menu: FolderMenu): AppItem {
+  return foldedFolder(t, { id: menu.folder.id, name: menu.name, colour: menu.folder.colour, count: menu.count }, menu.items);
 }
 
 const asked = ref<AskedFolder | null>(null);

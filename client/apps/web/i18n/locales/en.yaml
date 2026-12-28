@@ -1191,6 +1191,8 @@ screens:
     folder_colour_sky: "Sky"
     folder_colour_violet: "Violet"
     folder_colour_pink: "Pink"
+    room_group: "Group"
+    ungrouped_rooms_none: "No rooms outside a group"
   placeholder:
     find: "Find a screen, room or agent"
   status:
@@ -1201,6 +1203,8 @@ screens:
     room_pinned: "{name} pinned"
     room_unpinned: "{name} unpinned"
     rooms_loading: Loading rooms…
+    room_grouped: "Put room {name} into group {group}."
+    room_ungrouped: "Took room {name} out of its group."
   action:
     read_screen_again: Reload
     show_hidden_apps: "Show hidden apps"
@@ -1210,6 +1214,11 @@ screens:
     folder_new: "New folder"
     folder_edit: "Name and colour"
     folder_menu: "Menu of folder {name}"
+    move_to_group: "Move to group"
+    group_new: "New group"
+    leave_group: "Remove from group"
+    group_edit: "Name and colour"
+    group_menu: "Menu of group {name}"
   error:
     agents_failed: "Couldn't load agents"
     bad_screen_name: Invalid screen name.
@@ -1232,8 +1241,12 @@ screens:
     folder_edit: "Folder name and colour"
     folder_new: "New folder"
     folder_delete: "Delete this folder?"
+    group_edit: "Group name and colour"
+    group_new: "New group"
+    group_delete: "Delete this group?"
   message:
     folder_delete: "Its apps go back to their default folders."
+    group_delete: "Its rooms go back to the room list."
 todo:
   error:
     workspace_at_work: "A job is at work, so the workspace cannot be cleaned."

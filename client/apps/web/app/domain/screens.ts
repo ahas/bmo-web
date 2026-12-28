@@ -427,7 +427,7 @@ export function roomItems(
 
     // Folded, the row is its picture alone, and the count stands as a dot on its corner.
     return folded
-      ? { ...entry, ui: { link: `${FOLDED_MARK} after:bg-primary` }, "aria-description": said }
+      ? { ...entry, unread: count, ui: { link: `${FOLDED_MARK} after:bg-primary` }, "aria-description": said }
       : { ...entry, unread: count, badge: { ...COUNT_BADGE, label, color: "primary" as const }, "aria-description": said };
   });
 }

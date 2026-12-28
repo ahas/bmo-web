@@ -4,14 +4,15 @@
      so each room is a menu of its own one entry in a row of a moving list, and the rooms stand together under one
      navigation landmark. A room's row is a part of its own, drawn again only when its entry changed.
 
-     The rooms stand in three runs. First the rooms the administrator pinned for everyone, in the order the receiver
-     keeps for the whole deployment. Then the rooms the reader pinned for themselves, under the pinned heading and in
-     the reader's own order, and every other room beneath them in the order the room list stands them in. Those last
-     two are one sortable list, so a row carried by its handle from the rest into the reader's run is pinned where it
-     lands, one carried out of the run is let go, and one carried within the run is reordered (「Changing an
-     order」). Where nothing is pinned the run is one line saying so, which is where the first pin lands. The runs part
-     at one line, drawn by the first row of the rest wherever a row of the reader's run stands above it, which the
-     rows the two runs stand as say (`#shared/pinned-rooms`'s `roomRuns`). -->
+     The rooms stand in runs. First the rooms the administrator pinned for everyone, in the order the receiver keeps
+     for the whole deployment. Then the rooms the reader pinned for themselves, under the pinned heading and in the
+     reader's own order. Under those stand the groups the reader made of rooms, each a head with its rooms under it,
+     and then the rooms in no group, both in the order the room list stands them in. The reader's runs are one sortable
+     list, so a row carried by its handle into the pinned run is pinned where it lands, one carried into a group or out
+     of it moves there, and one let go on a room in no group makes a group of the two (「Changing an order」). Folded to
+     icons, an open group stands its rooms and a closed one a single mark that opens them beside it. Where nothing is
+     pinned the run is one line saying so, which is where the first pin lands. One line parts the pinned run from what
+     stands below, as the rows say (`#shared/pinned-rooms`'s `roomRuns`). -->
 <template>
   <nav :aria-label="heading" class="flex flex-col">
     <div class="flex items-center">
@@ -27,7 +28,7 @@
       </div>
     </div>
     <!-- Each row carries its room's number, which a right press or a held finger on it asks the room's menu for. -->
-    <RoomRowMenu v-if="stood.rooms.length > 0">
+    <RoomRowMenu v-if="stood.rooms.length > 0 || (listed !== undefined && stood.groups.length > 0)">
       <!-- The rooms the administrator pinned for everyone stand first, in the receiver's own order; no reader carries
            them, so they are a moving list of their own above the reader's runs. -->
       <MovingList v-if="shared.length > 0" tag="div" class="flex flex-col">
@@ -63,12 +64,14 @@
         :item-key="(row: ListRow) => row.key"
         :item-label="(row: ListRow) => row.label"
         :movable="() => carriable"
+        :joins="joins"
         tag="div"
         item-tag="div"
         filling="unfolds"
         list-class="flex flex-col"
         @carry="hold"
         @move="carried"
+        @join="joined"
       >
         <template #row="{ item: row, index }">
           <div
@@ -85,12 +88,31 @@
             </p>
           </div>
           <div
+            v-else-if="row.kind === 'group'"
+            class="flex min-w-0 items-center"
+            :class="[row.parts ? PARTING_LINE : '', row.closes ? CLOSING_ROW : '']"
+          >
+            <SortableHandle v-if="carriable" :index="index" />
+            <UNavigationMenu v-if="collapsed" class="min-w-0 flex-1" :items="[foldedGroup(row)]" collapsed tooltip popover orientation="vertical" />
+            <SidebarFolderHead
+              v-else
+              class="min-w-0 flex-1"
+              :name="row.label"
+              :colour="row.group.colour"
+              :count="row.count"
+              :open="isOpen(row.group.id)"
+              :acts="groupActs(row.group)"
+              :menu-label="$t('screens.action.group_menu', { name: row.label })"
+              @toggle="setFold(row.group.id, !isOpen(row.group.id))"
+            />
+          </div>
+          <div
             v-else
             class="flex min-w-0 items-center"
             :class="[row.parts ? PARTING_LINE : '', row.closes ? CLOSING_ROW : '']"
           >
             <SortableHandle v-if="carriable" :index="index" />
-            <SidebarRoom class="min-w-0 flex-1" :room="row.room" :collapsed="collapsed" />
+            <SidebarRoom class="min-w-0 flex-1" :class="row.grouped && !collapsed ? 'ps-3' : ''" :room="row.room" :collapsed="collapsed" />
           </div>
         </template>
       </SortableList>
@@ -98,19 +120,31 @@
            list says which it was. -->
       <p class="sr-only" role="status" aria-live="polite">{{ said }}</p>
     </RoomRowMenu>
+    <FolderDialog v-model:asked="asked" />
   </nav>
 </template>
 
 <script setup lang="ts">
-import { carriedChange, pinnedRuns, roomOfAddress, roomRuns } from "#shared/pinned-rooms";
+import { carriedChange, joinedChange, pinnedRuns, roomOfAddress, roomRuns } from "#shared/pinned-rooms";
 
+import { isUnfolded } from "~/domain/agents";
+import { useAppFolds } from "~/domain/app-folds";
 import { useCarryHold } from "~/domain/carry-hold";
+import { useConfirm } from "~/domain/confirm";
+import { newFolderId } from "~/domain/folder-dialog";
+import { foldedFolder } from "~/domain/folded-folder";
+import { COUNT_BADGE } from "~/domain/numbers";
+import { askedGroup, askedNewGroup, groupName } from "~/domain/room-groups";
 import { useReadFailure } from "~/domain/events";
 import { useLivePinnedRooms, useOwnPinnedRooms } from "~/domain/pinned-rooms";
-import { useHeldRoomList } from "~/domain/room-list";
+import { unreadLabel, useHeldRoomList } from "~/domain/room-list";
 
 import type { DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
+import type { RoomCarry, RoomPlace } from "#shared/pinned-rooms";
+import type { RoomGroup } from "#shared/sidebar-layout";
 import type { ReadFailure } from "~/domain/events";
+import type { AskedFolder } from "~/domain/folder-dialog";
+import type { SidebarLayoutBook } from "~/domain/sidebar-layout-book";
 
 // The line that parts the two runs, in the theme's border colour and twice the hairline's width so the runs read
 // apart. It is the first rest row's own top line, with room under it inside that row, and the last pinned row keeps
@@ -129,6 +163,8 @@ const props = withDefaults(
     // Whether the reader may open a group room in the console, a shared one among them, or come into a shared one,
     // ways of the new chat button.
     openable?: boolean;
+    // The reader's own arrangement, which holds their room groups.
+    layout: SidebarLayoutBook;
   }>(),
   { addable: false, openable: false }
 );
@@ -142,6 +178,7 @@ const pinnedHeading = computed(() => t("screens.label.pinned_rooms"));
 const pinnedNone = computed(() => t("screens.label.pinned_rooms_none"));
 const pinsFailed = computed(() => t("screens.error.pinned_rooms_failed"));
 const restNone = computed(() => t("screens.label.unpinned_rooms_none"));
+const ungroupedNone = computed(() => t("screens.label.ungrouped_rooms_none"));
 
 // The menu hands the focus back to its button as it closes, which the dialog a choice opens would read as a press
 // outside itself; so a menu closing on a choice leaves the focus where the dialog put it.
@@ -194,6 +231,9 @@ const pinsFailure = useReadFailure({
   reread: () => void pinned.read()
 });
 
+const askFirst = useConfirm();
+const { folds, setFold } = useAppFolds();
+
 // The rooms, those pinned for everyone and the reader's own pins, which every row below is drawn from, and what is
 // said above them of a read that failed: all of it stands still while a row is in the reader's hand, whatever is read
 // or removed meanwhile.
@@ -201,6 +241,8 @@ const { value: stood, hold } = useCarryHold(() => ({
   rooms: props.rooms,
   shared: sharedNumbers.value,
   pins: pinned.rooms.value,
+  groups: props.layout.value.value.roomGroups,
+  folds: folds.value,
   failed: pinsFailure.shown.value,
   reconnecting: pinsFailure.reconnecting.value && !pinsFailure.saidAround.value
 }));
@@ -239,54 +281,163 @@ const cut = computed(() => pinnedRuns(numbers.value, stood.value.pins));
 // in a list cut where it is not.
 const carriable = computed(() => !props.collapsed && pinned.known.value);
 
-const runs = computed(() => roomRuns(cut.value.pinned, cut.value.rest, { collapsed: props.collapsed, reading: !pinned.known.value }));
+const isOpen = (id: string) => isUnfolded(stood.value.folds, id);
+
+const runs = computed(() =>
+  roomRuns(
+    cut.value.pinned,
+    cut.value.rest,
+    { collapsed: props.collapsed, reading: !pinned.known.value },
+    stood.value.groups.map((group) => ({ id: group.id, rooms: group.rooms, open: isOpen(group.id) }))
+  )
+);
 // Whether the reader's pinned run stands its heading, which what is said of a failed read stands under too.
 const headed = computed(() => failing.value || runs.value.some((row) => row.kind === "head"));
 
-// One row of the sortable list as the screen draws it: a room in one run or the other, or the line that says a run
-// holds no room, each with its own words and its own key. A room's row is keyed by its own address whichever run it
-// stands in, so crossing the boundary slides it. While the list can be carried, a row's index in it is the place
-// `carriedPlaces` gives it.
-type ListRow =
-  | { kind: "none"; key: string; label: string; parts: boolean; closes: boolean }
-  | { kind: "room"; key: string; label: string; parts: boolean; closes: boolean; room: NavigationMenuItem };
+// One row of the sortable list as the screen draws it: a group's head, a room, or the line that says a run holds no
+// room, each with its own words and its own key, and the place it holds. A room's row is keyed by its own address
+// whichever run it stands in, so crossing a boundary slides it.
+type ListRow = { key: string; label: string; parts: boolean; closes: boolean; place: RoomPlace } & (
+  | { kind: "none" }
+  | { kind: "group"; group: RoomGroup; count: number; rooms: NavigationMenuItem[] }
+  | { kind: "room"; room: NavigationMenuItem; grouped: boolean }
+);
+
+// The rooms standing in a group: those of it the list holds that the reader has not pinned.
+function roomsOf(group: RoomGroup): NavigationMenuItem[] {
+  const held = new Set(group.rooms);
+
+  return cut.value.rest.flatMap((number) => (held.has(number) ? (numbered.value.get(number) ?? []) : []));
+}
 
 const listRows = computed<ListRow[]>(() =>
   runs.value.flatMap((row): ListRow[] => {
     if (row.kind === "head") return [];
 
+    const drawn = { parts: row.parts, closes: row.closes, place: row };
+
     if (row.kind === "none") {
       const ofPinned = row.run === "pinned";
+      // With every unpinned room in a group, the line under them is where a room leaves its group.
+      const restWords = stood.value.groups.length > 0 ? ungroupedNone.value : restNone.value;
 
-      return [{ kind: "none", key: ofPinned ? "pinned-none" : "rest-none", label: ofPinned ? pinnedNone.value : restNone.value, parts: row.parts, closes: row.closes }];
+      return [{ ...drawn, kind: "none", key: ofPinned ? "pinned-none" : "rest-none", label: ofPinned ? pinnedNone.value : restWords }];
+    }
+
+    if (row.kind === "group") {
+      const group = stood.value.groups.find((one) => one.id === row.group);
+
+      if (group === undefined) return [];
+
+      const rooms = roomsOf(group);
+      const count = rooms.reduce((sum, room) => sum + Number(room.unread ?? 0), 0);
+
+      return [{ ...drawn, kind: "group", key: `group:${group.id}`, label: groupName(t, group), group, count, rooms }];
     }
 
     const room = numbered.value.get(row.room);
 
     return room === undefined
       ? []
-      : [{ kind: "room", key: String(room.to), label: String(room.label), parts: row.parts, closes: row.closes, room }];
+      : [{ ...drawn, kind: "room", key: String(room.to), label: String(room.label), room, grouped: !row.pinned && row.group !== null }];
   })
 );
+const places = computed(() => listRows.value.map((row) => row.place));
+
+// A closed group of the folded sidebar, its rooms opening beside it as the spread sidebar draws them.
+function foldedGroup(row: ListRow & { kind: "group" }): NavigationMenuItem {
+  const rooms = row.rooms.map((room): NavigationMenuItem => {
+    const label = unreadLabel(Number(room.unread ?? 0));
+    const entry = { label: room.label, to: room.to, avatar: room.avatar, active: room.active };
+
+    return label === null ? entry : { ...entry, badge: { ...COUNT_BADGE, label, color: "primary" as const } };
+  });
+
+  return foldedFolder(t, { id: row.group.id, name: row.label, colour: row.group.colour, count: row.count }, rooms);
+}
+
+const asked = ref<AskedFolder | null>(null);
+
+async function dropGroup(group: RoomGroup): Promise<void> {
+  const going = await askFirst({
+    title: t("screens.title.group_delete"),
+    item: groupName(t, group),
+    effect: t("screens.message.group_delete"),
+    confirm: t("common.action.delete")
+  });
+
+  if (going) await props.layout.change({ kind: "drop", list: "roomGroups", id: group.id });
+}
+
+function groupActs(group: RoomGroup): DropdownMenuItem[][] {
+  if (!props.layout.known.value) return [];
+
+  const edit = () => {
+    asked.value = askedGroup(t, props.layout, group, "screens.title.group_edit");
+  };
+
+  return [
+    [{ label: t("screens.action.group_edit"), icon: "i-material-symbols-edit-outline", onSelect: edit }],
+    [{ label: t("common.action.delete"), icon: "i-material-symbols-delete-outline", color: "error", onSelect: () => void dropGroup(group) }]
+  ];
+}
 
 const said = ref("");
 
-// A row set down: the change the carry makes, where it makes one at all, and the word for a room pinned or let go,
-// which a reader of the screen has nothing else to tell it by. The list keeps the order it was set down in until what
-// is answered settles, by when the hold is let go and the pins stand with the change made.
-function carried(from: number, to: number): Promise<void> | undefined {
-  const change = carriedChange(cut.value.pinned, cut.value.rest, from, to);
+// What a carry or a join changes, the arrangement first and the pins in the same moment, so the row stands where it
+// was set down; and the word for a room pinned, let go or grouped, which a reader of the screen has nothing else to
+// tell it by.
+function made(change: RoomCarry, room: number | null): Promise<void> {
+  const name = room === null ? "" : String(numbered.value.get(room)?.label ?? "");
+  const { layout, pin } = change;
 
-  if (change === null) return undefined;
-
-  if (change.pinned !== cut.value.pinned.includes(change.room)) {
-    const name = String(numbered.value.get(change.room)?.label ?? "");
-
-    said.value = t(change.pinned ? "screens.status.room_pinned" : "screens.status.room_unpinned", { name });
+  if (pin !== undefined && pin.pinned !== cut.value.pinned.includes(pin.room)) {
+    said.value = t(pin.pinned ? "screens.status.room_pinned" : "screens.status.room_unpinned", { name });
   }
 
-  void pinned.change(change);
+  if (layout?.kind === "group-room") {
+    const group = stood.value.groups.find((one) => one.id === layout.group);
+
+    said.value = group === undefined ? t("screens.status.room_ungrouped", { name }) : t("screens.status.room_grouped", { name, group: groupName(t, group) });
+  }
+
+  if (layout !== undefined) void props.layout.change(layout);
+  if (pin !== undefined) void pinned.change(pin);
+
+  if (layout?.kind === "add-group") {
+    setFold(layout.id, true);
+    asked.value = askedNewGroup(t, props.layout, layout.id);
+  }
 
   return nextTick();
+}
+
+function roomAt(at: number): number | null {
+  const place = places.value[at];
+
+  return place?.kind === "room" ? place.room : null;
+}
+
+function carried(from: number, to: number): Promise<void> | undefined {
+  const change = carriedChange(places.value, from, to);
+
+  // Nothing of a group is changed before the reader's arrangement is known.
+  if (change === null || (change.layout !== undefined && !props.layout.known.value)) return undefined;
+
+  return made(change, roomAt(from));
+}
+
+function joinOf(from: number, onto: number): RoomCarry | null {
+  return props.layout.known.value ? joinedChange(places.value, from, onto, newFolderId) : null;
+}
+
+function joins(row: ListRow, onto: ListRow): boolean {
+  return joinOf(listRows.value.indexOf(row), listRows.value.indexOf(onto)) !== null;
+}
+
+function joined(from: number, onto: number): Promise<void> | undefined {
+  const change = joinOf(from, onto);
+
+  return change === null ? undefined : made(change, roomAt(from));
 }
 </script>

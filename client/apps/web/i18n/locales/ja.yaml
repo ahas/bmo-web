@@ -1191,6 +1191,8 @@ screens:
     folder_colour_sky: "水色"
     folder_colour_violet: "紫"
     folder_colour_pink: "ピンク"
+    room_group: "グループ"
+    ungrouped_rooms_none: "グループ外のルームなし"
   placeholder:
     find: 画面・ルーム・エージェントを検索
   status:
@@ -1201,6 +1203,8 @@ screens:
     room_pinned: "{name}を固定しました"
     room_unpinned: "{name}の固定を解除しました"
     rooms_loading: ルーム一覧を読み込み中…
+    room_grouped: "ルーム {name} をグループ {group} に入れました。"
+    room_ungrouped: "ルーム {name} をグループから外しました。"
   action:
     read_screen_again: 再読み込み
     show_hidden_apps: "非表示のアプリを表示"
@@ -1210,6 +1214,11 @@ screens:
     folder_new: "新しいフォルダ"
     folder_edit: "名前と色"
     folder_menu: "フォルダ {name} のメニュー"
+    move_to_group: "グループへ移動"
+    group_new: "新しいグループ"
+    leave_group: "グループから外す"
+    group_edit: "名前と色"
+    group_menu: "グループ {name} のメニュー"
   error:
     agents_failed: エージェント一覧の取得に失敗
     bad_screen_name: 画面名が正しくありません。
@@ -1232,8 +1241,12 @@ screens:
     folder_edit: "フォルダの名前と色"
     folder_new: "新しいフォルダ"
     folder_delete: "フォルダを削除しますか？"
+    group_edit: "グループの名前と色"
+    group_new: "新しいグループ"
+    group_delete: "グループを削除しますか？"
   message:
     folder_delete: "中のアプリは元のフォルダに戻ります。"
+    group_delete: "中のルームはルーム一覧に戻ります。"
 todo:
   error:
     workspace_at_work: "Job が作業中のため、整理できません。"

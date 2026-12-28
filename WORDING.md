@@ -92,7 +92,7 @@
     내 고정 해제. Their run in the sidebar → 고정됨, empty → 고정된 방 없음, the rest empty → 고정되지 않은 방 없음. Never
     상단 고정, 즐겨찾기, 북마크.
 - how a reader arranged their own sidebar → 사이드바 정리: 사이드바 정리를 저장하지 못했습니다. A folder of apps or rooms → 폴더, a room
-  group → 그룹. Never 배치, 레이아웃, 서랍.
+  group → 그룹: 새 그룹, 그룹으로 이동, 그룹에서 빼기, 그룹 밖의 방 없음. Never 배치, 레이아웃, 서랍.
 - the sidebar's apps → 앱: an app taken out of sight → 숨기기, 숨긴 앱 보기, back again → 다시 표시; 폴더로 이동,
   새 폴더, 이름·색상; how a folder orders its apps → 정렬: 이름순, 직접 정렬. Never 감추기, 보관, 수동 정렬.
 - sticker → 스티커: 스티커, 스티커 보내기, 스티커를 보내지 못했습니다. Never 씰, 붙임, 이모지 그림.

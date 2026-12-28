@@ -1191,6 +1191,8 @@ screens:
     folder_colour_sky: "天蓝色"
     folder_colour_violet: "紫色"
     folder_colour_pink: "粉色"
+    room_group: "分组"
+    ungrouped_rooms_none: "没有未分组的房间"
   placeholder:
     find: 查找界面·房间·智能体
   status:
@@ -1201,6 +1203,8 @@ screens:
     room_pinned: "已置顶{name}"
     room_unpinned: "已取消置顶{name}"
     rooms_loading: 正在加载房间列表…
+    room_grouped: "已将房间 {name} 放入分组 {group}。"
+    room_ungrouped: "已将房间 {name} 移出分组。"
   action:
     read_screen_again: 重新加载
     show_hidden_apps: "显示隐藏的应用"
@@ -1210,6 +1214,11 @@ screens:
     folder_new: "新建文件夹"
     folder_edit: "名称和颜色"
     folder_menu: "文件夹 {name} 的菜单"
+    move_to_group: "移到分组"
+    group_new: "新建分组"
+    leave_group: "移出分组"
+    group_edit: "名称和颜色"
+    group_menu: "分组 {name} 的菜单"
   error:
     agents_failed: 智能体列表获取失败
     bad_screen_name: 界面名称无效。
@@ -1232,8 +1241,12 @@ screens:
     folder_edit: "文件夹名称和颜色"
     folder_new: "新建文件夹"
     folder_delete: "要删除此文件夹吗？"
+    group_edit: "分组名称和颜色"
+    group_new: "新建分组"
+    group_delete: "要删除此分组吗？"
   message:
     folder_delete: "其中的应用将回到默认文件夹。"
+    group_delete: "其中的房间将回到房间列表。"
 todo:
   error:
     workspace_at_work: "Job 正在工作，无法清理。"

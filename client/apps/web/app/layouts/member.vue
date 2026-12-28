@@ -32,7 +32,7 @@
             </div>
           </ContentSkeleton>
           <p v-if="roomsError && roomsRead" class="text-sm text-error">{{ $t("screens.error.rooms_failed") }}</p>
-          <SidebarRooms v-if="roomsRead" :rooms="namedWhenFolded(roomEntries, collapsed)" :collapsed="collapsed" :openable="roomsWritten" @open="roomOpening = true" @share="sharing = 'share'" @join="sharing = 'join'" />
+          <SidebarRooms v-if="roomsRead" :rooms="namedWhenFolded(roomEntries, collapsed)" :collapsed="collapsed" :layout="arrangement" :openable="roomsWritten" @open="roomOpening = true" @share="sharing = 'share'" @join="sharing = 'join'" />
         </AfterFirstFrame>
       </template>
 

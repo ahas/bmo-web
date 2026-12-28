@@ -1201,6 +1201,8 @@ screens:
     folder_colour_sky: "하늘색"
     folder_colour_violet: "보라"
     folder_colour_pink: "분홍"
+    room_group: "그룹"
+    ungrouped_rooms_none: "그룹 밖의 방 없음"
   placeholder:
     find: 화면·방·에이전트 찾기
   status:
@@ -1211,6 +1213,8 @@ screens:
     room_pinned: "{name} 고정됨"
     room_unpinned: "{name} 고정 해제됨"
     rooms_loading: 방 목록 불러오는 중…
+    room_grouped: "{name} 방을 {group} 그룹에 넣었습니다."
+    room_ungrouped: "{name} 방을 그룹에서 뺐습니다."
   action:
     read_screen_again: 다시 불러오기
     show_hidden_apps: "숨긴 앱 보기"
@@ -1220,6 +1224,11 @@ screens:
     folder_new: "새 폴더"
     folder_edit: "이름·색상"
     folder_menu: "{name} 폴더 메뉴"
+    move_to_group: "그룹으로 이동"
+    group_new: "새 그룹"
+    leave_group: "그룹에서 빼기"
+    group_edit: "이름·색상"
+    group_menu: "{name} 그룹 메뉴"
   error:
     agents_failed: 에이전트 목록 조회 실패
     bad_screen_name: 화면 이름이 올바르지 않습니다.
@@ -1242,8 +1251,12 @@ screens:
     folder_edit: "폴더 이름·색상"
     folder_new: "새 폴더"
     folder_delete: "폴더를 삭제할까요?"
+    group_edit: "그룹 이름·색상"
+    group_new: "새 그룹"
+    group_delete: "그룹을 삭제할까요?"
   message:
     folder_delete: "안의 앱은 기본 폴더로 돌아갑니다."
+    group_delete: "안의 방은 방 목록으로 돌아갑니다."
 
 todo:
   error:

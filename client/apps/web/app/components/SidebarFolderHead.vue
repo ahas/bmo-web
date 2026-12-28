@@ -14,7 +14,7 @@
       <UIcon name="i-material-symbols-keyboard-arrow-down" class="size-5 shrink-0 text-muted transition-transform" :class="open ? '' : '-rotate-90'" />
     </button>
     <UDropdownMenu v-if="acts.length > 0" :items="menu" :content="menuContent">
-      <IconButton size="xs" icon="i-material-symbols-more-horiz" :label="$t('screens.action.folder_menu', { name })" />
+      <IconButton size="xs" icon="i-material-symbols-more-horiz" :label="menuLabel" />
     </UDropdownMenu>
   </div>
 </template>
@@ -27,7 +27,7 @@ import { unreadLabel } from "~/domain/room-list";
 import type { DropdownMenuItem } from "@nuxt/ui";
 import type { FolderColour } from "#shared/sidebar-layout";
 
-const props = defineProps<{ name: string; colour: FolderColour | null; count: number; open: boolean; acts: DropdownMenuItem[][] }>();
+const props = defineProps<{ name: string; colour: FolderColour | null; count: number; open: boolean; acts: DropdownMenuItem[][]; menuLabel: string }>();
 
 const emit = defineEmits<{ toggle: [] }>();
 

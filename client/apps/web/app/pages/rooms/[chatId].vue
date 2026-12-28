@@ -342,7 +342,7 @@
                   :speaks="sessionActs?.live === true"
                   :playing="item.innerSounds === undefined ? null : sounding"
                   :flashed-sound="item.innerSounds === undefined ? null : flashKey"
-                  @voice="toggleVoice"
+                  @voice="pressVoice"
                   @select="startAt"
                   @pick="pick"
                   @reply="startReply"
@@ -551,6 +551,7 @@ import { lineName, soundName, spokenName } from "~/domain/live-stage";
 import { useLiveTalk } from "~/domain/live-talk-room";
 import { voiceFailureText } from "~/domain/live-talk";
 import { useVoiceChipPlayer } from "~/domain/voice-chip-player";
+import { useWordFill, useWordTimes } from "~/domain/word-highlight";
 import { POLL_INTERVAL_MS } from "#shared/config";
 import { controlLine, useControlStatus } from "~/domain/control";
 import { messageOfQuery } from "#shared/paths";
@@ -676,10 +677,27 @@ const { state: liveState, opening: liveOpening, times: liveTimes, captions: live
 watch(roomFeed.messages, liveHeard);
 
 const liveOn = computed<boolean>(() => liveOpening.value || liveState.value !== "off");
-const { current: voiceRow, state: voiceState, toggle: toggleVoice, stop: stopVoice } = useVoiceChipPlayer(chatId, (reason) => {
+const { current: voiceRow, state: voiceState, toggle: toggleVoice, place: voicePlace, stop: stopVoice } = useVoiceChipPlayer(chatId, (reason) => {
   const said = voiceFailureText(t, reason);
 
   void island.fail(new Error(said), said);
+});
+const { marks: voiceMarks, seconds: voiceLength, press: pressVoice } = useWordTimes(chatId, { current: voiceRow, toggle: toggleVoice });
+
+useWordFill({
+  line: voiceRow,
+  state: voiceState,
+  place: voicePlace,
+  words: (key) => {
+    const row = feedRef.value?.$el?.querySelector(`[data-message="${CSS.escape(key)}"]`);
+
+    const heard = [...(row?.querySelectorAll<HTMLElement>("[data-transcript]") ?? [])];
+
+    return heard.length > 0 ? heard : [...(row?.querySelectorAll<HTMLElement>("div[data-words]") ?? [])].slice(0, 1);
+  },
+  root: () => feedRef.value?.$el ?? null,
+  marks: voiceMarks,
+  seconds: () => voiceLength.value
 });
 
 // Whether the talk fills the window: it begins so, and shrinking it leaves the talk as it was.

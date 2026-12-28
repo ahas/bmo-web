@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { wordFill } from "../../../apps/web/app/domain/word-fill";
+import { wholeWord, wordFill } from "../../../apps/web/app/domain/word-fill";
 
 // How far into a message's shown words its sound has come.
 
@@ -72,5 +72,11 @@ describe("the words filled with no times", () => {
     const to = (position: number) => shown(text, fill({ position, length: null, sentences }));
 
     expect([to(1), to(1.5), to(3)]).toEqual(["Read  the\nnotes.", "Read  the\nnotes.", text]);
+  });
+});
+
+describe("a fill that moves a word at a time", () => {
+  test("finishes the word it stands inside and leaves a boundary alone", () => {
+    expect([0, 1, 4, 5, 8].map((end) => wholeWord("Come over.", end))).toEqual([0, 4, 4, 5, 9]);
   });
 });

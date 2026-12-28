@@ -91,9 +91,17 @@ function sentenceSpans(text: string, sentences: readonly ChipSentence[]): Span[]
   });
 }
 
+/** `end` moved on to the end of the word it stands inside, for a fill that moves a word at a time. */
+export function wholeWord(text: string, end: number): number {
+  if (end <= 0 || end >= text.length) return end;
+
+  const word = new Intl.Segmenter(undefined, { granularity: "word" }).segment(text).containing(end)!;
+
+  return word.isWordLike === true && word.index < end ? word.index + word.segment.length : end;
+}
+
 // A sentence still arriving has no length to share out yet, so the fill waits at its start rather than run ahead.
-function spoken(text: string, sentences: readonly ChipSentence[], position: number): number {
-  const spans = sentenceSpans(text, sentences);
+function spoken(sentences: readonly ChipSentence[], spans: readonly Span[], text: string, position: number): number {
   let end = 0;
 
   for (const [index, sentence] of sentences.entries()) {
@@ -121,9 +129,17 @@ function spoken(text: string, sentences: readonly ChipSentence[], position: numb
 export function wordFill(text: string, marks: readonly WordMark[] | null): (place: Pick<ChipPlace, "position" | "length" | "sentences">) => number {
   const spans = marks === null ? [] : locate(text, marks.map((mark) => mark.text));
   const characters = starts(text);
+  // A sentence's words never change once it stands, so they are found once for each number of sentences.
+  let found: readonly Span[] = [];
 
   return ({ position, length, sentences }) => {
-    if (sentences !== null) return length !== null && position >= length ? text.length : spoken(text, sentences, position);
+    if (sentences !== null) {
+      if (length !== null && position >= length) return text.length;
+      if (found.length !== sentences.length) found = sentenceSpans(text, sentences);
+
+      return spoken(sentences, found, text, position);
+    }
+
     if (marks !== null && marks.length > 0) return timed(text, marks, spans, position * 1000);
 
     return length === null || length <= 0 ? 0 : reach(characters, text.length, position / length);

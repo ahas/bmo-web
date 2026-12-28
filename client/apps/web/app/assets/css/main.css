@@ -741,6 +741,16 @@ body {
   color: var(--ui-text-highlighted);
 }
 
+/* The words of the message being heard, coloured as far as its sound has come (docs/web.md, the room screen's sound
+   messages): the bubble's own ink of the theme colour, the ones just reached half way there. */
+::highlight(bmo-said) {
+  color: var(--ui-primary);
+}
+
+::highlight(bmo-saying) {
+  color: color-mix(in oklab, var(--ui-primary) 50%, var(--ui-text));
+}
+
 /* The passages quoted from a room's messages, marked as with a highlighter where they stand (docs/web.md, the room
    screen's section on quoting passages): on the theme colour's wash, apart from a find's hits, and the words chosen
    while the box beside them is open on a stronger one. */

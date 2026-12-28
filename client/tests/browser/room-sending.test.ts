@@ -194,8 +194,12 @@ describe.skipIf(!origin || !touchReady())("a line being sent", () => {
 
     try {
       const page = await context.newPage();
-      // The rows after the earlier one: 1 the words, 2 the picture.
-      const rows = () => page.locator("[data-message]").evaluateAll((all) => all.slice(1).map((row) => (row.textContent?.includes("kept over a reload") ? 1 : row.querySelector("img") !== null ? 2 : 0)));
+      // Waits for the rows after the earlier one to stand as the words, then the picture.
+      const standing = () => page.waitForFunction(() => {
+        const [words, picture, ...more] = [...document.querySelectorAll("[data-message]")].slice(1);
+
+        return more.length === 0 && words?.textContent?.includes("kept over a reload") === true && picture?.querySelector("img") != null;
+      }, undefined, { timeout: 60_000 });
 
       await page.goto(`${origin}/rooms/${ROOM}`, { waitUntil: "load", timeout: 60_000 });
       await page.locator(`[data-message="m${earlier.messageId}"]`).waitFor({ timeout: 60_000 });
@@ -216,14 +220,13 @@ describe.skipIf(!origin || !touchReady())("a line being sent", () => {
       expect(refused).toBeGreaterThan(tried);
 
       await page.reload({ waitUntil: "load", timeout: 60_000 });
-      await page.waitForFunction(() => document.querySelectorAll("[data-message]").length === 3, undefined, { timeout: 60_000 });
-      expect(await rows()).toEqual([1, 2]);
+      await standing();
       expect(sent).toEqual([]);
 
       blocked = false;
       await page.waitForFunction(() => [...document.querySelectorAll("[data-message]")].every((row) => row.getAttribute("data-message")!.startsWith("m")), undefined, { timeout: 60_000 });
       expect(sent).toEqual(["kept over a reload", "picture"]);
-      expect(await rows()).toEqual([1, 2]);
+      await standing();
     } finally {
       await context.close();
     }

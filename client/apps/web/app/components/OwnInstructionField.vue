@@ -12,13 +12,15 @@
       :disabled="!props.allowed"
       :aria-label="$t('own_agents.title.instructions')"
     />
-    <p class="mt-1 text-end text-xs text-muted tabular-nums">{{ $t("own_agents.label.characters", { count: text.length, most: props.most }) }}</p>
+    <p class="mt-1 text-end text-xs text-muted tabular-nums">{{ $t("own_agents.label.characters", { count: countText(text.length), most: countText(props.most) }) }}</p>
   </UFormField>
 </template>
 
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useFormPart } from "bmo-ui/app/domain/form-save";
+
+import { countText } from "~/domain/numbers";
 
 interface Props {
   // The instruction as it is saved, null for none.

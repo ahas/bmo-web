@@ -138,7 +138,7 @@
                 :disabled="busy || !props.instruction.allowed"
                 :aria-label="$t('own_agents.title.instructions')"
               />
-              <p class="mt-1 text-end text-sm text-muted tabular-nums">{{ $t("own_agents.label.characters", { count: text.length, most: props.instruction.most }) }}</p>
+              <p class="mt-1 text-end text-sm text-muted tabular-nums">{{ $t("own_agents.label.characters", { count: countText(text.length), most: countText(props.instruction.most) }) }}</p>
             </UFormField>
           </div>
         </template>
@@ -173,6 +173,7 @@
 import { DEFAULT_KEEPS_CACHE, DEFAULT_SESSIONS, laidChange, laidFormOf, laidShown, providerOrigin, settingLock, settingOrigin } from "~/domain/agent-laid";
 import { defaultThreshold, markedDefault, percentOf, providerWord, refusalOf, useProviders } from "~/domain/axes";
 import { decidedLine } from "~/domain/chain-decided";
+import { countText } from "~/domain/numbers";
 import { roadLine } from "~/domain/own-agents";
 
 import type { BuiltInItem } from "#shared/attachments";

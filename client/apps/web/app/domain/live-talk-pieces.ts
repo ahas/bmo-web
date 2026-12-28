@@ -1,8 +1,8 @@
 import type { SoundEvents, TalkSpeaker } from "./live-talk";
 import type { SoundOutput, SoundPiece } from "./live-talk-device";
 
-// A spoken line played while it is made (docs/web.md, 「Live talk」): its Ogg/Opus pages are decoded as they arrive and
-// scheduled one after another on a sound context. An `<audio>` element waits for seconds of sound before it starts.
+// A spoken line played while it is made (docs/web.md, 「Live talk」): its sound is decoded as it arrives and scheduled
+// piece after piece on a sound context. An `<audio>` element waits for seconds of sound before it starts.
 
 export const PIECE_RATE = 48_000;
 // How much decoded sound starts a line, and how much is gathered again once the sound has run out under it.
@@ -29,11 +29,9 @@ export interface PieceDecoder {
 
 export interface PieceDeps {
   fetch: (url: string, signal: AbortSignal) => Promise<Response>;
-  // The decoder of a sound of this type; null where it is not decoded as it comes.
+  // The decoder of a sound of this type; null where there is none, which fails the line.
   decoder: (type: string) => Promise<PieceDecoder> | null;
   output: SoundOutput;
-  // Plays the lines that have no decoder; without it they fail.
-  whole?: TalkSpeaker;
   pause?: (ms: number) => Promise<void>;
 }
 
@@ -129,8 +127,6 @@ class PieceLine {
   private complete = false;
   private broken: unknown = null;
   private over = false;
-  // The whole player, once the line is its own.
-  private handedTo: TalkSpeaker | null = null;
 
   constructor(
     private readonly deps: PieceDeps,
@@ -189,11 +185,7 @@ class PieceLine {
 
     const decoder = this.deps.decoder(answer.headers.get("content-type") ?? "");
 
-    if (decoder === null) {
-      this.handOver(url);
-
-      return false;
-    }
+    if (decoder === null) throw new Error("the spoken line's sound cannot be decoded");
 
     await this.decode(answer.body, await decoder);
 
@@ -202,16 +194,12 @@ class PieceLine {
 
   hush(): void {
     this.held = true;
-
-    if (this.handedTo) return this.handedTo.hush();
-
     this.halt(this.heardSamples());
   }
 
   resume(): void {
     this.held = false;
 
-    if (this.handedTo) return this.handedTo.resume();
     if (this.adrift()) this.halt(this.from);
 
     this.advance();
@@ -220,26 +208,11 @@ class PieceLine {
   stop(): void {
     this.over = true;
     this.abort.abort();
-
-    if (this.handedTo) return this.handedTo.stop();
-
     this.halt(this.heardSamples());
   }
 
   heardSeconds(): number {
-    return this.handedTo ? this.handedTo.heardSeconds() : this.heardSamples() / PIECE_RATE;
-  }
-
-  private handOver(url: string): void {
-    const { whole } = this.deps;
-
-    if (whole === undefined) throw new Error("the spoken line's sound cannot be decoded");
-
-    this.handedTo = whole;
-    this.abort.abort();
-    whole.play(url, this.events);
-
-    if (this.held) whole.hush();
+    return this.heardSamples() / PIECE_RATE;
   }
 
   private async decode(body: ReadableStream<Uint8Array>, decoder: PieceDecoder): Promise<void> {
@@ -397,10 +370,7 @@ export function pieceSpeaker(deps: PieceDeps): PieceSpeaker {
     resume: () => line?.resume(),
     stop,
     heardSeconds: () => line?.heardSeconds() ?? 0,
-    close() {
-      stop();
-      deps.whole?.close();
-    },
+    close: stop,
     get dry() {
       return dry;
     }

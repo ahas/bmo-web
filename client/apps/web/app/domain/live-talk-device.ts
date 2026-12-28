@@ -10,7 +10,7 @@ import type { Silence } from "./live-microphone";
 import type { TalkWaits } from "./live-sound";
 import type { SoundTap } from "./live-spectrum";
 import type { PieceDecoder, PieceSpeaker } from "./live-talk-pieces";
-import type { EarHandlers, SoundEvents, TalkEars, TalkPlayer, TalkRoad, TalkSpeaker } from "./live-talk";
+import type { EarHandlers, TalkEars, TalkPlayer, TalkRoad, TalkSpeaker } from "./live-talk";
 import type { WaitingPlayer } from "./live-waiting";
 import type { LiveMicrophone, LiveTalkLine } from "#shared/live-talk";
 import type { OggOpusDecoder } from "ogg-opus-decoder";
@@ -18,8 +18,6 @@ import type { OggOpusDecoder } from "ogg-opus-decoder";
 // The browser's side of a live talk (docs/web.md, 「Live talk」): the microphone with its voice detector, the player
 // of what the agent speaks, and the requests to the console's server.
 
-// Played in the press, so that a phone lets the element play what comes later.
-const SILENT_WAV = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
 // The voice engine's samples: mono, sixteen bits.
 const SOUND_RATE = 24_000;
 // A device's name is cut here, so that a report stays within what the console's server reads.
@@ -77,7 +75,6 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
   let askedAt = performance.now();
   let fault: unknown = null;
   let silence: Silence | null = null;
-  let element: HTMLAudioElement | null = null;
   let pieces: PieceSpeaker | null = null;
   // Sounds nothing here: a line another device sounds is played on it for the spectrum alone.
   let follower: PieceSpeaker | null = null;
@@ -111,7 +108,6 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
 
     for (const track of stream?.getTracks() ?? []) track.stop();
 
-    element?.pause();
     follower?.close();
     turn.free(contexts.length === 0 ? null : contexts.splice(0).map((one) => one.close()));
   };
@@ -135,9 +131,6 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     const context = contextOf();
     // What is spoken sounds in a context of its own, on the output the reader chose.
     const sounding = contextOf();
-
-    element = new Audio(SILENT_WAV);
-    void element.play().catch(() => {});
 
     const asked = navigator.mediaDevices.getUserMedia(microphoneAsked(chosen.input, !chosen.speaker));
     wake(context);
@@ -188,7 +181,6 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     context.createMediaStreamSource(given).connect(taps.mic.analyser);
     out.connect(sounding.destination);
     out.connect(taps.agent.analyser);
-    sounding.createMediaElementSource(element).connect(out);
 
     const { signal } = watching;
 
@@ -202,15 +194,14 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     context.addEventListener("error", () => fail(new SilentMicrophone("the microphone's context broke")), { signal });
     sounding.addEventListener("error", () => fail(new SoundShut("the sound's context broke")), { signal });
     const fetched = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { signal });
-    const oggDecoder = (type: string): Promise<PieceDecoder> | null => (type.startsWith("audio/ogg") ? pieceDecoder(new OggOpusDecoder()) : null);
+    const decoderOf = (type: string): Promise<PieceDecoder> | null => {
+      if (type.startsWith("audio/wav")) return Promise.resolve(wavDecoder());
 
-    pieces = pieceSpeaker({ fetch: fetched, decoder: oggDecoder, output: soundOutput(sounding, PIECE_RATE, out), whole: talkSpeaker(element) });
-    // A growing WAV cannot be placed on an element, so the follower decodes it too.
-    follower = pieceSpeaker({
-      fetch: fetched,
-      decoder: (type) => (type.startsWith("audio/wav") ? Promise.resolve(wavDecoder()) : oggDecoder(type)),
-      output: soundOutput(sounding, PIECE_RATE, taps.agent.analyser)
-    });
+      return type.startsWith("audio/ogg") ? pieceDecoder(new OggOpusDecoder()) : null;
+    };
+
+    pieces = pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(sounding, PIECE_RATE, out) });
+    follower = pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(sounding, PIECE_RATE, taps.agent.analyser) });
     // On a loudspeaker a voice over such a sound is not told apart from it, so none is made there.
     const waiting = waitingList === undefined || chosen.speaker ? undefined : waitingPlayer(sounding, out, waitingList, signal);
     watch.start();
@@ -296,40 +287,6 @@ async function pieceDecoder(decoder: OggOpusDecoder): Promise<PieceDecoder> {
     decode: async (bytes) => mono(await decoder.decode(bytes)),
     flush: async () => mono(await decoder.flush()),
     free: () => decoder.free()
-  };
-}
-
-/** One element playing one line after another, each from the first of its sound the server has. */
-export function talkSpeaker(element: HTMLAudioElement): TalkSpeaker {
-  let events: SoundEvents | null = null;
-  const letGo = (): void => {
-    events = null;
-    element.onplaying = element.onended = element.onerror = null;
-    element.pause();
-  };
-  const go = (): void =>
-    void element.play().catch((error: unknown) => {
-      // A pause that overtook the start is no fault of the sound's.
-      if ((error as Error).name !== "AbortError") events?.failed(error);
-    });
-
-  return {
-    play(url, next) {
-      letGo();
-      events = next;
-      element.onplaying = () => next.sounding();
-      element.onended = () => next.ended();
-      element.onerror = () => next.failed(new Error("the spoken line cannot be played"));
-      element.src = url;
-      go();
-    },
-    hush: () => element.pause(),
-    resume: () => {
-      if (events !== null) go();
-    },
-    stop: letGo,
-    heardSeconds: () => element.currentTime,
-    close: letGo
   };
 }
 

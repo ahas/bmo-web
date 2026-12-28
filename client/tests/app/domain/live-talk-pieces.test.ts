@@ -2,8 +2,6 @@ import { expect, test } from "bun:test";
 
 import { PIECE_RATE, pieceSpeaker, wavDecoder } from "../../../apps/web/app/domain/live-talk-pieces";
 
-import type { TalkSpeaker } from "../../../apps/web/app/domain/live-talk";
-
 // A tenth of a second, as one page of the engine's sound holds.
 const PAGE = PIECE_RATE / 10;
 // What is scheduled reaches the ear this long after its time on the clock.
@@ -51,20 +49,11 @@ function sounds() {
 }
 
 // A line whose bytes each decode to one page of samples numbered in turn.
-function talk({ type = "audio/ogg", place, element: hasElement = true }: { type?: string; place?: (now: number) => number; element?: boolean } = {}) {
+function talk({ type = "audio/ogg", place }: { type?: string; place?: (now: number) => number } = {}) {
   const clock = sounds();
   const told: string[] = [];
-  const whole: string[] = [];
   let body!: ReadableStreamDefaultController<Uint8Array>;
   let decoded = 0;
-  const element: TalkSpeaker = {
-    play: (url) => void whole.push(`play ${url}`),
-    hush: () => void whole.push("hush"),
-    resume: () => void whole.push("resume"),
-    stop: () => void whole.push("stop"),
-    heardSeconds: () => 0,
-    close: () => {}
-  };
   const speaker = pieceSpeaker({
     fetch: async () => new Response(new ReadableStream({ start: (controller) => void (body = controller) }), { headers: { "content-type": type } }),
     decoder: (said) =>
@@ -75,8 +64,7 @@ function talk({ type = "audio/ogg", place, element: hasElement = true }: { type?
             free: () => {}
           })
         : null,
-    output: clock.output,
-    ...(hasElement && { whole: element })
+    output: clock.output
   });
   const settle = () => new Promise((done) => setImmediate(done));
 
@@ -86,7 +74,6 @@ function talk({ type = "audio/ogg", place, element: hasElement = true }: { type?
     ...clock,
     speaker,
     told,
-    whole,
     settle,
     async come(pages: number) {
       await settle();
@@ -183,16 +170,6 @@ test("a line let go sounds no more", async () => {
   expect(line.told).toEqual(["sounding"]);
 });
 
-test("a sound that is no Ogg/Opus is left to the element, held where the line was", async () => {
-  const line = talk({ type: "audio/wav" });
-
-  line.speaker.hush();
-  await line.settle();
-  line.speaker.resume();
-  line.speaker.stop();
-  expect(line.whole).toEqual(["play /line", "hush", "resume", "stop"]);
-});
-
 // The sample heard first where the line is to be heard at `second` of it as it is scheduled.
 const sampleAt = (second: number): number => Math.round((second + 0.02 + DELAY) * PIECE_RATE);
 
@@ -243,8 +220,8 @@ test("a placed line already over elsewhere ends without sounding", async () => {
   expect(line.heard()).toEqual([]);
 });
 
-test("a line with neither a decoder nor an element fails", async () => {
-  const line = talk({ type: "audio/wav", element: false });
+test("a line with no decoder fails", async () => {
+  const line = talk({ type: "audio/mpeg" });
 
   await line.settle();
   expect(line.told).toEqual(["failed"]);

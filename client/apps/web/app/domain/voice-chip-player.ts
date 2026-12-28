@@ -201,7 +201,8 @@ export function useVoiceChipPlayer(chatId: number, failed: (reason?: string) => 
   const yielded = (event: Event): void => {
     const other = event.target;
 
-    if (other instanceof HTMLMediaElement && other.matches("[data-player]:not([data-voice-chip])") && !other.muted) chip.stop();
+    // A briefing's element is muted while it sounds through a sound context.
+    if (other instanceof HTMLMediaElement && other.matches("[data-player]:not([data-voice-chip])") && (!other.muted || other.matches("[data-briefing]"))) chip.stop();
   };
 
   onMounted(() => document.addEventListener("play", yielded, true));

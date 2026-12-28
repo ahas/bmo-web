@@ -126,7 +126,7 @@ describe("rooms carried among groups", () => {
   test("moved up onto the line over the rooms in none, join the group above it", () => {
     const loose: RoomPlace = { kind: "none", run: "rest", place: 0, parts: false, closes: false };
     // The settings' list: 0: head one, 1: 21, 2: the line, 3: 41
-    const listed = placesOf([], [21, 41], [groups[0]!]).filter((place) => place.kind !== "none").toSpliced(2, 0, loose);
+    const listed: RoomPlace[] = placesOf([], [21, 41], [groups[0]!]).filter((place) => place.kind !== "none").toSpliced(2, 0, loose);
 
     expect(carriedChange(listed, 3, 2)).toEqual({ layout: grouped(41, "one") });
     expect(carriedChange([loose, listed[3]!], 1, 0)).toBeNull();

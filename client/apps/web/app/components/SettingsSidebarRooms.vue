@@ -9,7 +9,7 @@
         <SkeletonBar class="h-4 w-32" />
       </div>
     </ContentSkeleton>
-    <FailedRead v-else-if="listStatus === 'error'" class="py-3" :message="$t('screens.error.rooms_failed')" :reading="false" @retry="void refresh()" />
+    <FailedRead v-else-if="listStatus === 'error'" class="py-3" :message="$t('screens.error.rooms_failed')" :reading="false" @retry="void refreshNuxtData('rooms')" />
     <SortableList
       v-else
       :items="rows"
@@ -86,7 +86,7 @@ const props = defineProps<{ layout: SidebarLayoutBook }>();
 
 const { t } = useI18n();
 const askFirst = useConfirm();
-const { data: listed, status: listStatus, refresh } = useHeldRoomList();
+const { data: listed, status: listStatus } = useHeldRoomList();
 const listInitial = useInitialRead(listStatus);
 const pinned = useOwnPinnedRooms();
 

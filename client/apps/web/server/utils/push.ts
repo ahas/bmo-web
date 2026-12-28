@@ -24,6 +24,7 @@ export interface DeviceRow {
   p256dh: string;
   auth: string;
   refused: string;
+  voice: boolean;
   createdAt: number;
   lastSentAt: number | null;
 }
@@ -75,12 +76,13 @@ export function askedKinds(value: unknown): PushKind[] {
 }
 
 export async function devicesOf(user: string): Promise<PushDevice[]> {
-  const rows = await useWebSql().all(`SELECT endpoint, p256dh, auth, refused, created_at AS "createdAt", last_sent_at AS "lastSentAt"
+  const rows = await useWebSql().all(`SELECT endpoint, p256dh, auth, refused, voice, created_at AS "createdAt", last_sent_at AS "lastSentAt"
        FROM web_push_devices WHERE user_name = $1 ORDER BY created_at`, user) as DeviceRow[];
 
   return rows.map((row) => ({
     endpoint: row.endpoint,
     kinds: receivedKinds(readKinds(row.refused)),
+    voice: row.voice,
     createdAt: row.createdAt,
     lastSentAt: row.lastSentAt
   }));
@@ -153,12 +155,13 @@ export async function saveDevice(input: {
   p256dh: string;
   auth: string;
   kinds: PushKind[];
+  voice: boolean;
   now: number;
 }): Promise<boolean> {
-  const written = await useWebSql().run(`INSERT INTO web_push_devices (endpoint, user_name, p256dh, auth, kinds, refused, created_at)
-       VALUES ($1, $2, $3, $4, '', $5, $6)
-       ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, refused = excluded.refused
-         WHERE web_push_devices.user_name = excluded.user_name`, input.endpoint, input.user, input.p256dh, input.auth, refusedKinds(input.kinds).join(","), input.now);
+  const written = await useWebSql().run(`INSERT INTO web_push_devices (endpoint, user_name, p256dh, auth, kinds, refused, voice, created_at)
+       VALUES ($1, $2, $3, $4, '', $5, $6, $7)
+       ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, refused = excluded.refused, voice = excluded.voice
+         WHERE web_push_devices.user_name = excluded.user_name`, input.endpoint, input.user, input.p256dh, input.auth, refusedKinds(input.kinds).join(","), input.voice, input.now);
 
   return written.changes > 0;
 }
@@ -188,7 +191,7 @@ export function deviceHears(refused: string, payload: Pick<PushPayload, "kind">)
   return payload.kind === "test" || !readKinds(refused).includes(payload.kind);
 }
 
-const DEVICE_COLUMNS = `endpoint, user_name AS user, p256dh, auth, refused, created_at AS "createdAt", last_sent_at AS "lastSentAt"`;
+const DEVICE_COLUMNS = `endpoint, user_name AS user, p256dh, auth, refused, voice, created_at AS "createdAt", last_sent_at AS "lastSentAt"`;
 
 // The devices a notification goes to: for a kind, every device that has not refused it; for the
 // account screen's test, every device of that one account, whatever each has switched off.
@@ -215,6 +218,21 @@ export interface RingOptions {
   limitMs?: number;
 }
 
+// What a device that asked for voice notices is sent: the kind alone, nothing of the briefing.
+const VOICE_NOTICE = { kind: "voice" } as const;
+
+// A voice notice is of no use a day on, wakes a sleeping phone, and one waiting replaces the one before it.
+const VOICE_SEND = { ttl: 24 * 60 * 60, urgency: "high", topic: "voice" } as const;
+
+// How a push service is asked to carry one notification.
+interface SendOptions {
+  ttl?: number;
+  urgency?: "very-low" | "low" | "normal" | "high";
+  topic?: string;
+}
+
+type Sent = PushPayload | typeof VOICE_NOTICE;
+
 // Which devices a ringing reached, by endpoint, and how many were found gone. An endpoint is a device's own secret
 // address, so this is never answered to a browser.
 export interface Rung {
@@ -232,7 +250,7 @@ export async function ringEach(
   const devices = (await devicesToRing({ kind })).filter((row) => !looking.has(row.user));
   const heard = await Promise.all(devices.map(async (row) => await hears(row.user).catch(() => false)));
 
-  return await deliver(devices.filter((_, at) => heard[at]), payloadFor, ttl, limitMs);
+  return await deliver(devices.filter((_, at) => heard[at]), payloadFor, { ttl }, limitMs);
 }
 
 // Rings every device that has not refused this kind of news with one notification, and answers how many it reached.
@@ -243,6 +261,14 @@ export async function ring(
   ttl?: number
 ): Promise<{ sent: number; gone: number }> {
   return counted(await ringEach(payload.kind, () => payload, { looking, hears, ttl }));
+}
+
+// Rings every device that asked for voice notices and whose login `hears` this one.
+export async function ringVoiceDevices(hears: (user: string) => Promise<boolean>): Promise<Rung> {
+  const devices = await useWebSql().all(`SELECT ${DEVICE_COLUMNS} FROM web_push_devices WHERE voice`) as DeviceRow[];
+  const heard = await Promise.all(devices.map(async (row) => await hears(row.user).catch(() => false)));
+
+  return await deliver(devices.filter((_, at) => heard[at]), () => VOICE_NOTICE, VOICE_SEND);
 }
 
 // Rings every device of one account with the test notification.
@@ -257,8 +283,8 @@ function counted({ reached, gone }: Rung): { sent: number; gone: number } {
 // Sends each device its notification, all of them side by side, so one slow push service holds back no other device.
 async function deliver(
   rows: DeviceRow[],
-  payloadFor: (endpoint: string) => PushPayload | null,
-  ttl?: number,
+  payloadFor: (endpoint: string) => Sent | null,
+  options: SendOptions = {},
   limitMs: number = PUSH_LIMIT_MS
 ): Promise<Rung> {
   const keys = vapid();
@@ -277,7 +303,7 @@ async function deliver(
 
     if (payload === null) return;
 
-    const outcome = await sendTo(row, payload, ttl, limitMs);
+    const outcome = await sendTo(row, payload, options, limitMs);
 
     if (outcome === "reached") reached.add(row.endpoint);
     if (outcome === "gone") gone += 1;
@@ -288,7 +314,7 @@ async function deliver(
 
 // Sends one device its notification. A device whose subscription is gone is forgotten as it is found, and any other
 // failure is left alone: a push service having a bad minute is not a reason to stop ringing that device for good.
-async function sendTo(row: DeviceRow, payload: PushPayload, ttl: number | undefined, limitMs: number): Promise<"reached" | "gone" | "failed"> {
+async function sendTo(row: DeviceRow, payload: Sent, { ttl, urgency, topic }: SendOptions, limitMs: number): Promise<"reached" | "gone" | "failed"> {
   const now = Math.floor(Date.now() / 1000);
 
   try {
@@ -296,7 +322,7 @@ async function sendTo(row: DeviceRow, payload: PushPayload, ttl: number | undefi
     await within(limitMs, webpush.sendNotification(
       { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
       JSON.stringify(payload),
-      { timeout: limitMs, ...(ttl === undefined ? {} : { TTL: ttl }) }
+      { timeout: limitMs, ...(ttl === undefined ? {} : { TTL: ttl }), ...(urgency === undefined ? {} : { urgency }), ...(topic === undefined ? {} : { topic }) }
     ));
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode ?? 0;

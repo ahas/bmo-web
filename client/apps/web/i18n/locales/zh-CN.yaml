@@ -4471,6 +4471,7 @@ documents:
 briefing:
   error:
     bad_id: 语音简报编号无效。
+    bad_since: 读取语音简报的起始时间无效。
     no_engine: 此控制台未设置语音引擎。
     not_found: 找不到该语音简报。
     one_switch: 一次只能更改一个开关。

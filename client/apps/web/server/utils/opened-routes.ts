@@ -389,6 +389,15 @@ export const openedRoutes: readonly OpenedRoute[] = [
   // the route keeps a person's and an agent's the administrator's.
   section(ROOM, "PUT", /^\/api\/avatars\/[^/]+\/[^/]+$/),
   section(ROOM, "DELETE", /^\/api\/avatars\/[^/]+\/[^/]+$/),
+  // A device subscribing to notifications, its own account's rows alone, which every signed-in login keeps.
+  { method: "GET", path: /^\/api\/push$/, scope: "user" },
+  { method: "POST", path: /^\/api\/push(?:\/test)?$/, scope: "user" },
+  { method: "DELETE", path: /^\/api\/push$/, scope: "user" },
+  // The voice briefing's switches read, which a player in an app follows; setting them is the administrator's.
+  { method: "GET", path: /^\/api\/voice-briefing$/, scope: "user" },
+  // The finished briefings an app plays, each route judging the briefing's room.
+  { ...section(ROOM, "GET", /^\/api\/briefings\/missed$/), scope: "room" },
+  { ...section(ROOM, "GET", /^\/api\/briefings\/\d+(?:\/sound)?$/), scope: "room" },
   // A tab saying what it shows, which is every signed-in account's presence whatever it may read; the route refuses a
   // room the account does not read.
   { method: "POST", path: /^\/api\/push\/watching$/, scope: "room", access: "read" },

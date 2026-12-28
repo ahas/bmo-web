@@ -31,6 +31,8 @@ export interface AgentLogTool {
 export interface PushDevice {
   endpoint: string;
   kinds: PushKind[];
+  // Whether it is rung for a voice briefing that finished, which is no kind of news.
+  voice: boolean;
   createdAt: number;
   lastSentAt: number | null;
 }

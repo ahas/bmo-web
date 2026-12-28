@@ -9,9 +9,10 @@ import { sectionAccessOf } from "../utils/section-access";
 // The units' live streams — the receiver's, bmo-job's and the agency's — relayed event by event, with the
 // console's own events written between them. The browser cannot carry the units' tokens, so the session is
 // checked here and the tokens are added on this side. A receiver that is not there ends the stream, and the
-// browser opens it again on its own. A member hears only the news of the rooms they read, and nothing of bmo-job's or
-// the agency's; the administrator hears the units' own streams, which its live picture reads, all but what they say of
-// another room, and of the rooms' news only his own rooms', as anyone (docs/web.md, 「Access」). A
+// browser opens it again on its own. A member hears only the news of the rooms they read, nothing of bmo-job's or the
+// agency's, and the voice engine's of those rooms only where the page asks with `briefings=1`; the administrator hears
+// the units' own streams, which its live picture reads, all but what they say of another room, and of the rooms' news
+// only his own rooms', as anyone (docs/web.md, 「Access」). A
 // document's or an item's talk is heard by whoever reads its section. The rooms and the login itself are read again while the stream is open. Every reader is handed an account's presence only where the account shows it,
 // and the presence of the people of their own company by account as well, those people read again while the stream
 // is open (docs/web.md, 「Presence and typing」).
@@ -30,15 +31,15 @@ export default defineEventHandler(async (event) => {
     return await signedInOf(session);
   });
   const ownWord = ownConsoleWord(signed);
+  const query = getQuery(event);
   // A talk's words are heard by whoever reads the section the talk stands in, the administrator passing every one.
   const talks = await streamTalks(signed, async (key) => await sectionAccessOf(key, { key }));
-  const filter = signed.administrator ? administratorStreamFilter(rooms, { id: signed.id, name: signed.name, talks }) : roomStreamFilter(rooms, talks);
+  const filter = signed.administrator ? administratorStreamFilter(rooms, { id: signed.id, name: signed.name, talks }) : roomStreamFilter(rooms, talks, query.briefings === "1");
   // Read before the stream opens, so the present handed after the replay already finds them.
   const company = companyPeopleOf(signed);
 
   await company.read();
 
-  const query = getQuery(event);
   // Where the receiver's and bmo-job's streams resume from, each with the run of that unit its number was
   // taken against. A unit sets a cursor from an earlier run aside and hands over its whole buffer instead, so
   // the run travels with it.

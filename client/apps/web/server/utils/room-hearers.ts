@@ -32,6 +32,11 @@ export class RoomHearers {
     this.accounts = new LoginAccounts(deps);
   }
 
+  /** The account a login signs in as. */
+  async account(login: string): Promise<SignedIn> {
+    return await this.accounts.of(login);
+  }
+
   /** Whether a room's message rings the devices of a login. */
   async hears(login: string, room: number): Promise<boolean> {
     const now = this.deps.now();

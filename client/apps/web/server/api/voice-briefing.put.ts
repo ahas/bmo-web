@@ -1,5 +1,7 @@
 import { wording } from "#shared/wording";
 
+import { briefingSwitches } from "../utils/briefing-switches";
+
 import type { BriefingSwitches } from "#shared/types";
 
 // The voice briefing's switch set (its `docs/api.md`, `PUT /voice-briefing`): whether anything is spoken at all. A
@@ -11,12 +13,12 @@ export default defineEventHandler(async (event): Promise<BriefingSwitches> => {
 
   if (typeof body?.on !== "boolean") throw fail(400, wording("briefing.error.one_switch"));
 
-  const set = await unitFetch<{ on?: unknown }>(
+  const set = await unitFetch<Record<string, unknown>>(
     "RECEIVER",
     "/voice-briefing",
     { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: body.on }) },
     { codes: { ...RECEIVER_CODES, "one-switch": "briefing.error.one_switch" } }
   );
 
-  return { on: set?.on !== false };
+  return briefingSwitches(set);
 });

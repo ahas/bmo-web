@@ -16,9 +16,10 @@ import { roadFetch } from "./road";
 // console's stream passes all of both; a listener's stream passes only what it plays and stops. A relay may
 // also write frames of its own worked out of the receiver's: `derived` makes one reader for each stream, which
 // sees every whole receiver event — passed on or not — and answers with the frames to write after it. `units`
-// says whether bmo-job's and the agency's streams are relayed beside the receiver's, and `unitFrame` which of the
-// frames they write go on, every one where nothing is said, each unit's frames written in the order they came while
-// the word on each is awaited (`UnitFrameQueue`); the word is asked under a signal that ends with the relay or after
+// says whether bmo-job's, the agency's and the voice engine's streams are relayed beside the receiver's, or with
+// "voice" the voice engine's alone, and `unitFrame` which of the frames they write go on, every one where nothing
+// is said, each unit's frames written in the order they came while the word on each is awaited
+// (`UnitFrameQueue`); the word is asked under a signal that ends with the relay or after
 // `UNIT_FRAME_WORD_MS`, and a word that cannot be had drops its frame alone. `shape` writes each whole receiver event
 // again before anything else reads it, as every reader of the stream is to be handed it.
 export interface RelayFilter {
@@ -26,7 +27,7 @@ export interface RelayFilter {
   frame?: (frame: string) => boolean;
   consoleEvent?: (event: ConsoleEvent) => boolean;
   derived?: () => (frame: string) => string[];
-  units?: boolean;
+  units?: boolean | "voice";
   unitFrame?: (frame: string, signal: AbortSignal) => boolean | Promise<boolean>;
 }
 
@@ -372,7 +373,9 @@ export function relayBotStream(cursors: RelayCursors, aborted: AbortController, 
           });
       }
 
-      if (filter.units ?? true) {
+      const units = filter.units ?? true;
+
+      if (units === true) {
         const job = { ...cursors.job };
 
         keepUnit(
@@ -387,6 +390,9 @@ export function relayBotStream(cursors: RelayCursors, aborted: AbortController, 
           }
         );
         keepUnit("AGENCY", () => `/events?kinds=${AGENCY_KINDS.join(",")}`, unitFrames(agencyFrames));
+      }
+
+      if (units !== false) {
         keepUnit(SPEECH_SLOT, () => `/events?kinds=${VOICE_KINDS.join(",")}`, unitFrames(voiceFrames));
       }
 

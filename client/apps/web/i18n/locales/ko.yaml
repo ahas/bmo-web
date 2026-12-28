@@ -4462,6 +4462,7 @@ documents:
 briefing:
   error:
     bad_id: 보이스브리핑 번호가 올바르지 않습니다.
+    bad_since: 보이스브리핑을 읽어 올 시각이 올바르지 않습니다.
     no_engine: 이 콘솔에는 보이스 엔진이 설정되어 있지 않습니다.
     not_found: 그 보이스브리핑을 찾을 수 없습니다.
     one_switch: 스위치는 한 번에 하나만 바꿀 수 있습니다.

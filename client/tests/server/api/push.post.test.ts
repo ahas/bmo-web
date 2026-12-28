@@ -25,6 +25,17 @@ describe("subscribing a device", () => {
     expect(await owners()).toEqual([{ endpoint: "https://push.example.com/send/a", user: "tester" }]);
   });
 
+  test("keeps whether a device asked for voice notices, which it has not where the word is absent", async () => {
+    const endpoint = "https://push.example.com/send/a";
+    const kept = async () => await useWebSql().get("SELECT voice FROM web_push_devices WHERE endpoint = $1", endpoint);
+
+    await asked(handler, { body: { endpoint, keys, voice: true } });
+    expect(await kept()).toEqual({ voice: true });
+
+    await asked(handler, { body: { endpoint, keys } });
+    expect(await kept()).toEqual({ voice: false });
+  });
+
   test("refuses an endpoint on this machine or a private network, and stores nothing", async () => {
     for (const endpoint of ["http://push.example.com/send/b", "https://127.0.0.1/x", `https://${privateAddress}/x`, "https://nas.local/x"]) {
       expect((await asked(handler, { body: { endpoint, keys } })).status).toBe(400);

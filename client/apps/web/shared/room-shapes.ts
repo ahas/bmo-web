@@ -394,6 +394,17 @@ export interface VoiceBriefing {
   finishedAt: number | null;
 }
 
+// A finished briefing as an app playing it reads it (docs/web.md, 「Access」).
+export interface AppBriefing {
+  id: number;
+  chatId: number;
+  messageId: ExactMessageId | null;
+  title: string | null;
+  kind: VoiceBriefing["kind"];
+  durationMs: number | null;
+  finishedAt: number | null;
+}
+
 // A secret the server's store holds, by its name (docs/web.md, 「System and organisation」, the secret store tab): its
 // size and when it last changed. No type of the console carries a secret's value back.
 export interface KeptSecret {
@@ -409,10 +420,12 @@ export interface SecretList {
   secrets: KeptSecret[];
 }
 
-// The voice briefing's one switch, the receiver's: whether anything is spoken at all. A briefing it speaks plays as
-// it arrives, so nothing else stands beside it.
+// The voice briefing's switches as the receiver keeps them: whether anything is spoken at all, whether a summary
+// plays by itself, and when the whole briefing was last switched off, in epoch milliseconds, null where never.
 export interface BriefingSwitches {
   on: boolean;
+  autoplay: boolean;
+  devicesOffAt: number | null;
 }
 
 // A word the transcriber mishears, what was said instead, and how many hearings the row has corrected, as the voice

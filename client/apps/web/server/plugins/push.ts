@@ -10,6 +10,8 @@ import type { Marked } from "#shared/text-marks";
 import type { BotEvent, ExactMessageId } from "#shared/types";
 import type { LiveRound, NoticeState } from "../utils/question-tie";
 import { followUnitStream } from "../utils/unit-stream";
+import { SPEECH_SLOT } from "../utils/slots";
+import { VoiceRinger } from "../utils/voice-ringer";
 
 // The console's own ear on the receiver, held open for as long as this server runs. Every screen
 // reads the receiver's stream to keep itself current; this reads the same stream to ring the
@@ -158,6 +160,12 @@ export default defineNitroPlugin((nitro) => {
     failed: (error) => console.error("push: could not ring for a question:", error)
   });
 
+  const voice = new VoiceRinger({
+    account: async (login) => await hearers.account(login),
+    hears: async (login, chatId) => await hearers.hears(login, chatId),
+    failed: (error) => console.error("push: could not ring for a voice briefing:", error)
+  });
+
   async function heard(event: BotEvent): Promise<void> {
     if (!mayRing(event.type) || event.type === "todo") {
       return;
@@ -257,5 +265,18 @@ export default defineNitroPlugin((nitro) => {
     heard: (events) => {
       if (events.some((event) => QUESTION_KINDS.includes(event.name))) void questions.heard();
     }
+  });
+
+  void followUnitStream({
+    signal: aborted.signal,
+    asked: () => {
+      const unit = unitAt(SPEECH_SLOT);
+
+      if (unit === null) throw new Error("no voice engine is set");
+
+      return { url: `${unit.address}${voice.path()}`, headers: { ...unitHeaders(unit), accept: "text/event-stream" } };
+    },
+    heard: async (events) => await voice.heard(events),
+    gone: () => voice.gone()
   });
 });

@@ -22,6 +22,7 @@ import type { UnitRoomReads } from "./unit-frame-rooms";
 // console's own events but the deployment's word and everything of another room never reach them. A supervisor's loop
 // carries the words of its work to them only in a room holding nobody but the supervisor and the person it serves. The
 // word that the bot's run changed and the word that it is stopping pass as they are, since the reader counts by them.
+// A page standing in a phone app asks for the voice engine's events as well, which pass in the rooms read.
 
 interface RoomEvent {
   // Null for an event of the present, which no cursor counts.
@@ -75,8 +76,25 @@ export function ownConsoleWord(signed: Pick<SignedIn, "id" | "name">): (said: Co
   };
 }
 
-/** The relay's filter for a user who reads these rooms and hears the talk words `talks`. */
-export function roomStreamFilter(rooms: ReadRooms, talks: ReadonlySet<string> = new Set()): RelayFilter {
+// The voice engine's frames of the rooms read, and a stop of every room.
+function voiceOnly(rooms: ReadRooms, reads: UnitRoomReads): Pick<RelayFilter, "units" | "unitFrame"> {
+  const unitRooms = new UnitFrameRooms(reads);
+
+  return {
+    units: "voice",
+    unitFrame: async (frame, signal) => {
+      if (frameEvent(frame)?.name !== "voice") return false;
+
+      const room = await unitRooms.of(frame, signal);
+
+      return room === "none" || (room !== "unknown" && rooms.has(room.room));
+    }
+  };
+}
+
+/** The relay's filter for a user who reads these rooms and hears the talk words `talks`; `briefings` adds the voice
+ * engine's events of those rooms. */
+export function roomStreamFilter(rooms: ReadRooms, talks: ReadonlySet<string> = new Set(), briefings = false, reads: UnitRoomReads = unitRoomReads()): RelayFilter {
   return {
     frame: (frame) => {
       const name = frameEvent(frame)?.name;
@@ -92,7 +110,7 @@ export function roomStreamFilter(rooms: ReadRooms, talks: ReadonlySet<string> = 
     // bar」). A talk's word passes where the reader reads its section.
     consoleEvent: (event) => event.name === "deploy" || event.name === SIDEBAR_COUNTS_WORD || event.name === SENDERS_WORD || event.name === USAGE_WORD || talks.has(event.name),
     // bmo-job's and the agency's events are the deployment's running, which a member's stream carries none of.
-    units: false,
+    ...(briefings ? voiceOnly(rooms, reads) : { units: false }),
     derived: () => (frame) => {
       const cut = roomFrame(frame, rooms);
 

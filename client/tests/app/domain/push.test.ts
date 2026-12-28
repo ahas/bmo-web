@@ -11,7 +11,7 @@ import type { PushDevice } from "../../../apps/web/shared/types";
 // others the account has. A device is known by the endpoint its own browser gave it.
 
 function device(endpoint: string): PushDevice {
-  return { endpoint, kinds: ["question"], createdAt: 1_756_800_000, lastSentAt: null };
+  return { endpoint, kinds: ["question"], voice: false, createdAt: 1_756_800_000, lastSentAt: null };
 }
 
 describe("whether this browser can be rung", () => {

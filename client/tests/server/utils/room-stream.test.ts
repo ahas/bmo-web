@@ -426,3 +426,25 @@ describe("the talks a reader's sections open", () => {
     expect(words.map((word) => roomStreamFilter(new Set()).consoleEvent!(word))).toEqual([false, false]);
   });
 });
+
+describe("a member's stream in a phone app", () => {
+  const voice = (kind: string, member: Record<string, unknown>): string => `event: voice\ndata: ${JSON.stringify({ id: 1, kind, data: member })}\n\n`;
+  const frames = [
+    voice("briefing.ended", { id: 1, chatId: ROOM_ID }),
+    voice("briefing.ended", { id: 2, chatId: -200 }),
+    voice("briefings.stopped", { chatId: null }),
+    `event: job\ndata: ${JSON.stringify({ id: 2, kind: "queue.changed", data: {} })}\n\n`,
+    `event: agency\ndata: ${JSON.stringify({ kind: "role.changed", data: {} })}\n\n`
+  ];
+
+  test("carries the voice engine's events of the rooms read and a stop of every room, and no other unit's frame", async () => {
+    const filter = roomStreamFilter(rooms, new Set(), true);
+
+    expect(filter.units).toBe("voice");
+    expect(await Promise.all(frames.map(async (frame) => await filter.unitFrame!(frame, AbortSignal.timeout(1_000))))).toEqual([true, false, true, false, false]);
+  });
+
+  test("carries no unit's events where the page asks for none", () => {
+    expect(roomStreamFilter(rooms).units).toBe(false);
+  });
+});

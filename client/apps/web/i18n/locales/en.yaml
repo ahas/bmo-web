@@ -4455,6 +4455,7 @@ documents:
 briefing:
   error:
     bad_id: "The voice briefing number isn't valid."
+    bad_since: "The time to read voice briefings from isn't valid."
     no_engine: No voice engine is set up for this console.
     not_found: "That voice briefing can't be found."
     one_switch: Only one switch can be changed at a time.

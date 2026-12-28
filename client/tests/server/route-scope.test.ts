@@ -419,6 +419,27 @@ describe("a console route as another user meets it", () => {
     for (const [file, method, path] of routes) expect([path, await answer({ file, method, path })]).toEqual([path, 200]);
   });
 
+  // docs/web.md, 「Access」: an app playing voice briefings subscribes its device and reads the switches whatever its
+  // account may read; the briefings themselves are read with the rooms section.
+  test("an account with no section reaches its devices and the voice switches, and no briefing", async () => {
+    service.sections.set(4, new Map());
+    session = { user: { name: "no-account", id: 4 }, sid: "bmo.sid=no-account", administrator: false };
+
+    for (const [file, method, path, status] of [
+      ["push.get", "GET", "/api/push", 200],
+      ["push.post", "POST", "/api/push", 200],
+      ["push.delete", "DELETE", "/api/push", 200],
+      ["push/test.post", "POST", "/api/push/test", 200],
+      ["voice-briefing.get", "GET", "/api/voice-briefing", 200],
+      ["voice-briefing.put", "PUT", "/api/voice-briefing", 404],
+      ["briefings/missed.get", "GET", "/api/briefings/missed", 404],
+      ["briefings/[id]/index.get", "GET", "/api/briefings/1", 404],
+      ["briefings/[id]/sound.get", "GET", "/api/briefings/1/sound", 404]
+    ] as const) {
+      expect([method, path, await answer({ file, method, path })]).toEqual([method, path, status]);
+    }
+  });
+
   // docs/accounts.md, 「Desktop pairing」: a pairing's id is the account service's mark and 64 hex, or the bare 64 hex
   // of one issued before the mark, and the app reads it signed in or not.
   test("a member's desktop app reads its pairing by an id with the mark or bare", async () => {
@@ -443,7 +464,7 @@ describe("a console route as another user meets it", () => {
     for (const route of routes.filter((one) => openedRoute(one.method, one.path)?.scope === "room")) {
       const source = await Bun.file(join(apiRoot, route.file)).text();
 
-      expect({ route: route.file, scoped: /\b(requireReadableRoom|requireWritableRoom|readableRooms|listedRooms|messageToActOn|actInSharedRoom)\(/.test(source) }).toEqual({ route: route.file, scoped: true });
+      expect({ route: route.file, scoped: /\b(requireReadableRoom|requireWritableRoom|readableRooms|listedRooms|messageToActOn|actInSharedRoom|readableBriefing|missedBriefings)\(/.test(source) }).toEqual({ route: route.file, scoped: true });
     }
   });
 

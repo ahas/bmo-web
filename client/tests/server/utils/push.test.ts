@@ -65,18 +65,18 @@ test("the test ring reaches every device of the account and no other, whatever t
 });
 
 test("a device saying what it wants is stored as what it refuses", async () => {
-  await saveDevice({ user: "owner", endpoint: "https://push/phone", p256dh: "k", auth: "a", kinds: ["mail", "room", "system"], now: 5 });
+  await saveDevice({ user: "owner", endpoint: "https://push/phone", p256dh: "k", auth: "a", kinds: ["mail", "room", "system"], voice: false, now: 5 });
 
   expect(await useWebSql().get("SELECT refused FROM web_push_devices WHERE endpoint = $1", "https://push/phone")).toEqual({ refused: "question" });
   expect((await devicesOf("owner"))[0]!.kinds).toEqual(["room", "mail", "system"]);
 });
 
 test("a subscription another account holds is not moved to the one asking, and stays as it was", async () => {
-  expect(await saveDevice({ user: "owner", endpoint: "https://push/other", p256dh: "k2", auth: "a2", kinds: [], now: 6 })).toBe(false);
+  expect(await saveDevice({ user: "owner", endpoint: "https://push/other", p256dh: "k2", auth: "a2", kinds: [], voice: false, now: 6 })).toBe(false);
 
   expect(await useWebSql().get("SELECT user_name AS user, p256dh, refused FROM web_push_devices WHERE endpoint = $1", "https://push/other")).toEqual({ user: "guest", p256dh: "k", refused: "question,report" });
-  expect(await saveDevice({ user: "guest", endpoint: "https://push/other", p256dh: "k3", auth: "a3", kinds: ["mail"], now: 7 })).toBe(true);
-  expect(await saveDevice({ user: "owner", endpoint: "https://push/new", p256dh: "k", auth: "a", kinds: ["mail"], now: 8 })).toBe(true);
+  expect(await saveDevice({ user: "guest", endpoint: "https://push/other", p256dh: "k3", auth: "a3", kinds: ["mail"], voice: false, now: 7 })).toBe(true);
+  expect(await saveDevice({ user: "owner", endpoint: "https://push/new", p256dh: "k", auth: "a", kinds: ["mail"], voice: false, now: 8 })).toBe(true);
 });
 
 test("an endpoint is a push service's address on the open internet", () => {

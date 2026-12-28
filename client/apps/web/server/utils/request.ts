@@ -149,6 +149,15 @@ export function requireBriefingId(event: H3Event): number {
   return id;
 }
 
+/** The epoch milliseconds a query names to read on from; anything else is refused. */
+export function requireSince(value: unknown): number {
+  const since = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : null;
+
+  if (since === null || !Number.isSafeInteger(since)) throw fail(400, wording("briefing.error.bad_since"));
+
+  return since;
+}
+
 /** The verdicts a query names, a comma list of their numbers, at most a page of them; anything else is refused. */
 export function requireJudgementIds(value: unknown): number[] {
   const ids = typeof value === "string" && value !== "" ? value.split(",").map(Number) : [];

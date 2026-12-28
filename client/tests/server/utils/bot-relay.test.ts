@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 
-import { standIn } from "../../support/units";
+import { standIn, standInSlot } from "../../support/units";
 
 import type { Asked } from "../../support/units";
 
@@ -60,6 +60,10 @@ const job = standIn("JOB", (asked: Asked) => {
 
 const agency = standIn("AGENCY", () =>
   sse('event: session.changed\ndata: {"id":28,"kind":"session.changed","at":1,"data":{"session":"worker-b","run":"run-a","at":1}}\n\nevent: job.created\ndata: {"id":29,"kind":"job.created","at":2,"data":{"id":8,"roomId":7}}\n\nevent: nodes-moved\ndata: {}\n\nevent: supervisor.changed\ndata: {"id":30,"kind":"supervisor.changed","at":3,"data":{"name":"agent-a"}}\n\n', true)
+);
+
+const speech = standInSlot("receiver/speech", () =>
+  sse('event: briefing.ended\ndata: {"id":1,"data":{"id":5,"chatId":-200}}\n\nevent: briefing.ended\ndata: {"id":2,"data":{"id":6,"chatId":7}}\n\n', true)
 );
 
 const { relayBotStream, UnitFrameQueue } = await import("../../../apps/web/server/utils/bot-relay");
@@ -143,6 +147,19 @@ describe("the relay to a tab", () => {
     expect(text).toContain("event: run");
     expect(text).not.toContain("event: job");
     expect(text).not.toContain("event: agency");
+    expect(job.asked.length).toBe(jobAsked);
+    expect(agency.asked.length).toBe(agencyAsked);
+  });
+
+  test("carries the voice engine's events of the rooms read, and asks no other unit, to a page in a phone app", async () => {
+    const jobAsked = job.asked.length;
+    const agencyAsked = agency.asked.length;
+    const aborted = new AbortController();
+    const filter = roomStreamFilter(new Set([7]), new Set(), true);
+    const text = await readUntil(relayBotStream({ receiver: { after: 0, run: null }, job: { after: 0, run: null } }, aborted, filter), aborted, (read) => read.includes('"chatId":7'));
+
+    expect(speech.asked.at(-1)?.path).toStartWith("/events?kinds=briefing.");
+    expect(text).not.toContain('"chatId":-200');
     expect(job.asked.length).toBe(jobAsked);
     expect(agency.asked.length).toBe(agencyAsked);
   });

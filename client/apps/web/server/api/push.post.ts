@@ -11,6 +11,7 @@ export default defineEventHandler(async (event): Promise<PushState> => {
     endpoint?: unknown;
     keys?: { p256dh?: unknown; auth?: unknown };
     kinds?: unknown;
+    voice?: unknown;
   };
   const endpoint = typeof body.endpoint === "string" ? body.endpoint.trim() : "";
   const p256dh = typeof body.keys?.p256dh === "string" ? body.keys.p256dh : "";
@@ -33,6 +34,7 @@ export default defineEventHandler(async (event): Promise<PushState> => {
     p256dh,
     auth,
     kinds: askedKinds(body.kinds),
+    voice: body.voice === true,
     now: Math.floor(Date.now() / 1000)
   });
 

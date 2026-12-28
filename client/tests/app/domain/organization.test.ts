@@ -45,8 +45,8 @@ import { ORGANIZATION_PATH, PLATFORM_NODE } from "../../../apps/web/shared/paths
 // 「System and organisation」).
 
 describe("the settings dialog", () => {
-  test("shows a member their account, authentication, sign-in record, shared information, machine, own apps, messengers, voice, skills, theme, palette and sidebar, and the administrator the notifications and the player too", () => {
-    expect(sectionsFor(false, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "personal-apps", "voice", "skills", "theme", "palette", "sidebar"]);
+  test("shows a member their account, authentication, sign-in record, shared information, machine, own apps, messengers, voice, skills, theme, palette and sidebar, the voice briefing, and the administrator the notifications too", () => {
+    expect(sectionsFor(false, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "personal-apps", "voice", "skills", "theme", "palette", "sidebar", "briefing"]);
     expect(sectionsFor(true, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "personal-apps", "voice", "skills", "theme", "palette", "sidebar", "notifications", "briefing"]);
   });
 
@@ -55,7 +55,7 @@ describe("the settings dialog", () => {
       expect(sectionsFor(administrator, user).map((section) => section.key)).not.toContain("desktop");
       expect(sectionsFor(administrator, user, true).map((section) => section.key)).toContain("desktop");
     }
-    expect(sectionsFor(false, true, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "desktop", "personal-apps", "voice", "skills", "theme", "palette", "sidebar"]);
+    expect(sectionsFor(false, true, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "desktop", "personal-apps", "voice", "skills", "theme", "palette", "sidebar", "briefing"]);
   });
 
   test("shows no machine and no own apps to a login with no user, which holds no machine and made nothing", () => {
@@ -67,6 +67,8 @@ describe("the settings dialog", () => {
     expect(keys).not.toContain("shared-info");
     expect(keys).not.toContain("personal-apps");
     expect(keys).not.toContain("skills");
+    // The player and its switch are still the administrator's to set there.
+    expect(keys).toContain("briefing");
   });
 
   test("leads every key that moved to a page or tab of the merged screen, and keeps its own keys", () => {

@@ -1,65 +1,72 @@
 <template>
-  <!-- The voice briefing (docs/web.md, 「Settings」, the voice briefing section): first the receiver's one switch,
-       whether anything is spoken at all, set as it is pressed, one the receiver refused springing back with the
-       refusal under it; then where the console's player first stands, kept in this browser, and the trial voice
-       brought to it. The player's group stands whether or not the switch could be read. -->
+  <!-- The voice briefing (docs/web.md, 「Settings」, the voice briefing section). The administrator has the receiver's
+       one switch, whether anything is spoken at all, set as it is pressed, one the receiver refused springing back with
+       the refusal under it; then every account its own reading choice; then, the administrator's again, where the
+       console's player first stands, kept in this browser, and the trial voice brought to it. -->
   <div class="flex flex-col gap-6">
-    <ContentSkeleton v-if="switches === null && failure === ''" :rows="1" listClass="flex flex-col divide-y divide-default" :label="$t('briefing.status.settings_loading')">
-      <div class="flex items-center gap-4 py-3">
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <SkeletonLine width="w-1/3" />
-          <SkeletonLine width="w-1/2" />
+    <template v-if="administrator">
+      <ContentSkeleton v-if="switches === null && failure === ''" :rows="1" listClass="flex flex-col divide-y divide-default" :label="$t('briefing.status.settings_loading')">
+        <div class="flex items-center gap-4 py-3">
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <SkeletonLine width="w-1/3" />
+            <SkeletonLine width="w-1/2" />
+          </div>
+          <SkeletonBar class="h-5 w-9 shrink-0 rounded-full" />
         </div>
-        <SkeletonBar class="h-5 w-9 shrink-0 rounded-full" />
+      </ContentSkeleton>
+
+      <div v-else-if="switches === null" class="flex flex-col items-end gap-3">
+        <UAlert class="w-full" color="error" variant="subtle" :description="failure" />
+        <UButton color="neutral" variant="subtle" icon="i-material-symbols-refresh" :label="$t('common.action.refresh')" :loading="reading" @click="read" />
       </div>
-    </ContentSkeleton>
 
-    <div v-else-if="switches === null" class="flex flex-col items-end gap-3">
-      <UAlert class="w-full" color="error" variant="subtle" :description="failure" />
-      <UButton color="neutral" variant="subtle" icon="i-material-symbols-refresh" :label="$t('common.action.refresh')" :loading="reading" @click="read" />
-    </div>
+      <div v-else class="flex flex-col gap-3">
+        <SettingsGroup>
+          <SettingsRow :label="$t('briefing.label.switch_all')" :description="$t('briefing.label.switch_all_note')">
+            <USwitch :model-value="switches.on" :aria-label="$t('briefing.label.switch_all')" :disabled="busy" @update:model-value="(on: boolean) => set({ on })" />
+          </SettingsRow>
+        </SettingsGroup>
+        <p v-if="failure !== ''" role="alert" class="text-sm text-error">{{ failure }}</p>
+      </div>
+    </template>
 
-    <div v-else class="flex flex-col gap-3">
+    <SettingsBriefingReading v-if="signedUser !== null" />
+
+    <template v-if="administrator">
       <SettingsGroup>
-        <SettingsRow :label="$t('briefing.label.switch_all')" :description="$t('briefing.label.switch_all_note')">
-          <USwitch :model-value="switches.on" :aria-label="$t('briefing.label.switch_all')" :disabled="busy" @update:model-value="(on: boolean) => set({ on })" />
+        <SettingsRow :label="$t('briefing.label.position_side')">
+          <SettingsSegment v-model="side" :items="sideItems" :label="$t('briefing.label.position_side')" />
+        </SettingsRow>
+        <SettingsRow :label="$t('briefing.label.position_top')">
+          <NumberInput
+            v-model="top"
+            :min="0"
+            :step="8"
+            :digits="4"
+            :unit="$t('briefing.label.pixels')"
+            :aria-label="$t('briefing.label.position_top')"
+          />
         </SettingsRow>
       </SettingsGroup>
-      <p v-if="failure !== ''" role="alert" class="text-sm text-error">{{ failure }}</p>
-    </div>
 
-    <SettingsGroup>
-      <SettingsRow :label="$t('briefing.label.position_side')">
-        <SettingsSegment v-model="side" :items="sideItems" :label="$t('briefing.label.position_side')" />
-      </SettingsRow>
-      <SettingsRow :label="$t('briefing.label.position_top')">
-        <NumberInput
-          v-model="top"
-          :min="0"
-          :step="8"
-          :digits="4"
-          :unit="$t('briefing.label.pixels')"
-          :aria-label="$t('briefing.label.position_top')"
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <p role="status" class="me-auto text-sm text-muted">{{ trialWaits ? $t("briefing.status.waiting") : "" }}</p>
+        <UButton color="neutral" variant="ghost" icon="i-material-symbols-restart-alt" :label="$t('briefing.action.reset_position')" @click="keep(BRIEFING_POSITION_DEFAULT)" />
+        <UButton
+          color="neutral"
+          variant="subtle"
+          :icon="trialStanding || trialWaits ? 'i-material-symbols-stop-rounded' : 'i-material-symbols-play-arrow-rounded'"
+          :label="trialStanding || trialWaits ? $t('briefing.action.stop_trial') : $t('briefing.action.play_trial')"
+          @click="toggleTrial"
         />
-      </SettingsRow>
-    </SettingsGroup>
-
-    <div class="flex flex-wrap items-center justify-end gap-2">
-      <p role="status" class="me-auto text-sm text-muted">{{ trialWaits ? $t("briefing.status.waiting") : "" }}</p>
-      <UButton color="neutral" variant="ghost" icon="i-material-symbols-restart-alt" :label="$t('briefing.action.reset_position')" @click="keep(BRIEFING_POSITION_DEFAULT)" />
-      <UButton
-        color="neutral"
-        variant="subtle"
-        :icon="trialStanding || trialWaits ? 'i-material-symbols-stop-rounded' : 'i-material-symbols-play-arrow-rounded'"
-        :label="trialStanding || trialWaits ? $t('briefing.action.stop_trial') : $t('briefing.action.play_trial')"
-        @click="toggleTrial"
-      />
-    </div>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
+import { useAdministrator, useSignedUser } from "~/domain/access";
 import { BRIEFING_TRIAL_KEY, briefingQueueState, briefingState, briefingSwitchesState, useTrialBriefing, useTrialBriefingDrop } from "~/domain/briefing";
 import { BRIEFING_POSITION_DEFAULT, useBriefingPosition } from "~/domain/briefing-position";
 import { SETTINGS_QUERY } from "~/domain/settings-dialog";
@@ -68,6 +75,8 @@ import type { BriefingSwitches } from "#shared/types";
 import type { BriefingSide } from "~/domain/briefing-position";
 
 const { t } = useI18n();
+const administrator = useAdministrator();
+const signedUser = useSignedUser();
 const route = useRoute();
 const router = useRouter();
 const playTrial = useTrialBriefing();
@@ -156,5 +165,7 @@ async function set(change: { on: boolean }): Promise<void> {
   }
 }
 
-onMounted(() => void read());
+onMounted(() => {
+  if (administrator.value) void read();
+});
 </script>

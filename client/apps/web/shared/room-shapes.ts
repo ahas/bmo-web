@@ -430,6 +430,15 @@ export interface BriefingSwitches {
   devicesOffAt: number | null;
 }
 
+// How the automatic voice briefing reads a message to one account, the receiver's choice for it.
+export const BRIEFING_READINGS = ["summary", "whole"] as const;
+
+export type BriefingReading = (typeof BRIEFING_READINGS)[number];
+
+export interface BriefingChoice {
+  reading: BriefingReading;
+}
+
 // A word the transcriber mishears, what was said instead, and how many hearings the row has corrected, as the voice
 // engine keeps it (docs/web.md, 「Settings」, the hearing section).
 export interface HearingCorrection {

@@ -203,6 +203,10 @@ export const openedRoutes: readonly OpenedRoute[] = [
   { method: "PUT", path: /^\/api\/account\/personal-voices\/[^/]+$/, scope: "user" },
   { method: "DELETE", path: /^\/api\/account\/personal-voices\/[^/]+$/, scope: "user" },
   { method: "GET", path: /^\/api\/account\/personal-voices\/[^/]+\/sample$/, scope: "user" },
+  // How the voice briefing reads a message to the reader: every signed-in login asks for their own (docs/web.md,
+  // 「Settings」, the voice briefing section).
+  { method: "GET", path: /^\/api\/account\/voice-briefing$/, scope: "user" },
+  { method: "PUT", path: /^\/api\/account\/voice-briefing$/, scope: "user" },
   // What the reader attached to each of their agents: every signed-in login asks for their own (docs/web.md,
   // 「System and organisation」, the agents tab at the reader's own node).
   { method: "GET", path: /^\/api\/account\/attachments$/, scope: "user" },

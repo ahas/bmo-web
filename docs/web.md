@@ -769,7 +769,7 @@ nothing.
   laid in as the administrator's are; what the index leaves out stands as its letter.
 - **On the account, a member changes their name, password, job title and contact details and sees and revokes
   their phones.**
-  The notification settings, the app download and the voice briefing's settings are the administrator's, and the
+  The notification settings, the app download and the voice briefing's switch are the administrator's, and the
   screen reads none of them for a member.
 - **An app that plays the voice briefings is open to every account** (`docs/phone-app.md`). Every signed-in login
   subscribes, reads and removes its own devices and reads the voice briefing's switches, which the administrator
@@ -8493,8 +8493,8 @@ the screen, the screen's whole width on a phone, opened to every signed-in perso
 
 The settings are one large dialog over whatever screen is open, opened by 설정 in the user menu at the
 sidebar's foot (「Sidebar」). They hold what a person sets for themselves alone: their account and their machine, the
-apps and the skills their own BMO made on it, what this browser shows them, and the voice briefing, which is spoken to
-the administrator alone and so is theirs to switch. What is set for other people, and what is set for the reader's own
+apps and the skills their own BMO made on it, what this browser shows them, and how the voice briefing reads their messages;
+the briefing's switch and the console's player are the administrator's. What is set for other people, and what is set for the reader's own
 link of the delegation chain — their agents, their secrets, their supply and their apps — stands on 플랫폼
 (「System and organisation」), which the sidebar lists for every reader who holds such a link; what is set for the platform
 itself stands on that screen at the platform node (「공급자」, 「비밀 종류」, 「메일」), the administrator's alone.  The dialog is no screen of its own: `/account` takes the reader home with the dialog open at 계정.
@@ -8996,6 +8996,9 @@ their own skills alone; whether they may make one is the delegation chain's `per
 
 #### 보이스브리핑
 
+Every reader has this section. 읽기 방식 is every account's own; the switch above it and the player below it are
+the administrator's, and a member's screen neither shows nor reads them.
+
 - **전체 보이스브리핑**, the voice briefing's one switch, the receiver's (its `docs/api.md`, `GET`/`PUT
   /voice-briefing`): whether anything is spoken at all. It is set here by the administrator and read by every account
   for an app playing the briefings (`docs/phone-app.md`). It stands first, in a group of its own, and is set as it
@@ -9003,6 +9006,10 @@ their own skills alone; whether they may make one is the delegation chain's `per
   switch is the player's own mute, which holds one device alone (「Messages」, the briefing's player). One the receiver refused springs back, and the refusal stands under the switch in
   one line; where the receiver does not answer, the switch's place says so with a button that reads it again, and
   the player's group under it stands either way.
+- **읽기 방식**, how the automatic briefing reads a message to the signed-in account: 요약 or 전체, the receiver's
+  choice for that account (its `docs/api.md`, `GET`/`PUT /accounts/{account}/voice-briefing`), 요약 until one is made.
+  It is kept as it is pressed and holds from the next briefing; a refused change springs back, with the reason under
+  the row. A login with no account has no row.
 - **The player, placed and tried** (「Messages」, the briefing's player). **위치** chooses 왼쪽 or 오른쪽 and **높이**
   the height in pixels from the top of the page area, a number box with px after it that stands empty, holding
   기본값, where the player keeps its first place — as low as the page area lets it, above whatever bar stands at

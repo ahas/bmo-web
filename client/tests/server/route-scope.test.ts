@@ -240,6 +240,8 @@ describe("a console route as another user meets it", () => {
       { file: "account/personal-voices/[name].delete", method: "DELETE", path: "/api/account/personal-voices/narrator" },
       { file: "account/personal-voices/[name]/sample.get", method: "GET", path: "/api/account/personal-voices/o-0123456789abcdef/sample" },
       { file: "account/personal-personas.get", method: "GET", path: "/api/account/personal-personas" },
+      { file: "account/voice-briefing.get", method: "GET", path: "/api/account/voice-briefing" },
+      { file: "account/voice-briefing.put", method: "PUT", path: "/api/account/voice-briefing" },
       { file: "account/messengers.get", method: "GET", path: "/api/account/messengers" },
       { file: "account/messengers/keeping.get", method: "GET", path: "/api/account/messengers/keeping" },
       { file: "account/messengers/[service].put", method: "PUT", path: "/api/account/messengers/teams" },

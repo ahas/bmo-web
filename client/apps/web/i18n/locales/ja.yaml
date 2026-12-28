@@ -4471,6 +4471,7 @@ documents:
     talk: 会話
 briefing:
   error:
+    bad_reading: 読み上げ方法の値が正しくありません。
     bad_id: ボイスブリーフィングの番号が正しくありません。
     bad_since: ボイスブリーフィングを読み込む時刻が正しくありません。
     no_engine: このコンソールにはボイスエンジンが設定されていません。
@@ -4486,10 +4487,13 @@ briefing:
     pixels: px
     position_side: 位置
     position_top: 高さ
+    reading: 読み上げ方法
+    reading_summary: 要約
+    reading_whole: 全文
     side_left: 左
     side_right: 右
     switch_all: すべてのボイスブリーフィング
-    switch_all_note: オフにすると、要約ブリーフィングも行の全文読み上げも作成しません。
+    switch_all_note: オフにすると、自動ブリーフィングは作成しません。
   status:
     settings_loading: ボイスブリーフィングの設定を読み込み中…
     waiting: 再生の順番待ち

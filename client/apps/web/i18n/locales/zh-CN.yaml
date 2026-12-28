@@ -4471,6 +4471,7 @@ documents:
     talk: 对话
 briefing:
   error:
+    bad_reading: 朗读方式的值无效。
     bad_id: 语音简报编号无效。
     bad_since: 读取语音简报的起始时间无效。
     no_engine: 此控制台未设置语音引擎。
@@ -4486,10 +4487,13 @@ briefing:
     pixels: px
     position_side: 位置
     position_top: 高度
+    reading: 朗读方式
+    reading_summary: 摘要
+    reading_whole: 全文
     side_left: 左侧
     side_right: 右侧
     switch_all: 全部语音简报
-    switch_all_note: 关闭后，既不生成摘要简报，也不生成整行朗读。
+    switch_all_note: 关闭后，不生成自动简报。
   status:
     settings_loading: 正在读取语音简报设置…
     waiting: 等待轮到播放

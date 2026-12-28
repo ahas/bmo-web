@@ -4455,6 +4455,7 @@ documents:
     talk: Conversation
 briefing:
   error:
+    bad_reading: "That reading choice isn't valid."
     bad_id: "The voice briefing number isn't valid."
     bad_since: "The time to read voice briefings from isn't valid."
     no_engine: No voice engine is set up for this console.
@@ -4470,10 +4471,13 @@ briefing:
     pixels: px
     position_side: Position
     position_top: Height
+    reading: Message reading
+    reading_summary: Summary
+    reading_whole: Whole message
     side_left: Left
     side_right: Right
     switch_all: All voice briefings
-    switch_all_note: "When off, neither summary briefings nor full readings of lines are made."
+    switch_all_note: "When off, no automatic briefings are made."
   status:
     settings_loading: Reading voice briefing settings…
     waiting: Waiting its turn to play

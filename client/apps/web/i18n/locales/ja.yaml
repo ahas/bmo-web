@@ -1198,7 +1198,6 @@ screens:
     folder_colour_violet: "紫"
     folder_colour_pink: "ピンク"
     room_group: "グループ"
-    ungrouped_rooms_none: "グループ外のルームなし"
     ungrouped: "グループなし"
     show_agents: "エージェントを表示"
   placeholder:
@@ -1265,7 +1264,7 @@ screens:
     sidebar_reset: "初期状態に戻しますか？"
   message:
     folder_delete: "中のアプリは元のフォルダに戻ります。"
-    group_delete: "中のルームはルーム一覧に戻ります。"
+    group_delete: "グループ内のルームはルーム一覧に戻ります。"
     sidebar_reset: "フォルダ、グループ、非表示のアプリ、エージェントの表示が初期状態に戻ります。固定したルームはそのままです。"
 todo:
   error:

@@ -148,6 +148,14 @@ describe("rooms carried among groups", () => {
     expect(carried(0, 6)).toEqual({ layout: grouped(11, null), pin: { room: 11, pinned: false } });
   });
 
+  test("leave their group on the last place where every unpinned room is in one", () => {
+    // 0: 11 pinned, 1: head one, 2: 21, 3: 22, 4: head two, 5: the landing place
+    const allGrouped = placesOf([11], [21, 22, 31], groups);
+
+    expect(carriedChange(allGrouped, 2, 5)).toEqual({ layout: grouped(21, null) });
+    expect(carriedChange(allGrouped, 0, 5)).toEqual({ layout: grouped(11, null), pin: { room: 11, pinned: false } });
+  });
+
   test("a group's head moves the group before the head it lands above", () => {
     expect(carried(4, 1)).toEqual({ layout: { kind: "reorder", list: "roomGroups", id: "two", before: "one" } });
     expect(carried(1, 6)).toEqual({ layout: { kind: "reorder", list: "roomGroups", id: "one", before: null } });

@@ -1198,7 +1198,6 @@ screens:
     folder_colour_violet: "紫色"
     folder_colour_pink: "粉色"
     room_group: "分组"
-    ungrouped_rooms_none: "没有未分组的房间"
     ungrouped: "无分组"
     show_agents: "显示智能体"
   placeholder:
@@ -1265,7 +1264,7 @@ screens:
     sidebar_reset: "要恢复初始状态吗？"
   message:
     folder_delete: "其中的应用将回到默认文件夹。"
-    group_delete: "其中的房间将回到房间列表。"
+    group_delete: "分组内的房间将回到房间列表。"
     sidebar_reset: "文件夹、分组、隐藏的应用和智能体显示将恢复初始状态。固定的房间保持不变。"
 todo:
   error:

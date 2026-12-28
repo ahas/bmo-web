@@ -1208,7 +1208,6 @@ screens:
     folder_colour_violet: "보라"
     folder_colour_pink: "분홍"
     room_group: "그룹"
-    ungrouped_rooms_none: "그룹 밖의 방 없음"
     ungrouped: "그룹 없음"
     show_agents: "에이전트 표시"
   placeholder:
@@ -1275,7 +1274,7 @@ screens:
     sidebar_reset: "처음 상태로 되돌릴까요?"
   message:
     folder_delete: "안의 앱은 기본 폴더로 돌아갑니다."
-    group_delete: "안의 방은 방 목록으로 돌아갑니다."
+    group_delete: "그룹 내 채팅방은 방 목록으로 돌아갑니다."
     sidebar_reset: "폴더, 그룹, 숨긴 앱, 에이전트 표시가 처음대로 돌아갑니다. 고정된 방은 그대로입니다."
 
 todo:

@@ -36,7 +36,6 @@
             <SortableHandle />
             <span class="min-w-0 flex-1 truncate text-sm font-semibold text-muted">{{ row.label }}</span>
           </div>
-          <EmptyState v-if="row.empty" class="py-2" :text="$t('screens.label.ungrouped_rooms_none')" />
         </div>
         <div v-else class="flex min-h-10 min-w-0 items-center gap-2">
           <SortableHandle :index="index" />
@@ -99,7 +98,7 @@ const { value: stood, hold } = useCarryHold(() => ({
 type Row = { key: string; label: string } & (
   | { kind: "everyone"; pinned: true }
   | { kind: "group"; group: RoomGroup; place: RoomPlace }
-  | { kind: "loose"; place: RoomPlace; empty: boolean }
+  | { kind: "loose"; place: RoomPlace }
   | { kind: "room"; room: number; holding: string; pinned: boolean; place: RoomPlace }
 );
 
@@ -122,7 +121,7 @@ const arranged = computed<Row[]>(() => {
   const drawn = places.toSpliced(from === -1 ? places.length : from, 0, loose);
 
   return drawn.flatMap((place): Row[] => {
-    if (place.kind === "none") return [{ kind: "loose", key: "loose", label: t("screens.label.ungrouped"), place, empty: from === -1 }];
+    if (place.kind === "none") return [{ kind: "loose", key: "loose", label: t("screens.label.ungrouped"), place }];
 
     if (place.kind === "group") {
       const group = stood.value.groups.find((one) => one.id === place.group);

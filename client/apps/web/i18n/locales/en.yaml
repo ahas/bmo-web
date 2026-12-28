@@ -1198,7 +1198,6 @@ screens:
     folder_colour_violet: "Violet"
     folder_colour_pink: "Pink"
     room_group: "Group"
-    ungrouped_rooms_none: "No rooms outside a group"
     ungrouped: "No group"
     show_agents: "Show agents"
   placeholder:

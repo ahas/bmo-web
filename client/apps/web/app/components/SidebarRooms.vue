@@ -11,8 +11,9 @@
      list, so a row carried by its handle into the pinned run is pinned where it lands, one carried into a group or out
      of it moves there, and one let go on a room in no group makes a group of the two (「Changing an order」). Folded to
      icons, an open group stands its rooms and a closed one a single mark that opens them beside it. Where nothing is
-     pinned the run is one line saying so, which is where the first pin lands. One line parts the pinned run from what
-     stands below, as the rows say (`#shared/pinned-rooms`'s `roomRuns`). -->
+     pinned the run is one line saying so, which is where the first pin lands. Where every unpinned room is in a group,
+     a wordless place under the groups takes a room out of its group; it shows only while a row is carried. One line
+     parts the pinned run from what stands below, as the rows say (`#shared/pinned-rooms`'s `roomRuns`). -->
 <template>
   <nav :aria-label="heading" class="flex flex-col">
     <div class="flex items-center">
@@ -55,10 +56,11 @@
         />
         <ReadFailure v-else-if="!collapsed" :failure="standingFailure" :message="pinsFailed" :reading="pinned.reading.value" @retry="pinned.read()" />
       </div>
-      <!-- One sortable list over both of the reader's runs and the lines that say a run is empty, so a room carried
-           across the boundary keeps its own key and slides to its new place rather than folding away and unfolding
-           there (「Motion」, 「Changing an order」). A line that says a run is empty is a place a carry lands on and
-           no room to carry, so it stands no handle. -->
+      <!-- One sortable list over both of the reader's runs and the rows of an empty run, so a room carried across the
+           boundary keeps its own key and slides to its new place rather than folding away and unfolding there
+           (「Motion」, 「Changing an order」). The row of an empty run is a place a carry lands on and no room to carry,
+           so it stands no handle. The landing place under the groups keeps its height for the list to measure as a
+           carry starts, and at rest its own margin takes that height back, clipped so nothing scrolls to it. -->
       <SortableList
         :items="listRows"
         :item-key="(row: ListRow) => row.key"
@@ -69,14 +71,20 @@
         item-tag="div"
         filling="unfolds"
         folding="together"
-        list-class="flex flex-col"
-        @carry="hold"
+        :list-class="listClass"
+        @carry="carry"
         @move="carried"
         @join="joined"
       >
         <template #row="{ item: row, index }">
           <div
-            v-if="row.kind === 'none'"
+            v-if="row.kind === 'none' && row.landing"
+            class="h-8 rounded-md border border-dashed"
+            :class="carrying ? 'border-default' : 'border-transparent'"
+            aria-hidden="true"
+          />
+          <div
+            v-else-if="row.kind === 'none'"
             class="flex min-w-0 items-center"
             :class="[row.parts ? PARTING_LINE : '', row.closes ? CLOSING_ROW : '']"
           >
@@ -180,7 +188,6 @@ const pinnedHeading = computed(() => t("screens.label.pinned_rooms"));
 const pinnedNone = computed(() => t("screens.label.pinned_rooms_none"));
 const pinsFailed = computed(() => t("screens.error.pinned_rooms_failed"));
 const restNone = computed(() => t("screens.label.unpinned_rooms_none"));
-const ungroupedNone = computed(() => t("screens.label.ungrouped_rooms_none"));
 
 // The menu hands the focus back to its button as it closes, which the dialog a choice opens would read as a press
 // outside itself; so a menu closing on a choice leaves the focus where the dialog put it.
@@ -250,6 +257,38 @@ const { value: stood, hold } = useCarryHold(() => ({
   failed: pinsFailure.shown.value,
   reconnecting: pinsFailure.reconnecting.value && !pinsFailure.saidAround.value
 }));
+// Whether a row is in the reader's hand.
+const carrying = ref(false);
+
+function carry(held: boolean): void {
+  if (held) followLanding();
+
+  carrying.value = held;
+  hold(held);
+}
+
+// The landing place takes its height back as a carry starts, below the fold of a sidebar standing at its end. A carry
+// by the pointer scrolls there itself; one by the keys is followed here, where the row above the place is in sight.
+function followLanding(): void {
+  const handle = document.activeElement;
+
+  if (!handle?.matches("[data-sortable-handle]:focus-visible")) return;
+
+  const landing = handle.closest("nav")?.querySelector("[data-sortable-key='rest-none']");
+  const above = landing?.previousElementSibling;
+
+  if (!landing || !above) return;
+
+  const box = above.getBoundingClientRect();
+
+  if (above.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 1))) void nextTick(() => landing.scrollIntoView({ block: "nearest" }));
+}
+
+// Kept while loose rooms stand too, so the landing place folds in and out of the list with its margin.
+const listClass = computed(() => [
+  "flex flex-col",
+  { "overflow-y-clip [&>[data-sortable-key=rest-none]]:-mb-8": !carrying.value && stood.value.groups.length > 0 }
+]);
 const standingFailure: ReadFailure = {
   shown: computed(() => stood.value.failed),
   reconnecting: computed(() => stood.value.reconnecting),
@@ -298,11 +337,12 @@ const runs = computed(() =>
 // Whether the reader's pinned run stands its heading, which what is said of a failed read stands under too.
 const headed = computed(() => failing.value || runs.value.some((row) => row.kind === "head"));
 
-// One row of the sortable list as the screen draws it: a group's head, a room, or the line that says a run holds no
-// room, each with its own words and its own key, and the place it holds. A room's row is keyed by its own address
-// whichever run it stands in, so crossing a boundary slides it.
+// One row of the sortable list as the screen draws it: a group's head, a room, or the row of a run that holds no
+// room (a line saying so, or the wordless landing place under the groups), each with its own words and its own key,
+// and the place it holds. A room's row is keyed by its own address whichever run it stands in, so crossing a boundary
+// slides it.
 type ListRow = { key: string; label: string; parts: boolean; closes: boolean; place: RoomPlace } & (
-  | { kind: "none" }
+  | { kind: "none"; landing: boolean }
   | { kind: "group"; group: RoomGroup; count: number; rooms: NavigationMenuItem[] }
   | { kind: "room"; room: NavigationMenuItem; grouped: boolean }
 );
@@ -322,10 +362,11 @@ const listRows = computed<ListRow[]>(() =>
 
     if (row.kind === "none") {
       const ofPinned = row.run === "pinned";
-      // With every unpinned room in a group, the line under them is where a room leaves its group.
-      const restWords = stood.value.groups.length > 0 ? ungroupedNone.value : restNone.value;
+      // With every unpinned room in a group, the place under them is where a room leaves its group.
+      const landing = !ofPinned && stood.value.groups.length > 0;
+      const words = ofPinned ? pinnedNone.value : restNone.value;
 
-      return [{ ...drawn, kind: "none", key: ofPinned ? "pinned-none" : "rest-none", label: ofPinned ? pinnedNone.value : restWords }];
+      return [{ ...drawn, kind: "none", key: ofPinned ? "pinned-none" : "rest-none", label: landing ? "" : words, landing }];
     }
 
     if (row.kind === "group") {

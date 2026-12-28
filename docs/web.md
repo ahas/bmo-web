@@ -2113,7 +2113,9 @@ Four groups.
     made by letting one room go on another, from a room's menu, or in the settings; a group of one room or none
     stands until it is deleted, which returns its rooms to the list. A pinned room stands under 고정됨 alone and
     keeps its group, to which it returns when let go from the menu. A room let go on a group's head or on a room in
-    it goes into the group, and one carried among the rooms in no group leaves its own.
+    it goes into the group, and one carried among the rooms in no group leaves its own. With every unpinned room in
+    a group, nothing stands under the groups at rest, and a landing place with no words shows there while a row is
+    carried.
   - **Two pinned orders stand above the rest: the one for everyone first, then the reader's own,** then the reader's
     groups and every other room in the order above, a room standing in one place only.
   - **The rooms pinned for everyone** are one setting the receiver keeps, a list of room numbers (the receiver's

@@ -34,6 +34,7 @@
 
 <script setup lang="ts">
 import { useBotEvents } from "~/domain/events";
+import { freshKey } from "~/domain/outbox";
 
 import { withoutMark } from "#shared/text-marks";
 
@@ -106,7 +107,7 @@ async function send(): Promise<void> {
   sendFailed.value = "";
 
   try {
-    await $fetch(`/api/rooms/${room}/say`, { method: "POST", body: { text: words, key: crypto.randomUUID() } });
+    await $fetch(`/api/rooms/${room}/say`, { method: "POST", body: { text: words, key: freshKey() } });
     text.value = "";
     await readMessages();
   } catch (error) {

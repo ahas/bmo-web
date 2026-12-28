@@ -23,13 +23,13 @@
         <button
           v-if="sound.voiceNote !== undefined"
           type="button"
-          class="relative flex min-w-0 items-center gap-1 rounded-sm transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-default active:text-highlighted disabled:opacity-50"
+          class="relative flex min-w-0 items-center gap-1 rounded-sm transition-colors before:absolute before:-inset-1.5 before:content-[''] enabled:hover:text-default enabled:active:text-highlighted"
           :class="props.selecting ? 'pointer-events-none' : ''"
           :aria-label="$t(stateOf(sound) === null ? 'room.action.sound_play' : 'room.action.sound_stop', { name: nameOf(sound) })"
           :disabled="props.talking"
           @click.stop="play(sound)"
         >
-          <UIcon :name="iconOf(sound)" class="size-4 shrink-0" :class="{ 'animate-spin': stateOf(sound) === 'starting' }" />
+          <UIcon :name="iconOf(sound)" class="size-4 shrink-0" :class="{ 'animate-spin': stateOf(sound) === 'starting', 'opacity-50': props.talking }" />
           <span class="min-w-0 wrap-anywhere">{{ nameOf(sound) }}</span>
         </button>
         <span v-else class="flex min-w-0 items-center gap-1">

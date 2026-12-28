@@ -18,6 +18,7 @@ mod language_pack;
 mod node_installs;
 mod org_memory;
 mod organisation;
+mod own_instructions;
 mod pairings;
 mod people;
 mod platform_mode;

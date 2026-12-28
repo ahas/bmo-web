@@ -1670,9 +1670,10 @@ The contract's text is bmo-app-sdk's `docs/attach.md`; this service keeps what i
   so nothing of it is read again. Any other unit is refused 403 `kind-declared-elsewhere`.
 - **A `json` kind's value is written by its consumer alone.** The service cannot judge such a value, so the chain's
   own write of a value refuses it 409 `consumer-written`; the consumer judges it on its own routes and writes it on
-  the chain from there: this service's own consumers in place, a unit through the chain's route in the person's name,
-  naming itself in `Declared-By` as the unit that declared the kind. Its delegation is written on the chain's route as
-  any kind's is.
+  the chain from there: this service's own consumers in place (a person's own instructions among them, which the
+  service writes once the declaring unit has judged them, `docs/boundary.md`), a unit through the chain's route in
+  the person's name, naming itself in `Declared-By` as the unit that declared the kind. Its delegation is written on
+  the chain's route as any kind's is.
 
 ### A link's entry
 

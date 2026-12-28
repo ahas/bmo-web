@@ -1,6 +1,7 @@
 //! What the service asks of the receiver (docs/boundary.md, 「Calls the server makes」): the leaders of a room and the
-//! supervisors it names, its console members, and a member's rights over its people, which the entry check reads. The receiver keeps the rooms
-//! and their members; the service reads none of them itself.
+//! supervisors it names, its console members, and a member's rights over its people, which the entry check reads;
+//! and whose words a round holds, which a change of a person's own instructions stands on. The receiver keeps the
+//! rooms and their members; the service reads none of them itself.
 
 use axum::http::StatusCode;
 use serde::Deserialize;
@@ -36,6 +37,15 @@ pub struct Leadership {
   pub units: Option<Vec<i32>>,
 }
 
+/// Whose words the rounds a room carries hold, as the receiver answers it: the accounts of those who said them,
+/// whether some word has no account behind it, and whether any round is carried there.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct Speaking {
+  pub accounts: Vec<i64>,
+  pub unknown: bool,
+  pub carried: bool,
+}
+
 /// The receiver, as the service asks it.
 #[async_trait::async_trait]
 pub trait Receiver: Send + Sync {
@@ -48,6 +58,14 @@ pub trait Receiver: Send + Sync {
       accounts: self.leaders_of(room).await?,
       units: None,
     })
+  }
+
+  /// Whose words the rounds `supervisor` carries in a room hold; refused where nothing can say.
+  async fn speaking(&self, _room: i64, _supervisor: &str) -> Result<Speaking, Refusal> {
+    Err(Refusal::new(
+      StatusCode::SERVICE_UNAVAILABLE,
+      "no receiver is named, so whose words a room holds cannot be read",
+    ))
   }
 
   /// The users the receiver holds among a room's console members.
@@ -139,10 +157,17 @@ fn unreached(call: &str, why: impl std::fmt::Display) -> Refusal {
 impl ReceiverClient {
   /// One read of the receiver's, `call` naming it where the receiver does not answer.
   async fn read<T: serde::de::DeserializeOwned>(&self, path: &str, call: &str) -> Result<T, Refusal> {
-    let answer =
-      crate::keyed::send(self.http.get(format!("{}{path}", self.base)), self.key.as_deref(), &self.token)
-        .await
-        .map_err(|why| unreached(call, why))?;
+    self.answered(self.http.get(format!("{}{path}", self.base)), call).await
+  }
+
+  async fn answered<T: serde::de::DeserializeOwned>(
+    &self,
+    request: reqwest::RequestBuilder,
+    call: &str,
+  ) -> Result<T, Refusal> {
+    let answer = crate::keyed::send(request, self.key.as_deref(), &self.token)
+      .await
+      .map_err(|why| unreached(call, why))?;
 
     if !answer.status().is_success() {
       return Err(unreached(call, format!("it answered {}", answer.status())));
@@ -196,6 +221,17 @@ impl Receiver for ReceiverClient {
       accounts: users(leaders.leaders),
       units: leaders.units.map(users),
     })
+  }
+
+  async fn speaking(&self, room: i64, supervisor: &str) -> Result<Speaking, Refusal> {
+    let call = "whose words a room holds";
+    let address = reqwest::Url::parse_with_params(
+      &format!("{}/rooms/{room}/speaking", self.base),
+      [("supervisor", supervisor)],
+    )
+    .map_err(|why| unreached(call, why))?;
+
+    self.answered(self.http.get(address), call).await
   }
 
   async fn members_of(&self, room: i64) -> Result<Vec<i32>, Refusal> {

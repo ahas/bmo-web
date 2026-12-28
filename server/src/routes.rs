@@ -271,6 +271,7 @@ fn own() -> Router<Service> {
     .merge(crate::invites::routes())
     .merge(crate::machines::routes())
     .merge(crate::node_installs::routes())
+    .merge(crate::own_instructions::routes())
     .merge(crate::machine_shares::routes())
     .merge(crate::pairings::routes())
     .merge(crate::desktop_machines::routes())

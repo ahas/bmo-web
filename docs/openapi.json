@@ -3462,6 +3462,224 @@
         ],
         "type": "object"
       },
+      "OwnInstructions": {
+        "description": "A person's own instructions as agency reads them.",
+        "properties": {
+          "agents": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "One agent's own text, by its name; agents the person no longer holds are left out.",
+            "type": "object"
+          },
+          "all": {
+            "description": "The text every agent of theirs is given.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allowed": {
+            "$ref": "#/components/schemas/OwnInstructionsAllowed"
+          },
+          "mostCharacters": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "named": {
+            "items": {
+              "$ref": "#/components/schemas/OwnInstructionsAgent"
+            },
+            "type": "array"
+          },
+          "organisation": {
+            "items": {
+              "$ref": "#/components/schemas/OwnInstructionsOrganisation"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "allowed",
+          "all",
+          "agents",
+          "named",
+          "organisation",
+          "mostCharacters"
+        ],
+        "type": "object"
+      },
+      "OwnInstructionsAgent": {
+        "description": "An agent of the person's an instruction may name.",
+        "properties": {
+          "kind": {
+            "description": "`supervisor` or `agent`.",
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "OwnInstructionsAllowed": {
+        "description": "Whether the person may give instructions of their own, and the link that said so where one did.",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "allowed",
+          "from"
+        ],
+        "type": "object"
+      },
+      "OwnInstructionsChangeAsk": {
+        "description": "One edit of one of a person's texts.",
+        "properties": {
+          "agent": {
+            "description": "The agent whose text changes, none for the text every agent is given.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "find": {
+            "description": "The words `replace` and `remove` change, which stand in the text exactly once.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "room": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "step": {
+            "$ref": "#/components/schemas/OwnInstructionsStep"
+          },
+          "supervisor": {
+            "type": "string"
+          },
+          "text": {
+            "description": "The words `add` and `replace` put in.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "supervisor",
+          "room",
+          "step"
+        ],
+        "type": "object"
+      },
+      "OwnInstructionsChanged": {
+        "description": "A change made: the text changed as it stood and as it stands, and every text now kept.",
+        "properties": {
+          "after": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agents": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "all": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "agent",
+          "before",
+          "after",
+          "all",
+          "agents"
+        ],
+        "type": "object"
+      },
+      "OwnInstructionsOrganisation": {
+        "description": "One of the organisation's instructions, which stand before the person's.",
+        "properties": {
+          "from": {
+            "description": "The link of the chain it stands on.",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "text"
+        ],
+        "type": "object"
+      },
+      "OwnInstructionsStep": {
+        "description": "How a change edits one text.",
+        "oneOf": [
+          {
+            "const": "add",
+            "description": "`text` on a new line at the end, or the whole text where none stands.",
+            "type": "string"
+          },
+          {
+            "const": "replace",
+            "description": "`text` in place of `find`.",
+            "type": "string"
+          },
+          {
+            "const": "remove",
+            "description": "`find` taken out, its line too where that leaves the line empty.",
+            "type": "string"
+          }
+        ]
+      },
       "OwnerAccess": {
         "description": "What a person may do with what an owner holds, each level including the ones before it.",
         "enum": [
@@ -18232,6 +18450,176 @@
           "no-hub",
           "upstream-failed",
           "unauthorized",
+          "not-in-force",
+          "database",
+          "failed"
+        ]
+      }
+    },
+    "/users/{user}/own-instructions": {
+      "get": {
+        "operationId": "ownInstructions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The user of the login the call is made for, its id written as a decimal number. Whether that user is a platform administrator is sumida's word on them; no header the caller sets grants it.",
+            "in": "header",
+            "name": "Owner-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "supervisor",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "room",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnInstructions"
+                }
+              }
+            },
+            "description": "Answered."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WireError"
+                }
+              }
+            },
+            "description": "A refusal or failure: bad-request, unauthorized, forbidden, not-own-words, not-ready, access-unchecked, upstream-failed, no-agency, not-in-force, database, failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "A person's own instructions as agency reads them, for that person in a round holding their words alone.",
+        "tags": [
+          "Users and senders"
+        ],
+        "x-codes": [
+          "bad-request",
+          "unauthorized",
+          "forbidden",
+          "not-own-words",
+          "not-ready",
+          "access-unchecked",
+          "upstream-failed",
+          "no-agency",
+          "not-in-force",
+          "database",
+          "failed"
+        ]
+      }
+    },
+    "/users/{user}/own-instructions/changes": {
+      "post": {
+        "operationId": "changeOwnInstructions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The user of the login the call is made for, its id written as a decimal number. Whether that user is a platform administrator is sumida's word on them; no header the caller sets grants it.",
+            "in": "header",
+            "name": "Owner-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnInstructionsChangeAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnInstructionsChanged"
+                }
+              }
+            },
+            "description": "Answered."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WireError"
+                }
+              }
+            },
+            "description": "A refusal or failure: bad-request, unauthorized, forbidden, not-own-words, not-ready, not-found, instructions-withheld, bad-instructions, unknown-agent, access-unchecked, text-not-found, text-repeats, changed, locked, upstream-failed, no-agency, not-in-force, database, failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Adds to, replaces in or removes from one of a person's own texts, for that person in a round holding their words alone, once agency has judged it.",
+        "tags": [
+          "Users and senders"
+        ],
+        "x-codes": [
+          "bad-request",
+          "unauthorized",
+          "forbidden",
+          "not-own-words",
+          "not-ready",
+          "not-found",
+          "instructions-withheld",
+          "bad-instructions",
+          "unknown-agent",
+          "access-unchecked",
+          "text-not-found",
+          "text-repeats",
+          "changed",
+          "locked",
+          "upstream-failed",
+          "no-agency",
           "not-in-force",
           "database",
           "failed"

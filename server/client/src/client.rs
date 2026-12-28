@@ -6,6 +6,9 @@ use serde::de::DeserializeOwned;
 
 use crate::chain::{ChainEntry, ChainKind, ChainResolution, ChainResolveAsk, ChainValueAsk};
 use crate::organisation::{MemoryWriters, OrgMemoryUnits, TreeEditAsk, UnitSubtree, UnitTree};
+use crate::own_instructions::{
+  OwnInstructions, OwnInstructionsChangeAsk, OwnInstructionsChanged, OwnInstructionsRound,
+};
 use crate::removal::{AccountRemoval, RemovalAsk, Removals, Removed, UnitRemoval};
 use crate::security::SignInAsk;
 use crate::supply::*;
@@ -124,6 +127,30 @@ impl AccountClient {
 
   fn send<B: Serialize>(&self, method: Method, segments: &[&str], body: &B) -> RequestBuilder {
     self.request(method, segments).json(body)
+  }
+
+  /// `GET /users/{user}/own-instructions`, for the user `key` names, in the round named.
+  pub async fn own_instructions(
+    &self,
+    user: &str,
+    round: &OwnInstructionsRound,
+    key: &str,
+  ) -> Answer<OwnInstructions> {
+    let request = self.get(&["users", user, "own-instructions"], round).header(OWNER_KEY, key);
+
+    Self::answered(request).await
+  }
+
+  /// `POST /users/{user}/own-instructions/changes`, for the user `key` names.
+  pub async fn change_own_instructions(
+    &self,
+    user: &str,
+    ask: &OwnInstructionsChangeAsk,
+    key: &str,
+  ) -> Answer<OwnInstructionsChanged> {
+    let segments = ["users", user, "own-instructions", "changes"];
+
+    Self::answered(self.send(Method::POST, &segments, ask).header(OWNER_KEY, key)).await
   }
 
   /// `GET /health`.

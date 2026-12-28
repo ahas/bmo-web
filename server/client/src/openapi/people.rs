@@ -473,6 +473,34 @@ pub(super) fn add(document: &mut Document) {
   add!(
     document,
     "GET",
+    "/users/{user}/own-instructions",
+    "ownInstructions",
+    "Users and senders",
+    "A person's own instructions as agency reads them, for that person in a round holding their words alone.",
+    params: vec![string_path("user"), owner_key(), parameter("supervisor", "string", true), parameter("room", "integer", true)],
+    body: None,
+    answers: vec![(200, json_answer::<OwnInstructions>(&mut document.generator))],
+    codes: vec!["bad-request", "unauthorized", "forbidden", "not-own-words", "not-ready", "access-unchecked", "upstream-failed", "no-agency", "not-in-force", "database", "failed"],
+    refusal: Refusal::Wire,
+    security: bearer()
+  );
+  add!(
+    document,
+    "POST",
+    "/users/{user}/own-instructions/changes",
+    "changeOwnInstructions",
+    "Users and senders",
+    "Adds to, replaces in or removes from one of a person's own texts, for that person in a round holding their words alone, once agency has judged it.",
+    params: vec![string_path("user"), owner_key()],
+    body: Some(json!(document.generator.subschema_for::<OwnInstructionsChangeAsk>())),
+    answers: vec![(200, json_answer::<OwnInstructionsChanged>(&mut document.generator))],
+    codes: vec!["bad-request", "unauthorized", "forbidden", "not-own-words", "not-ready", "not-found", "instructions-withheld", "bad-instructions", "unknown-agent", "access-unchecked", "text-not-found", "text-repeats", "changed", "locked", "upstream-failed", "no-agency", "not-in-force", "database", "failed"],
+    refusal: Refusal::Wire,
+    security: bearer()
+  );
+  add!(
+    document,
+    "GET",
     "/users/{user}/messengers",
     "userMessengers",
     "Messenger accounts",

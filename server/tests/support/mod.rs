@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Once};
 
 use bmo_app_testing::postgres::{Databases, address_of, drop_apart};
-use bmo_web_server::receiver::{MemberRights, Receiver};
+use bmo_web_server::receiver::{MemberRights, Receiver, Speaking};
 use bmo_web_server::routes::stand;
 use bmo_web_server::settings::Names;
 use bmo_web_server::{Refusal, Service, store};
@@ -66,6 +66,8 @@ pub struct Rooms {
   pub chat_services: Arc<Mutex<Vec<bmo_web_server::receiver::ChatService>>>,
   /// The organisation units each room's leaders answer names, for a room whose answer names units.
   pub units: Arc<Mutex<HashMap<i64, Vec<i32>>>>,
+  /// Whose words each room's rounds hold; a room not named carries none.
+  pub speaking: Arc<Mutex<HashMap<i64, Speaking>>>,
 }
 
 #[async_trait::async_trait]
@@ -91,6 +93,16 @@ impl Receiver for Rooms {
       accounts: self.leaders_of(room).await?,
       units: self.units.lock().expect("the units are readable").get(&room).cloned(),
     })
+  }
+
+  async fn speaking(&self, room: i64, _supervisor: &str) -> Result<Speaking, Refusal> {
+    let held = self.speaking.lock().expect("the speakers are readable").get(&room).cloned();
+
+    Ok(held.unwrap_or(Speaking {
+      accounts: vec![],
+      unknown: false,
+      carried: false,
+    }))
   }
 
   async fn members_of(&self, room: i64) -> Result<Vec<i32>, Refusal> {

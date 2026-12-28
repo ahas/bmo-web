@@ -2290,6 +2290,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{user}/own-instructions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A person's own instructions as agency reads them, for that person in a round holding their words alone. */
+        get: operations["ownInstructions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{user}/own-instructions/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds to, replaces in or removes from one of a person's own texts, for that person in a round holding their words alone, once agency has judged it. */
+        post: operations["changeOwnInstructions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{user}/password": {
         parameters: {
             query?: never;
@@ -3784,6 +3818,64 @@ export interface components {
             callNames: string[];
             name?: string | null;
         };
+        /** @description A person's own instructions as agency reads them. */
+        OwnInstructions: {
+            /** @description One agent's own text, by its name; agents the person no longer holds are left out. */
+            agents: {
+                [key: string]: string;
+            };
+            /** @description The text every agent of theirs is given. */
+            all: string | null;
+            allowed: components["schemas"]["OwnInstructionsAllowed"];
+            /** Format: int64 */
+            mostCharacters: number;
+            named: components["schemas"]["OwnInstructionsAgent"][];
+            organisation: components["schemas"]["OwnInstructionsOrganisation"][];
+        };
+        /** @description An agent of the person's an instruction may name. */
+        OwnInstructionsAgent: {
+            /** @description `supervisor` or `agent`. */
+            kind: string;
+            label: string | null;
+            name: string;
+            role?: string | null;
+        };
+        /** @description Whether the person may give instructions of their own, and the link that said so where one did. */
+        OwnInstructionsAllowed: {
+            allowed: boolean;
+            from: string | null;
+        };
+        /** @description One edit of one of a person's texts. */
+        OwnInstructionsChangeAsk: {
+            /** @description The agent whose text changes, none for the text every agent is given. */
+            agent?: string | null;
+            /** @description The words `replace` and `remove` change, which stand in the text exactly once. */
+            find?: string | null;
+            /** Format: int64 */
+            room: number;
+            step: components["schemas"]["OwnInstructionsStep"];
+            supervisor: string;
+            /** @description The words `add` and `replace` put in. */
+            text?: string | null;
+        };
+        /** @description A change made: the text changed as it stood and as it stands, and every text now kept. */
+        OwnInstructionsChanged: {
+            after: string | null;
+            agent: string | null;
+            agents: {
+                [key: string]: string;
+            };
+            all: string | null;
+            before: string | null;
+        };
+        /** @description One of the organisation's instructions, which stand before the person's. */
+        OwnInstructionsOrganisation: {
+            /** @description The link of the chain it stands on. */
+            from: string;
+            text: string;
+        };
+        /** @description How a change edits one text. */
+        OwnInstructionsStep: "add" | "replace" | "remove";
         /**
          * @description What a person may do with what an owner holds, each level including the ones before it.
          * @enum {string}
@@ -11064,6 +11156,81 @@ export interface operations {
                 };
             };
             /** @description A refusal or failure: bad-request, no-hub, upstream-failed, unauthorized, not-in-force, database, failed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WireError"];
+                };
+            };
+        };
+    };
+    ownInstructions: {
+        parameters: {
+            query: {
+                supervisor: string;
+                room: number;
+            };
+            header: {
+                /** @description The user of the login the call is made for, its id written as a decimal number. Whether that user is a platform administrator is sumida's word on them; no header the caller sets grants it. */
+                "Owner-Key": string;
+            };
+            path: {
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Answered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnInstructions"];
+                };
+            };
+            /** @description A refusal or failure: bad-request, unauthorized, forbidden, not-own-words, not-ready, access-unchecked, upstream-failed, no-agency, not-in-force, database, failed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WireError"];
+                };
+            };
+        };
+    };
+    changeOwnInstructions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The user of the login the call is made for, its id written as a decimal number. Whether that user is a platform administrator is sumida's word on them; no header the caller sets grants it. */
+                "Owner-Key": string;
+            };
+            path: {
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnInstructionsChangeAsk"];
+            };
+        };
+        responses: {
+            /** @description Answered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnInstructionsChanged"];
+                };
+            };
+            /** @description A refusal or failure: bad-request, unauthorized, forbidden, not-own-words, not-ready, not-found, instructions-withheld, bad-instructions, unknown-agent, access-unchecked, text-not-found, text-repeats, changed, locked, upstream-failed, no-agency, not-in-force, database, failed */
             default: {
                 headers: {
                     [name: string]: unknown;

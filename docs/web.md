@@ -368,7 +368,7 @@ the deployment's own.
 - **The agency keeps no copy of the organisation.** What it needs of the organisation and the delegation chain — who
   heads a unit, the units under it, a setting's value for a person or a unit — it asks the account service when a
   judgement needs it, the account service being its authority in this deployment; the console writes nothing into
-  the agency for it. A value the agency judges but does not write — a person's own instructions — the console writes on its chain once the agency's judging route has answered it.
+  the agency for it. A value the agency judges but does not write — a person's own instructions — is written on its chain once the agency's judging route has answered it, by the console for a save on screen and by the account service for a change the person asks an agent for (`docs/boundary.md`).
 - **Who may reach agent management is the console's to judge, before a call goes out.** The console is the one way
   in for a person, and the agency answers whoever its token lets in, so every call the console makes on the agency
   for a signed-in person is judged here first, on the sections the account service grants that person

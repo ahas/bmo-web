@@ -123,6 +123,25 @@ types; `server/client/` is the Rust crate the server answers with and that docum
   whole, so a section left out is taken away; a head writes it within the sections they hold themselves
   (`docs/accounts.md`, 「Console sections」).
 
+### A person's own instructions
+
+| Route | Request | Answer |
+|---|---|---|
+| `GET /users/{user}/own-instructions` | `?supervisor=`, `room=` | agency's view: `allowed`, `all`, `agents`, `named`, `organisation`, `mostCharacters` |
+| `POST /users/{user}/own-instructions/changes` | `supervisor`, `room`, `agent`?, `step`, `find`?, `text`? | `agent`, `before`, `after`, and the stored `all` and `agents` |
+
+- **The person alone,** named in `Owner-Key`, an administrator being no exception; another is 403 `forbidden`.
+- **On their own words.** The receiver is asked whose words the round of `supervisor` in `room` holds; both
+  routes go on only where a round is carried, every word has an account and that account is the person's alone,
+  else 403 `not-own-words`.
+- **One edit of one text,** the agent's where `agent` names one, else the one every agent is given, made on the
+  text stored then. `add` puts `text` on a new line at the end; `replace` puts `text` in place of `find`;
+  `remove` takes `find` out, and its line where that leaves it blank. `find` stands exactly once, else 409
+  `text-not-found` or `text-repeats`.
+- **Agency judges the changed text alone,** its refusal passed on with its status, code and sentence. The judged
+  text is written on the person's link only over the value the edit was made on, every other entry as it stood; a
+  value that keeps moving is 409 `changed`.
+
 ### Organisation units
 
 | Route | Request | Answer |
@@ -725,6 +744,9 @@ socket of this machine's port contract stands.
 | the receiver | read a room's leaders | `GET /rooms/{chat}/leaders`, answered `leaders` and, where the receiver names them, `units` | whether the one acting may let a person into a room (「Checks」, the entry check) |
 | the receiver | read a room's console members | `GET /rooms/{chat}/accounts`, answered `accounts`, each its `account` | whether the one letting a person in is a member of the room (「Checks」, the entry check) |
 | the receiver | read a member's rights over a room's people | `GET /rooms/{chat}/accounts/{account}/grants`, answered `letIn` and `takeOut` | the grant that stands beside the entry check's baseline for the one acting, read as silence where the receiver answers none (「Checks」, the entry check) |
+| the receiver | read whose words a room's round holds | `GET /rooms/{chat}/speaking?supervisor=`, answered `accounts`, `unknown` and `carried` | whether a person's own instructions are read or changed on their words alone (「A person's own instructions」) |
+| the agency | read a person's own instructions | `GET /own-instructions/{user}` | the view the read answers |
+| the agency | judge a change of them | `POST /own-instructions/{user}/judge` (`all` or `agents`), answered `value` | whether the person may make it, before it is written |
 | the agency | register the supply hook | `PUT /hooks/supply` (`url`, `token`) | once as the server starts, where the settings name the agency, so the agency asks who pays for a person's run; `DELETE /hooks/supply` takes it away |
 | the agency | read an agent's label | `GET /supervisors/{supervisorName}`, answered its row's `label` | the name an agent a fixed line names stands as (「Fixed lines」); a refusal, no answer within three seconds or no label names it by its key |
 | the agency | read the nodes a person reaches | `GET /person-nodes`, answered `items`, each its `ownerAccount`, `node`, `own`, `coOwned` and `default`, and `more` | the nodes a messenger account read through a node may name, the rows of the person's own account alone (docs/accounts.md, 「A person's messenger accounts」); a refusal, no answer or `more` leaves them unread |

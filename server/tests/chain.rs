@@ -11,11 +11,14 @@ use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};
 use bmo_web_client::{ChainDelegation, ChainKind, ChainLevel, ChainMode, ChainPersonWriter, ChainShape};
 use bmo_web_server::agency::PersonNode;
-use bmo_web_server::chain::{Entry, Link, Path, Who, resolve_on};
+use bmo_web_server::chain::{
+  Entry, Link, Path, Who, declare, put_value, put_value_over, resolve_on, value_at,
+};
 use bmo_web_server::data_move::{MoveAsk, run_move};
 use bmo_web_server::routes::in_force;
 use bmo_web_server::users::set_sign_in;
 use http_body_util::BodyExt;
+use sea_orm::TransactionTrait;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -1757,4 +1760,41 @@ async fn a_node_service_a_unit_declares_stands_among_the_messengers_read_through
     asked(&app, Method::PUT, &format!("{path}/desk-mail"), Some(json!({ "mode": "node" })), person).await;
 
   assert_eq!((status, &refused["code"]), (StatusCode::CONFLICT, &json!("no-node")), "{refused}");
+}
+
+#[tokio::test]
+async fn a_conditional_write_lands_over_the_value_read_and_leaves_a_newer_one_standing() {
+  ready();
+  let scratch = Scratch::new().await;
+  let db = scratch.db();
+
+  scratch.console_account("boss", &console_hash("the password")).await;
+  run_move(db, MoveAsk::default()).await.unwrap();
+  let user = set_sign_in(db, "member-a", "the password", false).await.unwrap().user;
+  let text = declare(db, &kind(ChainShape::Text, ChainMode::Nearest, false, None)).await.unwrap();
+  let link = Link::Person(user);
+  let over = async |expected: Option<&str>, value: &str| {
+    let txn = db.begin().await.unwrap();
+    let (expected, value) = (expected.map(|one| json!(one)), json!(value));
+    let landed = put_value_over(&txn, &text, link, expected.as_ref(), Some(&value), Some(user))
+      .await
+      .unwrap();
+
+    if landed {
+      txn.commit().await.unwrap()
+    } else {
+      txn.rollback().await.unwrap()
+    }
+    landed
+  };
+
+  assert!(!over(Some("never written"), "lost").await);
+  assert_eq!(value_at(db, &text.key, link).await.unwrap(), None);
+  assert!(over(None, "first").await);
+
+  put_value(db, &text, link, Some(&json!("newer")), Some(user)).await.unwrap();
+  assert!(!over(Some("first"), "stale").await);
+  assert_eq!(value_at(db, &text.key, link).await.unwrap(), Some(json!("newer")));
+  assert!(over(Some("newer"), "next").await);
+  assert_eq!(value_at(db, &text.key, link).await.unwrap(), Some(json!("next")));
 }

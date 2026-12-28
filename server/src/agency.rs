@@ -2,14 +2,16 @@
 //! the supply hook as the server starts, and the administrator's read of whose personal supply serves which
 //! roads, the label an agent is shown by, which a fixed line names it with, the organisation unit each
 //! supervisor is filed under, which a room's entry check reads, and the nodes a person reaches with the label each
-//! is shown by, which a messenger account read through a node names. The agency holds the credentials
+//! is shown by, which a messenger account read through a node names; and the reading and judging of a person's own
+//! instructions. The agency holds the credentials
 //! themselves, on the person's node and in the secret store; nothing read here is ever a key or a secret's value.
 
 use std::collections::HashMap;
 
 use axum::http::StatusCode;
+use bmo_web_client::OwnInstructions;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::Refusal;
 
@@ -34,6 +36,17 @@ pub trait Agency: Send + Sync {
   /// empty list in their place.
   async fn person_nodes(&self, _account: &str) -> Result<Vec<PersonNode>, Refusal> {
     Err(no_agency("no node a person reaches can be read"))
+  }
+
+  /// A person's own instructions as agency reads them, with whether they may give any.
+  async fn own_instructions(&self, _user: i32) -> Result<OwnInstructions, Refusal> {
+    Err(no_agency("no person's instructions can be read"))
+  }
+
+  /// Agency's judgement of the instructions `body` names, answered as the value to be kept, null for none; its
+  /// refusal is passed on with its status, code and sentence.
+  async fn judge_own_instructions(&self, _user: i32, _body: &Value) -> Result<Value, Refusal> {
+    Err(no_agency("no person's instructions can be judged"))
   }
 
   /// The label each node the node service keeps is shown by, by its name; none where no agency is named or it does
@@ -155,8 +168,63 @@ fn unreached(call: &str, why: impl std::fmt::Display) -> Refusal {
   Refusal::new(StatusCode::BAD_GATEWAY, format!("the agency did not answer {call}: {why}"))
 }
 
+/// A refusal of agency's about a person's instructions, as its body words it.
+#[derive(Deserialize)]
+struct Refused {
+  code: String,
+  error: String,
+}
+
+const INSTRUCTION_REFUSALS: [&str; 4] =
+  ["instructions-withheld", "bad-instructions", "unknown-agent", "access-unchecked"];
+
+#[derive(Deserialize)]
+struct Judged {
+  value: Value,
+}
+
+impl AgencyClient {
+  async fn instructed<T: serde::de::DeserializeOwned>(
+    &self,
+    request: reqwest::RequestBuilder,
+    call: &str,
+  ) -> Result<T, Refusal> {
+    let answer = crate::keyed::send(request, self.key.as_deref(), &self.token)
+      .await
+      .map_err(|why| unreached(call, why))?;
+    let status = answer.status();
+
+    if status.is_success() {
+      return answer.json::<T>().await.map_err(|why| unreached(call, why));
+    }
+
+    let refused = answer
+      .json::<Refused>()
+      .await
+      .map_err(|_| unreached(call, format!("it answered {status}")))?;
+
+    match INSTRUCTION_REFUSALS.into_iter().find(|code| *code == refused.code) {
+      Some(code) => Err(Refusal::new(status, refused.error).coded(code)),
+      None => Err(unreached(call, format!("it answered {status}: {}", refused.error))),
+    }
+  }
+}
+
 #[async_trait::async_trait]
 impl Agency for AgencyClient {
+  async fn own_instructions(&self, user: i32) -> Result<OwnInstructions, Refusal> {
+    let request = self.http.get(format!("{}/own-instructions/{user}", self.base));
+
+    self.instructed(request, "a person's instructions").await
+  }
+
+  async fn judge_own_instructions(&self, user: i32, body: &Value) -> Result<Value, Refusal> {
+    let request = self.http.post(format!("{}/own-instructions/{user}/judge", self.base)).json(body);
+    let judged: Judged = self.instructed(request, "the judging of a person's instructions").await?;
+
+    Ok(judged.value)
+  }
+
   async fn register_supply(&self, url: &str, token: &str) -> Result<(), Refusal> {
     let call = "the registration of the supply hook";
     let answer = crate::keyed::send(

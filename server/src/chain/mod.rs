@@ -14,7 +14,7 @@ use bmo_web_client::{
   ChainDelegation, ChainKind, ChainLayer, ChainLevel, ChainMode, ChainPersonWriter, ChainResolution,
   ChainShape,
 };
-use sea_orm::{ConnectionTrait, TransactionTrait};
+use sea_orm::{ConnectionTrait, DatabaseTransaction, TransactionTrait};
 use serde_json::Value;
 use sumida::api::authz::Authz;
 
@@ -938,17 +938,46 @@ pub async fn put_value<C: ConnectionTrait>(
   }
 
   touch(db, &kind.key, link, by).await?;
+  set_value(db, &kind.key, link, value).await
+}
+
+/// `put_value` made only while the link still holds `expected`: false where it holds another, the caller then
+/// rolling the transaction back. The row stays locked until the transaction ends.
+pub async fn put_value_over(
+  txn: &DatabaseTransaction,
+  kind: &ChainKind,
+  link: Link,
+  expected: Option<&Value>,
+  value: Option<&Value>,
+  by: Option<i32>,
+) -> Result<bool, Refusal> {
+  open(txn, kind, link).await?;
+  if let Some(value) = value {
+    fits(kind, value).map_err(bad_value)?;
+  }
+
+  touch(txn, &kind.key, link, by).await?;
+  if value_at(txn, &kind.key, link).await?.as_ref() != expected {
+    return Ok(false);
+  }
+
+  set_value(txn, &kind.key, link, value).await?;
+  Ok(true)
+}
+
+async fn set_value<C: ConnectionTrait>(
+  db: &C,
+  kind: &str,
+  link: Link,
+  value: Option<&Value>,
+) -> Result<(), Refusal> {
   run(
     db,
     r#"UPDATE "chain_links" SET "value" = $3::text::jsonb WHERE "kind" = $1 AND "link" = $2"#,
-    vec![
-      kind.key.clone().into(),
-      link.to_string().into(),
-      value.map(|value| value.to_string()).into(),
-    ],
+    vec![kind.into(), link.to_string().into(), value.map(|value| value.to_string()).into()],
   )
   .await?;
-  tidy(db, &kind.key, link).await
+  tidy(db, kind, link).await
 }
 
 /// A link's delegation written; a person's link holds `inherit` alone.

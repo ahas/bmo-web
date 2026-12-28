@@ -1043,6 +1043,14 @@ describe("what a row's menu offers", () => {
     expect(rowVerbs(item(2, { place: place(2, "working", { job: 91 }) }), queue)).toEqual(["log", "hold", "top", "append", "drop"]);
   });
 
+  test("a held row whose place could not be read offers its release, not the hold, and says it is held", () => {
+    const held = item(2, { status: "held", place: place(2, "unread") });
+
+    expect(rowVerbs(held, queue)).toContain("release");
+    expect(rowVerbs(held, queue)).not.toContain("hold");
+    expect(heldLine(wording, held, () => "yesterday")).toBe(wording("todo.label.held_plain"));
+  });
+
   test("a row whose job ended with its commit on its way live still opens that job's log", () => {
     expect(rowVerbs(item(2, { place: place(2, "awaiting-deploy", { waitingCommits: [{ repository: null, commit: "abc" }] }) }), queue).at(0)).toBe("log");
     expect(rowVerbs(item(2, { place: place(2, "closing", { job: 91 }) }), queue).at(0)).toBe("log");

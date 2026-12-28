@@ -931,9 +931,9 @@ export function canTop(queue: TodoItem[], id: number): boolean {
 
 // Whether an item stands set aside now, by a hold or a stop, the one still winding down included. An item its own job
 // holds until its commit goes live is not: that hold is the deployment's to let go (docs/web.md, the TODO panel's
-// section).
+// section). A held item whose place could not be read is set aside all the same.
 export function setAside(item: TodoItem): boolean {
-  return item.place.state === "held" || item.place.state === "stopping";
+  return item.place.state === "held" || item.place.state === "stopping" || (item.status === "held" && item.place.state === "unread");
 }
 
 // Whether an item can be set aside: one past approval, in the queue and not already held in any way. bmo-job moves

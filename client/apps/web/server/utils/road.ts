@@ -1,6 +1,7 @@
 import net from "node:net";
 
 import { withOldToken } from "./old-token";
+import { inUnitLine } from "./unit-line";
 
 // The road under a call to another unit (docs/boundary.md, 「Calls the console makes」): within one machine a
 // unit answers the socket standing beside its port as well as the address it was given, and a call to a loopback
@@ -58,14 +59,19 @@ function answered(path: string): Promise<boolean> {
 }
 
 /** One try on the road: where the address names this machine's own loopback port and a socket answers beside it, the
- * call travels that socket; every other address travels as plain `fetch`. */
+ * call travels that socket; every other address travels as plain `fetch`. Each try waits its turn in the line of the
+ * unit it is made on (`unit-line.ts`). */
 async function travel(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   const address = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-  const path = socketBeside(address);
+  const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
 
-  if (path === null || !(await answered(path))) return fetch(input as RequestInfo, init);
+  return await inUnitLine(new URL(address).origin, signal, async () => {
+    const path = socketBeside(address);
 
-  return fetch(input as RequestInfo, { ...init, unix: path });
+    if (path === null || !(await answered(path))) return await fetch(input as RequestInfo, init);
+
+    return await fetch(input as RequestInfo, { ...init, unix: path });
+  });
 }
 
 /**

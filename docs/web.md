@@ -11920,9 +11920,10 @@ title bar」), its people directory and the members of the reader's company.
   that answered it, and nothing of it the contract does not let through: a call under its API prefix, a route its
   manifest names under `relays`, and a read, a `GET` or a `HEAD`, of the bundle's own files, which are its module,
   its stylesheet and every file in its module's folder or below it. The chunks a module imports stand in that
-  folder, so they are relayed with it, wherever the API prefix stands. A relayed call waits for the service's
-  answer however long it takes to begin, and ends only when the service answers or its connection is refused or
-  breaks, which is a 503. Its event stream and its socket are relayed where the manifest asks for them, and the
+  folder, so they are relayed with it, wherever the API prefix stands. A relayed call, once sent, waits for the
+  service's answer however long it takes to begin, and ends only when the service answers or its connection is
+  refused or breaks, which is a 503; before it is sent it waits its turn in that unit's line (「How the units are
+  talked to」). Its event stream and its socket are relayed where the manifest asks for them, and the
   notices it names are rung (「Notifications」).
 - **A relayed body goes as its bytes, as they come.** It is handed on as a stream, never decoded as text and never
   held whole in the console, and the console sets no ceiling on its size, so a video or a subtitle in any encoding
@@ -12125,7 +12126,9 @@ reader (bmo-ui's `docs/console-bundles.md`, 「A bundle that differs per reader�
   new numbers is an exception, ended after five seconds, since the reader's own pins wait behind it
   (`docs/accounts.md`, 「A person's own pinned rooms」). A unit that took the call and is still working on it is still
   being asked, and the screen that asked stands as still asking. The browser's request to the console's own route is
-  held the same way, Bun's idle limit being off (「Running as a service」).
+  held the same way, Bun's idle limit being off (「Running as a service」). Each unit has its own line: 64 calls on
+  it may be out with no answer begun, and a further one waits in the console for a turn, failing as an unreached
+  unit where none comes within 30 seconds. That limit is on a call not yet sent; a sent call is never cut.
 - **The console's own server is the only caller.** Each unit's address and token are on the server side alone,
   and the browser calls only this app's paths (`docs/boundary.md`, 「Calls the console makes」). The server is
   reached for the session, the users and the grants; the agency for agents, sessions, runs and roads; bmo-job for

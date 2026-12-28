@@ -2,6 +2,7 @@ import { consoleManifest, LAYER_BOUND, LAYER_VERSION, onThisLayer } from "bmo-ui
 
 import { agencyRoute } from "./agency";
 import { ownerKeyOf } from "./owner-key";
+import { inUnitLine } from "./unit-line";
 
 import type { SignedIn } from "./accounts";
 import type { ConsoleManifest, ConsoleWords } from "bmo-ui/shared/console-manifest";
@@ -129,12 +130,14 @@ export async function appFace(account: string, path: string, init: { method?: st
     if (token === null) return null;
 
     // The host name is never resolved: the request goes to the socket, which answers every name.
-    const response = await fetch(`http://tool-host${path}`, {
-      unix: socket,
-      method: init.method ?? "GET",
-      headers: { authorization: `Bearer ${token}`, ...(init.body === undefined ? {} : { "content-type": "application/json" }) },
-      body: init.body
-    } as RequestInit).catch(() => null);
+    const response = await inUnitLine(socket, undefined, () =>
+      fetch(`http://tool-host${path}`, {
+        unix: socket,
+        method: init.method ?? "GET",
+        headers: { authorization: `Bearer ${token}`, ...(init.body === undefined ? {} : { "content-type": "application/json" }) },
+        body: init.body
+      } as RequestInit)
+    ).catch(() => null);
 
     if (response === null) return null;
     if (response.status !== 401 || again) return response;

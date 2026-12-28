@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 
+import { inUnitLine } from "./unit-line";
+
 // A hosted tool called on the tool host's control socket under the console's own tool session (docs/boundary.md,
 // 「The web beyond the units」). The socket and the file the host writes the session's token to are the console's
 // settings, and the token is read from its file on every call, since the host issues it again where it is revoked.
@@ -48,13 +50,17 @@ export async function callHostedTool(
 ): Promise<ToolResult> {
   const token = (await readFile(session.tokenFile, "utf8")).trim();
   // The host name is never resolved: the request goes to the socket, which answers every name.
-  const response = await fetch("http://tool-host/tool-calls", {
-    unix: session.socket,
-    method: "POST",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ ...tool, input }),
-    signal: AbortSignal.timeout(waitMs)
-  });
+  // Made before the line, so a wait for a turn counts against `waitMs` too.
+  const signal = AbortSignal.timeout(waitMs);
+  const response = await inUnitLine(session.socket, signal, () =>
+    fetch("http://tool-host/tool-calls", {
+      unix: session.socket,
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ ...tool, input }),
+      signal
+    })
+  );
   const full = "slot" in tool ? tool.slot : `${tool.namespace}/${tool.name}`;
 
   if (!response.ok) throw new HostedToolFailed(`the tool host refused ${full} with ${response.status}`);

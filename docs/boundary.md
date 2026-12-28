@@ -783,7 +783,7 @@ The console's own server makes every call; no browser reaches another unit. Each
 road the transport gives it (`docs/transport.md` of bmo-app-sdk, read by the console's `unitFetch`): the
 unit's socket where one answers beside the port of its address on this machine, the address itself
 everywhere else; the URL, `Host`, headers and body travel as they stand, so the unit is told nothing of the
-road. The console itself answers the address its settings name until its server binds a socket of its own. Each sibling's document is the
+road. A call waits its turn in its unit's line before it is sent (`docs/web.md`, 「How the units are talked to」). The console itself answers the address its settings name until its server binds a socket of its own. Each sibling's document is the
 contract, and the console holds its conventions — its casing, its auth and its refusal body — as that document
 states them. The three units the console calls directly publish a TypeScript client: `@agency/client`,
 `bmo-job-client` and `@bmo/receiver-client`, each a vendored tarball under `client/vendor/`

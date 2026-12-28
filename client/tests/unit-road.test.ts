@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { roadFetch, socketBeside, socketFolder } from "../apps/web/server/utils/road";
+import { CALLS_AT_ONCE, unitLine } from "../apps/web/server/utils/unit-line";
 
 // The road under the console's calls to other units (docs/boundary.md, 「Calls the console makes」): a
 // loopback address whose port has a live socket beside it is reached over that socket, every other address
@@ -85,4 +86,65 @@ test("a stale socket path sends the call over the address", async () => {
 
     tcp.stop();
   }
+});
+
+/** Each unit has its own line, so one that stops answering cannot take every slot `fetch` has. */
+test("calls waiting on a silent unit leave the calls on another unit unheld", async () => {
+  const asked = new Set<string>();
+  const full = Promise.withResolvers<void>();
+  const silent = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    idleTimeout: 0,
+    fetch: (request) => {
+      asked.add(new URL(request.url).pathname);
+      if (asked.size === CALLS_AT_ONCE) full.resolve();
+
+      return new Promise<Response>(() => {});
+    }
+  });
+  const other = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("answered") });
+  const ends: AbortController[] = [];
+
+  try {
+    for (let index = 0; index < 300; index += 1) {
+      const end = new AbortController();
+
+      ends.push(end);
+      void roadFetch(`http://127.0.0.1:${silent.port}/${index}`, { signal: end.signal }).catch(() => undefined);
+    }
+
+    await full.promise;
+
+    const answered = await roadFetch(`http://127.0.0.1:${other.port}/`, { signal: AbortSignal.timeout(2000) });
+
+    expect(await answered.text()).toBe("answered");
+    expect(asked.size).toBe(CALLS_AT_ONCE);
+  } finally {
+    for (const end of ends) end.abort();
+
+    silent.stop(true);
+    other.stop(true);
+  }
+});
+
+test("a call that gives up its place in the line is never made", async () => {
+  const line = unitLine(1, 10);
+  const first = Promise.withResolvers<void>();
+  const made: string[] = [];
+  const call = (name: string) => async () => void made.push(name);
+  const holding = line("unit", undefined, () => first.promise);
+  const end = new AbortController();
+  const aborted = line("unit", end.signal, call("aborted"));
+
+  end.abort();
+  await expect(aborted).rejects.toThrow("aborted");
+  await expect(line("unit", undefined, call("late"))).rejects.toThrow("no turn");
+
+  const next = line("unit", undefined, call("next"));
+
+  first.resolve();
+  await Promise.all([holding, next]);
+
+  expect(made).toEqual(["next"]);
 });

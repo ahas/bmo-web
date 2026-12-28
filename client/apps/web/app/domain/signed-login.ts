@@ -16,3 +16,16 @@ export function useSignedLogin(): ComputedRef<string | null> {
     return id === undefined ? `login:${user.value?.name ?? ""}` : `user:${id}`;
   });
 }
+
+/**
+ * The sign-out, one request: the console's route clears the session cookie, so the tab only forgets what it holds. The
+ * session composable's own `clear` would ask the server to clear it again, which a tab signed out is refused.
+ */
+export function useSignOut(): () => Promise<void> {
+  const { session } = useUserSession();
+
+  return async () => {
+    await $fetch("/api/auth/logout", { method: "POST" });
+    session.value = null;
+  };
+}

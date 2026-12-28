@@ -84,13 +84,15 @@ import { asksOtherAccount, returnPath } from "~/domain/login-end";
 import { desktopPairing, useDesktopApp } from "~/domain/desktop-app";
 import { useVisibleShell } from "~/domain/overlay";
 import { useEnrolAsked } from "~/domain/account-security";
+import { useSignOut } from "~/domain/signed-login";
 
 const { t } = useI18n();
 definePageMeta({ layout: false });
 
 useVisibleShell();
 
-const { fetch: refreshSession, loggedIn, clear } = useUserSession();
+const { fetch: refreshSession, loggedIn } = useUserSession();
+const signOut = useSignOut();
 const route = useRoute();
 const enrolAsked = useEnrolAsked();
 
@@ -123,10 +125,7 @@ watch(
 onMounted(async () => {
   if (!asksOtherAccount(route.query)) return;
 
-  if (loggedIn.value) {
-    await $fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    await clear();
-  }
+  if (loggedIn.value) await signOut().catch(() => undefined);
 
   const { account: _asked, ...query } = route.query;
 

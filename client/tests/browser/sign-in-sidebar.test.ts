@@ -111,6 +111,8 @@ describe.skipIf(!origin || !touchReady())("the sidebar after a sign-in", () => {
       await first.getByRole("button", { name: ADMINISTRATOR.name }).last().click();
       await page.getByRole("menuitem", { name: wording("app.action.logout") }).click();
       await page.waitForURL((url) => url.pathname.endsWith("/login"), { timeout: 20_000 });
+      // A sign-out asked for is no login that ended on the way.
+      expect(new URL(page.url()).searchParams.has("ended")).toBe(false);
       await signInToShell(page, tab, MEMBER);
 
       const second = await listed(page);

@@ -38,6 +38,7 @@ import { namedBy } from "~/domain/own-screen-names";
 import { accountItems, accountUnread } from "~/domain/screens";
 import { ownSenderOf } from "~/domain/picture-setting";
 import { openSettings, useSettings } from "~/domain/settings-dialog";
+import { useSignOut } from "~/domain/signed-login";
 
 import type { AvatarProps, DropdownMenuItem } from "@nuxt/ui";
 import type { ReadName } from "~/domain/own-screen-names";
@@ -70,13 +71,13 @@ const colorMode = useColorMode();
 const settings = useSettings();
 // In the desktop app's window the app is already there, so its download page is not offered (docs/web.md, 「Sidebar」).
 const desktopApp = useDesktopApp();
-const { user, clear } = useUserSession();
+const { user } = useUserSession();
+const signOut = useSignOut();
 // The person's name people read the account by, its login where none stands (docs/accounts.md, 「Users and senders」).
 const name = computed(() => (user.value?.fullName || user.value?.name) ?? t("app.label.account"));
 
 async function logout(): Promise<void> {
-  await $fetch("/api/auth/logout", { method: "POST" });
-  await clear();
+  await signOut();
   await navigateTo("/login");
 }
 

@@ -117,6 +117,7 @@ import { copyText } from "~/domain/copy";
 import { placeOf } from "~/domain/invites";
 
 import { useVisibleShell } from "~/domain/overlay";
+import { useSignOut } from "~/domain/signed-login";
 
 import type { JoinView } from "#shared/attached";
 import type { FormError } from "@nuxt/ui";
@@ -158,7 +159,8 @@ const installs = computed(() =>
 let timer: ReturnType<typeof setInterval> | undefined;
 
 // The session the browser already holds, named as people read it, which the way to the login ends first.
-const { loggedIn, user, clear } = useUserSession();
+const { loggedIn, user } = useUserSession();
+const signOut = useSignOut();
 const signedInAs = computed(() => (loggedIn.value ? ((user.value?.fullName || user.value?.name) ?? t("app.label.account")) : null));
 const leaving = ref(false);
 
@@ -167,10 +169,7 @@ const leaving = ref(false);
 async function signInAsNew(): Promise<void> {
   leaving.value = true;
   try {
-    if (loggedIn.value) {
-      await $fetch("/api/auth/logout", { method: "POST" });
-      await clear();
-    }
+    if (loggedIn.value) await signOut();
     await navigateTo({ path: "/login", query: { name: form.name.trim(), to: GUIDE_PATH } });
   } catch (error) {
     failure.value = failureText(error, t("invites.error.failed"));

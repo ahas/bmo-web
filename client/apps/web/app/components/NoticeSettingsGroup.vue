@@ -103,7 +103,7 @@ async function save(field: NoticeSettingField): Promise<void> {
   const asked = figureWritten(box.written);
   const inForce = held.value[field];
 
-  if (!asked.readable || (asked.figure !== null && asked.figure === inForce)) {
+  if (!asked.readable || asked.figure === inForce) {
     box.written = figureWords(inForce);
     box.refusal = "";
     return;

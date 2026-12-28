@@ -83,7 +83,7 @@ async function save(): Promise<void> {
     refusal.value = "";
     return;
   }
-  if (asked.figure !== null && asked.figure === held.value.minutes) {
+  if (asked.figure === held.value.minutes) {
     written.value = figureWords(held.value.minutes);
     refusal.value = "";
     return;

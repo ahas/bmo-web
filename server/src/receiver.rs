@@ -116,7 +116,7 @@ impl ReceiverClient {
     // The road is the base's: the receiver's socket where one answers beside the port of its address
     // on this machine, the address itself everywhere else.
     Ok(Self {
-      http: bmo_app_transport::apply(reqwest::Client::builder(), &base)
+      http: bmo_app_transport::apply(reqwest::Client::builder().timeout(crate::keyed::CALL_TIMEOUT), &base)
         .build()
         .expect("a client with no TLS always builds"),
       base,

@@ -2,6 +2,7 @@
 //! asked which agents are attached, and a machine's credential made for its name alone.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use hmac::{Hmac, Mac};
 
@@ -48,6 +49,9 @@ pub fn attached_named<'a>(agents: &'a [AttachedAgent], name: &str) -> Option<&'a
   agents.iter().find(|agent| agent.name == name)
 }
 
+/// How long the hub's status may take: the sign-in of an account bound to a machine waits on it.
+const STATUS_TIMEOUT: Duration = Duration::from_secs(5);
+
 /// The hub's loopback control API.
 pub struct HubClient {
   http: reqwest::Client,
@@ -62,6 +66,7 @@ impl NodeHub for HubClient {
       .http
       .get(format!("{}/status", self.control.trim_end_matches('/')))
       .bearer_auth(&self.token)
+      .timeout(STATUS_TIMEOUT)
       .send()
       .await
       .and_then(reqwest::Response::error_for_status)
@@ -149,7 +154,7 @@ impl Nodes {
 
     Some(Self {
       hub: Arc::new(HubClient {
-        http: reqwest::Client::builder().no_proxy().build().ok()?,
+        http: reqwest::Client::builder().no_proxy().timeout(crate::keyed::CALL_TIMEOUT).build().ok()?,
         control: filled(&hub.control)?,
         token: filled(&hub.control_token)?,
       }),

@@ -651,3 +651,24 @@ async fn a_waiting_account_is_enabled_by_the_sign_in_that_connects_its_pc() {
   .unwrap();
   assert!(enabled);
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_hub_that_never_answers_fails_the_status_call() {
+  // Bound and never accepted: the connection stands and nothing is ever answered on it.
+  let silent = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let nodes = Nodes::from_settings(&bmo_web_server::settings::Hub {
+    hub_url: Some("wss://hub.invalid".into()),
+    install_base: Some("https://install.invalid/agent".into()),
+    agent_key: Some(AGENT_KEY.into()),
+    control: Some(format!("http://{}", silent.local_addr().unwrap())),
+    control_token: Some("a token".into()),
+    ..Default::default()
+  })
+  .expect("the settings name the whole hub");
+  // Under the clients' 20 seconds, so this passes on the status call's own limit alone.
+  let answered = tokio::time::timeout(std::time::Duration::from_secs(10), nodes.hub.attached())
+    .await
+    .expect("the call gives up");
+
+  assert_eq!(answered.err().map(|refusal| refusal.code), Some("upstream-failed"));
+}

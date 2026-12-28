@@ -2,10 +2,14 @@
 //! where that unit refuses the key (docs/accounts.md, 「Where it answers」).
 
 use std::path::Path;
+use std::time::Duration;
 
 use reqwest::{RequestBuilder, Response};
 
 use crate::callers::FOLDER;
+
+/// How long a call on another unit may take before it fails, where the call sets no limit of its own.
+pub(crate) const CALL_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The key this service calls under, `env/identity/web.token` of the data root; none where the file does not stand,
 /// cannot be read or is empty.

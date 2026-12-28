@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { steppedHit } from "../../../apps/web/app/domain/room-find";
+import { globalsRestoredAfter } from "../../support/globals";
+import { FOUND, markFound, steppedHit } from "../../../apps/web/app/domain/room-find";
 
 // Finding a phrase in a room (docs/web.md, the room screen's find): the room's hits are the receiver's, the step among
 // them is the console's.
@@ -13,5 +14,39 @@ describe("a step among the hits", () => {
     expect(steppedHit(3, 1, 1)).toBe(2);
     expect(steppedHit(3, 2, 1)).toBe(2);
     expect(steppedHit(0, null, -1)).toBeNull();
+  });
+});
+
+describe("the marks of a find", () => {
+  globalsRestoredAfter(["useAppConfig", "document", "NodeFilter", "CSS", "Highlight"]);
+
+  test("pass over the name of a sound", () => {
+    const words = (textContent: string, sound: boolean) => ({ textContent, parentElement: { closest: () => (sound ? {} : null) } });
+    const nodes = [words("knock twice", false), words("knock", true)];
+    const marked = new Map<string, { node: unknown }[]>();
+
+    Object.assign(globalThis, {
+      useAppConfig: () => ({ bmoUi: { locale: "en-US" } }),
+      document: {
+        createRange: () => ({
+          node: null as unknown,
+          setStart(node: unknown) {
+            this.node = node;
+          },
+          setEnd() {}
+        }),
+        createTreeWalker: (_row: unknown, _what: unknown, filter: (node: unknown) => number) => {
+          const kept = nodes.filter((node) => filter(node) === 1);
+
+          return { nextNode: () => kept.shift() ?? null };
+        }
+      },
+      NodeFilter: { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 },
+      CSS: { highlights: marked },
+      Highlight: class extends Array<{ node: unknown }> {}
+    });
+    markFound({ querySelectorAll: () => [{}] } as unknown as ParentNode, "knock", () => false);
+
+    expect([...marked.get(FOUND)!].map((range) => range.node)).toEqual([nodes[0]]);
   });
 });

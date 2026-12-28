@@ -2,11 +2,13 @@ import { beforeAll, beforeEach, expect, test } from "bun:test";
 import { computed, ref, watch } from "vue";
 
 import { heldPinnedRoomsBook } from "../../../apps/web/app/domain/pinned-rooms-book";
+import { heldSidebarLayoutBook, useSidebarLayoutSeed } from "../../../apps/web/app/domain/sidebar-layout-book";
 import { globalsRestoredAfter } from "../../support/globals";
+import { changedLayout, initialLayout } from "../../../apps/web/shared/sidebar-layout";
 
 import type { Ref } from "vue";
 
-// What a tab holds of its reader's pinned rooms as the login changes in it (docs/web.md, 「Access」).
+// What a tab holds of its reader's pinned rooms and sidebar arrangement as the login changes in it (docs/web.md, 「Access」).
 
 const states = new Map<string, Ref<unknown>>();
 const user = ref<{ id: number; name: string } | null>(null);
@@ -66,4 +68,23 @@ test("another account taking the tab over is shown none of the pinned rooms befo
   const book = bookOver([3]);
 
   expect([book.known.value, book.rooms.value]).toEqual([false, []]);
+});
+
+test("another account taking the tab over is shown none of the arrangement before it, the server's read among it", async () => {
+  const hidden = changedLayout(initialLayout(), { kind: "hide-app", app: "/db", hidden: true });
+
+  if (typeof hidden === "string") throw new Error(hidden);
+
+  const store = { read: async () => initialLayout(), change: async () => initialLayout() };
+
+  user.value = accountA;
+  useSidebarLayoutSeed().value = { account: accountA.name, layout: hidden };
+  expect(heldSidebarLayoutBook(accountA.name, store, hidden).value.value.hiddenApps).toEqual(["/db"]);
+
+  user.value = accountB;
+  expect(useSidebarLayoutSeed().value).toBeNull();
+
+  const book = heldSidebarLayoutBook(accountB.name, store);
+
+  expect([book.known.value, book.value.value.hiddenApps]).toEqual([false, []]);
 });

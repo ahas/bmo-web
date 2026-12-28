@@ -4,7 +4,7 @@
      folder stands its apps' marks and a folded one a single mark that opens them beside it. Hidden apps stand under
      the press that shows them. -->
 <template>
-  <nav :aria-label="$t('screens.label.apps')" class="flex flex-col">
+  <nav :aria-label="$t('screens.label.apps')" class="flex flex-col" @click.capture="stayWhileArranging">
     <div ref="surface" class="flex flex-col" @pointerdown.capture="lift.notePointer" @contextmenu="ask" @click.capture="lift.swallowLift">
       <template v-if="collapsed">
         <template v-for="menu in stood.menus.folders" :key="menu.folder.id">
@@ -45,7 +45,7 @@
       >
         <template #row="{ item: row, index }">
           <div v-if="row.kind === 'folder'" class="flex min-w-0 items-center pt-2">
-            <SortableHandle v-if="carriable" :index="index" />
+            <ArrangeHandle :shown="arranging && carriable" :index="index" />
             <SidebarFolderHead
               class="min-w-0 flex-1"
               :name="row.label"
@@ -58,7 +58,7 @@
             />
           </div>
           <div v-else class="flex min-w-0 items-center">
-            <SortableHandle v-if="carriable" :index="index" />
+            <ArrangeHandle :shown="arranging && carriable" :index="index" />
             <UNavigationMenu as="div" class="min-w-0 flex-1 ps-3" :items="row.items" tooltip orientation="vertical">
               <template #read-name-label="{ item }">
                 <SidebarReadName :name="String(item.label)" :original="item.original" />
@@ -120,6 +120,7 @@ import { useCarryHold } from "~/domain/carry-hold";
 import { useConfirm } from "~/domain/confirm";
 import { newFolderId } from "~/domain/folder-dialog";
 import { useHeldMenuLift } from "~/domain/held-menu";
+import { useSidebarArranging } from "~/domain/sidebar-arranging";
 import { COUNT_BADGE, countText } from "~/domain/numbers";
 import { unreadLabel } from "~/domain/room-list";
 import { folderName, namedWhenFolded } from "~/domain/screens";
@@ -137,6 +138,7 @@ const props = defineProps<{ menus: AppMenus; layout: SidebarLayoutBook; collapse
 const { t } = useI18n();
 const askFirst = useConfirm();
 const { folds, setFold } = useAppFolds();
+const { arranging, stayWhileArranging } = useSidebarArranging();
 
 // What is drawn stands still while a row is in the reader's hand, whatever is read meanwhile.
 const { value: stood, hold } = useCarryHold(() => ({ menus: props.menus, folds: folds.value }));

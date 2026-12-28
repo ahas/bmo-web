@@ -15,7 +15,7 @@
      a wordless place under the groups takes a room out of its group; it shows only while a row is carried. One line
      parts the pinned run from what stands below, as the rows say (`#shared/pinned-rooms`'s `roomRuns`). -->
 <template>
-  <nav :aria-label="heading" class="flex flex-col">
+  <nav :aria-label="heading" class="flex flex-col" @click.capture="stayWhileArranging">
     <div class="flex items-center">
       <UNavigationMenu as="div" class="min-w-0 flex-1" :items="[{ label: heading, type: 'label' }]" :collapsed="collapsed" orientation="vertical" />
       <!-- Beside the heading, the heading's grey icon at every width: the new chat button, a chooser between the
@@ -34,7 +34,7 @@
            them, so they are a moving list of their own above the reader's runs. -->
       <MovingList v-if="shared.length > 0" tag="div" class="flex flex-col">
         <div v-for="room in shared" :key="String(room.to)" class="flex min-w-0 items-center">
-          <span v-if="carriable" class="size-6 shrink-0" aria-hidden="true" />
+          <ArrangeHandle :shown="arranging && carriable" />
           <SidebarRoom class="min-w-0 flex-1" :room="room" :collapsed="collapsed" />
         </div>
       </MovingList>
@@ -88,7 +88,7 @@
             class="flex min-w-0 items-center"
             :class="[row.parts ? PARTING_LINE : '', row.closes ? CLOSING_ROW : '']"
           >
-            <SortableHandle />
+            <ArrangeHandle :shown="arranging && carriable" />
             <!-- The line stands as a room's row does, with the room a picture would take left empty, so its words
                  begin in the same column as the room names above and below it. -->
             <p class="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-sm text-muted">
@@ -101,7 +101,7 @@
             class="flex min-w-0 items-center"
             :class="[row.parts ? PARTING_LINE : '', row.closes ? CLOSING_ROW : '']"
           >
-            <SortableHandle v-if="carriable" :index="index" />
+            <ArrangeHandle :shown="arranging && carriable" :index="index" />
             <UNavigationMenu v-if="collapsed" class="min-w-0 flex-1" :items="[foldedGroup(row)]" collapsed tooltip popover orientation="vertical" />
             <SidebarFolderHead
               v-else
@@ -120,7 +120,7 @@
             class="flex min-w-0 items-center"
             :class="[row.parts ? PARTING_LINE : '', row.closes ? CLOSING_ROW : '']"
           >
-            <SortableHandle v-if="carriable" :index="index" />
+            <ArrangeHandle :shown="arranging && carriable" :index="index" />
             <SidebarRoom class="min-w-0 flex-1" :class="row.grouped && !collapsed ? 'ps-3' : ''" :room="row.room" :collapsed="collapsed" />
           </div>
         </template>
@@ -147,6 +147,7 @@ import { askedGroup, askedNewGroup, groupName } from "~/domain/room-groups";
 import { useReadFailure } from "~/domain/events";
 import { useLivePinnedRooms, useOwnPinnedRooms } from "~/domain/pinned-rooms";
 import { unreadLabel, useHeldRoomList } from "~/domain/room-list";
+import { useSidebarArranging } from "~/domain/sidebar-arranging";
 import { useInitialRead } from "bmo-ui/app/domain/loading";
 
 import type { DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
@@ -244,6 +245,7 @@ const pinsFailure = useReadFailure({
 
 const askFirst = useConfirm();
 const { folds, setFold } = useAppFolds();
+const { arranging, stayWhileArranging } = useSidebarArranging();
 
 // The rooms, those pinned for everyone and the reader's own pins, which every row below is drawn from, and what is
 // said above them of a read that failed: all of it stands still while a row is in the reader's hand, whatever is read

@@ -64,6 +64,8 @@ qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
 # The inert session a credit grant is judged under: sumida's membership services read the acting person
 # from a session, and the supply routes hold one with no store behind it.
 tower-sessions = "0.14.0"
+# The sessions' Valkey store, under the reconnect policy and time limit the service gives its connections.
+tower-sessions-redis-store = "0.16.0"
 # The base: users, sessions, API keys and permission layers, with sessions on Valkey, and its membership
 # domain beside them — the plans, wallets, quotas and holds the supply answers stand on (docs/accounts.md,
 # 「Supply」); mail-form because the membership schema seeds its notices' forms. sumida builds its token

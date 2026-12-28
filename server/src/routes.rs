@@ -111,7 +111,13 @@ pub async fn stand(
 /// bearer.
 pub async fn in_force(service: Service, token: String) -> Result<Router, Refusal> {
   let settings = sumida::infra::settings::get();
-  let store = sumida::infra::session::new_store(&settings.session)
+  let redis = settings.session.redis.as_ref().ok_or_else(|| {
+    Refusal::new(
+      StatusCode::SERVICE_UNAVAILABLE,
+      "the session store: missing `session.redis` in settings",
+    )
+  })?;
+  let store = crate::session_store::open(redis, crate::session_store::COMMAND_TIMEOUT)
     .await
     .map_err(|why| Refusal::new(StatusCode::SERVICE_UNAVAILABLE, format!("the session store: {why}")))?;
   // A session's idle window is extended at every request it is read on, so a console in use stays signed

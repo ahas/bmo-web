@@ -130,6 +130,8 @@ among them) never take one other units name; these are the ones the console call
 - **sumida's settings** are written at the service's start into the user's runtime folder, `XDG_RUNTIME_DIR`,
   without which the service does not start, and named for sumida, with the database's address and Valkey's handed
   in their own variables; no token is issued here, so no secret is kept.
+- **Sessions on Valkey** go through the service's own store, which dials a lost connection again without end and
+  gives each command five seconds; a Valkey that does not answer at the start stops the start.
 
 ## The deployment's own routes
 

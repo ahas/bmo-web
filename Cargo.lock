@@ -970,6 +970,7 @@ dependencies = [
  "totp-rs",
  "tower",
  "tower-sessions",
+ "tower-sessions-redis-store",
 ]
 
 [[package]]

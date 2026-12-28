@@ -35,6 +35,7 @@ mod secret_kinds;
 mod secrets;
 mod sections;
 mod security;
+mod session_store;
 mod supply;
 mod tree_edits;
 mod units;

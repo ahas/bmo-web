@@ -176,12 +176,14 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     });
 
     const taps: TalkTaps = { mic: tapOf(context), agent: tapOf(sounding) };
-    // What this device sounds goes to the output and to the agent's tap, which leads to no output of its own.
+    // An answer goes to the output and to the agent's tap, which leads to no output; a waiting sound to the output alone.
     const out = sounding.createGain();
+    const waitingOut = sounding.createGain();
 
     context.createMediaStreamSource(given).connect(taps.mic.analyser);
     out.connect(sounding.destination);
     out.connect(taps.agent.analyser);
+    waitingOut.connect(sounding.destination);
 
     const { signal } = watching;
 
@@ -204,7 +206,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     pieces = pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(sounding, PIECE_RATE, out) });
     follower = pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(sounding, PIECE_RATE, taps.agent.analyser) });
     // On a loudspeaker a voice over such a sound is not told apart from it, so none is made there.
-    const waiting = waitingList === undefined || chosen.speaker ? undefined : waitingPlayer(sounding, out, waitingList, signal);
+    const waiting = waitingList === undefined || chosen.speaker ? undefined : waitingPlayer(sounding, waitingOut, waitingList, signal);
     watch.start();
     watched = setInterval(() => {
       // The sound's context is left as it is: a held answer suspends it on purpose.
@@ -220,7 +222,9 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     reporting = setTimeout(() => tell("opened"), REPORT_AFTER_MS);
 
     // Eased, so that a change of the phone's is not heard as a click.
-    const followPhone = (level: number): void => void out.gain.setTargetAtTime(level, sounding.currentTime, 0.05);
+    const followPhone = (level: number): void => {
+      for (const { gain } of [out, waitingOut]) gain.setTargetAtTime(level, sounding.currentTime, 0.05);
+    };
     const spoken = onAndroid() ? givingWay(pieces, (events) => phoneSound({ ...events, level: followPhone }, phoneDeps(sounding))) : pieces;
 
     return {

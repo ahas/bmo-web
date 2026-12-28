@@ -4554,7 +4554,7 @@ Four bounds keep it from growing forever.
   seconds of that, each next seven to twelve after the last, three at most in one spell, picked at random past the half
   made last. It fades at once when the thinking ends or a line is taken up, which does not wait for it. The microphone
   sends blank sound while it sounds, as under a line, and nothing of it is shown, kept in the room or told the server.
-  None is made on a loudspeaker, where a voice over it is not told apart.
+  None is made on a loudspeaker, where a voice over it is not told apart. It does not move the agent's spectrum.
 - **`GET /api/rooms/{chatId}/waiting-sounds`** names those sounds, and `/waiting-sounds/{name}` answers one as WAV, to
   whom `live-speech` answers. The list is empty where a chosen speech service says the agent's lines or the voice hands
   none out.
@@ -4642,8 +4642,8 @@ Four bounds keep it from growing forever.
   that follows a part kept since the last one sounded waits for none.
 - **The full view** fills the window as a talk begins: the agent's name, the sound's spectrum, large, the state in
   words (opening the microphone, listening, thinking or speaking), the words said, the last times, the speaker switch where
-  offered and the end button. The spectrum is two, one over the other, each moving with its own sound: the agent's
-  in the mascot's mint and, narrower on top, the person's in their bubble's hue. Both are still where less movement
+  offered and the end button. The spectrum is two, one over the other, each moving with its own sound: the agent's,
+  in the mascot's mint, with the lines it speaks, and, narrower on top, the person's in their bubble's hue. Both are still where less movement
   is asked for. The bars are read off each sound's latest samples with no smoothing (`app/domain/live-spectrum.ts`):
   the agent's at the moment the context says is heard, the person's from the newest. The words are the person's last, shown as they are heard, and the
   agent's line that sounds, each under their name, or, at the head's button, every line of this talk; either is kept

@@ -32,7 +32,8 @@ import {
   withoutMediaMark,
   atFoot,
   messageSenderName,
-  leadingSounds,
+  leadingBetween,
+  faintLines,
   transcriptPieces
 } from "../../../apps/web/app/domain/room";
 import { typingWords } from "../../../apps/web/app/domain/presence";
@@ -1460,9 +1461,9 @@ describe("a sound heard in a live talk", () => {
     const runs = senderRuns(said, "day:1");
 
     expect(runs.map((run) => ids(run.rows))).toEqual([["2", "5"]]);
-    expect([...runs[0]!.sounds].map(([key, sounds]) => [key, ids(sounds)])).toEqual([["m2", ["3", "4"]]]);
-    expect(ids(leadingSounds(said))).toEqual(["1"]);
-    expect(ids(leadingSounds(rows([sound(1), sound(3)])))).toEqual(["1", "3"]);
+    expect([...runs[0]!.between].map(([key, sounds]) => [key, ids(sounds)])).toEqual([["m2", ["3", "4"]]]);
+    expect(ids(leadingBetween(said))).toEqual(["1"]);
+    expect(ids(leadingBetween(rows([sound(1), sound(3)])))).toEqual(["1", "3"]);
   });
 
   test("goes into the part it was heard inside, in the order of its places", () => {
@@ -1500,5 +1501,39 @@ describe("a sound heard in a live talk", () => {
 
     expect(quote).toEqual({ name: "owner", words: name, media: null });
     expect(deletedBody(wording, rows([sound(2)])[0]!)).toBe(name);
+  });
+});
+
+describe("a line taken back in a live talk", () => {
+  const taken = (id: number): ArchivedMessage => ({ ...archived(id, ""), takenBack: true, deletedAt: 1 });
+  const sound = (id: number): ArchivedMessage => ({ ...archived(id, "sound: Knock"), sounds: [{ code: "knock" }] });
+  const rows = (messages: ArchivedMessage[]) => archivedRows(messages, new Map(), imageUrl, avatars, [owner]);
+  const lines = (gap: ReturnType<typeof rows>) => faintLines(gap).map((line) => line.map((row) => row.messageId));
+  const between = (messages: ArchivedMessage[]) => {
+    const runs = senderRuns(rows(messages), "day:1");
+
+    return { said: runs.map((run) => run.rows.map((row) => row.messageId)), gaps: runs.flatMap((run) => [...run.between].map(([key, gap]) => [key, lines(gap)])) };
+  };
+
+  test("stands as one mark to a gap and parts no run", () => {
+    expect(between([archived(1, "a"), taken(2), taken(3), archived(4, "b"), taken(5), archived(6, "c")])).toEqual({
+      said: [["1", "4", "6"]],
+      gaps: [["m1", [["2", "3"]]], ["m4", [["5"]]]]
+    });
+  });
+
+  test("stands beside the sounds of its gap, whichever came first ahead", () => {
+    expect(between([archived(1, "a"), taken(2), sound(3), taken(4)]).gaps).toEqual([["m1", [["2", "4"], ["3"]]]]);
+    expect(between([archived(1, "a"), sound(2), taken(3)]).gaps).toEqual([["m1", [["2"], ["3"]]]]);
+  });
+
+  test("before a day's first words, or alone in a day, stands in no run", () => {
+    expect(lines(leadingBetween(rows([taken(1), taken(2), archived(3, "a")])))).toEqual([["1", "2"]]);
+    expect(lines(leadingBetween(rows([taken(1)])))).toEqual([["1"]]);
+    expect(senderRuns(rows([taken(1)]), "day:1")).toEqual([]);
+  });
+
+  test("leaves a message somebody deleted its own row", () => {
+    expect(between([archived(1, "a"), { ...archived(2, "b"), deletedAt: 1 }])).toEqual({ said: [["1", "2"]], gaps: [] });
   });
 });

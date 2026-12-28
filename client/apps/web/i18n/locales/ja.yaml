@@ -802,6 +802,7 @@ room:
     chip_tokens: 新規トークン
     context: コンテキスト
     deleted_message: 削除されたメッセージ
+    taken_back: 取り消されたメッセージ
     deleted_message_hide: 削除されたメッセージ · 内容を隠す
     deleted_message_show: 削除されたメッセージ · タップして表示
     deleted_picture: 削除されたメッセージの写真

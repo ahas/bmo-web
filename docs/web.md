@@ -4518,7 +4518,9 @@ Four bounds keep it from growing forever.
   counts as no unread message, is neither chosen, quoted nor marked by the find, and leaves no line once deleted.
 - **A line taken back** (an agent's message of kind `live-taken-back`) reaches the screen as `takenBack` with its
   sender and times and none of its words or files; no reply quotes it, it counts as no unread message and it rings
-  no notification, being checked once more as the gathered notification goes.
+  no notification, being checked once more as the gathered notification goes. It stands as a faint 취소된 메시지
+  between the rows (`RoomTakenBack`), one to a gap, beside the gap's sounds with the earlier first, and like them
+  joins and parts no run and is neither chosen nor quoted.
 - **The talk's list of lines names each by its voice** (`lineName`): the name it is known by, else 분석 중 while it is
   still being told apart, else 알 수 없는 사람 with its number; a line with no voice stands under its sender, and a sound
   under its own name. The talk holds each voice by its number in the talk, with its name, unknown number and whether

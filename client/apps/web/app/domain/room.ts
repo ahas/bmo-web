@@ -203,10 +203,10 @@ export interface SenderRun {
   senderName: string;
   avatar: AvatarProps | undefined;
   notice: boolean;
-  // What was said; a sound that is no speech is none of these.
+  // What was said.
   rows: FeedItem[];
-  // The sounds heard after a row and before the next, by that row's key.
-  sounds: Map<string, FeedItem[]>;
+  // What stands after a row and before the next in no bubble, by that row's key.
+  between: Map<string, FeedItem[]>;
 }
 
 // How long after one message the next of the same sender still joins its run.
@@ -228,14 +228,27 @@ function sameSender(before: FeedItem, next: FeedItem): boolean {
   return senderIdentity(before) === senderIdentity(next);
 }
 
-// The sounds heard before the day's first spoken row, which no run holds.
-export function leadingSounds(rows: readonly FeedItem[]): FeedItem[] {
-  const spoken = rows.findIndex((row) => row.sounds === undefined);
+// Whether a row is no message said, a sound that is no speech or a line taken back, and stands between the rows.
+export function standsBetween(row: Pick<FeedItem, "sounds" | "takenBack">): boolean {
+  return row.sounds !== undefined || row.takenBack === true;
+}
+
+// One gap's faint lines: its sounds on one and one mark for its lines taken back, the earlier first.
+export function faintLines(gap: readonly FeedItem[]): FeedItem[][] {
+  const sounds = gap.filter((row) => row.sounds !== undefined);
+  const taken = gap.filter((row) => row.takenBack === true);
+
+  return (gap[0]?.takenBack === true ? [taken, sounds] : [sounds, taken]).filter((line) => line.length > 0);
+}
+
+// What stands before the day's first spoken row, which no run holds.
+export function leadingBetween(rows: readonly FeedItem[]): FeedItem[] {
+  const spoken = rows.findIndex((row) => !standsBetween(row));
 
   return rows.slice(0, spoken === -1 ? rows.length : spoken);
 }
 
-// One day's rows as runs. `opening` names the place the day's first run follows. A sound neither joins nor parts a run.
+// One day's rows as runs. `opening` names the place the day's first run follows. What stands between rows neither joins nor parts a run.
 export function senderRuns(rows: readonly FeedItem[], opening: string): SenderRun[] {
   const runs: SenderRun[] = [];
   let previous: FeedItem | null = null;
@@ -243,9 +256,9 @@ export function senderRuns(rows: readonly FeedItem[], opening: string): SenderRu
   for (const row of rows) {
     const current = runs.at(-1);
 
-    if (row.sounds !== undefined) {
+    if (standsBetween(row)) {
       if (current !== undefined && previous !== null) {
-        current.sounds.set(previous.key, [...(current.sounds.get(previous.key) ?? []), row]);
+        current.between.set(previous.key, [...(current.between.get(previous.key) ?? []), row]);
       }
 
       continue;
@@ -261,7 +274,7 @@ export function senderRuns(rows: readonly FeedItem[], opening: string): SenderRu
         avatar: row.look.avatar,
         notice: row.notice,
         rows: [row],
-        sounds: new Map()
+        between: new Map()
       });
     }
 
@@ -399,6 +412,8 @@ export interface FeedItem {
   // What the room's record keeps done to the message (docs/web.md, 「What was done to a message」): whether it was
   // deleted, when it was edited and pinned, in unix seconds, and its reactions as the row stands them.
   deleted?: boolean;
+  // An agent's line taken back in a live talk before it was heard, which stands as a faint mark in no bubble.
+  takenBack?: boolean;
   // The words a message deleted on its messenger still holds, which the row opens on a press; none where the delete
   // took them, as the console's own delete does.
   deletedText?: string;
@@ -1859,6 +1874,7 @@ function feedItemOf(
     parts: [{ type: "text", text: message.text }],
     judgements: deleted ? [] : (judgements.get(message.messageId) ?? []),
     deleted,
+    ...(message.takenBack === true ? { takenBack: true } : {}),
     ...(deleted || message.forwardedFrom == null ? {} : { forwarded: message.forwardedFrom }),
     ...(deleted || message.situation == null ? {} : { situation: message.situation }),
     ...(deleted || (message.transcript ?? "").trim() === "" ? {} : { transcript: message.transcript! }),

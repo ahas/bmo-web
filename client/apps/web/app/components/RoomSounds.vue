@@ -1,13 +1,7 @@
 <template>
   <!-- The sounds of a live talk that are no speech, one faint run of words that wraps only where its width runs out:
        between the rows, or inside a bubble where they were heard between its sentences (docs/web.md, 「Live talk」). -->
-  <div
-    ref="root"
-    data-sounds
-    class="flex flex-wrap justify-center gap-3 text-sm leading-(--chat-meta-line) text-muted"
-    :class="props.inside ? 'py-1' : 'px-(--chat-choose-room) py-[calc(var(--chat-message-gap)/4)]'"
-    @touchstart.passive="onTouchStart"
-  >
+  <RoomFaintLine ref="line" data-sounds :inside="props.inside" @touchstart.passive="onTouchStart">
     <UContextMenu v-for="sound in props.sounds" :key="sound.key" :items="menuOf(sound)" :disabled="!deletable(sound)">
       <span
         class="flex min-w-0 rounded-sm"
@@ -38,7 +32,7 @@
         </span>
       </span>
     </UContextMenu>
-  </div>
+  </RoomFaintLine>
 </template>
 
 <script setup lang="ts">
@@ -114,7 +108,7 @@ function onTouchStart(event: TouchEvent): void {
   if (props.sounds.some(deletable)) event.stopPropagation();
 }
 
-const root = useTemplateRef<HTMLElement>("root");
+const line = useTemplateRef("line");
 
-useHoldMenu({ surface: () => root.value, open: () => props.sounds.some(deletable) });
+useHoldMenu({ surface: () => line.value?.element ?? null, open: () => props.sounds.some(deletable) });
 </script>

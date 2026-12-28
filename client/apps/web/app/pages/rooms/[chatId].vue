@@ -298,20 +298,23 @@
               <RoomDayPicker :label="entry.day.label" :day="entry.day.key" @pick="jumpToDay" />
             </div>
 
-            <!-- Sounds heard before the day's first words, which no run holds. -->
-            <RoomSounds
-              v-if="entry.leading.length > 0"
-              :sounds="entry.leading"
-              :playing="sounding"
-              :flashed="flashKey"
-              :talking="liveOn"
-              :selecting="selecting"
-              :administrator="manages"
-              :governs="governs"
-              :writable="writable"
-              @voice="pressVoice"
-              @remove="removeMessage"
-            />
+            <!-- What stands before the day's first words, which no run holds. -->
+            <template v-for="line in faintLines(entry.leading)" :key="line[0]!.key">
+              <RoomTakenBack v-if="line[0]!.takenBack" />
+              <RoomSounds
+                v-else
+                :sounds="line"
+                :playing="sounding"
+                :flashed="flashKey"
+                :talking="liveOn"
+                :selecting="selecting"
+                :administrator="manages"
+                :governs="governs"
+                :writable="writable"
+                @voice="pressVoice"
+                @remove="removeMessage"
+              />
+            </template>
 
             <RoomSenderRun
               v-for="run in entry.runs"
@@ -364,19 +367,22 @@
                   @edit="editMessageOf"
                   @remove="removeMessage"
                 />
-                <RoomSounds
-                  v-if="run.sounds.has(item.key)"
-                  :sounds="run.sounds.get(item.key)!"
-                  :playing="sounding"
-                  :flashed="flashKey"
-                  :talking="liveOn"
-                  :selecting="selecting"
-                  :administrator="manages"
-                  :governs="governs"
-                  :writable="writable"
-                  @voice="pressVoice"
-                  @remove="removeMessage"
-                />
+                <template v-for="line in faintLines(run.between.get(item.key) ?? [])" :key="line[0]!.key">
+                  <RoomTakenBack v-if="line[0]!.takenBack" />
+                  <RoomSounds
+                    v-else
+                    :sounds="line"
+                    :playing="sounding"
+                    :flashed="flashKey"
+                    :talking="liveOn"
+                    :selecting="selecting"
+                    :administrator="manages"
+                    :governs="governs"
+                    :writable="writable"
+                    @voice="pressVoice"
+                    @remove="removeMessage"
+                  />
+                </template>
               </template>
             </RoomSenderRun>
           </template>
@@ -607,7 +613,9 @@ import {
   runPlace,
   senderIdentity,
   senderRuns,
-  leadingSounds,
+  leadingBetween,
+  faintLines,
+  standsBetween,
   roundAnswer,
   useRoomFeed,
   withLives,
@@ -1305,14 +1313,18 @@ watch(
 // The days as the feed stands them, each as its senders' runs (docs/web.md, 「One sender's run is one
 // block」).
 const dayRuns = computed<{ key: string; day: DayGroup; leading: FeedItem[]; runs: SenderRun[] }[]>(() =>
-  days.value.map((day) => ({ key: day.key, day, leading: leadingSounds(day.items), runs: senderRuns(day.items, `day:${day.key}`) }))
+  days.value.map((day) => ({ key: day.key, day, leading: leadingBetween(day.items), runs: senderRuns(day.items, `day:${day.key}`) }))
 );
 
 const sounding = computed(() => (voiceRow.value === null || voiceState.value === null ? null : { key: voiceRow.value, state: voiceState.value }));
 
-// A sound deleted while it plays has no line left to stop it from.
+// A sound deleted, or a line taken back, has no row left to stop, unquote or unchoose it from.
 watch(roomFeed.messages, (messages) => {
-  if (messages.some((message) => message.sounds != null && message.deletedAt != null && `m${message.messageId}` === voiceRow.value)) stopVoice();
+  const gone = new Set(messages.filter((message) => message.takenBack === true || (message.sounds != null && message.deletedAt != null)).map((message) => `m${message.messageId}`));
+
+  if (voiceRow.value !== null && gone.has(voiceRow.value)) stopVoice();
+  if (quotingKey.value !== null && gone.has(quotingKey.value)) stopQuote();
+  if ([...selected.value].some((key) => gone.has(key))) selected.value = new Set([...selected.value].filter((key) => !gone.has(key)));
 });
 
 // The supervisors whose loop runs as the room's one thinking line stands them, the earliest first, for a reader who
@@ -1418,8 +1430,8 @@ watch(secretSaved, (saved) => {
   void send({ text: handedLines(t, [saved.handed], true), files: [] }, false);
 });
 
-// Every message row the feed is showing, in the order they stand; a sound's line is none.
-const rowKeys = computed<string[]>(() => days.value.flatMap((day) => day.items).filter((item) => item.sounds === undefined).map((item) => item.key));
+// Every message row the feed is showing, in the order they stand; a faint line between them is none.
+const rowKeys = computed<string[]>(() => days.value.flatMap((day) => day.items).filter((item) => !standsBetween(item)).map((item) => item.key));
 
 const rovingKey = computed<string | null>(() => {
   const held = focusedKey.value;
@@ -1444,8 +1456,8 @@ async function moveFocus(key: string, delta: number): Promise<void> {
 const items = computed<FeedItem[]>(() =>
   days.value.flatMap((day) => day.items).filter((item) => item.pending === null)
 );
-// The messages that are chosen, quoted and copied: every one but the sounds.
-const spoken = computed<FeedItem[]>(() => items.value.filter((item) => item.sounds === undefined));
+// The messages that are chosen, quoted and copied: every one said.
+const spoken = computed<FeedItem[]>(() => items.value.filter((item) => !standsBetween(item)));
 const itemKeys = computed<string[]>(() => spoken.value.map((item) => item.key));
 // Every line standing, the sounds inside a row's words after that row.
 const heardItems = computed<FeedItem[]>(() => items.value.flatMap((item) => [item, ...(item.innerSounds ?? []).map((inner) => inner.item)]));
@@ -1522,7 +1534,8 @@ useReadMarks({
   chatId,
   viewport: scroller,
   messages: roomFeed.messages,
-  rows: () => new Set(items.value.flatMap((item) => (item.messageId === null ? [] : [item.messageId]))),
+  // A mark carries no message id, so the read place passes over the lines it stands for.
+  rows: () => new Set(items.value.flatMap((item) => (item.messageId === null || item.takenBack === true ? [] : [item.messageId]))),
   newer: roomFeed.newer,
   away: awayFromEnd,
   // A saved copy in view is not yet the room being read.

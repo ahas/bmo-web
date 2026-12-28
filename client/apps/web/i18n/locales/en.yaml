@@ -802,6 +802,7 @@ room:
     chip_tokens: New tokens
     context: Context
     deleted_message: Deleted message
+    taken_back: Canceled message
     deleted_message_hide: Deleted message · hide content
     deleted_message_show: Deleted message · tap to view
     deleted_picture: Photo from a deleted message

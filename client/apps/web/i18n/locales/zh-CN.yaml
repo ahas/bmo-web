@@ -802,6 +802,7 @@ room:
     chip_tokens: 新令牌
     context: 上下文
     deleted_message: 已删除的消息
+    taken_back: 已取消的消息
     deleted_message_hide: 已删除的消息 · 收起内容
     deleted_message_show: 已删除的消息 · 点按查看
     deleted_picture: 已删除消息中的照片

@@ -6,27 +6,12 @@
 use reqwest::Method;
 use serde_json::{Value, json};
 
-use super::{Refused, VerbsEnv, Web};
+use super::{Refused, VerbsEnv, Web, person_account};
 
 /// The entry's name, under the `bmo` namespace.
 pub const ENTRY: &str = "node_install_command";
 /// The capability the entry asks: a supervisor's room tools.
 pub const CAPABILITY: &str = "room.tools";
-
-/// The account a session's record names, where it names one the account service could hold: a decimal user id.
-fn account_of(owner: Option<&str>) -> Result<String, Refused> {
-  let owner = owner.map(str::trim).unwrap_or_default();
-
-  if owner.is_empty() || !owner.chars().all(|c| c.is_ascii_digit()) {
-    return Err(Refused(
-      "This session stands for no person's account, so no node can be installed as theirs. A person asks their own \
-       supervisor for the line, or presses Add node in the console's settings, under the machine section."
-        .into(),
-    ));
-  }
-
-  Ok(owner.to_owned())
-}
 
 /// The text the supervisor relays: both lines, how long they stay open and what follows once one runs.
 pub fn said(install: &Value) -> String {
@@ -49,7 +34,12 @@ pub fn said(install: &Value) -> String {
 
 /// One node install made for the account `owner` names, through the service and console `env` names.
 pub async fn install(env: &VerbsEnv, owner: Option<&str>) -> Result<Value, Refused> {
-  let account = account_of(owner)?;
+  let account = person_account(owner).ok_or_else(|| {
+    Refused::asked(
+      "This session stands for no person's account, so no node can be installed as theirs. A person asks their own \
+       supervisor for the line, or presses Add node in the console's settings, under the machine section.",
+    )
+  })?;
   let console = env.console.as_deref().ok_or_else(|| {
     Refused(
       "The console's public address is not set for the account service's verbs, so no install line can name where \
@@ -58,7 +48,7 @@ pub async fn install(env: &VerbsEnv, owner: Option<&str>) -> Result<Value, Refus
         .into(),
     )
   })?;
-  let web = Web::as_owner(&env.address, &env.token, &account).keyed(env.agency_key.clone());
+  let web = Web::as_owner(&env.address, &env.token, account).keyed(env.agency_key.clone());
 
   web
     .call(

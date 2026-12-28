@@ -100,3 +100,15 @@ delete of an account or a unit.
   install code」), and answers the Linux and Windows lines with the words to relay them as they stand.
 - **It refuses a session whose record names no account,** and a deployment whose `env/web-verbs.env` holds no
   `WEB_CONSOLE_ADDRESS`, since the lines fetch their script through the console.
+
+## A person's own instructions
+
+- **Any session that holds `room.tools` shows and changes its person's instructions:** the entry
+  `bmo/own_instructions` of `tools/own-instructions`, its input a `step` (`show`, `add`, `replace`, `remove`) with
+  `agent`, `find` and `text`, answered by the same `bmo-web tool` through the account service's two routes
+  (`docs/boundary.md`, 「A person's own instructions」), and answering what the route answers.
+- **Whose and from where are the session record's,** never an argument's: `ownerAccount` the person, `holderName`
+  the supervisor, and the room of the round, read off `variables` and `labels` as the receiver's client reads it.
+  A record naming no person's account, no holder or no room is refused before the service is called.
+- **The service changes nothing but on the person's own words;** the manual tells the agent to call it only when
+  their own message asks, since where an idea in such a message came from cannot be checked.

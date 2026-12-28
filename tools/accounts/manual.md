@@ -39,6 +39,8 @@ says who may do it and where.
   the console's link where the person saves it.
 - `bmo/invite` `set`: drop it and make another.
 - `bmo/chain_link` `add`: write the entry with `set`.
+- A person's own instructions to their agents: not `bmo/chain_link` but `bmo/own_instructions`, which changes one
+  text on that person's own word.
 
 ## Examples
 

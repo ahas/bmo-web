@@ -2,10 +2,14 @@
 //! the noun its entry names worked through the step its arguments ask, and the answer written as an MCP tool
 //! result. A record that does not hold the capability the entries ask is refused before the service is called.
 
+use std::collections::BTreeMap;
+
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use super::{Ask, CAPABILITY, Refused, Step, VerbsEnv, Web, act, data_root, node_install, noun_named};
+use super::{
+  Ask, CAPABILITY, Refused, Step, VerbsEnv, Web, act, data_root, node_install, noun_named, own_instructions,
+};
 
 /// What the host hands a call, the parts this tool reads.
 #[derive(Debug, Deserialize)]
@@ -27,6 +31,13 @@ pub struct Record {
   /// The account the session stands for, where it stands for a person's (docs/verbs.md, 「The node install line」).
   #[serde(default, rename = "ownerAccount")]
   pub owner_account: Option<String>,
+  /// Who holds the session: a supervisor's session is held under its name.
+  #[serde(default, rename = "holderName")]
+  pub holder_name: Option<String>,
+  #[serde(default)]
+  pub variables: BTreeMap<String, String>,
+  #[serde(default)]
+  pub labels: Map<String, Value>,
 }
 
 /// One step's arguments, as every entry's input schema holds them.
@@ -78,6 +89,30 @@ async fn install_line(session: &Record) -> Value {
   }
 }
 
+/// The person's own instructions for the account and round the session stands for; a record without the room's
+/// tools is refused.
+async fn instructions(session: &Record, arguments: Value) -> Value {
+  if !session.capabilities.iter().any(|held| held == own_instructions::CAPABILITY) {
+    return result(
+      format!(
+        "A person's instructions are read and changed by a supervisor's room tools (it asks {}).",
+        own_instructions::CAPABILITY
+      ),
+      true,
+    );
+  }
+
+  let answered = match data_root().and_then(|root| VerbsEnv::read(&root)) {
+    Ok(env) => own_instructions::asked(&env, session, arguments).await,
+    Err(refused) => Err(refused),
+  };
+
+  match answered {
+    Ok(answer) => result(serde_json::to_string_pretty(&answer).unwrap_or_default(), false),
+    Err(Refused(why)) => result(why, true),
+  }
+}
+
 /// The step a call asks, read off its entry and its arguments.
 fn asked(handed: &Handed) -> Result<(&'static dyn super::Noun, Step, Ask), Refused> {
   let entry = handed.entry.as_deref().unwrap_or_default();
@@ -118,6 +153,9 @@ pub async fn answer(handed: Handed) -> Value {
 
   if entry_name(&handed) == node_install::ENTRY {
     return install_line(&handed.session).await;
+  }
+  if entry_name(&handed) == own_instructions::ENTRY {
+    return instructions(&handed.session, handed.arguments).await;
   }
 
   if !handed.session.capabilities.iter().any(|held| held == CAPABILITY) {

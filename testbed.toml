@@ -39,7 +39,10 @@ base_libraries = ["bmo-app-openapi", "bmo-app-store", "bmo-app-testing", "bmo-ap
 guarded_packages = ["bmo-", "@bmo/"]
 
 [check.plugged]
-allow = [{ text = "bmo/node_install_command", why = "The console's own tool, which stands in this repository." }]
+allow = [
+  { text = "bmo/node_install_command", why = "The console's own tool, which stands in this repository." },
+  { text = "bmo/own_instructions", why = "The console's own tool, which stands in this repository." },
+]
 
 # This repository's own rules (docs/checks.md, 「The repository-wide checks」).
 [[check.rule]]
@@ -443,6 +446,9 @@ cp bin/bmo-web tools/accounts/tool.toml tools/accounts/verb.json tools/accounts/
 rm -rf tools/node-install/.placed
 mkdir -p tools/node-install/.placed
 cp bin/bmo-web tools/node-install/tool.toml tools/node-install/input.json tools/node-install/manual.md tools/node-install/.placed/
+rm -rf tools/own-instructions/.placed
+mkdir -p tools/own-instructions/.placed
+cp bin/bmo-web tools/own-instructions/tool.toml tools/own-instructions/input.json tools/own-instructions/manual.md tools/own-instructions/.placed/
 '''
 
 # The placed tools registered with the tool host under this service's name, once the server answers, so every
@@ -454,6 +460,7 @@ command = '''
 set -eu
 $HOME/.local/share/bmo-pocket/deploy/bin/bmo-pocket put --service web --placed --allow accounts.manage tools/accounts/.placed
 $HOME/.local/share/bmo-pocket/deploy/bin/bmo-pocket put --service web --placed --allow room.tools tools/node-install/.placed
+$HOME/.local/share/bmo-pocket/deploy/bin/bmo-pocket put --service web --placed --allow room.tools tools/own-instructions/.placed
 '''
 
 # The server's database brought up to date before the flip; every migration only adds, or takes away only what no

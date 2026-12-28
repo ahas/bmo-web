@@ -893,6 +893,9 @@ The account service's nouns reach an agent on two roads, both calling the server
 - **The node install tool** is registered under the same service name from `tools/node-install/.placed/`, allowed
   the capability `room.tools`: one entry, `bmo/node_install_command`, answered by the same executable, which acts as
   the session record's owner account rather than the administrator (`docs/verbs.md`, 「The node install line」).
+- **The own instructions tool** is registered the same way from `tools/own-instructions/.placed/`, allowed
+  `room.tools`: one entry, `bmo/own_instructions`, which acts as the session record's owner account in the round the
+  record names (`docs/verbs.md`, 「A person's own instructions」).
 - **The command** is `bmo-web`, linked into the folder holding `bmo`. Asked `nouns`, it answers `account`,
   `org-unit`, `company`, `invite`, `secret-space`, `secret-kind`, `chain-link` and `chain-group`, each marked `home`
   (bmo-cli's `docs/api.md`, 「The nouns a unit declares」), and takes the `--via` `bmo` hands on.

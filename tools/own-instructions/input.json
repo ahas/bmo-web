@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["step"],
+  "properties": {
+    "step": {
+      "type": "string",
+      "enum": ["show", "add", "replace", "remove"]
+    },
+    "agent": {
+      "type": "string",
+      "description": "The name of the one agent whose text changes; absent for the text every agent is given."
+    },
+    "find": {
+      "type": "string",
+      "description": "For replace and remove: words standing exactly once in that text, copied as they stand."
+    },
+    "text": {
+      "type": "string",
+      "description": "For add and replace: the words put in."
+    }
+  }
+}

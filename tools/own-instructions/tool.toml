@@ -1,0 +1,25 @@
+# A person's own instructions shown and changed on their word (docs/verbs.md, 「A person's own instructions」): one
+# call of the account service in the name of the account the session stands for, for the round it is made in, which
+# the service makes only where that round holds that person's words alone.
+[tool]
+name = "own_instructions"
+protocol = 1
+language = "rust"
+build = 'cargo build --release -p bmo-web-server --bin bmo-web && cp "$BMO_CARGO_TARGET/release/bmo-web" "$BMO_TOOL_OUT/"'
+check = 'cargo test -p bmo-web-server --test main own_instructions::'
+run = ["bmo-web", "tool"]
+timeout = 60
+
+[[entry]]
+namespace = "bmo"
+name = "own_instructions"
+title = "A person's own instructions"
+description = "Show, add to, replace in or remove from the instructions the person this session stands for gives their agents, only when their own message asks."
+manual = "manual.md"
+input = "input.json"
+hints = { open_world = true }
+capabilities = ["room.tools"]
+
+[entry.listing]
+line = "- own_instructions — add to or change the person's own instructions when they ask in their own words"
+order = 41

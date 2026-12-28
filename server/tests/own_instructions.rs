@@ -18,6 +18,9 @@ use bmo_web_server::data_move::{MoveAsk, run_move};
 use bmo_web_server::receiver::Speaking;
 use bmo_web_server::routes::in_force;
 use bmo_web_server::users::set_sign_in;
+use bmo_web_server::verbs::VerbsEnv;
+use bmo_web_server::verbs::own_instructions;
+use bmo_web_server::verbs::tool::{Handed, answer};
 use http_body_util::BodyExt;
 use sea_orm::DatabaseConnection;
 use serde_json::{Value, json};
@@ -307,5 +310,102 @@ async fn a_value_saved_meanwhile_is_kept_and_the_edit_lands_on_it() {
   assert_eq!(
     stood.kept().await,
     Some(json!({ "all": "Saved meanwhile.\nMore.", "agents": { "agent-b": "Also new." } }))
+  );
+}
+
+/// A call as the tool host hands it: a supervisor's session for `account`, its round's room in its variables.
+fn handed(account: Option<i32>, arguments: Value) -> Handed {
+  serde_json::from_value(json!({
+    "kind": "call", "entry": "bmo/own_instructions", "arguments": arguments,
+    "session": {
+      "capabilities": ["room.tools"],
+      "ownerAccount": account.map(|account| account.to_string()),
+      "holderName": "agent-a",
+      "variables": { "BMO_RUN_CHAT": ROOM.to_string() },
+    },
+  }))
+  .unwrap()
+}
+
+#[tokio::test]
+async fn the_tool_changes_the_text_of_its_sessions_person_in_its_sessions_room() {
+  let stood = stood().await;
+  let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let env = VerbsEnv {
+    address: format!("http://{}", listener.local_addr().unwrap()),
+    token: TOKEN.into(),
+    console: None,
+    agency_key: None,
+  };
+  let app = stood.app.clone();
+  tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+  let call = handed(Some(stood.member), json!({ "step": "add", "text": "Be brief." }));
+
+  let changed = own_instructions::asked(&env, &call.session, call.arguments).await.unwrap();
+
+  assert_eq!(changed["after"], "Be brief.");
+  assert_eq!(stood.kept().await, Some(json!({ "all": "Be brief.", "agents": {} })));
+
+  let shown = own_instructions::asked(&env, &call.session, json!({ "step": "show" })).await.unwrap();
+  assert_eq!(shown["named"][0]["name"], "agent-a");
+
+  stood.speaks(&[stood.other], false);
+  let change = json!({ "step": "add", "text": "More." });
+  let refused = own_instructions::asked(&env, &call.session, change).await.unwrap_err();
+  assert!(refused.0.contains("not-own-words"), "{refused}");
+}
+
+#[tokio::test]
+async fn a_record_without_the_tools_an_account_or_a_room_is_refused() {
+  let env = VerbsEnv {
+    address: "http://127.0.0.1:9".into(),
+    token: TOKEN.into(),
+    console: None,
+    agency_key: None,
+  };
+  let show = json!({ "step": "show" });
+  let why = |call: Handed| {
+    let env = env.clone();
+
+    async move { own_instructions::asked(&env, &call.session, call.arguments).await.unwrap_err().0 }
+  };
+
+  let mut call = handed(Some(7), show.clone());
+  call.session.capabilities = vec!["accounts.manage".into()];
+  let said = answer(call).await;
+  assert_eq!(said["isError"], true, "{said}");
+  assert!(said["content"][0]["text"].as_str().unwrap().contains("room.tools"), "{said}");
+
+  let said = why(handed(None, show.clone())).await;
+  assert!(said.contains("no person's account"), "{said}");
+
+  let mut call = handed(Some(7), show.clone());
+  call.session.variables.clear();
+  let said = why(call).await;
+  assert!(said.contains("no room"), "{said}");
+
+  // A run a person typed names no room, whatever the record's variables hold.
+  let place = tempfile::tempdir().unwrap();
+  let run = json!({ "person": true, "env": { "BMO_RUN_CHAT": ROOM.to_string() } });
+  std::fs::write(place.path().join("run.json"), run.to_string()).unwrap();
+  let mut call = handed(Some(7), show);
+  call.session.labels.insert("place".into(), json!(place.path()));
+  let said = why(call).await;
+  assert!(said.contains("no room"), "{said}");
+}
+
+#[test]
+fn the_tools_manifest_declares_the_entry_as_the_code_answers_it() {
+  let manifest: toml::Value = toml::from_str(
+    &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../tools/own-instructions/tool.toml"))
+      .unwrap(),
+  )
+  .unwrap();
+  let entry = &manifest["entry"].as_array().unwrap()[0];
+
+  assert_eq!(entry["name"].as_str(), Some(own_instructions::ENTRY));
+  assert_eq!(
+    entry["capabilities"].as_array().unwrap(),
+    &vec![toml::Value::from(own_instructions::CAPABILITY)]
   );
 }

@@ -4,6 +4,7 @@
 //! module supplies the grammar, the call and the refusal, and each noun answers its own steps.
 
 mod account;
+mod calling;
 mod chain_group;
 mod chain_link;
 pub mod command;
@@ -11,6 +12,7 @@ mod company;
 mod invite;
 pub mod node_install;
 mod org_unit;
+pub mod own_instructions;
 mod secret_kind;
 mod secret_space;
 pub mod tool;
@@ -19,6 +21,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use reqwest::Method;
+use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 /// The file under the data root's `env/` the verbs find the service through (docs/verbs.md, 「The two roads」).
@@ -373,15 +376,32 @@ impl Web {
   pub async fn call(&self, method: Method, path: &str, body: Option<Value>) -> Result<Value, Refused> {
     let mut request = self.http.request(method.clone(), format!("{}{path}", self.address));
 
+    if let Some(body) = body {
+      request = request.json(&body);
+    }
+
+    self.answered(method, path, request).await
+  }
+
+  /// The same for a read that takes a query.
+  pub async fn read<Q: Serialize>(&self, path: &str, query: &Q) -> Result<Value, Refused> {
+    let request = self.http.get(format!("{}{path}", self.address)).query(query);
+
+    self.answered(Method::GET, path, request).await
+  }
+
+  async fn answered(
+    &self,
+    method: Method,
+    path: &str,
+    mut request: reqwest::RequestBuilder,
+  ) -> Result<Value, Refused> {
     if !self.key.is_empty() {
       request = request.header("owner-key", &self.key);
     }
     // The role is claimed only while the account service stands the user a platform administrator.
     if self.administrator {
       request = request.header("owner-role", "administrator");
-    }
-    if let Some(body) = body {
-      request = request.json(&body);
     }
 
     let answer = crate::keyed::send(request, self.agency_key.as_deref(), &self.token)
@@ -421,6 +441,13 @@ impl Web {
       .await
       .map_err(|Refused(why)| Refused(format!("{why}. {}", noun.who_may())))
   }
+}
+
+/// The account a session's record names, where it names one the account service could hold: a decimal user id.
+fn person_account(owner: Option<&str>) -> Option<&str> {
+  owner
+    .map(str::trim)
+    .filter(|owner| !owner.is_empty() && owner.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// The data root a call reads: `BMO_DATA_DIR`, else the deployment's own under the home folder, refused where

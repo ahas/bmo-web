@@ -16,7 +16,7 @@ answers in English messages and codes, which these packs render.
 | `client/` | the console, a Bun workspace of its own with its lockfile: the Nuxt app under `apps/web/`, the TypeScript package generated from the server's OpenAPI document under `packages/server-client/`, the licence policy, texts and notice writer under `apps/web/licenses/`, the console's tests under `tests/` with their support under `tests/support/`, bmo-ui's release file, the packed bmo-text, the packed clients of the units the console calls and the packed third-party notices under `vendor/`, and the patches the install applies under `patches/` |
 | `tests/` | the checks on the deploy steps `testbed.toml` declares, run by the server's crate as a module of its test harness |
 | `deploy/` | the user units a deployment links: the server's, `bmo-web-server.service`, and the console's, `bmo-web.service` |
-| `tools/` | the hosted tool the tool host runs for the agent verbs, `accounts/`: its manifest, its input schema and its manual |
+| `tools/` | the hosted tools the tool host runs, the agent verbs (`accounts/`), the node install line and a person's own instructions: each its manifest, its input schema and its manual |
 | `.cargo/` | Cargo's configuration for this checkout: sumida, a git dependency, fetched through the git program |
 | `docs/` | the canonical statements of what the console and its server do |
 

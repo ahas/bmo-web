@@ -67,15 +67,15 @@
       </SortableList>
 
       <template v-if="stood.menus.hidden.items.length > 0">
-        <IconButton
-          v-if="collapsed"
-          class="self-center"
-          size="sm"
-          :icon="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'"
-          :label="hiddenLabel"
-          :aria-expanded="hiddenOpen"
-          @click="hiddenOpen = !hiddenOpen"
-        />
+        <UChip v-if="collapsed" class="self-center" :show="stood.menus.hidden.count > 0" inset>
+          <IconButton
+            size="sm"
+            :icon="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'"
+            :label="hiddenNamed"
+            :aria-expanded="hiddenOpen"
+            @click="hiddenOpen = !hiddenOpen"
+          />
+        </UChip>
         <button
           v-else
           type="button"
@@ -144,6 +144,12 @@ const isOpen = (id: string) => isUnfolded(stood.value.folds, id);
 const carriable = computed(() => !props.collapsed && props.layout.known.value);
 const hiddenOpen = ref(false);
 const hiddenLabel = computed(() => t("screens.action.show_hidden_apps"));
+// Folded, the count stands as a dot, so the name says it.
+const hiddenNamed = computed(() => {
+  const { count } = stood.value.menus.hidden;
+
+  return count === 0 ? hiddenLabel.value : t("screens.aria.screen_unread", { name: hiddenLabel.value, count: countText(count) });
+});
 
 // A row drawn through the read-name slot where its name stands in a reading.
 type AppItem = NavigationMenuItem | ReadNameItem;
@@ -228,7 +234,7 @@ function editFolder(menu: FolderMenu): void {
     stands: true,
     name,
     colour,
-    ...(isDefaultFolder(id) ? { fallback: menu.name } : {}),
+    ...(isDefaultFolder(id) ? { fallback: folderName(t, { ...menu.folder, name: null }) } : {}),
     save: (renamed, recoloured) => void props.layout.change({ kind: "restyle", list: "appFolders", id, name: renamed, colour: recoloured })
   };
 }

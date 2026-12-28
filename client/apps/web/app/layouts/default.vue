@@ -393,7 +393,7 @@ function holdsLines(agent: AgentMeta): boolean {
 
 // The menu says which of a group's agents stand open after one is folded or unfolded.
 function foldRows(key: AgentGroupKey, open: string[]): void {
-  const group = groups.value.find((one) => one.key === key);
+  const group = shownGroups.value.find((one) => one.key === key);
 
   if (group !== undefined) rowFolds.value = withFolds(rowFolds.value, foldingRows(group), open);
 }

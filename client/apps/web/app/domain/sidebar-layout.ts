@@ -25,7 +25,7 @@ export function useSidebarLayout(): SidebarLayoutBook {
   const { t } = useI18n();
   const island = useIsland(t);
   const seed = useSidebarLayoutSeed();
-  const { user } = useUserSession();
+  const { loggedIn, user } = useUserSession();
   const book = computed(() => {
     const account = user.value?.name ?? "";
     const answered = seed.value?.account === account ? seed.value.layout : undefined;
@@ -34,7 +34,7 @@ export function useSidebarLayout(): SidebarLayoutBook {
     return import.meta.client ? heldSidebarLayoutBook(account, store, answered) : sidebarLayoutBook(store, answered);
   });
   const readUnread = () => {
-    if (!book.value.known.value && !book.value.reading.value) void book.value.read();
+    if (loggedIn.value && !book.value.known.value && !book.value.reading.value) void book.value.read();
   };
 
   onMounted(() => {

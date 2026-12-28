@@ -1,10 +1,10 @@
 <!-- A folder's name and colour, for a new folder and for one that stands. A default folder left without a name keeps
      the language's own word for it, which the empty field shows. -->
 <template>
-  <SettingsDialog :key="openings" v-model:open="open" :title="asked?.title ?? ''" :dirty="changes">
+  <SettingsDialog :key="openings" v-model:open="open" :title="form?.title ?? ''" :dirty="changes">
     <form :id="formId" class="flex min-w-0 flex-col gap-3" @submit.prevent="save">
-      <UFormField :label="$t('common.label.name')" name="name" :required="asked?.fallback === undefined">
-        <UInput v-model="name" class="w-full" :maxlength="NAME_MOST" :placeholder="asked?.fallback" autofocus />
+      <UFormField :label="$t('common.label.name')" name="name" :required="form?.fallback === undefined">
+        <UInput v-model="name" class="w-full" :maxlength="NAME_MOST" :placeholder="form?.fallback" autofocus />
       </UFormField>
       <UFormField :label="$t('screens.label.folder_colour')" name="colour">
         <div role="radiogroup" :aria-label="$t('screens.label.folder_colour')" class="flex flex-wrap gap-2">
@@ -47,6 +47,8 @@ import type { AskedFolder } from "~/domain/folder-dialog";
 // What is asked for; the dialog is closed while nothing is.
 const asked = defineModel<AskedFolder | null>("asked", { required: true });
 
+// What it was last opened on, so it keeps its words while it closes.
+const form = shallowRef(asked.value);
 const formId = useId();
 const name = ref("");
 const colour = ref<FolderColour | null>("sky");
@@ -69,21 +71,22 @@ const savable = computed(() => {
 });
 
 function save(): void {
-  const form = asked.value;
+  const saving = asked.value;
 
-  if (form === null || !savable.value) return;
+  if (saving === null || !savable.value) return;
 
   asked.value = null;
-  form.save(name.value.trim() === "" ? null : name.value.trim(), colour.value);
+  saving.save(name.value.trim() === "" ? null : name.value.trim(), colour.value);
 }
 
 watch(
   asked,
-  (form) => {
-    if (form === null) return;
+  (opened) => {
+    if (opened === null) return;
 
-    name.value = form.name ?? "";
-    colour.value = form.colour;
+    form.value = opened;
+    name.value = opened.name ?? "";
+    colour.value = opened.colour;
   },
   { immediate: true }
 );

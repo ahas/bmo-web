@@ -437,6 +437,8 @@ falls away after two minutes without one.
   「Access」). `roomReads` counts no leave.
 - **An account that pinned `fromRoomId` for itself has pinned `toRoomId` in its place** (`docs/accounts.md`, 「A
   person's own pinned rooms」), the earlier place standing where it pinned both. `roomReads` counts no pin.
+- **A sidebar arrangement that groups `fromRoomId` groups `toRoomId` in its place** (`docs/accounts.md`, 「A person's
+  sidebar arrangement」); where it groups `toRoomId` already, that group keeps it and `fromRoomId` only leaves.
 - **One mark stands for a user.** Where a user has one in both rooms, the one whose message was sent later stands, and
   `toRoomId`'s own where both were sent at once.
 - **It is one transaction,** and called again it changes nothing and answers zero. Where `toRoomId` had no marks

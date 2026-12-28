@@ -167,6 +167,12 @@ impl World {
     )
     .await;
     db.run(
+      r#"INSERT INTO "web_sidebar_layouts" ("user_name", "user_id", "layout", "updated_at")
+         SELECT "username", "id", '{}', 1 FROM "users" WHERE "id" = $1"#,
+      vec![user.into()],
+    )
+    .await;
+    db.run(
       r#"INSERT INTO "user_sign_ins" ("user_id", "signed_in_at") VALUES ($1, 1)"#,
       vec![user.into()],
     )
@@ -207,7 +213,7 @@ async fn an_account_is_counted_refused_until_it_left_then_deleted_whole_and_reco
   assert_eq!(read["refusal"], "not-left");
   assert_eq!(read["counts"]["profiles"], 1);
   assert_eq!(read["counts"]["senders"], 1);
-  assert_eq!(read["counts"]["console-settings"], 4);
+  assert_eq!(read["counts"]["console-settings"], 5);
   assert_eq!(read["counts"]["posts"], 1);
   assert_eq!(read["counts"]["users"], 1);
   assert_eq!(read["counts"]["secrets"], 2);
@@ -252,6 +258,9 @@ async fn an_account_is_counted_refused_until_it_left_then_deleted_whole_and_reco
   let pinned_rooms = r#"SELECT count(*) FROM "web_pinned_rooms" WHERE "user_id" = $1"#;
   assert_eq!(world.count(pinned_rooms, member).await, 0);
   assert_eq!(world.count(pinned_rooms, bystander).await, 1);
+  let layouts = r#"SELECT count(*) FROM "web_sidebar_layouts" WHERE "user_id" = $1"#;
+  assert_eq!(world.count(layouts, member).await, 0);
+  assert_eq!(world.count(layouts, bystander).await, 1);
   assert!(!world.secrets.stands(&format!("users/{member}")));
 
   // Another account's rows and space stand as they stood, and so does the platform's.

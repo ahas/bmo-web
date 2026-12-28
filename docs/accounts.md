@@ -481,6 +481,19 @@ The contract's text is bmo-app-sdk's `docs/attach.md`; this service keeps what i
     read or the change is refused and the list stands as it was; a change already written stands, and is answered under
     the numbers known before it.
 
+### A person's sidebar arrangement
+
+- **Each account arranges its own sidebar:** app folders, the order and sorting of the apps in them, hidden apps,
+  room groups and which agents stand. No other account reads or changes it.
+- **The console keeps it,** in its own table `web_sidebar_layouts`, one JSON document for each account that changed
+  anything, by its login, with the user where the sign-in has one. No route of the service carries it.
+- **The console reads it whole and changes it one change at a time,** through its own `GET` and `PATCH
+  /api/sidebar-layout`, as the signed-in account's alone. Changes made at once are made one after another on the row,
+  so each stands. A change the document cannot take is refused, 400, and one past a limit, 413: 100 app folders, 100
+  room groups, 500 entries in one list and 40 characters of a name.
+- **The console asks the receiver nothing for it.** `POST /room-moves` puts a room's new number in the groups that
+  held the old (`docs/boundary.md`, 「A room given another number」).
+
 ### Whose BMO a supervisor is
 
 - **A supervisor is the BMO of the account the agency files it under** (its `ownerAccount`). An organisation holds
@@ -1240,7 +1253,7 @@ The contract's text is bmo-app-sdk's `docs/attach.md`; this service keeps what i
   - `profiles` and `own-agents`: the person's profile and their own BMO profile;
   - `user-pictures`: the picture the person registered (「A person's picture」);
   - `console-settings`: the console's own rows of the account — its guide, language, palette, theme, presence switch,
-    own photo switch, thinking line switch, the rooms it pinned for itself, push devices, open tabs, how far it read
+    own photo switch, thinking line switch, the rooms it pinned for itself, its sidebar arrangement, push devices, open tabs, how far it read
     each room and the rooms it left, and the console login standing under its login;
   - `sign-ins`: when it last signed in, every sign-in tried naming it and a lock on its login;
   - `supply`: its supply reservations, its settled costs and the supply audit's entries about it;
@@ -2203,6 +2216,7 @@ is looked up by its hash, and each turns over by itself as it expires or is used
   `m20261222_000021_profile_message` adds `user_profiles.message`; its way down drops it.
   `m20261223_000023_room_thinking_hidden` adds `web_room_thinking_hidden`; its way down drops it.
   `m20261224_000025_pinned_rooms` adds `web_pinned_rooms`; its way down drops it.
+  `m20261228_000026_sidebar_layouts` adds `web_sidebar_layouts`; its way down drops it.
 
 Beside sumida's own, the schema holds:
 
@@ -2257,6 +2271,7 @@ Beside sumida's own, the schema holds:
 | `web_room_thinking_hidden` | each account that turned the thinking line off, by its login, with the user where the sign-in has one, and when; an account seeing it has no row (「Showing the thinking line」) |
 | `web_pinned_rooms` | the rooms each account pinned for itself, in its order, by its login, with the user where the sign-in has one, and when the account last changed one; an account that never pinned one has no row (「A person's own pinned rooms」) |
 | `web_room_reads` | how far each user has read each room (`docs/boundary.md`, 「A room given another number」) |
+| `web_sidebar_layouts` | how each account arranged its sidebar, one JSON document, by its login, with the user where the sign-in has one, and when the account last changed it; an account that never arranged it has no row |
 | `web_room_leaves` | each room an account left or was taken out of on the console, when, and whether the receiver still owes taking the membership away; the row goes once the account is let in again (`docs/web.md`, 「Access」). With `web_room_reads` and `web_pinned_rooms` the only tables here that name a room |
 | `web_guides` | each account's progress through the start guide, by its user: the flow, the step reached, the supply's need as read when the flow began, whether that supply was put off, the road chosen, and when it was finished or put aside (`docs/web.md`, 「The start guide」) |
 | `document_talk` | the console's threads about a document: each word said over one, by whom, with the passage, heading and version it was said over (`docs/documents-viewer.md`, 「The record」) |

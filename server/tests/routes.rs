@@ -706,6 +706,53 @@ async fn a_room_an_account_pinned_keeps_its_place_under_its_new_number() {
 }
 
 #[tokio::test]
+async fn a_room_an_account_grouped_keeps_its_group_under_its_new_number() {
+  ready();
+  let scratch = moved().await;
+  let app = app(&scratch).await;
+  let (old, new) = (-760, -761);
+
+  for (user, layout) in [
+    ("both", r#"{"roomGroups":[{"id":"a","rooms":[-760,3]},{"id":"b","rooms":[-761]}]}"#),
+    ("old", r#"{"hiddenApps":["/db"],"roomGroups":[{"id":"a","rooms":[3,-760,4]}]}"#),
+    ("unread", "-760"),
+  ] {
+    scratch
+      .run(
+        r#"INSERT INTO "web_sidebar_layouts" ("user_name", "layout", "updated_at") VALUES ($1, $2, 1)"#,
+        vec![user.into(), layout.into()],
+      )
+      .await;
+  }
+
+  for _ in 0..2 {
+    room_moved(&app, old, new, json!([])).await;
+
+    let layouts: Vec<String> = bmo_web_server::all(
+      scratch.db(),
+      r#"SELECT "layout" FROM "web_sidebar_layouts" ORDER BY "user_name""#,
+      vec![],
+    )
+    .await
+    .unwrap()
+    .iter()
+    .map(|row| row.try_get("", "layout").unwrap())
+    .collect();
+    let read = |layout: &str| serde_json::from_str::<serde_json::Value>(layout).unwrap();
+
+    assert_eq!(
+      read(&layouts[0]),
+      json!({"roomGroups": [{"id": "a", "rooms": [3]}, {"id": "b", "rooms": [-761]}]})
+    );
+    assert_eq!(
+      read(&layouts[1]),
+      json!({"hiddenApps": ["/db"], "roomGroups": [{"id": "a", "rooms": [3, -761, 4]}]})
+    );
+    assert_eq!(layouts[2], "-760");
+  }
+}
+
+#[tokio::test]
 async fn a_room_move_naming_one_room_or_one_message_twice_is_refused_and_a_long_one_is_taken() {
   ready();
   let scratch = moved().await;

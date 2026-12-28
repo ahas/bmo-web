@@ -1,7 +1,8 @@
 //! A room given another number (docs/boundary.md, 「A room given another number」): how far each user has read the old
 //! room becomes how far they have read the new one, under its messages' new numbers, an account that left the old
-//! room has left the new one, and one that pinned the old room has pinned the new one in its place, in one
-//! transaction. No other table of this service names a room.
+//! room has left the new one, one that pinned the old room has pinned the new one in its place, and a room group of a
+//! sidebar arrangement that held the old room holds the new one, in one transaction. No other table of this service
+//! names a room.
 
 use std::collections::HashSet;
 
@@ -10,6 +11,7 @@ use axum::routing::post;
 use axum::{Json, Router};
 use bmo_web_client::{RoomMove, RoomMoved, RoomMovedRows};
 use sea_orm::{ConnectionTrait, DatabaseTransaction, TransactionTrait};
+use serde_json::Value;
 
 use crate::routes::{Answer, Body};
 use crate::{Refusal, Service, all, run};
@@ -45,6 +47,12 @@ const PINS: &str = r#"SELECT "user_name", "rooms" FROM "web_pinned_rooms""#;
 
 /// One account's own pinned rooms put in place of those it had.
 const PINS_MOVED: &str = r#"UPDATE "web_pinned_rooms" SET "rooms" = $2 WHERE "user_name" = $1"#;
+
+/// Each account's sidebar arrangement, as the console keeps it.
+const LAYOUTS: &str = r#"SELECT "user_name", "layout" FROM "web_sidebar_layouts""#;
+
+/// One account's sidebar arrangement put in place of the one it had.
+const LAYOUT_MOVED: &str = r#"UPDATE "web_sidebar_layouts" SET "layout" = $2 WHERE "user_name" = $1"#;
 
 /// The routes of this module.
 pub fn routes() -> Router<Service> {
@@ -91,6 +99,11 @@ async fn move_route(State(service): State<Service>, Body(moving): Body<RoomMove>
     .await?;
   move_pins(&unit, from, to).await?;
 
+  unit
+    .execute_unprepared(r#"LOCK TABLE "web_sidebar_layouts" IN SHARE ROW EXCLUSIVE MODE"#)
+    .await?;
+  move_grouped(&unit, from, to).await?;
+
   unit.commit().await?;
 
   Ok(Json(RoomMoved {
@@ -124,4 +137,52 @@ async fn move_pins(unit: &DatabaseTransaction, from: i64, to: i64) -> Result<(),
   }
 
   Ok(())
+}
+
+/// The old room's place in the room groups of each account's sidebar arrangement made the new room's. An account that
+/// holds the new room in a group already keeps it there, and the old number only leaves. A row that reads as no
+/// arrangement groups nothing and is left as it is.
+async fn move_grouped(unit: &DatabaseTransaction, from: i64, to: i64) -> Result<(), Refusal> {
+  for row in all(unit, LAYOUTS, vec![]).await? {
+    let user: String = row.try_get("", "user_name")?;
+    let Ok(mut layout) = serde_json::from_str::<Value>(&row.try_get::<String>("", "layout")?) else {
+      continue;
+    };
+
+    if regrouped(&mut layout, from, to) {
+      run(unit, LAYOUT_MOVED, vec![user.into(), layout.to_string().into()]).await?;
+    }
+  }
+
+  Ok(())
+}
+
+/// Puts `to` where the arrangement's room groups held `from`, answering whether they held it.
+fn regrouped(layout: &mut Value, from: i64, to: i64) -> bool {
+  let Some(groups) = layout.get_mut("roomGroups").and_then(Value::as_array_mut) else {
+    return false;
+  };
+  let mut rooms: Vec<&mut Vec<Value>> = groups
+    .iter_mut()
+    .filter_map(|group| group.get_mut("rooms").and_then(Value::as_array_mut))
+    .collect();
+  let holds = |list: &Vec<Value>, room: i64| list.iter().any(|one| one.as_i64() == Some(room));
+
+  if !rooms.iter().any(|list| holds(list, from)) {
+    return false;
+  }
+
+  let grouped = rooms.iter().any(|list| holds(list, to));
+
+  for list in &mut rooms {
+    if grouped {
+      list.retain(|one| one.as_i64() != Some(from));
+    } else {
+      for one in list.iter_mut().filter(|one| one.as_i64() == Some(from)) {
+        *one = to.into();
+      }
+    }
+  }
+
+  true
 }

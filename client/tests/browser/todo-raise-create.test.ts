@@ -35,6 +35,7 @@ function item(id: number, unfinished: string | null): TodoItem {
     title: `item-title-${id}`,
     instruction: "item-instruction",
     goal: null,
+    group: null,
     background: null,
     conversation: [],
     requester: "Owner",

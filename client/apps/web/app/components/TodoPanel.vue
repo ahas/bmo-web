@@ -2,7 +2,7 @@
   <!-- Folded away: a strip of its own width, and the one button that brings it back. It draws the
        boundary to the page as its own leading edge, as the open panel below does. -->
   <aside
-    v-if="props.place === 'aside' && collapsed && !props.inTab"
+    v-if="props.place === 'aside' && collapsed && !props.inTab && !props.itemOnly"
     class="hidden w-10 shrink-0 flex-col items-center gap-2 border-s border-default bg-default py-3 xl:flex"
   >
     <UTooltip :text="$t('todo.action.panel_expand')">
@@ -778,7 +778,11 @@ const blocks = computed<ListBlock[]>(() => {
   });
 });
 // What a queue's own panel says where it stands no heading and no line.
-const emptyLine = computed(() => (view.value.filter === "all" ? t("todo.message.section_waiting_empty") : (sections.value[0]?.empty ?? null)));
+const emptyLine = computed(() => {
+  if (hasPhrase.value || conditionsSet.value > 0) return null;
+
+  return view.value.filter === "all" ? t("todo.message.section_waiting_empty") : (sections.value[0]?.empty ?? null);
+});
 
 // Where each row on the screen matched the phrase it was found with, read once as the answer arrives: a wait line is
 // matched as it read in that second, so the clock redraws no row for it. An item a re-read kept as it was, found by the
@@ -939,10 +943,15 @@ async function loadMore(): Promise<void> {
   }
 
   const held = heldRow();
+  const reached = board.value.done.length + board.value.dropped.length;
 
   await read(next, true);
   await nextTick();
   holdRow(held);
+
+  // A page that landed under folded headings leaves the foot in view, which says nothing again until it is watched
+  // afresh.
+  if (lent.value && board.value.done.length + board.value.dropped.length > reached) watchFoot();
 }
 
 // The row at the top of the view and how far below the top it stands. The discarded tab and the finished section both grow
@@ -1417,7 +1426,7 @@ async function saveOrder(dragged: number, onto: number, among: readonly TodoItem
     return;
   }
 
-  board.value = among === null ? boardInOrder(before, order) : boardAmong(before, order);
+  board.value = among === null ? boardInOrder(before, order) : boardAmong(before, order, dragged);
   // A read sent before this order must not put the old one back.
   boardGeneration++;
   saving.value = true;

@@ -13,7 +13,9 @@ import {
   REVIEW_KIND_LABELS,
   reportsTip,
   itemModelTip,
+  boardAmong,
   boardInOrder,
+  groupedSections,
   sameItemsKept,
   patchedBoard,
   busyBlocks,
@@ -99,6 +101,7 @@ function item(id: number, over: Partial<TodoItem> = {}): TodoItem {
     title: `Item ${id}`,
     instruction: `Instruction as said (Owner, ...):\n\`\`\`text\nDo item ${id}\n\`\`\``,
     goal: null,
+    group: null,
     background: null,
     conversation: [],
     requester: "Owner",
@@ -2000,5 +2003,47 @@ describe("what the job under way waits for", () => {
         (field) => field.label === wording("todo.label.field_job_wait") && field.text !== null
       )
     ).toBe(false);
+  });
+});
+
+describe("a queue's lines under the lender's headings", () => {
+  const empty: TodoBoard = { queue: [], pending: [], held: [], merged: [], done: [], doneTotal: 0, dropped: [], droppedTotal: 0, choices: { workers: [], requesters: [] }, standing: { queue: 0, running: 0, deploy: 0, pending: 0, held: 0, merged: 0 }, paused: false, deployHold: null };
+  const lines: TodoBoard = {
+    ...empty,
+    queue: [item(1, { group: "a" }), item(2), item(3, { group: "gone" }), item(4, { group: "a", place: place(4, "working", { job: 9 }) })],
+    done: [item(5, { group: "a", place: place(5, "done") })]
+  };
+  const shown = (view = DEFAULT_VIEW, searching = false) =>
+    groupedSections(todoSections(wording, lines, view, searching), ["a", "b"], view, searching).map((group) => ({
+      value: group.value,
+      ids: group.runs.flatMap((run) => run.items.map((one) => one.id))
+    }));
+
+  test("stands each line once, in the state order, with no heading and an unknown one last", () => {
+    expect(shown()).toEqual([
+      { value: "a", ids: [1, 4, 5] },
+      { value: "b", ids: [] },
+      { value: null, ids: [2, 3] }
+    ]);
+  });
+
+  test("stands an empty heading only on the whole list with nothing narrowing it", () => {
+    const values = (view = DEFAULT_VIEW, searching = false) => shown(view, searching).map((group) => group.value);
+
+    expect(values({ ...DEFAULT_VIEW, filter: "waiting" })).toEqual(["a", null]);
+    expect(values(DEFAULT_VIEW, true)).toEqual(["a", null]);
+    expect(values({ ...DEFAULT_VIEW, conditions: { ...NO_CONDITIONS, requester: "Owner" } })).toEqual(["a", null]);
+  });
+
+  test("moves lines among the places they hold, the dragged one alone changing priority", () => {
+    const board = { ...empty, queue: [item(1), item(2), item(3, { priority: 1 }), item(4, { priority: 1 })] };
+    const moved = boardAmong(board, [3, 1], 3);
+
+    expect(moved.queue.map((one) => [one.id, one.priority, one.position])).toEqual([
+      [3, 0, 1],
+      [2, 0, 2],
+      [1, 0, 3],
+      [4, 1, 4]
+    ]);
   });
 });

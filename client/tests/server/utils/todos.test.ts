@@ -187,7 +187,8 @@ const job = standIn("JOB", async (asked: Asked) => {
     if (held.idsDown && ids !== null) return answer({ code: "service-unavailable", error: "the list answers nothing" }, 503);
 
     const state = url.searchParams.get("state");
-    const listed = ids === null ? held.items : held.items.filter((row) => ids.split(",").includes(String(row.id)));
+    const queue = url.searchParams.get("queueName");
+    const listed = held.items.filter((row) => (ids === null || ids.split(",").includes(String(row.id))) && (queue === null || row.queueName === queue));
 
     return answer({ items: state === null ? listed : listed.filter((row) => row.state === state), more: false });
   }
@@ -335,28 +336,42 @@ describe("the lists each item stands in", () => {
     expect(ids(await readStandingNotes())).toEqual([4]);
   });
 
-  test("a board asked by number holds those items alone, a project's among them, in the queue's order", async () => {
+  test("a board asked for a queue holds that queue's items alone, a project's among them, and names them all", async () => {
+    const own = { scope: "project:3", queueName: "project-3" };
+
     stand([
       item(1, { scope: "7" }),
-      item(2, { scope: "project:3", position: 2, priority: 0 }),
-      item(3, { scope: "project:3", position: 1, priority: 0 }),
-      item(4, { state: "done", scope: "project:3" }),
-      item(5, { state: "done", scope: "project:3" }),
-      item(6, { scope: "project:3" })
+      item(3, { ...own, priority: 0, position: 1, labels: { goal: "none" } }),
+      item(2, { ...own, priority: 0, position: 2, labels: { goal: "g1" } }),
+      item(4, { ...own, state: "done" }),
+      item(5, { ...own, state: "done" }),
+      item(6)
     ]);
 
-    const board = await readTodoBoard({ ids: [2, 3, 4, 5], limit: 1 });
+    const board = await readTodoBoard({ queue: "project-3", limit: 1 });
 
-    expect(ids(board.queue)).toEqual([3, 2]);
-    expect(ids(board.done)).toEqual([5, 4]);
-    expect(ids((await readTodoBoard()).queue)).toEqual([1]);
-    expect(ids((await readTodoBoard({ ids: [] })).queue)).toEqual([]);
+    expect(board.queue.map((row) => [row.id, row.group])).toEqual([[3, null], [2, "g1"]]);
+    expect(ids(board.done)).toEqual([5]);
+    expect(board.doneTotal).toBe(2);
+    expect(board.members?.toSorted()).toEqual([2, 3, 4, 5]);
+    expect(ids((await readTodoBoard()).queue)).toEqual([1, 6]);
   });
 
-  test("a member asking by number reads their own items alone", async () => {
-    stand([item(2, { scope: "project:3", labels: { account: "8" } }), item(3, { scope: "project:3", labels: { account: "9" } })]);
+  test("a member asking for a queue reads their own items alone, open and finished, on the board and line by line", async () => {
+    const own = { scope: "project:3", queueName: "project-3" };
 
-    expect(ids((await readTodoBoard({ ids: [2, 3], account: 8 })).queue)).toEqual([2]);
+    stand([
+      item(2, { ...own, labels: { account: "8" } }),
+      item(3, { ...own, labels: { account: "9" } }),
+      item(4, { ...own, state: "done", labels: { account: "9" } }),
+      item(5, { labels: { account: "8" } })
+    ]);
+
+    const board = await readTodoBoard({ queue: "project-3", account: 8 });
+
+    expect(ids(board.queue)).toEqual([2]);
+    expect(ids(board.done)).toEqual([]);
+    expect((await readBoardRows([2, 3, 4, 5], 8, "project-3")).map((row) => row.item.id)).toEqual([2]);
   });
 
   test("an open item whose close merged its commit is counted apart as waiting for its deployment", async () => {

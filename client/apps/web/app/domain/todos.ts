@@ -777,20 +777,33 @@ export function groupedSections(
     .filter((group) => group.count > 0 || (empties && group.value !== null));
 }
 
-// The board with lines of the queue set in a new order among the places they already hold, each taking the priority
-// and position of the line that stood where it now stands. No other line moves.
-export function boardAmong(board: TodoBoard, order: readonly number[]): TodoBoard {
-  const ordered = new Set(order);
-  const held = [...board.queue].sort(byQueueOrder).filter((item) => ordered.has(item.id));
-  const places = new Map(order.map((id, at) => [id, held[at]]));
+// The board with lines of the queue set in a new order among the places they already hold, as the order is written:
+// the line set down takes the priority of the one it now stands over, or of the one it stands under where it lands
+// last, and no other line's priority moves.
+export function boardAmong(board: TodoBoard, order: readonly number[], dragged: number): TodoBoard {
+  const byId = new Map(board.queue.map((item) => [item.id, item]));
+  const ids = order.filter((id) => byId.has(id));
+  const places = ids.map((id) => byId.get(id)!.position).sort((one, other) => one - other);
+
+  places.forEach((place, index) => {
+    if (index > 0 && place <= places[index - 1]!) places[index] = places[index - 1]! + 1;
+  });
+
+  const at = ids.indexOf(dragged);
+  const beside = byId.get(ids[at + 1] ?? ids[at - 1] ?? dragged);
 
   return {
     ...board,
     queue: board.queue
       .map((item) => {
-        const place = places.get(item.id);
+        const index = ids.indexOf(item.id);
 
-        return place === undefined || place === item ? item : { ...item, priority: place.priority, position: place.position };
+        if (index === -1) return item;
+
+        const position = places[index]!;
+        const priority = item.id === dragged && beside !== undefined ? beside.priority : item.priority;
+
+        return position === item.position && priority === item.priority ? item : { ...item, priority, position };
       })
       .sort(byQueueOrder)
   };

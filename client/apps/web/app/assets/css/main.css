@@ -742,13 +742,13 @@ body {
 }
 
 /* The words of the message being heard, coloured as far as its sound has come (docs/web.md, the room screen's sound
-   messages): the bubble's own ink of the theme colour, the ones just reached half way there. */
+   messages): the theme colour's word ink, in a bubble the bubble's own, the ones just reached half way there. */
 ::highlight(bmo-said) {
-  color: var(--ui-primary);
+  color: var(--bmo-ink-primary, var(--ui-primary));
 }
 
 ::highlight(bmo-saying) {
-  color: color-mix(in oklab, var(--ui-primary) 50%, var(--ui-text));
+  color: color-mix(in oklab, var(--bmo-ink-primary, var(--ui-primary)) 50%, var(--ui-text));
 }
 
 /* The passages quoted from a room's messages, marked as with a highlighter where they stand (docs/web.md, the room

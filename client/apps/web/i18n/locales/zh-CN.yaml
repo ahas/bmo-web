@@ -1176,6 +1176,21 @@ screens:
     catalogue: "插件市场"
     todo_description: 审批与等待
     unpinned_rooms_none: 没有未置顶的房间
+    folder: "文件夹"
+    apps: "应用"
+    hidden_apps: "已隐藏的应用"
+    folder_colour: "颜色"
+    sorting: "排序"
+    sort_name: "按名称"
+    sort_own: "手动排序"
+    folder_colour_red: "红色"
+    folder_colour_orange: "橙色"
+    folder_colour_amber: "琥珀色"
+    folder_colour_emerald: "绿色"
+    folder_colour_teal: "青色"
+    folder_colour_sky: "天蓝色"
+    folder_colour_violet: "紫色"
+    folder_colour_pink: "粉色"
   placeholder:
     find: 查找界面·房间·智能体
   status:
@@ -1188,6 +1203,13 @@ screens:
     rooms_loading: 正在加载房间列表…
   action:
     read_screen_again: 重新加载
+    show_hidden_apps: "显示隐藏的应用"
+    hide_app: "隐藏"
+    unhide_app: "取消隐藏"
+    move_to_folder: "移到文件夹"
+    folder_new: "新建文件夹"
+    folder_edit: "名称和颜色"
+    folder_menu: "文件夹 {name} 的菜单"
   error:
     agents_failed: 智能体列表获取失败
     bad_screen_name: 界面名称无效。
@@ -1206,6 +1228,12 @@ screens:
     room_typing: 正在输入
     room_unread: "{count} 条未读消息"
     screen_unread: "{name} 未读 {count} 条"
+  title:
+    folder_edit: "文件夹名称和颜色"
+    folder_new: "新建文件夹"
+    folder_delete: "要删除此文件夹吗？"
+  message:
+    folder_delete: "其中的应用将回到默认文件夹。"
 todo:
   error:
     workspace_at_work: "Job 正在工作，无法清理。"

@@ -340,11 +340,60 @@ export function arrangedApps<App extends { to: string; section: DefaultFolder }>
   return { folders, hidden: apps.filter((app) => hidden.has(app.to)) };
 }
 
+/** A row of the sidebar's list of folders and apps: a folder's head, or an app standing under one. */
+export type SidebarRow = { kind: "folder"; folder: string } | { kind: "app"; folder: string; app: string };
+
+/** A folder as it is drawn: how it orders its apps, whether it stands open and the apps it shows. */
+export interface DrawnFolder {
+  id: string;
+  order: AppOrder;
+  open: boolean;
+  apps: readonly string[];
+}
+
+/**
+ * What a carried row changes where it is set down, or null where it changes nothing. A head lands before the next head
+ * under it. An app goes to the folder whose head stands above it, the first folder where none does; in a folder it
+ * already stands in, or one that keeps the reader's order, it takes the place it was set down at.
+ */
+export function carriedSidebarChange(rows: readonly SidebarRow[], folders: readonly DrawnFolder[], from: number, to: number): SidebarChange | null {
+  const carried = rows[from];
+
+  if (carried === undefined || from === to || to < 0 || to >= rows.length) return null;
+
+  const moved = rows.toSpliced(from, 1).toSpliced(to, 0, carried);
+  const isHead = (row: SidebarRow) => row.kind === "folder";
+
+  if (carried.kind === "folder") {
+    const under = (list: readonly SidebarRow[], at: number) => list.slice(at + 1).find(isHead)?.folder ?? null;
+    const before = under(moved, to);
+
+    return before === under(rows, from) ? null : { kind: "reorder", list: "appFolders", id: carried.folder, before };
+  }
+
+  const above = moved.slice(0, to).findLast(isHead);
+  const head = above ?? moved.find(isHead);
+  const target = folders.find((folder) => folder.id === head?.folder);
+
+  if (target === undefined) return null;
+
+  const { app } = carried;
+  const same = target.id === carried.folder;
+
+  if (!same && (target.order === "name" || !target.open)) return { kind: "move-app", app, folder: target.id };
+
+  const shown = target.apps.filter((one) => one !== app).toSpliced(above === undefined ? 0 : to - moved.indexOf(above) - 1, 0, app);
+
+  if (same && shown.every((one, at) => one === target.apps[at])) return null;
+
+  return { kind: "place-app", app, folder: target.id, shown };
+}
+
 function defaultFolder(id: DefaultFolder): AppFolder {
   return { id, name: null, colour: null, order: "name", apps: [] };
 }
 
-function isDefaultFolder(id: string): boolean {
+export function isDefaultFolder(id: string): boolean {
   return (DEFAULT_FOLDERS as readonly string[]).includes(id);
 }
 

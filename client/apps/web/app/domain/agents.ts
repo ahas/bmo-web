@@ -302,6 +302,21 @@ export function agentGroups(t: Translate, reported: AgentSummary[], rooms: RoomS
   return groups;
 }
 
+/** The groups with the agents the reader chose not to show left out, and a group left with none; none where they show no agent. */
+export function shownAgentGroups(groups: readonly AgentGroup[], chosen: { shown: boolean; hidden: readonly string[] }): AgentGroup[] {
+  if (!chosen.shown) return [];
+
+  const hidden = new Set(chosen.hidden);
+
+  return groups.flatMap((group) => {
+    const agents = group.agents.filter((agent) => !hidden.has(agent.name));
+
+    if (agents.length === 0) return [];
+
+    return [agents.length === group.agents.length ? group : { ...group, agents }];
+  });
+}
+
 // A chat session named on an address that the catalogue in hand says nothing about is still readable: its log is
 // kept under its own name.
 export function chatAgentMeta(t: Translate, name: string, rooms: RoomSummary[]): AgentMeta | null {

@@ -1176,6 +1176,21 @@ screens:
     catalogue: "マーケットプレイス"
     todo_description: 承認と待機
     unpinned_rooms_none: 固定していないルームなし
+    folder: "フォルダ"
+    apps: "アプリ"
+    hidden_apps: "非表示のアプリ"
+    folder_colour: "色"
+    sorting: "並び順"
+    sort_name: "名前順"
+    sort_own: "手動で並べ替え"
+    folder_colour_red: "赤"
+    folder_colour_orange: "オレンジ"
+    folder_colour_amber: "アンバー"
+    folder_colour_emerald: "緑"
+    folder_colour_teal: "青緑"
+    folder_colour_sky: "水色"
+    folder_colour_violet: "紫"
+    folder_colour_pink: "ピンク"
   placeholder:
     find: 画面・ルーム・エージェントを検索
   status:
@@ -1188,6 +1203,13 @@ screens:
     rooms_loading: ルーム一覧を読み込み中…
   action:
     read_screen_again: 再読み込み
+    show_hidden_apps: "非表示のアプリを表示"
+    hide_app: "非表示"
+    unhide_app: "再表示"
+    move_to_folder: "フォルダへ移動"
+    folder_new: "新しいフォルダ"
+    folder_edit: "名前と色"
+    folder_menu: "フォルダ {name} のメニュー"
   error:
     agents_failed: エージェント一覧の取得に失敗
     bad_screen_name: 画面名が正しくありません。
@@ -1206,6 +1228,12 @@ screens:
     room_typing: 入力中
     room_unread: "未読メッセージ {count} 件"
     screen_unread: "{name} 未読 {count} 件"
+  title:
+    folder_edit: "フォルダの名前と色"
+    folder_new: "新しいフォルダ"
+    folder_delete: "フォルダを削除しますか？"
+  message:
+    folder_delete: "中のアプリは元のフォルダに戻ります。"
 todo:
   error:
     workspace_at_work: "Job が作業中のため、整理できません。"

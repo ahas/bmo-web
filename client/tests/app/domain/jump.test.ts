@@ -3,7 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { wording } from "../../../apps/web/shared/wording";
 
 import { jumpGroups, markedHtml, screenGroup } from "../../../apps/web/app/domain/jump";
-import { SCREENS, screensWithBundles, sectionItems, sidebarOrder } from "../../../apps/web/app/domain/screens";
+import { SCREENS, screensWithBundles, folderMenus, sidebarOrder } from "../../../apps/web/app/domain/screens";
+
+import { initialLayout } from "../../../apps/web/shared/sidebar-layout";
 
 import type { JumpGroup } from "../../../apps/web/app/domain/jump";
 import KO from "../../fixtures/app/domain/jump.test.ko.json";
@@ -68,7 +70,7 @@ describe("the console's screens", () => {
     const listed = screenGroup(wording).entries.filter((entry) => entry.prefix === undefined).map((entry) => entry.to);
 
     expect(listed).toEqual(sidebarOrder(wording, SCREENS).map((screen) => screen.to));
-    expect(sectionItems(wording, "/").flatMap((menu) => menu.items.filter((item) => item.type !== "label")).map((item) => item.to)).toEqual(listed);
+    expect(folderMenus(wording, "/", initialLayout()).folders.flatMap((menu) => menu.items).map((item) => item.to)).toEqual(listed);
   });
 
   test("the screens of the user menu are found after the sidebar's", () => {

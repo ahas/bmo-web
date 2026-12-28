@@ -1186,6 +1186,21 @@ screens:
     catalogue: "마켓플레이스"
     todo_description: 결재와 대기
     unpinned_rooms_none: 고정되지 않은 방 없음
+    folder: "폴더"
+    apps: "앱"
+    hidden_apps: "숨긴 앱"
+    folder_colour: "색상"
+    sorting: "정렬"
+    sort_name: "이름순"
+    sort_own: "직접 정렬"
+    folder_colour_red: "빨강"
+    folder_colour_orange: "주황"
+    folder_colour_amber: "호박색"
+    folder_colour_emerald: "초록"
+    folder_colour_teal: "청록"
+    folder_colour_sky: "하늘색"
+    folder_colour_violet: "보라"
+    folder_colour_pink: "분홍"
   placeholder:
     find: 화면·방·에이전트 찾기
   status:
@@ -1198,6 +1213,13 @@ screens:
     rooms_loading: 방 목록 불러오는 중…
   action:
     read_screen_again: 다시 불러오기
+    show_hidden_apps: "숨긴 앱 보기"
+    hide_app: "숨기기"
+    unhide_app: "다시 표시"
+    move_to_folder: "폴더로 이동"
+    folder_new: "새 폴더"
+    folder_edit: "이름·색상"
+    folder_menu: "{name} 폴더 메뉴"
   error:
     agents_failed: 에이전트 목록 조회 실패
     bad_screen_name: 화면 이름이 올바르지 않습니다.
@@ -1216,6 +1238,12 @@ screens:
     room_typing: 입력 중
     room_unread: "안읽은 메시지 {count}개"
     screen_unread: "{name} 안읽음 {count}건"
+  title:
+    folder_edit: "폴더 이름·색상"
+    folder_new: "새 폴더"
+    folder_delete: "폴더를 삭제할까요?"
+  message:
+    folder_delete: "안의 앱은 기본 폴더로 돌아갑니다."
 
 todo:
   error:

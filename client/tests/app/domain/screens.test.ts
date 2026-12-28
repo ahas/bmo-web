@@ -2,8 +2,11 @@ import { expect, test } from "bun:test";
 
 import { wording } from "../../../apps/web/shared/wording";
 
-import { ACCOUNT_ITEM_SLOT, accountItems, accountScreens, accountUnread, isScreenActive, memberListsScreen, namedWhenFolded, SCREENS, screenItems, screenSections, screensWithBundles, sectionItems, sidebarOrder, tabAddress } from "../../../apps/web/app/domain/screens";
+import { ACCOUNT_ITEM_SLOT, accountItems, accountScreens, accountUnread, isScreenActive, memberListsScreen, namedWhenFolded, SCREENS, screenItems, screenSections, screensWithBundles, searchOrder, sidebarOrder, tabAddress, folderMenus } from "../../../apps/web/app/domain/screens";
 
+import { changedLayout, initialLayout } from "../../../apps/web/shared/sidebar-layout";
+
+import type { SidebarLayout } from "../../../apps/web/shared/sidebar-layout";
 import type { Screen } from "../../../apps/web/app/domain/screens";
 import type { SectionAccessMap } from "../../../apps/web/shared/sections";
 import KO from "../../fixtures/app/domain/screens.test.ko.json";
@@ -49,24 +52,16 @@ test("lists a member any other screen only once its section's read answers them,
   expect(memberListsScreen(DOCUMENTS, HOLDS_DOCUMENTS, true, false)).toBe(false);
 });
 
-test("the organisation screen stands among the administrator services by its name, and alone under their heading where it is the reader's only one, lit on any of its tabs", () => {
-  const menus = sectionItems(wording, "/", undefined, false, SCREENS);
-  const alone = sectionItems(wording, "/organization", undefined, false, [ORGANIZATION]);
+test("the organisation screen stands among the administrator services by its name, and alone in their folder where it is the reader's only one, lit on any of its tabs", () => {
+  const { folders } = folderMenus(wording, "/", initialLayout());
+  const alone = folderMenus(wording, "/organization", initialLayout(), undefined, [ORGANIZATION]);
   const administration = SCREENS.filter((screen) => screen.section === "administration").map((screen) => wording(screen.label));
 
   expect(ORGANIZATION.section).toBe("administration");
-  expect(menus.map((menu) => menu.name)).toEqual([wording("screens.label.section_administration")]);
-  expect(menus[0]!.items.slice(1).map((item) => item.label)).toEqual([...administration].sort(new Intl.Collator("en").compare));
-  expect(menus[0]!.items.map((item) => item.to)).toContain("/organization");
-  expect(alone).toEqual([
-    {
-      name: wording("screens.label.section_administration"),
-      items: [
-        { label: wording("screens.label.section_administration"), type: "label" },
-        { label: wording("screens.label.organization"), to: "/organization", icon: ORGANIZATION.icon, active: true }
-      ]
-    }
-  ]);
+  expect(folders.map((menu) => menu.name)).toEqual([wording("screens.label.section_administration")]);
+  expect(folders[0]!.items.map((item) => item.label)).toEqual([...administration].sort(new Intl.Collator("en").compare));
+  expect(folders[0]!.items.map((item) => item.to)).toContain("/organization");
+  expect(alone.folders.flatMap((menu) => menu.items)).toEqual([{ label: wording("screens.label.organization"), to: "/organization", icon: ORGANIZATION.icon, active: true }]);
 });
 
 // A screen a unit brings, as the console's list hands it to the browser.
@@ -137,8 +132,10 @@ test("a screen a unit brings into the reader's own menu stands in no section of 
   const screens = screensWithBundles([brought("/voc", "voc", { sidebarSection: "account" }), brought("/files", "files", { sidebarSection: "account" }), brought("/mail", "mail")]);
   const t = named({ "voc.title.screen": "Voice", "files.title.screen": "files" });
 
-  expect(sectionItems(t, "/", undefined, false, screens).flatMap((menu) => menu.items).map((item) => item.to)).not.toContain("/voc");
-  expect(sectionItems(t, "/", undefined, false, screens).flatMap((menu) => menu.items).map((item) => item.to)).toContain("/mail");
+  const sidebar = folderMenus(t, "/", initialLayout(), undefined, screens).folders.flatMap((menu) => menu.items).map((item) => item.to);
+
+  expect(sidebar).not.toContain("/voc");
+  expect(sidebar).toContain("/mail");
   expect(accountScreens(t, screens).map((screen) => screen.to)).toEqual(["/files", "/voc"]);
 });
 
@@ -199,16 +196,28 @@ test("within a section the screens stand by their names, Latin a to z with case 
   expect(sidebarOrder(t, screens).map((screen) => t(screen.label))).toEqual(["alpha", "DB", "Zulu", KO.ga_na, KO.ha_na, "beta", KO.ga, KO.da_ra]);
 });
 
-test("each section is a menu of its own named from the pack under its name, and a section with no screen does not stand", () => {
-  const mail = brought("/mail", "mail", { title: "screens.label.rooms" });
-  const both = sectionItems(wording, "/", undefined, false, screensWithBundles([mail]));
-  const names = (menus: typeof both) => menus.map((menu) => menu.name);
+function arranged(...changes: Parameters<typeof changedLayout>[1][]): SidebarLayout {
+  return changes.reduce((layout, change) => changedLayout(layout, change) as SidebarLayout, initialLayout());
+}
 
-  expect(names(both)).toEqual([wording("screens.label.section_administration"), wording("screens.label.section_application")]);
-  expect(both.map((menu) => menu.items.filter((item) => item.type === "label"))).toEqual([[{ label: names(both)[0], type: "label" }], [{ label: names(both)[1], type: "label" }]]);
-  expect(both[1]!.items.slice(1).map((item) => item.to)).toEqual(["/mail"]);
-  expect(names(sectionItems(wording, "/", undefined, false, screensWithBundles([mail], [])))).toEqual([wording("screens.label.section_application")]);
-  expect(sectionItems(wording, "/", undefined, false, [])).toEqual([]);
+test("a default folder that shows no screen does not stand, and one of the reader's own stands empty", () => {
+  const mail = brought("/mail", "mail");
+  const folderNames = (screens: readonly Screen[], layout = initialLayout()) => folderMenus(named({}), "/", layout, undefined, screens).folders.map((menu) => menu.name);
+
+  expect(folderNames(screensWithBundles([mail]))).toEqual(["screens.label.section_administration", "screens.label.section_application"]);
+  expect(folderNames(screensWithBundles([mail], []))).toEqual(["screens.label.section_application"]);
+  expect(folderNames([])).toEqual([]);
+  expect(folderNames([], arranged({ kind: "add-folder", id: "own", name: "Own", colour: "sky", apps: [] }))).toEqual(["Own"]);
+});
+
+test("a folder counts what its shown screens carry, and a hidden screen is counted apart and still searched", () => {
+  const screens = screensWithBundles([brought("/mail", "mail", { counted: true }), brought("/note", "note", { counted: true }), brought("/voc", "voc", { counted: true })], []);
+  const counts = { "/mail": 2, "/note": 3, "/voc": 4 };
+  const { folders, hidden } = folderMenus(named({}), "/", arranged({ kind: "hide-app", app: "/voc", hidden: true }), undefined, screens, counts);
+
+  expect(folders.map((menu) => [menu.count, menu.items.map((item) => item.to)])).toEqual([[5, ["/mail", "/note"]]]);
+  expect([hidden.count, hidden.items.map((item) => item.to)]).toEqual([4, ["/voc"]]);
+  expect(searchOrder(named({}), screens).map((screen) => screen.to)).toContain("/voc");
 });
 
 test("a nested screen is lit on its own address and on the pages below it, and nowhere else", () => {

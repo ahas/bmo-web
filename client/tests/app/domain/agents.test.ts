@@ -7,6 +7,7 @@ import { registerDeployedChatAgent } from "../../support/chat-agent";
 import { roomLabel } from "../../../apps/web/shared/config";
 import {
   agentGroups,
+  shownAgentGroups,
   agentIcon,
   agentLabel,
   agentMetaOf,
@@ -101,6 +102,23 @@ describe("the agent list's branches", () => {
     expect(branch("repository").map((agent) => agent.label)).toEqual(["Repository A", "repo-b"]);
   });
 
+});
+
+describe("the agents the reader chose to see", () => {
+  const groups = agentGroups(wording, CATALOGUE, []);
+  const names = (shown: typeof groups) => shown.flatMap((group) => group.agents.map((agent) => agent.name));
+
+  test("leaves out each hidden agent and a branch left with none", () => {
+    const supervisors = groups.find((group) => group.key === "supervisor")!.agents.map((agent) => agent.name);
+    const shown = shownAgentGroups(groups, { shown: true, hidden: supervisors });
+
+    expect(shown.map((group) => group.key)).not.toContain("supervisor");
+    expect(names(shown)).toEqual(names(groups).filter((name) => !supervisors.includes(name)));
+  });
+
+  test("is none where the whole block is turned off", () => {
+    expect(shownAgentGroups(groups, { shown: false, hidden: [] })).toEqual([]);
+  });
 });
 
 describe("a role's runs", () => {

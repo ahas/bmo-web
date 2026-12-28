@@ -27,22 +27,8 @@
                cell of its own, so the folded column keeps one centre. The menu is told which rows
                wear the mark that way, which is why the fold is read out here. Folded, every row names
                itself in a tooltip; spread, its name stands and no tooltip repeats it. -->
-          <!-- The screens' sections, each a menu of its own under its heading, parted as the sidebar
-               parts its groups (docs/web.md, 「Sidebar」). -->
-          <UNavigationMenu
-            v-for="section in screenSections"
-            :key="section.name"
-            :aria-label="section.name"
-            :items="namedWhenFolded(section.items, collapsed)"
-            :collapsed="collapsed"
-            tooltip
-            orientation="vertical"
-          >
-            <!-- A reader's own screen named in a reading keeps the maker's name in its tooltip. -->
-            <template #read-name-label="{ item }">
-              <SidebarReadName :name="String(item.label)" :original="item.original" />
-            </template>
-          </UNavigationMenu>
+          <!-- The screens in the reader's folders (docs/web.md, 「Sidebar」). -->
+          <SidebarApps :menus="appMenus" :layout="arrangement" :collapsed="collapsed" />
           <ContentSkeleton v-if="roomsInitial" :rows="3" listClass="flex flex-col" :label="$t('screens.status.rooms_loading')">
             <div class="flex h-8 items-center gap-1.5 px-2.5">
               <SkeletonBar class="size-5 shrink-0 rounded-sm" />
@@ -51,16 +37,17 @@
           </ContentSkeleton>
           <p v-if="roomsError" class="text-sm text-error">{{ $t("screens.error.rooms_failed") }}</p>
           <SidebarRooms :rooms="namedWhenFolded(roomEntries, collapsed)" :collapsed="collapsed" addable openable @add="addRoom()" @open="openRoom()" @share="sharing = 'share'" @join="sharing = 'join'" />
-          <ContentSkeleton v-if="agentsWaiting" :rows="3" listClass="flex flex-col" :label="$t('screens.status.agents_loading')">
+          <ContentSkeleton v-if="agentsAsked && agentsWaiting" :rows="3" listClass="flex flex-col" :label="$t('screens.status.agents_loading')">
             <div class="flex h-8 items-center gap-1.5 px-2.5">
               <SkeletonBar class="size-5 shrink-0 rounded-sm" />
               <SkeletonBar v-if="!collapsed" class="h-4 w-24" />
             </div>
           </ContentSkeleton>
-          <p v-if="agentsFailed" class="text-sm text-error">{{ $t("screens.error.agents_failed") }}</p>
+          <p v-if="agentsAsked && agentsFailed" class="text-sm text-error">{{ $t("screens.error.agents_failed") }}</p>
           <!-- A closed branch keeps its list mounted, so a row folded under it stands in the state it was
                left when the branch opens again (docs/web.md, 「Sidebar」). -->
           <UNavigationMenu
+            v-if="agentsAsked"
             v-model="openGroups"
             :items="namedWhenFolded(agentItems, collapsed)"
             :collapsed="collapsed"
@@ -174,7 +161,7 @@ import { useDesktopApp } from "~/domain/desktop-app";
 import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { useOpenings } from "bmo-ui/app/domain/openings";
 import { useAgentFolds } from "~/domain/agent-folds";
-import { agentGroups, groupIcon, isAgentRunning, isUnfolded, runLink, withFolds } from "~/domain/agents";
+import { agentGroups, groupIcon, isAgentRunning, isUnfolded, runLink, shownAgentGroups, withFolds } from "~/domain/agents";
 import { roomFace, useAgentAvatars, useAgentFace } from "~/domain/agent-face";
 import { useAgentCatalogue } from "~/domain/catalogue";
 import { useBotEvents, useLiveRefresh, useSupervisorsAnswering } from "~/domain/events";
@@ -200,21 +187,22 @@ import { useRoomList, useRoomReading } from "~/domain/room-list";
 import { useRoomsPresent } from "~/domain/presence";
 import { useConsoleFeatures } from "~/domain/console-features";
 import { screenAt, useConsoleScreens } from "~/domain/console-screens";
-import { featuredScreens, namedWhenFolded, roomItems, SCREENS, screensWithBundles, sectionItems } from "~/domain/screens";
+import { featuredScreens, namedWhenFolded, roomItems, SCREENS, folderMenus, screensWithBundles } from "~/domain/screens";
 import { namedBy, withReadNames } from "~/domain/own-screen-names";
 import { useReadScreenNames } from "~/domain/own-screen-readings";
 import { SIDEBAR_GROUP, SIDEBAR_WIDTH } from "~/domain/sidebar-width";
+import { useLiveSidebarLayout, useSidebarLayout } from "~/domain/sidebar-layout";
 import { useSidebarUnread } from "~/domain/sidebar-unread";
 import { sameKept, sameRowsKept } from "~/domain/same-kept";
 import { useAskedTodo, useFramedTodos } from "~/domain/todo-address";
 
+import type { AppMenus } from "~/domain/screens";
 import type { LiveRun, RoomAdded, StatusView } from "#shared/types";
 import type { PersonView } from "#shared/people";
 import type { RosterPage, RosterPerson } from "#shared/roster";
 import type { AvatarProps, NavigationMenuItem } from "@nuxt/ui";
 import type { AgentGroup, AgentGroupKey, AgentMeta, AgentRun, Folds } from "~/domain/agents";
 import type { JumpGroup } from "~/domain/jump";
-import type { ReadNameSection } from "~/domain/own-screen-names";
 
 // Where the title bar's one set of buttons stands: the standing screen's bar.
 const titleBarTarget = useTitleBarTarget();
@@ -319,8 +307,13 @@ const { data: rooms, status: roomsStatus, error: roomsError } = useRoomList();
 const unread = useSidebarUnread(rooms);
 // The reader's own screens whose words carry no name in their language, named by its reading (「Sidebar」).
 const readNames = useReadScreenNames(() => bundles.value);
-const screenSections = computed<ReadNameSection[]>((before) =>
-  sameKept(before, withReadNames(sectionItems(namedBy(t, readNames.value), route.path, undefined, sidebarFolded.value, screens.value, unread.value), readNames.value))
+// The reader's own arrangement of this sidebar, and the screens as it puts them in folders (docs/web.md, 「Sidebar」).
+const arrangement = useSidebarLayout();
+
+useLiveSidebarLayout(arrangement);
+
+const appMenus = computed<AppMenus>((before) =>
+  sameKept(before, withReadNames(folderMenus(namedBy(t, readNames.value), route.path, arrangement.value.value, undefined, screens.value, unread.value), readNames.value))
 );
 
 // The picture every session in this sidebar wears, every chat agent's face laid in under its name for the rooms that
@@ -419,9 +412,14 @@ const agentPlace = computed<{ path: string; chat?: string; at?: string }>((befor
   )
 );
 
+// The agents the reader chose to see; the search finds every one (docs/web.md, 「Sidebar」).
+const agentsAsked = computed(() => arrangement.value.value.agents.shown);
+const shownGroups = computed<AgentGroup[]>((before) => sameKept(before, shownAgentGroups(groups.value, arrangement.value.value.agents)));
+
 const agentItems = computed<NavigationMenuItem[]>((before) => sameKept(before, [
-  { label: t("screens.label.group_agents"), type: "label" },
-  ...groups.value.map((group) => ({
+  // Every agent hidden leaves no heading over nothing.
+  ...(shownGroups.value.length > 0 || groups.value.length === 0 ? [{ label: t("screens.label.group_agents"), type: "label" as const }] : []),
+  ...shownGroups.value.map((group) => ({
     label: group.label,
     value: group.key,
     // Folded, a group is a row of its own mark, and its agents open beside it on hover.
@@ -436,8 +434,8 @@ const agentItems = computed<NavigationMenuItem[]>((before) => sameKept(before, [
 // The menu is told which groups stand open and says so back when one is folded or unfolded. Only the groups on
 // the screen are written down; what was remembered of a group not yet listed waits for it.
 const openGroups = computed<string[]>({
-  get: (before) => sameKept(before, groups.value.filter((group) => isUnfolded(folds.value, group.key)).map((group) => group.key)),
-  set: (open) => setFolds(withFolds(folds.value, groups.value.map((group) => group.key), open))
+  get: (before) => sameKept(before, shownGroups.value.filter((group) => isUnfolded(folds.value, group.key)).map((group) => group.key)),
+  set: (open) => setFolds(withFolds(folds.value, shownGroups.value.map((group) => group.key), open))
 });
 
 // Whether an entry is at work (docs/web.md, 「Sidebar」): a supervisor whose round runs, a role whose runs go, and a

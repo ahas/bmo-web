@@ -1176,6 +1176,21 @@ screens:
     catalogue: "Marketplace"
     todo_description: Approval and pending
     unpinned_rooms_none: No unpinned rooms
+    folder: "Folder"
+    apps: "Apps"
+    hidden_apps: "Hidden apps"
+    folder_colour: "Colour"
+    sorting: "Sorting"
+    sort_name: "By name"
+    sort_own: "My order"
+    folder_colour_red: "Red"
+    folder_colour_orange: "Orange"
+    folder_colour_amber: "Amber"
+    folder_colour_emerald: "Emerald"
+    folder_colour_teal: "Teal"
+    folder_colour_sky: "Sky"
+    folder_colour_violet: "Violet"
+    folder_colour_pink: "Pink"
   placeholder:
     find: "Find a screen, room or agent"
   status:
@@ -1188,6 +1203,13 @@ screens:
     rooms_loading: Loading rooms…
   action:
     read_screen_again: Reload
+    show_hidden_apps: "Show hidden apps"
+    hide_app: "Hide"
+    unhide_app: "Unhide"
+    move_to_folder: "Move to folder"
+    folder_new: "New folder"
+    folder_edit: "Name and colour"
+    folder_menu: "Menu of folder {name}"
   error:
     agents_failed: "Couldn't load agents"
     bad_screen_name: Invalid screen name.
@@ -1206,6 +1228,12 @@ screens:
     room_typing: Typing
     room_unread: "{count} unread messages"
     screen_unread: "{name}: {count} unread"
+  title:
+    folder_edit: "Folder name and colour"
+    folder_new: "New folder"
+    folder_delete: "Delete this folder?"
+  message:
+    folder_delete: "Its apps go back to their default folders."
 todo:
   error:
     workspace_at_work: "A job is at work, so the workspace cannot be cleaned."

@@ -4,7 +4,7 @@
        registration, each only where the reader may. One menu serves every row the surface holds, drawn apart from the
        list; which room it was asked over is read off the press, from the row's `data-room-row`. -->
   <PointMenu ref="menu" @update:open="onMenu" />
-  <div ref="surface" @pointerdown.capture="notePointer" @contextmenu="ask" @click.capture="swallowLift">
+  <div ref="surface" @pointerdown.capture="lift.notePointer" @contextmenu="ask" @click.capture="lift.swallowLift">
     <slot />
   </div>
   <AgentSessionDialog v-model:open="sessionOpen" :ask="sessionAsk" />
@@ -26,6 +26,7 @@ import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access
 import type { ContextMenuItem } from "@nuxt/ui";
 import type { RoomEntry, RoomGovernance, RoomSessionActs } from "#shared/types";
 import type { AgentSessionAsk } from "~/domain/agent-session";
+import { useHeldMenuLift } from "~/domain/held-menu";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -199,25 +200,10 @@ async function leave(chatId: number, title: string): Promise<void> {
 // press on the row under it, which would open the room.
 useHoldMenu({ surface: () => surface.value });
 
-const AFTER_MENU_MS = 1500;
-let menuHeldAt = 0;
-let pressedBy = "mouse";
-
-function notePointer(event: PointerEvent): void {
-  pressedBy = event.pointerType;
-}
+const lift = useHeldMenuLift();
 
 function onMenu(open: boolean): void {
   menuOpen = open;
-
-  if (open && pressedBy === "touch") menuHeldAt = Date.now();
-}
-
-function swallowLift(event: MouseEvent): void {
-  if (Date.now() - menuHeldAt < AFTER_MENU_MS) {
-    event.preventDefault();
-    event.stopPropagation();
-    menuHeldAt = 0;
-  }
+  lift.menuOpened(open);
 }
 </script>

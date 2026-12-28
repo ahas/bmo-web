@@ -39,25 +39,23 @@ test("a reader's own screen is named in the reader's locale where its words carr
 test("a name read in the reader's language names its row, drawn through its slot with the maker's beside it", () => {
   const names = new Map([["/my/ticket-board", { key: "my-ticket-board.title", text: "Read board", original: "Ticket board" }]]);
   const named = namedBy((key) => `pack:${key}`, names);
-  const sections = [
-    {
-      name: "Mine",
-      items: [
-        { label: "Mine", type: "label" as const },
-        { label: named("my-ticket-board.title"), to: "/my/ticket-board" },
-        { label: named("my-notes.title"), to: "/my/notes" }
-      ]
-    }
+  const items = [
+    { label: named("my-ticket-board.title"), to: "/my/ticket-board" },
+    { label: named("my-notes.title"), to: "/my/notes" }
   ];
+  const apps = { items, folded: items, count: 0 };
+  const menus = { folders: [{ folder: { id: "mine", name: null, colour: null, order: "name" as const, apps: [] }, name: "Mine", ...apps }], hidden: apps };
 
   expect(named("my-ticket-board.title")).toBe("Read board");
   expect(named("my-notes.title")).toBe("pack:my-notes.title");
-  expect(withReadNames(sections, names)[0]!.items).toEqual([
-    { label: "Mine", type: "label" },
+  const drawn = [
     { label: "Read board", to: "/my/ticket-board", slot: READ_NAME_SLOT, original: "Ticket board" },
     { label: "pack:my-notes.title", to: "/my/notes" }
-  ]);
-  expect(withReadNames(sections, new Map())).toBe(sections);
+  ];
+  const read = withReadNames(menus, names);
+
+  expect([read.folders[0]!.items, read.folders[0]!.folded, read.hidden.items]).toEqual([drawn, drawn, drawn]);
+  expect(withReadNames(menus, new Map())).toBe(menus);
 });
 
 test("a reader's own screen's words stand as the maker's in every language they carry none of, a unit's as they are", () => {

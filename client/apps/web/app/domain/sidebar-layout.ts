@@ -18,26 +18,40 @@ const store: SidebarLayoutStore = {
 
 /**
  * The reader's own arrangement, from the first frame where the server read it for the page, else read once the browser
- * stands. A change that is refused is told to the reader.
+ * stands. It follows the account signed in, so a shell that stands through a change of login holds the new one's. A
+ * change that is refused is told to the reader.
  */
 export function useSidebarLayout(): SidebarLayoutBook {
   const { t } = useI18n();
   const island = useIsland(t);
   const seed = useSidebarLayoutSeed();
-  const account = useUserSession().user.value?.name ?? "";
-  const answered = seed.value?.account === account ? seed.value.layout : undefined;
-  // The server renders for many readers in one process, so it keeps none of theirs.
-  const book = import.meta.client ? heldSidebarLayoutBook(account, store, answered) : sidebarLayoutBook(store, answered);
+  const { user } = useUserSession();
+  const book = computed(() => {
+    const account = user.value?.name ?? "";
+    const answered = seed.value?.account === account ? seed.value.layout : undefined;
+
+    // The server renders for many readers in one process, so it keeps none of theirs.
+    return import.meta.client ? heldSidebarLayoutBook(account, store, answered) : sidebarLayoutBook(store, answered);
+  });
+  const readUnread = () => {
+    if (!book.value.known.value && !book.value.reading.value) void book.value.read();
+  };
 
   onMounted(() => {
-    if (!book.known.value && !book.reading.value) void book.read();
+    readUnread();
+    watch(book, readUnread);
   });
 
   return {
-    ...book,
+    value: computed(() => book.value.value.value),
+    known: computed(() => book.value.known.value),
+    reading: computed(() => book.value.reading.value),
+    failure: computed(() => book.value.failure.value),
+    read: () => book.value.read(),
+    close: () => book.value.close(),
     change: async (change: SidebarChange) => {
       try {
-        await book.change(change);
+        await book.value.change(change);
       } catch (error) {
         island.fail(error, t("screens.error.sidebar_layout_failed"));
       }

@@ -7,8 +7,10 @@ import { presenceChip, roomPresence, typingPeople } from "./presence";
 import { unreadLabel, unreadShown } from "./room-list";
 import { mayRead, screenMayRead, sectionsOfPath } from "#shared/sections";
 import { ORGANIZATION_PATH } from "#shared/paths";
+import { arrangedApps, isDefaultFolder } from "#shared/sidebar-layout";
 
 import type { SectionAccessMap } from "#shared/sections";
+import type { AppFolder, DefaultFolder, SidebarLayout } from "#shared/sidebar-layout";
 import type { AvatarIndex } from "./avatars";
 import type { RoomsPresent } from "./presence";
 import type { RoomReading } from "./room-list";
@@ -315,24 +317,54 @@ export function accountUnread(t: Translate, screens: readonly Screen[], counts: 
   return said.length === 0 ? null : said.join(", ");
 }
 
-// One section of the sidebar's screens as its menu draws it: the name it is called by, and its rows, led by its name
-// as a heading.
-export interface SectionMenu {
-  name: string;
+// Apps of the sidebar as their menu draws them: their rows spread and folded, and the sum of the counts they carry.
+export interface AppsMenu {
   items: NavigationMenuItem[];
+  folded: NavigationMenuItem[];
+  count: number;
 }
 
-// The sidebar's screens: each section that holds any, a menu of its own named by its section, its screens by name
-// under its heading (docs/web.md, 「Sidebar」). Each is a menu of its own so the sidebar parts the
-// sections as it parts its other groups. A heading is a row of words alone, which the menu leaves out where the
-// sidebar is folded.
-export function sectionItems(t: Translate, path: string, live: ScreenLive = QUIET, folded = false, screens: readonly Screen[] = SCREENS, counts: ScreenCounts = {}): SectionMenu[] {
-  return screenSections(t, screens).map((section) => {
-    const name = t(section.name);
-    const rows = screenItems(t, path, live, folded, section.screens, counts);
+export interface FolderMenu extends AppsMenu {
+  folder: AppFolder;
+  name: string;
+}
 
-    return { name, items: [{ label: name, type: "label" as const }, ...rows] };
-  });
+export interface AppMenus {
+  folders: FolderMenu[];
+  hidden: AppsMenu;
+}
+
+/** What a folder is called: the reader's name for it, else the language's own word. */
+export function folderName(t: Translate, folder: AppFolder): string {
+  return folder.name ?? t(SCREEN_SECTIONS.find((section) => section.id === folder.id)?.name ?? "screens.label.folder");
+}
+
+/**
+ * The sidebar's screens in the reader's folders (docs/web.md, 「Sidebar」): each folder with the screens it shows, and
+ * the hidden ones apart. A default folder that shows none does not stand; a folder of the reader's own does.
+ */
+export function folderMenus(t: Translate, path: string, layout: SidebarLayout, live: ScreenLive = QUIET, screens: readonly Screen[] = SCREENS, counts: ScreenCounts = {}): AppMenus {
+  const apps = screens
+    .flatMap((screen): { to: string; section: DefaultFolder; screen: Screen }[] => (screen.section === "account" ? [] : [{ to: screen.to, section: screen.section, screen }]))
+    .sort((one, other) => BY_NAME.compare(t(one.screen.label), t(other.screen.label)));
+  const arranged = arrangedApps(layout, apps);
+
+  function menu(held: typeof apps): AppsMenu {
+    const shown = held.map((app) => app.screen);
+
+    return {
+      items: screenItems(t, path, live, false, shown, counts),
+      folded: screenItems(t, path, live, true, shown, counts),
+      count: shown.reduce((sum, screen) => sum + (screen.counted === true ? (counts[screen.to] ?? 0) : 0), 0)
+    };
+  }
+
+  return {
+    folders: arranged.folders
+      .filter(({ folder, apps: held }) => held.length > 0 || !isDefaultFolder(folder.id))
+      .map(({ folder, apps: held }) => ({ folder, name: folderName(t, folder), ...menu(held) })),
+    hidden: menu(arranged.hidden)
+  };
 }
 
 // Folded, a row's words are gone and it is its icon alone, so its name is handed to it as its

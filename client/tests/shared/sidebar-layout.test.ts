@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   arrangedApps,
+  carriedSidebarChange,
   changedLayout,
   FOLDERS_MOST,
   initialLayout,
@@ -11,7 +12,7 @@ import {
   readSidebarLayout
 } from "../../apps/web/shared/sidebar-layout";
 
-import type { SidebarChange, SidebarLayout } from "../../apps/web/shared/sidebar-layout";
+import type { DrawnFolder, SidebarChange, SidebarLayout, SidebarRow } from "../../apps/web/shared/sidebar-layout";
 
 // A reader's sidebar arrangement, one change at a time (docs/accounts.md, 「A person's sidebar arrangement」).
 
@@ -149,5 +150,36 @@ describe("what comes from outside", () => {
     expect(read.appFolders.map((one) => [one.id, one.apps])).toEqual([["own", ["/alpha"]], ["application", ["/delta"]], ["administration", []], ["mine", []]]);
     expect(read.roomGroups.map((group) => group.rooms)).toEqual([[1, 2], []]);
     expect(readSidebarLayout("not a document")).toEqual(initialLayout());
+  });
+});
+
+describe("a row set down in the sidebar", () => {
+  const head = (folder: string): SidebarRow => ({ kind: "folder", folder });
+  const app = (folder: string, to: string): SidebarRow => ({ kind: "app", folder, app: to });
+  const folders: DrawnFolder[] = [
+    { id: "one", order: "name", open: true, apps: ["/a", "/b"] },
+    { id: "two", order: "own", open: true, apps: ["/c", "/d"] },
+    { id: "shut", order: "own", open: false, apps: ["/e"] }
+  ];
+  const rows = [head("one"), app("one", "/a"), app("one", "/b"), head("two"), app("two", "/c"), app("two", "/d"), head("shut")];
+  const carried = (from: number, to: number) => carriedSidebarChange(rows, folders, from, to);
+
+  test("moves a folder before the one it lands above, and changes nothing where the folders keep their order", () => {
+    expect(carried(3, 0)).toEqual({ kind: "reorder", list: "appFolders", id: "two", before: "one" });
+    expect(carried(0, 6)).toEqual({ kind: "reorder", list: "appFolders", id: "one", before: null });
+    expect(carried(3, 2)).toBeNull();
+  });
+
+  test("places an app where it lands in its own folder, and nowhere new changes nothing", () => {
+    expect(carried(1, 2)).toEqual({ kind: "place-app", app: "/a", folder: "one", shown: ["/b", "/a"] });
+    expect(carried(1, 0)).toBeNull();
+    expect(carried(1, 1)).toBeNull();
+  });
+
+  test("takes an app to the folder whose head stands above it, at its place where that folder keeps an order of its own", () => {
+    expect(carried(1, 4)).toEqual({ kind: "place-app", app: "/a", folder: "two", shown: ["/c", "/a", "/d"] });
+    expect(carried(5, 1)).toEqual({ kind: "move-app", app: "/d", folder: "one" });
+    expect(carried(1, 6)).toEqual({ kind: "move-app", app: "/a", folder: "shut" });
+    expect(carried(5, 0)).toEqual({ kind: "move-app", app: "/d", folder: "one" });
   });
 });

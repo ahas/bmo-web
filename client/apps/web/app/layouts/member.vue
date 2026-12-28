@@ -22,22 +22,8 @@
       <template #default="{ collapsed }">
         <!-- Built a frame after the drawer starts to slide on a phone (docs/web.md, 「The side panel」). -->
         <AfterFirstFrame>
-          <!-- The screens' sections they may open, each a menu of its own under its heading (docs/web.md,
-               「Sidebar」). -->
-          <UNavigationMenu
-            v-for="section in screenSections"
-            :key="section.name"
-            :aria-label="section.name"
-            :items="namedWhenFolded(section.items, collapsed)"
-            :collapsed="collapsed"
-            tooltip
-            orientation="vertical"
-          >
-            <!-- A reader's own screen named in a reading keeps the maker's name in its tooltip. -->
-            <template #read-name-label="{ item }">
-              <SidebarReadName :name="String(item.label)" :original="item.original" />
-            </template>
-          </UNavigationMenu>
+          <!-- The screens in the reader's folders (docs/web.md, 「Sidebar」). -->
+          <SidebarApps :menus="appMenus" :layout="arrangement" :collapsed="collapsed" />
 
           <ContentSkeleton v-if="roomsInitial && roomsRead" :rows="3" listClass="flex flex-col" :label="$t('screens.status.rooms_loading')">
             <div class="flex h-8 items-center gap-1.5 px-2.5">
@@ -100,17 +86,19 @@ import { useRoomList, useRoomReading } from "~/domain/room-list";
 import { useRoomsPresent } from "~/domain/presence";
 import { screenAt, useConsoleScreens } from "~/domain/console-screens";
 import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access";
-import { featuredScreens, memberListsScreen, namedWhenFolded, roomItems, screensWithBundles, sectionItems } from "~/domain/screens";
+import { featuredScreens, memberListsScreen, namedWhenFolded, roomItems, folderMenus, screensWithBundles } from "~/domain/screens";
 import { namedBy, withReadNames } from "~/domain/own-screen-names";
 import { useReadScreenNames } from "~/domain/own-screen-readings";
 import { useConsoleFeatures } from "~/domain/console-features";
 import { SIDEBAR_GROUP, SIDEBAR_WIDTH } from "~/domain/sidebar-width";
+import { useLiveSidebarLayout, useSidebarLayout } from "~/domain/sidebar-layout";
+import { sameKept } from "~/domain/same-kept";
 import { useSidebarUnread } from "~/domain/sidebar-unread";
 import { useAgentAvatars } from "~/domain/agent-face";
 import { accessOf, homeFor, statedSections } from "#shared/sections";
 
+import type { AppMenus } from "~/domain/screens";
 import type { NavigationMenuItem } from "@nuxt/ui";
-import type { ReadNameSection } from "~/domain/own-screen-names";
 import type { RoomAdded } from "#shared/types";
 
 // A member's shell (docs/web.md, 「Access」): the screens units bring that they may open, the rooms they
@@ -221,7 +209,12 @@ const screens = computed(() =>
 const unread = useSidebarUnread(rooms);
 // The reader's own screens whose words carry no name in their language, named by its reading (docs/web.md, 「Sidebar」).
 const readNames = useReadScreenNames(() => bundles.value);
-const screenSections = computed<ReadNameSection[]>(() =>
-  withReadNames(sectionItems(namedBy(t, readNames.value), route.path, undefined, sidebarFolded.value, screens.value, unread.value), readNames.value)
+// The reader's own arrangement of this sidebar, and the screens as it puts them in folders (docs/web.md, 「Sidebar」).
+const arrangement = useSidebarLayout();
+
+useLiveSidebarLayout(arrangement);
+
+const appMenus = computed<AppMenus>((before) =>
+  sameKept(before, withReadNames(folderMenus(namedBy(t, readNames.value), route.path, arrangement.value.value, undefined, screens.value, unread.value), readNames.value))
 );
 </script>

@@ -3,7 +3,7 @@ import { CONSOLE_LANGUAGES } from "#shared/languages";
 import type { NavigationMenuItem } from "@nuxt/ui";
 import type { ConsoleScreen } from "#shared/console-bundles";
 import type { Translate } from "#shared/wording";
-import type { SectionMenu } from "./screens";
+import type { AppMenus, AppsMenu } from "./screens";
 
 // The names of a reader's own screens in the sidebar (docs/web.md, 「Sidebar」, the my-apps section): each in the reader's language
 // where its words carry one, else the maker's name read through the console's translator on view, the original kept in
@@ -68,21 +68,17 @@ export const READ_NAME_SLOT = "read-name" as const;
 /** A row of the sidebar whose name stands in a reading, carrying the maker's original. */
 export type ReadNameItem = NavigationMenuItem & { slot: typeof READ_NAME_SLOT; original: string };
 
-/** One section of the sidebar's screens whose rows may stand in a reading. */
-export interface ReadNameSection extends SectionMenu {
-  items: (NavigationMenuItem | ReadNameItem)[];
-}
+/** The sidebar's folders with each row whose name stands in a reading drawn through its slot, its original beside. */
+export function withReadNames(menus: AppMenus, names: ReadonlyMap<string, ReadName>): AppMenus {
+  if (names.size === 0) return menus;
 
-/** The sidebar's sections with each row whose name stands in a reading drawn through its slot, its original beside. */
-export function withReadNames(sections: SectionMenu[], names: ReadonlyMap<string, ReadName>): ReadNameSection[] {
-  if (names.size === 0) return sections;
-
-  return sections.map((section) => ({
-    ...section,
-    items: section.items.map((item) => {
+  const read = (items: NavigationMenuItem[]) =>
+    items.map((item) => {
       const name = typeof item.to === "string" ? names.get(item.to) : undefined;
 
       return name === undefined ? item : ({ ...item, slot: READ_NAME_SLOT, original: name.original } satisfies ReadNameItem);
-    })
-  }));
+    });
+  const named = <Menu extends AppsMenu>(menu: Menu): Menu => ({ ...menu, items: read(menu.items), folded: read(menu.folded) });
+
+  return { folders: menus.folders.map(named), hidden: named(menus.hidden) };
 }

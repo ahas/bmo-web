@@ -27,6 +27,7 @@ const receiver = standIn("RECEIVER", (one) => {
   if (path === `/rooms/${ROOM}/answerers`) return answer({ default: "agent-a", items: [], more: false, voice: "agent-a" });
   if (path === `/rooms/${ROOM}/messages/51`) return answer({ id: 51, agentName: "agent-a", files: [], text: "The first one. The second one." });
   if (path === `/rooms/${ROOM}/messages/53`) return answer({ id: 53, agentName: "agent-a", files: [], text: "[voice]", transcript: "The first one." });
+  if (path === `/rooms/${ROOM}/messages/58`) return answer({ id: 58, agentName: "agent-a", files: [], kind: "live-taken-back", text: "The first one." });
   if (path === `/rooms/${ROOM}/messages/52`) return answer({ id: 52, agentName: "agent-b", files: [], text: "The first one." });
   if (path === `/rooms/${ROOM}/messages/55`) return answer({ id: 55, agentName: "agent-a", files: [], text: "Unread one. Unread two." });
   if (path === `/rooms/${ROOM}/messages/56`) return answer({ id: 56, agentName: "agent-a", files: [], text: "Unread one. The first one. 🎉" });
@@ -231,6 +232,7 @@ describe("a handed turn's answer said", () => {
     voice.asked.length = 0;
 
     expect((await asked(speechRoute, message("52"))).status).toBe(404);
+    expect((await asked(speechRoute, message("58"))).status).toBe(404);
     supervisor = { ...supervisor, liveOn: false };
     expect((await asked(speechRoute, message("51"))).status).toBe(409);
     supervisor = { ...supervisor, liveOn: true };

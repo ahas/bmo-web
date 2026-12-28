@@ -1,3 +1,4 @@
+import { TAKEN_BACK_KIND } from "#shared/config";
 import { exactMessageIdOf } from "#shared/message-ids";
 import { withoutMark } from "#shared/text-marks";
 import { wording } from "#shared/wording";
@@ -9,7 +10,7 @@ import { exactMessage } from "../../../utils/receiver";
 import { requireWritableRoom } from "../../../utils/room-reach";
 
 // The answer the supervisor's own round gave to a handed turn, said in the talk's voice (docs/web.md, 「Live talk」): one
-// message of the room, and only one of the agent the talk is held with.
+// message of the room, and only one of the agent the talk is held with, never a line it took back.
 export default defineEventHandler(async (event): Promise<Response> => {
   await requireUserSession(event);
 
@@ -27,7 +28,7 @@ export default defineEventHandler(async (event): Promise<Response> => {
 
   const message = await exactMessage(chatId, messageId);
 
-  if (message.agentName !== agent.name) throw fail(404, wording("room.error.message_unknown"));
+  if (message.agentName !== agent.name || message.kind === TAKEN_BACK_KIND) throw fail(404, wording("room.error.message_unknown"));
 
   // A voice note keeps what it said in its transcript.
   return spokenMessage(agent, message.transcript?.trim() || withoutMark(markedOf(message)).words, untilLetGo(event));

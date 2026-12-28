@@ -166,14 +166,15 @@ export class RoomRinger {
     }
 
     const looking = this.deps.lookingAt(chatId);
-    const lines = await this.standing(chatId, gathered.lines);
-
-    if (lines.length === 0) {
-      return;
-    }
 
     try {
-      await this.deps.ties.ringLines(lines, async (leftOut) => {
+      await this.deps.ties.ringLines(gathered.lines, async (held) => {
+        // Asked here, since a line held for a question rings long after it was gathered.
+        const leftOut = await this.standing(chatId, held);
+
+        if (leftOut.size === 0) return new Set<string>();
+
+
         // An account looking at the room, as the lines were gathered or now, has them in front of it.
         const passedOver = new Set([...looking, ...this.deps.lookingAt(chatId)]);
         const tally = this.tallied(chatId, leftOut, passedOver.size > 0);
@@ -193,9 +194,10 @@ export class RoomRinger {
     }
   }
 
-  // The lines not taken back while they were gathered; one that cannot be checked rings.
-  private async standing(chatId: number, lines: readonly PlacedLine[]): Promise<PlacedLine[]> {
-    const taken = await Promise.all(lines.map(async (line) => {
+  // The lines about to ring that were not taken back since they were read; one that cannot be checked rings.
+  private async standing(chatId: number, lines: ReadonlyMap<PlacedLine, ReadonlySet<string>>): Promise<ReadonlyMap<PlacedLine, ReadonlySet<string>>> {
+    const asked = [...lines];
+    const taken = await Promise.all(asked.map(async ([line]) => {
       try {
         return await this.deps.takenBack(chatId, line.messageId);
       } catch (error) {
@@ -205,7 +207,7 @@ export class RoomRinger {
       }
     }));
 
-    return lines.filter((_, at) => !taken[at]);
+    return new Map(asked.filter((_, at) => !taken[at]));
   }
 
   // The room's tally with the lines about to ring counted in. The count runs on from the last notification only while

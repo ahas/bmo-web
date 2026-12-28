@@ -34,35 +34,38 @@
         </SettingsList>
       </SettingsGroup>
 
-      <SettingsList
-        v-else
-        :rows="view === null ? null : view.candidates"
-        :columns="candidateColumns"
-        :row-key="(candidate: BaseCandidate) => String(candidate.id)"
-        :fields="(candidate: BaseCandidate) => [{ label: '', text: candidate.text, shown: true }, { label: '', text: candidate.reason ?? '', shown: true }]"
-        :empty="$t('org_memory.label.review_none')"
-        :loading-label="$t('org_memory.status.loading')"
-        :failure="view === null ? failure : ''"
-        :reading="reading"
-        @retry="read"
-      >
-        <template #title="{ row }"><span class="whitespace-pre-wrap">{{ row.text }}</span></template>
-        <template #sub="{ row }">{{ typeLine(row) }}<span v-if="row.reason !== null"> · {{ row.reason }}</span><span v-if="row.source !== null"> · {{ $t("org_memory.label.review_source", { brain: row.source.name, id: row.source.memoryId.toLocaleString() }) }}</span></template>
-        <template #content-cell="{ row, query }">
-          <SearchText class="block whitespace-pre-wrap" :text="row.original.text" :query="query" />
-          <span v-if="row.original.reason !== null" class="block text-muted">{{ row.original.reason }}</span>
-        </template>
-        <template #type-cell="{ row }">{{ typeLine(row.original) }}</template>
-        <template #source-cell="{ row }">
-          <span v-if="row.original.source !== null">{{ $t("org_memory.label.review_source", { brain: row.original.source.name, id: row.original.source.memoryId.toLocaleString() }) }}</span>
-        </template>
-        <template #actions="{ row }">
-          <IconButton v-if="row.source !== null" icon="i-material-symbols-open-in-new" :label="$t('org_memory.action.open_source')" :to="`/brain/${row.source.brainId}?memory=${row.source.memoryId}`" />
-          <IconButton icon="i-material-symbols-public" :label="$t('org_memory.action.raise')" :loading="working === `raise:${row.id}`" :disabled="busy" @click="decide(row, 'raise')" />
-          <IconButton icon="i-material-symbols-bookmark-outline" :label="keepLabel(row)" :loading="working === `keep:${row.id}`" :disabled="busy" @click="ask(row, 'keep')" />
-          <IconButton icon="i-material-symbols-delete-outline" color="error" :label="$t('org_memory.action.drop')" :loading="working === `drop:${row.id}`" :disabled="busy" @click="ask(row, 'drop')" />
-        </template>
-      </SettingsList>
+      <template v-else>
+        <p v-if="reviewLine !== ''" class="break-words text-sm text-muted">{{ reviewLine }}</p>
+
+        <SettingsList
+          :rows="view === null ? null : view.candidates"
+          :columns="candidateColumns"
+          :row-key="(candidate: BaseCandidate) => String(candidate.id)"
+          :fields="(candidate: BaseCandidate) => [{ label: '', text: candidate.text, shown: true }, { label: '', text: candidate.reason ?? '', shown: true }]"
+          :empty="$t('org_memory.label.review_none')"
+          :loading-label="$t('org_memory.status.loading')"
+          :failure="view === null ? failure : ''"
+          :reading="reading"
+          @retry="read"
+        >
+          <template #title="{ row }"><span class="whitespace-pre-wrap">{{ row.text }}</span></template>
+          <template #sub="{ row }">{{ typeLine(row) }}<span v-if="row.reason !== null"> · {{ row.reason }}</span><span v-if="row.source !== null"> · {{ $t("org_memory.label.review_source", { brain: row.source.name, id: row.source.memoryId.toLocaleString() }) }}</span></template>
+          <template #content-cell="{ row, query }">
+            <SearchText class="block whitespace-pre-wrap" :text="row.original.text" :query="query" />
+            <span v-if="row.original.reason !== null" class="block text-muted">{{ row.original.reason }}</span>
+          </template>
+          <template #type-cell="{ row }">{{ typeLine(row.original) }}</template>
+          <template #source-cell="{ row }">
+            <span v-if="row.original.source !== null">{{ $t("org_memory.label.review_source", { brain: row.original.source.name, id: row.original.source.memoryId.toLocaleString() }) }}</span>
+          </template>
+          <template #actions="{ row }">
+            <IconButton v-if="row.source !== null" icon="i-material-symbols-open-in-new" :label="$t('org_memory.action.open_source')" :to="`/brain/${row.source.brainId}?memory=${row.source.memoryId}`" />
+            <IconButton icon="i-material-symbols-public" :label="$t('org_memory.action.raise')" :loading="working === `raise:${row.id}`" :disabled="busy" @click="decide(row, 'raise')" />
+            <IconButton icon="i-material-symbols-bookmark-outline" :label="keepLabel(row)" :loading="working === `keep:${row.id}`" :disabled="busy" @click="ask(row, 'keep')" />
+            <IconButton icon="i-material-symbols-delete-outline" color="error" :label="$t('org_memory.action.drop')" :loading="working === `drop:${row.id}`" :disabled="busy" @click="ask(row, 'drop')" />
+          </template>
+        </SettingsList>
+      </template>
 
       <p v-if="refusal !== ''" role="alert" class="break-words text-sm text-error">{{ refusal }}</p>
       <p v-if="view !== null && failure !== ''" role="alert" class="break-words text-sm text-error">{{ failure }}</p>
@@ -74,6 +77,7 @@
 
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
+import { formatDateClock } from "bmo-ui/app/domain/time";
 
 import { useConfirm } from "~/domain/confirm";
 
@@ -119,6 +123,22 @@ async function read(): Promise<void> {
     reading.value = false;
   }
 }
+
+// Why candidates are or are not coming: what stopped the latest pass, else the pass under way, else when it ended.
+const reviewLine = computed(() => {
+  const review = view.value?.review ?? null;
+
+  if (review === null) return "";
+  if (review.stopped === "no-classifier") return t("org_memory.status.review_no_classifier");
+  if (review.stopped === "no-answer") return t("org_memory.status.review_no_answer", { error: review.error ?? "" });
+  if (review.stopped === "full") return t("org_memory.status.review_full");
+  if (review.running || review.endedAt === null) return t("org_memory.status.review_running");
+
+  const checked = t("org_memory.status.review_checked", { when: formatDateClock(Math.floor(review.endedAt / 1000)), count: review.waiting.toLocaleString() });
+
+  // A pass can fail short of the model, which the line says beside its moment.
+  return review.error === null ? checked : `${checked} · ${review.error}`;
+});
 
 // The types a candidate carries, each by its name in the pack (the brain's `docs/design.md`, 「Raising a memory to the
 // base」); any other is named as another.

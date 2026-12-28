@@ -106,12 +106,25 @@ export interface BaseCandidate {
   source: { brainId: number; memoryId: number; name: string } | null;
 }
 
-/** The base as the tab shows it with the platform chosen: its standing memories, its candidates oldest first and the
- * topics it holds. */
+/** How the brain's latest pass for candidates came out, as its `GET /base/review` answers it. */
+export interface BaseReview {
+  running: boolean;
+  // In epoch milliseconds; null before the first pass has ended.
+  endedAt: number | null;
+  // The memories the pass left without a verdict.
+  waiting: number;
+  candidates: number;
+  stopped: "no-classifier" | "no-answer" | "full" | null;
+  error: string | null;
+}
+
+/** The base as the tab shows it with the platform chosen: its standing memories, its candidates oldest first, the
+ * topics it holds and the latest pass for candidates, null where the brain answers none. */
 export interface BaseMemoryView {
   memories: OrgMemory[];
   candidates: BaseCandidate[];
   topics: string[];
+  review: BaseReview | null;
 }
 
 /** What the administrator decides of a candidate: raised into the base, kept in its source, or dropped with its

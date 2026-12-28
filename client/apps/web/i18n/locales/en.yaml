@@ -2257,6 +2257,11 @@ org_memory:
     drop_effect: "It is not raised, and it is invalidated in {brain} as well, so nothing reads it again."
   status:
     loading: Loading organization memory…
+    review_no_classifier: "No classifier model is set, so no new candidates are raised."
+    review_no_answer: "The classifier model didn't answer, so new candidates weren't checked: {error}"
+    review_full: "Checking stopped because too many candidates are waiting. Once you decide some, it continues at the next check."
+    review_running: "Checking for new candidates…"
+    review_checked: "Last checked {when} · memories left to check: {count}"
   error:
     read_failed: "Couldn't load organization memory."
     failed: "Couldn't process organization memory."

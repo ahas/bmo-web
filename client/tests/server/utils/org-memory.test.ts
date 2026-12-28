@@ -5,12 +5,13 @@ import { globalsRestoredAfter } from "../../support/globals";
 import { answer, standIn } from "../../support/units";
 
 import { fail } from "../../../apps/web/server/utils/fail";
-import { decideCandidate, setBaseMemoryFixed } from "../../../apps/web/server/utils/base-memory";
+import { baseMemoryView, decideCandidate, setBaseMemoryFixed } from "../../../apps/web/server/utils/base-memory";
 import { acceptOrgMemory, dropOwnMemory, editOrgMemory, orgMemoryView, ownMemoryView, setOrgMemoryFixed, writeOrgMemory, writeOwnMemory } from "../../../apps/web/server/utils/org-memory";
 import { keepAttachments } from "../../../apps/web/server/utils/slots";
 import { wording } from "../../../apps/web/shared/wording";
 
 import type { SignedIn } from "../../../apps/web/server/utils/accounts";
+import type { BaseReview } from "../../../apps/web/shared/org-memory";
 
 // A unit's org memory on the org memory tab (docs/web.md, 「System and organisation」, the org memory tab): the console asks the
 // account service whether the reader writes the unit's memory before it reads or writes, names the brain write's
@@ -74,6 +75,9 @@ const memories: Record<string, unknown>[] = [
   row(401, AGENT_BRAIN, { fixed: true })
 ];
 
+const REVIEW: BaseReview = { running: false, endedAt: 2_000, waiting: 3, candidates: 1, stopped: "no-answer", error: "model unavailable" };
+let reviewServed = true;
+
 const brain = standIn("ORG_BRAIN", (call) => {
   const url = new URL(call.path, "http://brain");
 
@@ -82,6 +86,7 @@ const brain = standIn("ORG_BRAIN", (call) => {
 
     return answer({ items: id === undefined ? [] : [{ id }], more: false });
   }
+  if (call.method === "GET" && url.pathname === "/base/review" && reviewServed) return answer(REVIEW);
   if (call.method === "GET" && url.pathname === "/org-topics") return answer([{ topic: "working-hours", brainId: COMPANY_BRAIN, locked: true, memories: [] }]);
 
   const listed = /^\/brains\/(\d+)\/memories$/.exec(url.pathname);
@@ -181,6 +186,19 @@ describe("a memory that may not be overwritten", () => {
     await setBaseMemoryFixed(ADMINISTRATOR, 301, true);
 
     expect(written()).toEqual([["PUT", `/brains/${BASE_BRAIN}/memories/301/fixed`, { actorName: "writer-a", standing: "head" }]]);
+  });
+});
+
+describe("the base's review", () => {
+  const ADMINISTRATOR: SignedIn = { name: "writer-a", id: 7, administrator: true };
+
+  test("carries how the brain's latest pass came out, and none from a brain that answers none, its candidates still listed", async () => {
+    expect((await baseMemoryView(ADMINISTRATOR)).review).toEqual(REVIEW);
+
+    reviewServed = false;
+    const view = await baseMemoryView(ADMINISTRATOR);
+
+    expect([view.review, view.candidates.map((one) => one.id)]).toEqual([null, [301]]);
   });
 });
 

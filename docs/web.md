@@ -10463,11 +10463,16 @@ write's standing from its answer (`docs/boundary.md`, 「Calls the console makes
   both heads a unit and writes an org memory.
 - **With 플랫폼 전체 chosen, the tab is the base** (the brain's `docs/design.md`, 「The base」): the org brain keyed
   `platform` for both its keys, what holds for any agent anywhere, which the administrator alone writes, every write
-  carrying the standing `head`. The base is found as a unit's org brain is, and made with its first memory.
+  carrying the standing `head`. The base is found as a unit's org brain is; the brain makes it as it starts, and the
+  console makes it with its first memory where none stands.
   - **전역 기억** lists the base's standing memories as 이 조직의 기억 lists a unit's, each row with the same marks, 덮어쓰기
     금지 and 덮어쓰기 허용 among them;
     기억 추가 as the section's add opens the same memory form, less 인물 and 사내 한정, since the base holds no
     memory about a person and none of its memories is kept from a room. 전역 기억 없음 where it holds none.
+  - **A status line stands above 검토's list,** from the brain's `GET /base/review`, saying why candidates are or are
+    not coming: no classifier model set, the model not answering (with the brain's reason), too many candidates waiting,
+    a check under way, or else when the last check ended and how many memories are left, with its failure where one
+    failed. A brain that answers no such route shows no line.
   - **검토** lists the base's candidates (the brain's `docs/design.md`, 「Raising a memory to the base」), oldest first,
     its tab carrying how many: each the candidate's words, and under them, muted, its type, the model's reason and
     its source, the source brain's name and the memory's number, a link opening that memory on the brain's screen.

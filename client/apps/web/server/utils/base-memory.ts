@@ -6,7 +6,7 @@ import { unitFetch } from "./units";
 
 import type { SignedIn } from "./accounts";
 import type { BrainRow, Page } from "./org-memory";
-import type { BaseCandidate, BaseDecision, BaseMemoryView, OrgMemory, OrgMemoryDraft } from "#shared/org-memory";
+import type { BaseCandidate, BaseDecision, BaseMemoryView, BaseReview, OrgMemory, OrgMemoryDraft } from "#shared/org-memory";
 
 // The base on the organisation screen's org memory tab with the platform chosen (docs/web.md, 「System and organisation」, the org
 // memory tab; the brain's `docs/design.md`, 「The base」 and 「Raising a memory to the base」): the org brain keyed
@@ -93,14 +93,22 @@ function sourceOf(row: BrainRow): { brainId: number; memoryId: number } | null {
   return brainId === null || memoryId === null ? null : { brainId, memoryId };
 }
 
-/** The base as the tab shows it: its standing memories, its candidates oldest first with their sources' names, and its
- * topics. */
+// A brain that serves no such route answers 404.
+async function baseReview(): Promise<BaseReview | null> {
+  return unitFetch<BaseReview>(BRAIN, "/base/review", undefined, BRAIN_CALL).catch((error: { statusCode?: number }) => {
+    if (error.statusCode === 404) return null;
+    throw error;
+  });
+}
+
+/** The base as the tab shows it: its standing memories, its candidates oldest first with their sources' names, its
+ * topics and the latest pass for candidates. */
 export async function baseMemoryView(signed: SignedIn): Promise<BaseMemoryView> {
   administratorOnly(signed);
 
-  const brainId = await baseBrain();
+  const [brainId, review] = await Promise.all([baseBrain(), baseReview()]);
 
-  if (brainId === null) return { memories: [], candidates: [], topics: [] };
+  if (brainId === null) return { memories: [], candidates: [], topics: [], review };
 
   const [standing, pending] = await Promise.all([memoriesOf(brainId, { excludeTypes: NOT_STANDING }), memoriesOf(brainId, { status: "pending" })]);
   const raised = pending.filter((row) => sourceOf(row) !== null).toSorted((one, other) => one.id - other.id);
@@ -124,7 +132,8 @@ export async function baseMemoryView(signed: SignedIn): Promise<BaseMemoryView> 
   return {
     memories: standing.map(shown),
     candidates,
-    topics: [...new Set(standing.map(topicOf).filter((topic): topic is string => topic !== null))].toSorted()
+    topics: [...new Set(standing.map(topicOf).filter((topic): topic is string => topic !== null))].toSorted(),
+    review
   };
 }
 

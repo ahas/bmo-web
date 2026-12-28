@@ -80,6 +80,7 @@ export async function orgBrainAnswer(path: string, request: Request): Promise<Re
     return Response.json({ id, kind: "org" }, { status: 201 });
   }
   if (path === "/org-topics") return Response.json([]);
+  if (path === "/base/review") return Response.json({ running: false, endedAt: Date.now(), waiting: 12, candidates: 1, stopped: null, error: null });
 
   const brain = /^\/brains\/(\d+)$/.exec(path);
 

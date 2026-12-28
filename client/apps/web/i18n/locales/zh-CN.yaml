@@ -2265,6 +2265,11 @@ org_memory:
     drop_effect: "不提升，并在 {brain} 中也设为无效，任何地方都不再读取。"
   status:
     loading: 正在加载组织记忆…
+    review_no_classifier: "未设置判定模型，因此不会有新候选。"
+    review_no_answer: "判定模型没有应答，未能检查新候选：{error}"
+    review_full: "待决定的候选已满，检查已暂停。处理部分候选后，将在下次检查时继续。"
+    review_running: "正在检查新候选…"
+    review_checked: "上次检查 {when} · 待检查记忆 {count} 条"
   error:
     read_failed: 无法加载组织记忆。
     failed: 无法处理组织记忆。

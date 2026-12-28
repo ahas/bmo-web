@@ -17,6 +17,7 @@ function browser() {
   const held = new Map<string, Promise<unknown>>();
   const hearers: ((said: unknown) => void)[] = [];
   const messages: unknown[] = [];
+  // `as`: the stand-in answers the two forms of `request` a talk makes, not the library's overloads.
   const locks = {
     request(name: string, ...rest: unknown[]) {
       const granted = rest.at(-1) as () => unknown;
@@ -27,7 +28,7 @@ function browser() {
 
       return done;
     }
-  } as unknown as TalkBrowser["locks"];
+  } as TalkBrowser["locks"];
 
   // A page of the browser, framed by `framer` where one is given.
   function page(framer?: () => LiveTalks) {

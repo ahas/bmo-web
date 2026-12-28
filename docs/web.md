@@ -4568,8 +4568,13 @@ Four bounds keep it from growing forever.
   and the agent sounds from the speaker at media volume; its sound is then heard by the microphone. Changing it while
   talking opens the talk again.
 - **Beside another app's music on a phone,** by the phone and browser:
-  - Android Chrome: the music plays on through the talk, echo cancellation on too, since the talk sounds on a sound
-    context, which does not ask the phone to stop other sound.
+  - Android Chrome: while a line sounds, the other app's music is lowered, not stopped, and comes back a second after
+    the last line (`app/domain/phone-sound.ts`). A short element that is never heard loops to hold the phone's audio
+    focus, with echo cancellation on too.
+  - Android Chrome, another app's sound over a line, such as navigation guidance: the line is lowered as far as the
+    phone lowers that element, or held while the phone pauses it, and goes on afterwards, by itself after 15 s where
+    the phone never says to. A sound that asks for no audio focus is not noticed.
+  - What the phone does in call mode is not measured.
   - Android 17 and later with the screen off: the system mutes the agent's voice, since it lets a page without a media
     service sound only for a few seconds there, and Chrome starts none for a sound context.
   - iPhone Safari: the music stops while the talk is on, since Safari gives a page that uses the microphone an audio
@@ -4591,7 +4596,7 @@ Four bounds keep it from growing forever.
 - **A line sounds from its first pieces** (`app/domain/live-talk-pieces.ts`): the talk decodes the sound, Ogg/Opus or
   WAV, as it arrives and schedules it on its own sound context, starting once 0.2 s is decoded or the line has wholly
   come. Where the sound runs out under it, it goes on once 0.4 s has gathered, and each such gap is counted as `dry` in
-  the microphone's closing report. The talk uses no audio element, and a sound of another type fails.
+  the microphone's closing report. No line sounds on an audio element, and a sound of another type fails.
 - **A line whose sound breaks off**, or is answered 404 or 5xx or not at all, is asked again from its start every
   second, up to 20 times since it last gave more, and goes on past what was already decoded.
 - **The account's other devices play a talk's line with no player** (`app/domain/briefing.ts`). A `speech` briefing of

@@ -4,6 +4,7 @@ import { LIVE_WAITS } from "./live-sound";
 import { heardTime, SPECTRUM_FFT } from "./live-spectrum";
 import { PIECE_RATE, pieceSpeaker, wavDecoder } from "./live-talk-pieces";
 import { waitingPlayer } from "./live-waiting";
+import { givingWay, onAndroid, phoneDeps, phoneSound } from "./phone-sound";
 import { MICROPHONE_SETTINGS } from "#shared/live-talk";
 
 import type { Silence } from "./live-microphone";
@@ -218,6 +219,10 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     }, WATCH_EVERY_MS);
     reporting = setTimeout(() => tell("opened"), REPORT_AFTER_MS);
 
+    // Eased, so that a change of the phone's is not heard as a click.
+    const followPhone = (level: number): void => void out.gain.setTargetAtTime(level, sounding.currentTime, 0.05);
+    const spoken = onAndroid() ? givingWay(pieces, (events) => phoneSound({ ...events, level: followPhone }, phoneDeps(sounding))) : pieces;
+
     return {
       ears: {
         speaking: (on) => {
@@ -232,7 +237,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
           void vad.destroy().catch(() => {});
         }
       },
-      speaker: pieces,
+      speaker: spoken,
       waiting,
       follower,
       taps

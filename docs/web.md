@@ -700,7 +700,7 @@ nothing.
 - **A member's console stands in a shell of its own.** Its sidebar is the console's mark, the console's own
   sections they may read, the 조직 and 마켓플레이스 entries under 시스템 서비스 where they hold a user of the account service, and the
   screens units bring that they may open, in the sidebar's sections (「Sidebar」), their rooms and the user menu: no agents
-  block, nodes or search (its sidebar's top row holds the arrange button alone), no queue panel, question bar or briefing player, and nothing in it reports which room
+  block, nodes or search (its sidebar's top row, while the order is not being changed, holds the arrange button alone), no queue panel, question bar or briefing player, and nothing in it reports which room
   the tab shows. Its sidebar hears the bot's stream for
   one thing, a message landing in one of their rooms, which moves the room's unread count and place
   (「Sidebar」).
@@ -1885,8 +1885,11 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   `ContentSearch` as a command palette. Ctrl+K (⌘K on a Mac) opens and closes it from anywhere, in a text box
   too; nothing else in the console takes that key. Folded to icons, the button is the search icon alone with
   its name as a tooltip; in the phone drawer it takes the row's width. At the right end of that row stands an icon
-  button opening the settings' 사이드바 section (「Settings」), under the search icon where the sidebar is folded, and
-  in a shell with no search it stands in the row alone. The console has no `@nuxt/content`:
+  button, 사이드바 정리, under the search icon where the sidebar is folded and alone in a shell with no search. It
+  starts changing the order where the sidebar stands (「Changing an order」): in the same place it reads 완료 and
+  ends it, the search gives way to 순서 변경 중 and a button to the settings' 사이드바 section (「Settings」), and the
+  row keeps its height. Pressed on a folded sidebar it unfolds it first. Closing the phone's drawer, folding the
+  sidebar or leaving the shell ends it too, and no browser keeps it. The console has no `@nuxt/content`:
   the module's `content` switch registers the two components, and the palette is handed its groups directly.
   - It finds what the sidebar lists: the screens, each tab a screen keeps in its address as an entry under
     that screen, the rooms and every agent in its branch — so a worker the owner adds is found the moment it
@@ -1973,7 +1976,7 @@ Four groups.
     first, a to z with case set aside, then Hangul, ㄱ to ㅎ.
   - **A folder shows only what the reader may open.** A folder of section with no screen to show does not stand; a
     folder of the reader's own stands empty.
-  - **A screen is moved by its handle,** a head carrying its folder and a row carrying its screen, an app let go on
+  - **A screen is moved by its handle, which stands only while the order is being changed,** a head carrying its folder and a row carrying its screen, an app let go on
     a folded head going into it; or by a right press or a held finger on it, whose menu hides it or moves it to
     another folder or a new one.
   - **Hidden screens stand under 숨긴 앱 보기** at the foot of the folders, which carries the sum of their counts and
@@ -2135,7 +2138,7 @@ Four groups.
   - **One line in the border colour parts the reader's pinned rooms from the rest,** no row of its own and no place a
     carry lands on.
   - **A room is pinned for the reader by carrying its row into 고정됨 and let go by carrying it out,** by the handle
-    at its left (「Changing an order」), or from the room's menu (「A room's menu in a room list」). A row carried within
+    at its left while the order is being changed (「Changing an order」), or from the room's menu (「A room's menu in a room list」). A row carried within
     고정됨 is reordered, and one moved within the rest changes nothing. A room pinned or let go by a carry is said to a
     reader of the screen. No room is carried while the sidebar is folded.
   - **While a row is carried every room stands where it stood,** whatever is read, pinned elsewhere or removed
@@ -2501,6 +2504,9 @@ Four groups.
 - **A row whose place is settled stands no handle, only the room one would take,** so the rows' names start on one
   line down the list; where nothing in the group may be carried at all, the room goes with the handles. Such a row
   never slides and nothing lands on it, and it stands before or after the rows that move, never between them.
+- **The sidebar stands its handles only while its order is being changed** (「Sidebar」). Otherwise no row has a
+  handle or the room of one, and the names take that width. Changing it opens each handle's box by width alone, over
+  `unfold`, so a row keeps its height and place; a press on a row's link does nothing meanwhile.
 - **A set-down sends the whole order as it lands,** wherever that list keeps it: the agency for the platform's Claude
   accounts, the logins and keys a person brings and a row's roads, a repository's prefix documents, a supervisor's stage chain and
   an organisation's catalogue, the bot for a queue line of the TODO panel. The rooms a reader pins for themselves send

@@ -20,7 +20,7 @@
       </template>
 
       <template #default="{ collapsed }">
-        <SidebarTopRow :collapsed="collapsed">
+        <SidebarTopRow :collapsed="collapsed" @unfold="sidebarFolded = false">
           <UContentSearchButton :collapsed="collapsed" :tooltip="collapsed" :class="collapsed ? 'shrink-0' : 'min-w-0 flex-1'" />
         </SidebarTopRow>
         <!-- The rest is built a frame after the drawer starts to slide on a phone (「The side panel」). -->
@@ -48,40 +48,41 @@
           <p v-if="agentsAsked && agentsFailed" class="text-sm text-error">{{ $t("screens.error.agents_failed") }}</p>
           <!-- A closed branch keeps its list mounted, so a row folded under it stands in the state it was
                left when the branch opens again (docs/web.md, 「Sidebar」). -->
-          <UNavigationMenu
-            v-if="agentsAsked"
-            v-model="openGroups"
-            :items="namedWhenFolded(agentItems, collapsed)"
-            :collapsed="collapsed"
-            tooltip
-            popover
-            orientation="vertical"
-            :unmount-on-hide="false"
-          >
-            <!-- An entry at work turns its mark around its own picture, so the name loses no width to it and a face
-                 stays seen inside it; the line's end keeps a role's count of its runs and the chevron alone. -->
-            <template #item-leading="{ item, ui, active }">
-              <SidebarBusyMark v-if="item.avatar || item.icon" :busy="item.busy === true" :folded="collapsed">
-                <!-- An agent's face is drawn by the one profile-photo component, held no press here: the row opens the
-                     agent, and on the agent's own screen its bar already opens the picture; a name stands the busy round
-                     inside it (docs/web.md, 「Profile photos」). -->
-                <ProfilePhoto
-                  v-if="item.avatar"
-                  :face="item.avatar"
-                  :name="String(item.label)"
-                  :enlarge="false"
-                  :size="(ui.linkLeadingAvatarSize() as AvatarProps['size'])"
-                  data-slot="linkLeadingAvatar"
-                  :class="ui.linkLeadingAvatar({ active })"
-                />
-                <UIcon v-else-if="item.icon" :name="item.icon" data-slot="linkLeadingIcon" :class="ui.linkLeadingIcon({ active })" />
-              </SidebarBusyMark>
-            </template>
-            <template #item-trailing="{ item, ui, active }">
-              <UBadge v-if="typeof item.badge === 'object'" v-bind="item.badge" />
-              <UIcon v-if="item.children?.length" :name="appConfig.ui.icons.chevronDown" data-slot="linkTrailingIcon" :class="ui.linkTrailingIcon({ active })" />
-            </template>
-          </UNavigationMenu>
+          <div v-if="agentsAsked" @click.capture="stayWhileArranging">
+            <UNavigationMenu
+              v-model="openGroups"
+              :items="namedWhenFolded(agentItems, collapsed)"
+              :collapsed="collapsed"
+              tooltip
+              popover
+              orientation="vertical"
+              :unmount-on-hide="false"
+            >
+              <!-- An entry at work turns its mark around its own picture, so the name loses no width to it and a face
+                   stays seen inside it; the line's end keeps a role's count of its runs and the chevron alone. -->
+              <template #item-leading="{ item, ui, active }">
+                <SidebarBusyMark v-if="item.avatar || item.icon" :busy="item.busy === true" :folded="collapsed">
+                  <!-- An agent's face is drawn by the one profile-photo component, held no press here: the row opens the
+                       agent, and on the agent's own screen its bar already opens the picture; a name stands the busy round
+                       inside it (docs/web.md, 「Profile photos」). -->
+                  <ProfilePhoto
+                    v-if="item.avatar"
+                    :face="item.avatar"
+                    :name="String(item.label)"
+                    :enlarge="false"
+                    :size="(ui.linkLeadingAvatarSize() as AvatarProps['size'])"
+                    data-slot="linkLeadingAvatar"
+                    :class="ui.linkLeadingAvatar({ active })"
+                  />
+                  <UIcon v-else-if="item.icon" :name="item.icon" data-slot="linkLeadingIcon" :class="ui.linkLeadingIcon({ active })" />
+                </SidebarBusyMark>
+              </template>
+              <template #item-trailing="{ item, ui, active }">
+                <UBadge v-if="typeof item.badge === 'object'" v-bind="item.badge" />
+                <UIcon v-if="item.children?.length" :name="appConfig.ui.icons.chevronDown" data-slot="linkTrailingIcon" :class="ui.linkTrailingIcon({ active })" />
+              </template>
+            </UNavigationMenu>
+          </div>
         </AfterFirstFrame>
       </template>
 
@@ -176,6 +177,7 @@ import { ROSTER_TAB } from "~/domain/roster";
 import { useModelNames } from "~/domain/model-names";
 import { useSideOpener, useSideTab } from "~/domain/side-panel";
 import { useKeptDrawer } from "~/domain/kept-drawer";
+import { endArrangingWith, useSidebarArranging } from "~/domain/sidebar-arranging";
 import { provideConsoleSidePanel } from "~/domain/side-lend";
 import { provideConsoleEditors } from "~/domain/editor-lend";
 import { provideConsolePanels } from "~/domain/panel-lend";
@@ -296,6 +298,8 @@ onMounted(() => nextTick(openAskedTodo));
 // Whether the sidebar stands folded. The menu's rows are built from it: a folded row is its icon
 // alone, and a mark it carries is drawn over that icon rather than given a cell of its own.
 const sidebarFolded = ref(false);
+endArrangingWith(open, sidebarFolded);
+const { stayWhileArranging } = useSidebarArranging();
 // The list is followed as it stands, so a login's screens, read as it signs in while this shell already stands,
 // stand in the sidebar, the search and the user menu at once (docs/web.md, 「Access」).
 // This shell stands for the platform administrator, whose member layouts never serve: a deployment's feature leaves

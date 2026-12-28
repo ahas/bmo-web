@@ -1205,6 +1205,7 @@ screens:
     find: 画面・ルーム・エージェントを検索
     find_agent: "エージェントを検索"
   status:
+    arranging: "順序を変更中"
     no_agents_to_show: "エージェントなし"
     agents_loading: エージェント一覧を読み込み中…
     disconnected: 切断
@@ -1231,6 +1232,8 @@ screens:
     group_edit: "名前と色"
     group_menu: "グループ {name} のメニュー"
     arrange_sidebar: "サイドバーを整理"
+    arrange_done: "完了"
+    arrange_in_settings: "設定で詳しく整理"
     reset_sidebar: "初期状態に戻す"
   error:
     agents_failed: エージェント一覧の取得に失敗

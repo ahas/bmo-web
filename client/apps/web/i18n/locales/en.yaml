@@ -1205,6 +1205,7 @@ screens:
     find: "Find a screen, room or agent"
     find_agent: "Find an agent"
   status:
+    arranging: "Changing the order"
     no_agents_to_show: "No agents"
     agents_loading: Loading agents…
     disconnected: Disconnected
@@ -1231,6 +1232,8 @@ screens:
     group_edit: "Name and colour"
     group_menu: "Menu of group {name}"
     arrange_sidebar: "Arrange sidebar"
+    arrange_done: "Done"
+    arrange_in_settings: "Arrange in settings"
     reset_sidebar: "Reset to the start"
   error:
     agents_failed: "Couldn't load agents"

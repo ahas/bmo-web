@@ -20,7 +20,7 @@
       </template>
 
       <template #default="{ collapsed }">
-        <SidebarTopRow :collapsed="collapsed" />
+        <SidebarTopRow :collapsed="collapsed" @unfold="sidebarFolded = false" />
         <!-- Built a frame after the drawer starts to slide on a phone (docs/web.md, 「The side panel」). -->
         <AfterFirstFrame>
           <!-- The screens in the reader's folders (docs/web.md, 「Sidebar」). -->
@@ -72,6 +72,7 @@ import { provideConsoleRoomUnread } from "~/domain/room-unread-offer";
 import { provideConsoleTitleBar, useTitleBarTarget } from "~/domain/title-bar";
 import { useSideOpener, useSideTab } from "~/domain/side-panel";
 import { useKeptDrawer } from "~/domain/kept-drawer";
+import { endArrangingWith } from "~/domain/sidebar-arranging";
 import { provideConsoleSidePanel } from "~/domain/side-lend";
 import { provideConsoleEditors } from "~/domain/editor-lend";
 import { provideConsolePanels } from "~/domain/panel-lend";
@@ -171,6 +172,7 @@ const { t } = useI18n();
 const open = ref(false);
 const sidebarDrawer = useKeptDrawer(open);
 const sidebarFolded = ref(false);
+endArrangingWith(open, sidebarFolded);
 
 // Their rooms, each with how many of its messages they have not read, read again whenever a message lands in one
 // of them: the one news of the stream this shell hears (docs/web.md, 「Sidebar」).

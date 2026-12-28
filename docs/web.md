@@ -12007,12 +12007,12 @@ title bar」), its people directory and the members of the reader's company.
   setting, each only for a screen the reader's role opens and no setting turns off; `*` while some unit has not
   answered (its first ask still out, or no response yet from a unit that has brought no bundle) or the attachments
   are not read; and `my-` where the reader's own screens could not be read.
-- **An open page follows that word.** While a shell stands, the browser reads the list again on `console-bundles`
-  and each time the tab's stream opens, and merges what it reads over
-  what the same login read. A failed read, and one whose header names a screen or `my-`, is tried again a few
-  times; `*` alone is not, since the console says the word when the last unit answers. In the merge a screen the answer does not name stays while the header says it may lack it, and the
-  screen the reader stands on stays until they leave it; a screen whose bundle is loaded keeps the module and
-  stylesheet it was loaded from. A member's section permissions are read again where the list names a section they
+- **An open page follows that word.** While a shell stands, the browser reads the list again on `console-bundles` and
+  each time the tab's stream opens, and merges what it reads over what the same login read. A failed read, and one
+  whose header names a screen or `my-`, is tried again a few times; `*` alone is not, since the console says the word
+  when the last unit answers. In the merge a screen the answer does not name stays while the header says it may lack
+  it, and the screen the reader stands on stays until they leave it; a screen whose bundle is loaded keeps the module
+  and stylesheet it was loaded from. A member's section permissions are read again where the list names a section they
   do not hold.
 - **A screen that is an app is handed only to a reader it stands on for,** the console's own policy over the
   contract's offer (bmo-ui's `docs/console-bundles.md`, 「Roles and the owner key」). A bundle's screen is an app where

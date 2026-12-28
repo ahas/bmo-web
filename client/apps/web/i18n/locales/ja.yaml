@@ -1198,6 +1198,9 @@ screens:
     screen_unreachable: サービスが応答していません。
     screen_unfit: コンソールとバージョンが合わないため開けません。
     pc_off: PCの電源が切れているため開けません。
+    sidebar_layout_failed: "サイドバーの整理を保存できませんでした。"
+    sidebar_layout_shape: "サイドバーの変更リクエストの形式が正しくありません。"
+    sidebar_layout_too_large: "フォルダーとグループはそれぞれ{folders}個、1つの一覧は{entries}件、名前は{name}文字までです。"
     tab_state_too_large: タブの状態が大きすぎます。
   aria:
     room_typing: 入力中

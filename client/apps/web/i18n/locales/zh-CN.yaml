@@ -1198,6 +1198,9 @@ screens:
     screen_unreachable: 服务无响应。
     screen_unfit: 与控制台版本不匹配，无法打开。
     pc_off: 电脑已关机，无法打开。
+    sidebar_layout_failed: "无法保存侧边栏整理。"
+    sidebar_layout_shape: "侧边栏更改请求的格式不正确。"
+    sidebar_layout_too_large: "文件夹和分组各最多 {folders} 个，单个列表最多 {entries} 项，名称最多 {name} 个字符。"
     tab_state_too_large: 标签页状态过大。
   aria:
     room_typing: 正在输入

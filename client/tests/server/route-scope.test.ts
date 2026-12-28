@@ -148,6 +148,15 @@ describe("a console route as another user meets it", () => {
     }
   });
 
+  // docs/accounts.md, 「A person's sidebar arrangement」: without these a member could not keep one.
+  test("a member reads and changes their own sidebar arrangement", async () => {
+    session = { user: { name: "member", id: 2 }, sid: "bmo.sid=member", administrator: false };
+
+    for (const method of ["GET", "PATCH"]) {
+      expect(await answer({ file: `sidebar-layout.${method.toLowerCase()}`, method, path: "/api/sidebar-layout" })).toBe(200);
+    }
+  });
+
   // docs/accounts.md, 「A person's BMO profile」: the account service decides who may change a BMO profile, so the
   // console's scope lets every member with the account section reach their own and every member reach a company's.
   test("a member reaches their own BMO profile and asks of a company's, the account service deciding", async () => {

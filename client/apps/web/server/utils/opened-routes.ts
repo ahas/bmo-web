@@ -345,6 +345,9 @@ export const openedRoutes: readonly OpenedRoute[] = [
   // The rooms a reader pinned for themselves, each login's own (docs/accounts.md, 「A person's own pinned rooms」).
   section(ACCOUNT, "GET", /^\/api\/pinned-rooms$/),
   section(ACCOUNT, "PATCH", /^\/api\/pinned-rooms$/),
+  // How a reader arranged their own sidebar, each login's own (docs/accounts.md, 「A person's sidebar arrangement」).
+  section(ACCOUNT, "GET", /^\/api\/sidebar-layout$/),
+  section(ACCOUNT, "PATCH", /^\/api\/sidebar-layout$/),
   // Whose sender is the account's and the room's; the account is what every reader keeps.
   section(ACCOUNT, "GET", /^\/api\/owner$/),
   // The people directory, its members list, a person's page and the organisations the room's

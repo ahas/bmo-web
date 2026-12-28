@@ -91,6 +91,8 @@
   - A room pinned for every reader → 모두에게 고정, 모두에게서 고정 해제; one a reader pins for themselves → 내 고정,
     내 고정 해제. Their run in the sidebar → 고정됨, empty → 고정된 방 없음, the rest empty → 고정되지 않은 방 없음. Never
     상단 고정, 즐겨찾기, 북마크.
+- how a reader arranged their own sidebar → 사이드바 정리: 사이드바 정리를 저장하지 못했습니다. A folder of apps or rooms → 폴더, a room
+  group → 그룹. Never 배치, 레이아웃, 서랍.
 - sticker → 스티커: 스티커, 스티커 보내기, 스티커를 보내지 못했습니다. Never 씰, 붙임, 이모지 그림.
 - a location a message shares → 위치: 위치, 실시간 위치 while its sender goes on sharing it. Never 로케이션, 좌표 as its
   name.

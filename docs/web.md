@@ -4695,7 +4695,12 @@ The console's server judges sign-in, the right to change the room and its live a
 opens the receiver's `POST /rooms/{roomId}/live-talks` and the voice engine's `GET /hearing-streams` with the
 supervisor's waits and no language, so what is said is written in the language spoken, and lets the talk go (`DELETE`)
 with the last socket of it. A supervisor with no waits opens none.
-While the browser's sound comes, the talk is renewed at the receiver (`PUT` of the same path) every five seconds.
+While a socket of the talk is open, sound or none, the talk is renewed at the receiver (`PUT` of the same path) every
+five seconds.
+
+- **A lost socket is told from an ended talk.** A close with 1000, 1001 or 1005 is its person's, and the `DELETE`
+  says `lost: false` where any socket of the talk closed so; every other close, the server's own among them, says
+  `lost: true`.
 
 - **A socket that cannot be served** says how it may be asked again. A console that has not yet read the attached
   services, or whose accounts do not answer, closes 1013; a receiver that answers the opening 5xx or not at all closes
@@ -4706,7 +4711,8 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
   frame (`LiveSocketWord` of `shared/live-talk.ts`): `over` and `cut {messageId, seconds}` as speech begins over the
   agent's voice, in that order, `uncut` where no part is to take them; `sounded {messageId, agoMs, playMs}` as a line
   first sounds, which the console's server tells the receiver at once (`live-lines/{messageId}/sounded`); and
-  `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`).
+  `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`); and
+  `beat {n, sleptMs, unmadeMs, hidden, offline, broke}`, answered at once with `beat {n}`.
 - **`over` and `cut` belong to the first part whose sound ends past where they were said.** `over` sends the pack's
   short words of agreement as `passing`, so a part of nothing else is not kept. Every part sends the same words as
   `agreements`, so a part of nothing else is kept and holds no line.
@@ -4718,7 +4724,7 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
   change. An answer without `lines` sends nothing, and an empty list clears them. They are held in the socket's memory
   alone and never reach the browser.
 - **The server sends** `ready`, `speaking {on}`, `partial {text, voice}`,
-  `part {messageId, text, voice, held, to}`, `stages {messageId, stages}`, `quiet {to}` and
+  `part {messageId, text, voice, held, to}`, `stages {messageId, stages}`, `quiet {to}`, `beat {n}` and
   `failed {code, reason?, to?}`
   (`LiveSocketEvent`). `voice` is `{number, speaker, unknown, settled}`. `speaking` and `quiet` follow the parts told
   before them. A `failed` ends the talk only where the socket then closes.
@@ -4730,11 +4736,19 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
   502, 503 or 504, is made again every half second for 30 s, the ones after it waiting.
 - **The receiver is told of the hearing**: `live-hearing` on as `speaking` begins and again after a part whose speaker
   speaks on, from where that part ended, and off at `speaking` false once the parts before it are posted; `live-rests` for a part the hearing says `rested`.
+- **A backlog is answered once.** A part told 2 s or more behind the sound received (`timings.behindMs`) with no more
+  to come is posted with `more: true`; `live-rests` is told of the last such part once a `quiet` reaches the samples
+  received as it was told, unless a part followed it.
 - **Sound sent again that was kept** reaches the hearing stream as silence: the receiver answers the opening with
   `kept`, the sample its parts reach, and the server, once what an earlier socket of the talk was posting is posted,
   silences what lies before it. A part is posted with its `end` and a sound with its `start` and `end` in all the
   talk's sound, by which and by its `id` the receiver keeps each once.
 - **A closed socket** ends the talk's hearing, and speech no `part` has covered is dropped.
+- **Where sound stopped is logged**, times and codes alone. A talk's last sound is held across its sockets, and the
+  first beat after sound returns from a stop of 2 s or more logs `where`: `phone` where the browser's `sleptMs` or
+  `unmadeMs` is at least half the stop; else `console` where the server's timer ran that late, the last socket closed
+  1011 or 1013, or the server started since the talk's sound was last sent; else `network`. Every socket's close logs
+  its code, how long it stood and how long since its last sound.
 
 
 ### Room screen

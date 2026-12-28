@@ -82,7 +82,20 @@ export type LiveSocketWord =
   // A line began to sound `agoMs` ago, its first sound having been held `playMs` before it played.
   | { type: "sounded"; messageId: ExactMessageId; agoMs: number; playMs: number }
   // A line's sound could not be played, or ran out while it played.
-  | { type: "voice-fault"; messageId: ExactMessageId; code: VoiceFault };
+  | { type: "voice-fault"; messageId: ExactMessageId; code: VoiceFault }
+  | ({ type: "beat" } & LiveBeat);
+
+/** What the browser says of itself each second, answered by its `n`: since the beat before, the longest its own timer
+ * stood still and the longest its microphone made no sound, whether the page was hidden or offline, and the code the
+ * socket before this one closed with. */
+export interface LiveBeat {
+  n: number;
+  sleptMs: number;
+  unmadeMs: number;
+  hidden: boolean;
+  offline: boolean;
+  broke: number | null;
+}
 
 export const VOICE_FAULTS = ["broken", "dry"] as const;
 
@@ -127,6 +140,7 @@ export type LiveSocketEvent =
   | { type: "stages"; messageId: ExactMessageId; stages: LiveStages }
   // No part still to be told holds any sound before the sample `to`.
   | { type: "quiet"; to: number }
+  | { type: "beat"; n: number }
   // `to` as a part's, where a part was not kept.
   | { type: "failed"; code: string; reason?: string; to?: number };
 

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, setSystemTime, test } from "bun:test";
+import { afterAll, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 
 import "../../support/nitro";
 import { globalsRestoredAfter } from "../../support/globals";
@@ -44,6 +44,8 @@ const parts: FormData[] = [];
 const sounds: FormData[] = [];
 const talks: { method: string; body: unknown }[] = [];
 const renewals: unknown[] = [];
+// What a renewal's answer waits for.
+let renewalHeld: Promise<void> | null = null;
 // The statuses the next openings and parts are refused with.
 const refusedOpenings: number[] = [];
 const refusedParts: number[] = [];
@@ -70,6 +72,7 @@ const receiver = Bun.serve({
     if (path === `/rooms/${ROOM}/live-talks`) {
       if (request.method === "PUT") {
         renewals.push(await request.json());
+        await renewalHeld;
         if (lost === 0) return answer({});
 
         lost -= 1;
@@ -328,7 +331,7 @@ describe("a live talk's socket", () => {
 
     socket.close();
     await until(() => talks.length === 3);
-    expect(talks[2]).toEqual({ method: "DELETE", body: { account: 1, since: 1000 } });
+    expect(talks[2]).toEqual({ method: "DELETE", body: { account: 1, since: 1000, lost: false } });
   });
 
   test("tells the receiver of the hearing after the parts before its end, of a rested part and of a line heard", async () => {
@@ -434,34 +437,165 @@ describe("a live talk's socket", () => {
       lines = undefined;
     }
   });
-  test("renews the talk only while its sound comes, and opens it again where the receiver forgot it", async () => {
-    const { socket, heard } = opened(tester);
+  test("renews the talk while its socket is open, sound or none, and neither renews nor opens it again once closed", async () => {
+    const pace = LIVE_PACE.renewEveryMs;
+    const logged = spyOn(console, "info").mockImplementation(() => undefined);
+    const gate = Promise.withResolvers<void>();
 
-    await until(() => heard.some((event) => event.type === "ready"));
-    talks.length = 0;
-    renewals.length = 0;
+    LIVE_PACE.renewEveryMs = 20;
 
     try {
+      const { socket, heard } = opened(tester);
+
+      await until(() => heard.some((event) => event.type === "ready"));
+      talks.length = 0;
+      renewals.length = 0;
+      await until(() => renewals.length >= 2);
+      expect(renewals[0]).toMatchObject({ account: 1, since: 1000 });
+
+      lost = 1;
+      await until(() => talks.length === 1);
+      expect(talks[0]!.method).toBe("POST");
+
+      // Closed while a renewal is unanswered, which is then told the talk is gone.
+      renewalHeld = gate.promise;
+
+      const before = renewals.length;
+
+      await until(() => renewals.length > before);
+      lost = 1;
+      logged.mockClear();
+      socket.close();
+      await until(() => logged.mock.calls.some(([line]) => String(line).includes("socket closed")));
+      gate.resolve();
+      await until(() => talks.length === 2);
+
+      const renewed = renewals.length;
+
+      await Bun.sleep(60);
+      expect(renewals).toHaveLength(renewed);
+      expect(talks.map((one) => one.method)).toEqual(["POST", "DELETE"]);
+    } finally {
+      LIVE_PACE.renewEveryMs = pace;
+      renewalHeld = null;
+      lost = 0;
+      gate.resolve();
+      logged.mockRestore();
+    }
+  });
+
+  test("lets a talk go as lost where its connection broke, and as ended where its person closed any socket of it", async () => {
+    const logged = spyOn(console, "info").mockImplementation(() => undefined);
+    const closes = (): number => logged.mock.calls.filter(([line]) => String(line).includes("socket closed")).length;
+    const standing = async () => {
+      const one = opened(tester, "since=2000");
+
+      await until(() => one.heard.some((event) => event.type === "ready"));
+
+      return one;
+    };
+    const letGoAs = async (close: () => void) => {
+      talks.length = 0;
+      close();
+      await until(() => talks.some((one) => one.method === "DELETE"));
+
+      return (talks.find((one) => one.method === "DELETE")!.body as { lost: boolean }).lost;
+    };
+
+    try {
+      const ended = await standing();
+
+      expect(await letGoAs(() => ended.socket.close())).toBe(false);
+
+      const broken = await standing();
+
+      expect(await letGoAs(() => broken.socket.terminate())).toBe(true);
+
+      // The old socket of a reconnected talk is noticed gone only after its person ended the talk on the new one.
+      const old = await standing();
+      const next = await standing();
+      const before = closes();
+
+      next.socket.close();
+      await until(() => closes() === before + 1);
+      expect(await letGoAs(() => old.socket.terminate())).toBe(false);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  test("posts a part of a backlog with more to come, and rests the last once the hearing has caught up", async () => {
+    const { socket, heard } = opened(tester, "since=3000");
+    const words = (type: string): number => heard.filter((event) => event.type === type).length;
+    const late = (id: number, from: number, to: number, behindMs: number) => JSON.stringify({ type: "part", id, text: `part ${id}`, from, to, more: false, timings: { behindMs } });
+    const quiet = async (to: number, nth: number) => {
+      hearing.socket!.send(JSON.stringify({ type: "quiet", to }));
+      await until(() => words("quiet") === nth);
+    };
+
+    await until(() => words("ready") === 1);
+    parts.length = 0;
+    told.length = 0;
+
+    const frames = hearing.frames.length;
+
+    socket.send(samples(1, 2, 3, 4, 5, 6, 7, 8));
+    await until(() => hearing.frames.length > frames);
+    hearing.socket!.send(late(30, 0, 2, 4000));
+    hearing.socket!.send(late(31, 2, 4, 3000));
+    await quiet(4, 1);
+    await quiet(8, 2);
+    await quiet(8, 3);
+    socket.send(samples(9, 10));
+    await until(() => hearing.frames.length > frames + 1);
+
+    const live = late(32, 8, 10, 100);
+
+    hearing.socket!.send(live);
+    await quiet(10, 4);
+
+    expect(parts.map((form) => (JSON.parse(String(form.get("part"))) as { more: boolean }).more)).toEqual([true, true, false]);
+    expect(parts[2]!.get("part")).toBe(live);
+
+    const rests = told.filter(([, path]) => path === "live-rests").map(([, , body]) => (JSON.parse(body!) as { messageId: number }).messageId);
+
+    expect(rests).toEqual([nextMessage - 2]);
+    socket.close();
+  });
+
+  test("answers each beat by its number, and logs the gap the sound is back from", async () => {
+    const logged = spyOn(console, "info").mockImplementation(() => undefined);
+    const { socket, heard } = opened(tester, "since=4000");
+    const beats = () => heard.filter((event) => event.type === "beat");
+    const beat = (n: number, broke: unknown = null) => socket.send(JSON.stringify({ type: "beat", n, sleptMs: 0, unmadeMs: 0, hidden: false, offline: false, broke }));
+    const frames = hearing.frames.length;
+
+    try {
+      await until(() => heard.some((event) => event.type === "ready"));
+
       const start = Date.now();
 
       setSystemTime(new Date(start));
       socket.send(samples(1));
+      await until(() => hearing.frames.length === frames + 1);
+      setSystemTime(new Date(start + 3_000));
       socket.send(samples(2));
-      await until(() => renewals.length === 1);
-      expect(renewals[0]).toMatchObject({ account: 1, since: 1000 });
+      // Words where a number belongs, which is neither answered nor logged.
+      beat(1, "what was said");
+      beat(2);
+      await until(() => beats().length === 1);
+      expect(beats()).toEqual([{ type: "beat", n: 2 }]);
 
-      lost = 1;
-      setSystemTime(new Date(start + LIVE_PACE.renewEveryMs));
-      socket.send(samples(3));
-      await until(() => renewals.length === 3);
-      expect(talks.map((one) => one.method)).toEqual(["POST"]);
+      const gaps = logged.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("sound gap"));
+
+      expect(gaps).toHaveLength(1);
+      expect(gaps[0]).toContain('"gapMs":3000');
+      expect(gaps[0]).not.toContain("what was said");
     } finally {
       setSystemTime();
+      socket.close();
+      logged.mockRestore();
     }
-
-    socket.close();
-    await until(() => talks.length === 2);
-    expect(renewals).toHaveLength(3);
   });
 
   test("ends a talk the receiver refuses, and has one it does not serve opened again", async () => {

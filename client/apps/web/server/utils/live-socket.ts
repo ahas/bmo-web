@@ -7,6 +7,7 @@ import { wordingIn } from "#shared/wording";
 import { attachmentsStand } from "./console-manifests";
 import { exactJson, exactJsonText } from "./exact-json";
 import { askedLanguage } from "./languages";
+import { joinedBeats, liveGaps } from "./live-gaps";
 import { liveAgent, ownRoomSupervisor } from "./live-talk";
 import { speakerOf } from "./console-rooms";
 import { cookiesOf, signedIn } from "./bundle-relay";
@@ -19,7 +20,7 @@ import { sectionAccessOf } from "./section-access";
 import { SPEECH_SLOT } from "./slots";
 import { unitAt, unitHeaders } from "./units";
 
-import type { LiveHeard, LiveSocketEvent, LiveSocketWord, LiveStages, LiveVoice } from "#shared/live-talk";
+import type { LiveBeat, LiveHeard, LiveSocketEvent, LiveSocketWord, LiveStages, LiveVoice } from "#shared/live-talk";
 import type { ExactMessageId } from "#shared/types";
 import type { SignedIn } from "./accounts";
 import type { LiveAgent } from "./live-talk";
@@ -45,11 +46,15 @@ const SAMPLE_RATE = 16_000;
 const UNAUTHORIZED = 1008;
 const FAILED = 1011;
 const TRY_AGAIN = 1013;
+// The closes a person's own ending of a talk gives: every other is a lost connection.
+const ENDED: ReadonlySet<number> = new Set([1000, 1001, 1005]);
+// A part cut this far behind the sound received is one of a backlog.
+const BEHIND_MS = 2_000;
 const MESSAGE_ID: ReadonlySet<string> = new Set(["messageId"]);
 // A sound that is no speech may be told after a part it began before, so this much is held behind a part's end.
 const KEPT_BEHIND = 30 * SAMPLE_RATE;
 
-/** How often a talk whose sound comes is renewed, and how a part the receiver was not there for is posted again. */
+/** How often a talk with an open socket is renewed, and how a part the receiver was not there for is posted again. */
 export const LIVE_PACE = { renewEveryMs: 5_000, repostEveryMs: 500, repostForMs: 30_000 };
 
 // The statuses that say the receiver, or what stands before it, is not there for now.
@@ -75,6 +80,8 @@ const posting = new Map<string, Promise<void>>();
 const HELD_AFTER_MS = 5_000;
 // When each room and account last let a talk go.
 const letGo = new Map<string, number>();
+// The talks a socket of which its person closed, while another still counts.
+const endedTalks = new Set<string>();
 
 /** Whether the account holds a live talk in the room, on any of its devices. */
 export function talkHeld(chatId: number, account: string, now = Date.now()): boolean {
@@ -204,6 +211,9 @@ interface Span {
 interface Part extends Span {
   id?: number;
   text: string;
+  // Whether more is expected to follow what was said.
+  more?: boolean;
+  timings?: { behindMs?: number };
   // How long before the event its speaker stopped.
   quietMs?: number;
   // Whether its speaker speaks on already.
@@ -236,6 +246,13 @@ interface Opened {
   lines?: string[];
   // The sample of all the talk's sound its kept parts reach.
   kept?: number;
+}
+
+// A browser's beat; null where any of it is not what it says it is, so nothing else of it reaches a log.
+function beatOf({ n, sleptMs, unmadeMs, hidden, offline, broke }: LiveBeat): LiveBeat | null {
+  const numbers = [n, sleptMs, unmadeMs].every(Number.isFinite) && (broke === null || Number.isFinite(broke));
+
+  return numbers && typeof hidden === "boolean" && typeof offline === "boolean" ? { n, sleptMs, unmadeMs, hidden, offline, broke } : null;
 }
 
 // What the screen is told of a voice; none where the hearing stream numbered nobody.
@@ -309,8 +326,18 @@ export class LiveSocket {
   private base: number | null = null;
   // The bytes at the start of this socket's sound that were kept already, which the hearing stream is given as silence.
   private hushed = 0;
-  // When the talk was last renewed.
-  private renewed = 0;
+  private renewal: ReturnType<typeof setInterval> | null = null;
+  // The renewal still unanswered, which the talk's letting go waits for.
+  private renewing: Promise<void> | null = null;
+  // Whether the connection was lost rather than closed by its person.
+  private lost = true;
+  private readonly openedAt = Date.now();
+  // When this socket's first and latest sound came, and what was beaten before the talk was open.
+  private soundedFirst: number | null = null;
+  private soundedLast: number | null = null;
+  private beaten: LiveBeat | null = null;
+  // A part of a backlog, and the samples received as it was told.
+  private backlog: { part: number; received: number } | null = null;
   // The part last kept, by the hearing stream's number for it.
   private lastKept: { part: number; messageId: ExactMessageId } | null = null;
   // Whether the receiver was told that words are being heard, and how often it was told so.
@@ -387,8 +414,23 @@ export class LiveSocket {
     if (this.over) return await this.release();
 
     this.hushKept(opened.kept ?? 0);
+    this.watchGaps(key);
+    this.renewal = setInterval(() => this.renew(), LIVE_PACE.renewEveryMs);
 
     this.hear(this.talk);
+  }
+
+  private watchGaps(key: string): void {
+    liveGaps.join(key, (this.base ?? 0) > 0, Date.now());
+
+    if (this.soundedFirst !== null) liveGaps.sound(key, this.soundedFirst, this.soundedLast!);
+    if (this.beaten !== null) this.logGap(key, this.beaten);
+  }
+
+  private logGap(key: string, beat: LiveBeat): void {
+    const gap = liveGaps.beat(key, beat, Date.now());
+
+    if (gap !== null) console.info(`live talk ${key}: sound gap ${JSON.stringify(gap)}`);
   }
 
   private learn(voices: KnownVoice[]): void {
@@ -466,7 +508,9 @@ export class LiveSocket {
       hush(chunk, this.sound.bytes, this.hushed);
       this.sound.add(chunk);
       this.forward(chunk);
-      this.renew();
+      this.soundedLast = Date.now();
+      this.soundedFirst ??= this.soundedLast;
+      if (this.key !== null) liveGaps.sound(this.key, this.soundedLast);
 
       return;
     }
@@ -507,15 +551,31 @@ export class LiveSocket {
         if (messageId !== null && VOICE_FAULTS.includes(word.code) && this.talk !== null) void this.say(this.talk, `live-lines/${messageId}/voice-faults`, "PUT", { code: word.code });
         break;
       }
+      case "beat": {
+        const beat = beatOf(word);
+
+        if (beat !== null) this.beat(beat);
+        break;
+      }
     }
   }
 
-  // While its sound comes, the receiver holds the talk as standing.
-  private renew(): void {
-    if (this.talk === null || Date.now() - this.renewed < LIVE_PACE.renewEveryMs) return;
+  private beat(beat: LiveBeat): void {
+    this.tell({ type: "beat", n: beat.n });
 
-    this.renewed = Date.now();
-    void this.say(this.talk, "live-talks", "PUT", { since: this.talk.since });
+    if (this.key !== null) this.logGap(this.key, beat);
+    else this.beaten = this.beaten === null ? beat : { n: beat.n, ...joinedBeats(this.beaten, beat) };
+  }
+
+  // While a socket of it is open, the receiver holds the talk as standing.
+  private renew(): void {
+    const talk = this.talk!;
+
+    if (this.renewing !== null) return;
+
+    this.renewing = this.say(talk, "live-talks", "PUT", { since: talk.since }).then(() => {
+      this.renewing = null;
+    });
   }
 
   // Told at once, so that newer words no longer take the line back.
@@ -593,23 +653,31 @@ export class LiveSocket {
         break;
       case "quiet": {
         const { to } = event;
+        const caughtUp = this.backlog !== null && to >= this.backlog.received ? this.backlog.part : null;
 
         this.sound.drop(to);
-        this.queue(() => this.tell({ type: "quiet", to }));
+        if (caughtUp !== null) this.backlog = null;
+        this.queue(async () => {
+          this.tell({ type: "quiet", to });
+          if (caughtUp !== null) await this.rest(caughtUp);
+        });
         break;
       }
       case "rested": {
         const { part } = event;
 
-        this.queue(async () => {
-          if (this.lastKept?.part === part) await this.say(this.talk!, "live-rests", "POST", { messageId: this.lastKept.messageId });
-        });
+        this.queue(() => this.rest(part));
         break;
       }
       case "failed":
         this.tell({ type: "failed", code: event.code ?? "failed", ...(event.reason === undefined ? {} : { reason: event.reason }) });
         break;
     }
+  }
+
+  // Nobody has spoken since the part `part`, where it is still the last kept.
+  private async rest(part: number): Promise<void> {
+    if (this.lastKept?.part === part) await this.say(this.talk!, "live-rests", "POST", { messageId: this.lastKept.messageId });
   }
 
   private queue(next: () => void | Promise<void>): void {
@@ -639,12 +707,18 @@ export class LiveSocket {
     // Counted as it is told, so that an end told after it ends this too.
     if (part.speaksOn === true) this.hearings++;
 
+    // A part of a backlog is answered only once the hearing has caught up with what had come, so the rest is one answer.
+    const behind = (part.timings?.behindMs ?? 0) >= BEHIND_MS && part.more !== true && part.id !== undefined;
+    const heard = behind ? JSON.stringify({ ...(JSON.parse(raw) as object), more: true }) : raw;
+
+    this.backlog = behind ? { part: part.id!, received: this.sound.samples } : null;
+
     const over = taken.some((note) => note.over === true);
     const cut = taken.findLast((note) => note.cut !== undefined)?.cut;
 
     this.queue(async () => {
       try {
-        const kept = await this.keepPart(talk, this.placed(raw, { end: part.to }), part, told, sound, over, cut);
+        const kept = await this.keepPart(talk, this.placed(heard, { end: part.to }), part, told, sound, over, cut);
 
         if (kept.messageId !== null && part.id !== undefined) this.lastKept = { part: part.id, messageId: kept.messageId };
         // The kept part ended the hearing told before it, and no other is told while the speaker goes on.
@@ -678,11 +752,11 @@ export class LiveSocket {
   }
 
   // A write of the talk's to the receiver, the talk opened again once where it is held no longer.
-  private async call(talk: Talk, path: string, method: "POST" | "PUT", body: () => FormData | string, reopens = true): Promise<Response> {
+  private async call(talk: Talk, path: string, method: "POST" | "PUT", body: () => FormData | string, reopens = (): boolean => true): Promise<Response> {
     const post = (): Promise<Response> => receiverAt(`/rooms/${talk.chatId}/${path}`, method, body());
     let answer = await post();
 
-    if (reopens && answer.status === 404 && ((await answer.clone().json().catch(() => null)) as { code?: unknown } | null)?.code === "no-talk") {
+    if (answer.status === 404 && ((await answer.clone().json().catch(() => null)) as { code?: unknown } | null)?.code === "no-talk" && reopens()) {
       const opened = await openTalk(talk.chatId, talk.account, talk.name, talk.since);
 
       if (opened !== null) {
@@ -731,8 +805,8 @@ export class LiveSocket {
   // What the receiver is told beside the talk's sound; a failure is logged and the talk goes on.
   private async say(talk: Talk, path: string, method: "POST" | "PUT", said: Record<string, unknown>): Promise<Response | null> {
     try {
-      // Nothing is waited for of a closed socket's, so it opens no talk again that nobody would let go.
-      return await this.call(talk, path, method, () => exactJsonText({ account: Number(talk.account), talk: talk.talk, ...said }, MESSAGE_ID), !this.over);
+      // A socket closed by the time of the answer opens no talk again that nobody would let go.
+      return await this.call(talk, path, method, () => exactJsonText({ account: Number(talk.account), talk: talk.talk, ...said }, MESSAGE_ID), () => !this.over);
     } catch (error) {
       console.warn(`room ${talk.chatId}: the receiver was not told of a live talk's ${path}: ${String(error)}`);
 
@@ -776,16 +850,26 @@ export class LiveSocket {
     if (this.over) return;
 
     this.peer.close(code, reason);
-    void this.close();
+    void this.close(code);
   }
 
   /** The socket is gone: the parts already told are kept before the talk is let go. */
-  async close(): Promise<void> {
+  async close(code?: number): Promise<void> {
     if (this.over) return;
 
     this.over = true;
+    this.lost = code === undefined || !ENDED.has(code);
+    this.logClose(code);
+    if (this.renewal !== null) clearInterval(this.renewal);
     this.upstream?.close();
     await this.release();
+  }
+
+  private logClose(code: number | undefined): void {
+    const now = Date.now();
+    const sinceSoundMs = this.soundedLast === null ? null : now - this.soundedLast;
+
+    console.info(`live talk ${this.key ?? "not opened"}: socket closed ${JSON.stringify({ code: code ?? null, openMs: now - this.openedAt, sinceSoundMs })}`);
   }
 
   private async release(): Promise<void> {
@@ -795,18 +879,26 @@ export class LiveSocket {
     if (key === null || talk === null) return;
 
     this.key = null;
+    if (!this.lost) endedTalks.add(key);
 
     const posted = this.posted;
 
     await posted;
     if (posting.get(key) === posted) posting.delete(key);
+    // So that a talk a renewal opens again is let go too.
+    await this.renewing;
 
     if (!leave(key)) return;
+
+    // Its person's close of any socket ends the talk, though one that was lost before may be noticed after it.
+    const lost = !endedTalks.delete(key);
+
+    if (!lost) liveGaps.forget(key);
 
     letGo.set(`${talk.chatId}:${talk.account}`, Date.now());
 
     try {
-      await receiverAt(`/rooms/${talk.chatId}/live-talks`, "DELETE", JSON.stringify({ account: Number(talk.account), since: talk.since }));
+      await receiverAt(`/rooms/${talk.chatId}/live-talks`, "DELETE", JSON.stringify({ account: Number(talk.account), since: talk.since, lost }));
     } catch (error) {
       console.warn(`room ${talk.chatId}: a live talk was not let go: ${String(error)}`);
     }

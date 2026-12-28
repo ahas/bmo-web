@@ -20,8 +20,8 @@ export default defineEventHandler({
     message(peer, message) {
       talkOf(peer)?.message(message.rawData as string | Uint8Array);
     },
-    close(peer) {
-      void talkOf(peer)?.close();
+    close(peer, details) {
+      void talkOf(peer)?.close(details.code);
     }
   })
 });

@@ -1343,6 +1343,8 @@ async function saveOrder(dragged: number, onto: number): Promise<void> {
   }
 
   board.value = boardInOrder(before, order);
+  // A read sent before this order must not put the old one back.
+  boardGeneration++;
   saving.value = true;
 
   try {
@@ -1351,6 +1353,7 @@ async function saveOrder(dragged: number, onto: number): Promise<void> {
   } catch (error) {
     board.value = before;
     island.fail(error, t("todo.error.order_save_failed"));
+    await reload();
   } finally {
     saving.value = false;
   }

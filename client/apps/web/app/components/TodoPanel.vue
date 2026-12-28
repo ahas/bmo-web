@@ -2,7 +2,7 @@
   <!-- Folded away: a strip of its own width, and the one button that brings it back. It draws the
        boundary to the page as its own leading edge, as the open panel below does. -->
   <aside
-    v-if="props.place === 'aside' && collapsed && !props.inTab && !lent"
+    v-if="props.place === 'aside' && collapsed && !props.inTab"
     class="hidden w-10 shrink-0 flex-col items-center gap-2 border-s border-default bg-default py-3 xl:flex"
   >
     <UTooltip :text="$t('todo.action.panel_expand')">
@@ -21,13 +21,11 @@
   </aside>
 
   <aside
-    v-else
+    v-else-if="!props.itemOnly"
     class="relative flex flex-col bg-default"
-    :class="lent ? '' : props.inTab ? 'h-full min-h-0 flex-1' : props.place === 'aside' ? 'hidden shrink-0 border-s border-default xl:flex' : 'h-full min-h-0'"
-    :style="props.place === 'aside' && !props.inTab && !lent ? { width: `${width}px` } : undefined"
+    :class="props.inTab ? 'h-full min-h-0 flex-1' : props.place === 'aside' ? 'hidden shrink-0 border-s border-default xl:flex' : 'h-full min-h-0'"
+    :style="props.place === 'aside' && !props.inTab ? { width: `${width}px` } : undefined"
   >
-    <!-- A list lent to a unit's screen is its rows alone: what heads the queue stays with the panel. -->
-    <template v-if="!lent">
     <!-- The edge is the handle: the shared splitter (bmo-ui's `docs/components.md`, "Parting two regions"),
          dragged or stepped by the arrow keys, and the width it settles at is kept.
 
@@ -82,7 +80,11 @@
              a disabled control with an aria-hidden icon, so assistive technology would hear
              nothing at all. This carries that and takes no room on the screen. -->
         <span v-if="pending && loaded" role="status" class="sr-only">{{ $t("todo.status.list_refreshing") }}</span>
-        <UTooltip :text="board.paused ? $t('todo.action.auto_resume') : $t('todo.action.auto_pause')">
+        <UTooltip v-for="action in props.actions ?? []" :key="action.label" :text="action.label">
+          <UButton :icon="action.icon" color="neutral" variant="ghost" size="sm" :aria-label="action.label" @click="action.onSelect()" />
+        </UTooltip>
+        <!-- The pause and the deployment's hold are the whole console's, so a queue's own panel stands neither. -->
+        <UTooltip v-if="!lent" :text="board.paused ? $t('todo.action.auto_resume') : $t('todo.action.auto_pause')">
           <UButton
             :icon="board.paused ? 'i-material-symbols-play-arrow' : 'i-material-symbols-pause'"
             :color="board.paused ? 'warning' : 'neutral'"
@@ -131,7 +133,7 @@
          the calling of the next item: the rows below stand exactly as they are, and whatever was
          already under way runs to its end. -->
     <div
-      v-if="board.paused"
+      v-if="board.paused && !lent"
       class="flex items-center justify-between gap-2 border-b border-default bg-warning/10 px-3 py-2"
     >
       <p class="text-sm text-warning">{{ $t("todo.action.auto_pause") }}</p>
@@ -142,7 +144,7 @@
          beside his pause, never let go by a resume, and the band says which Jobs' end it goes up
          after. Pressed, it opens the title bar's deployment popover, the one place the hold is shown
          whole and let go. -->
-    <div v-if="board.deployHold !== null" class="flex items-center border-b border-default bg-warning/10 px-3 py-2">
+    <div v-if="board.deployHold !== null && !lent" class="flex items-center border-b border-default bg-warning/10 px-3 py-2">
       <UButton color="warning" variant="ghost" size="sm" class="min-w-0" @click="openDeploy">
         <span class="truncate tabular-nums">{{ holdSummary }}</span>
       </UButton>
@@ -232,13 +234,12 @@
       </UTooltip>
 
     </div>
-    </template>
 
     <!-- The list as one panel under the tabs: a change of tab slides it in from the side its tab
          stands on, and the list read for another room replaces it at once (docs/web.md, 「Motion」).
          A panel the tab brings opens at its own top. -->
-    <TabSlide :at="filterIndex" :class="lent ? '' : 'min-h-0 flex-1'">
-      <div :key="listKey" ref="listRoot" :aria-busy="pending || loadingMore" :class="['px-3 py-3', lent ? '' : 'h-full overflow-y-auto']">
+    <TabSlide :at="filterIndex" class="min-h-0 flex-1">
+      <div :key="listKey" ref="listRoot" :aria-busy="pending || loadingMore" class="h-full overflow-y-auto px-3 py-3">
         <ReadFailure :failure="boardRead" :message="boardFailure" :reading="pending" class="mb-3" @retry="reload()" />
 
         <!-- The board before it has arrived. A section's title and the frame of a row say nothing
@@ -259,13 +260,20 @@
         <!-- A right press or a held finger on a row stands that row's own menu: the acts its state allows,
              without opening it (docs/web.md, the TODO panel's section). One menu serves every row, drawn apart
              from the list; which row it was asked over is read off the press, which hands it that row's acts. -->
-        <PointMenu ref="rowMenu" @update:open="onRowMenu" />
+        <PointMenu ref="pointMenu" @update:open="onRowMenu" />
         <div ref="menuSurface" @pointerdown.capture="notePointer" @contextmenu="askRowMenu" @click.capture="swallowLift">
-        <section v-for="section in (loaded ? sections : [])" :key="section.key" class="mb-4 last:mb-0">
-          <p class="px-1 pb-1 text-sm font-medium text-muted">{{ section.label }}</p>
-
-          <EmptyState v-if="section.items.length === 0" class="px-1 pb-1" :text="section.empty" />
-
+        <section v-for="block in blocks" :key="block.key" class="mb-4 last:mb-0" :data-group="block.head?.group">
+          <TodoGroupHead
+            v-if="block.head !== null"
+            :title="block.head.title"
+            :line="block.head.line"
+            :detail="block.head.detail"
+            :menu="block.head.menu"
+            :count="block.head.count"
+            :folded="block.folded"
+            @toggle="setFold(block.head.group, !block.folded)"
+          />
+          <p v-else class="px-1 pb-1 text-sm font-medium text-muted">{{ block.runs[0]!.label }}</p>
 
           <!-- Every section is the layer's sortable list, and in the waiting queue a line that waits is carried by its
                handle: lifted where it stands, following the pointer while the lines it passes slide to make room, the
@@ -274,48 +282,54 @@
                for its seat among them, is pinned whoever is carried where, so it holds no handle and nothing lands on
                it, and no line of another section moves. The row is a part of its own inside the list's item, drawn again only when what it is
                handed changed, so it is handed values and no slot (docs/web.md, the TODO panel's section). -->
-          <SortableList
-            :items="section.items"
-            :item-key="(one: TodoItem) => one.id"
-            :item-label="(one: TodoItem) => `#${one.id}`"
-            :movable="(one: TodoItem) => section.key === 'waiting' && carriedLines.has(one.id)"
-            :disabled="saving"
-            list-class="flex flex-col gap-1"
-            @carry="(on: boolean) => (carrying = on)"
-            @move="(from: number, to: number) => moveLine(from, to)"
-          >
-            <template #row="{ item, index }">
-              <TodoRow
-                :data-todo-id="item.id"
-                :item="item"
-                :query="marked"
-                :narrow="narrow"
-                :place="index"
-                :carried="carriedLines.has(item.id) && section.key === 'waiting'"
-                :ways-live="itemWaysLive(deployView, item)"
-                :testbed-turn="testbedTurns.get(item.id) ?? null"
-                :questions="askedOf.get(item.id) ?? null"
-                :match="rowMatches.get(item.id) ?? null"
-                :overlap="overlapsOf.get(item.id) ?? null"
-                @open="toggle"
-                @question="openQuestion"
-              />
-            </template>
-          </SortableList>
+          <template v-for="run in block.folded ? [] : block.runs" :key="run.key">
+            <EmptyState v-if="run.items.length === 0" class="px-1 pb-1" :text="run.empty" />
 
-          <!-- The foot of the finished list. Reaching it is what asks for the next page, so the
-               list carries on for as long as he keeps scrolling; when there is no more, it says
-               how many there were rather than leaving him wondering whether it stopped early. -->
-          <template v-if="section.key === 'done'">
-            <div ref="listFoot" class="h-px" />
-
-            <!-- The next page of finished rows, in the shape of the rows already above it. -->
-            <ContentSkeleton v-if="loadingMore" :rows="2" listClass="flex flex-col gap-1 pt-1" :label="$t('todo.status.more_done_loading')">
-              <ItemRowSkeleton :narrow="narrow" />
-            </ContentSkeleton>
-            <p v-else-if="doneTailLine !== null" class="px-1 pt-2 text-sm text-muted">{{ doneTailLine }}</p>
+            <SortableList
+              :items="run.items"
+              :item-key="(one: TodoItem) => one.id"
+              :item-label="(one: TodoItem) => `#${one.id}`"
+              :movable="(one: TodoItem) => run.key === 'waiting' && carriedLines.has(one.id)"
+              :disabled="saving"
+              list-class="flex flex-col gap-1"
+              @carry="(on: boolean) => (carrying = on)"
+              @move="(from: number, to: number) => moveLine(run, from, to)"
+            >
+              <template #row="{ item, index }">
+                <TodoRow
+                  :data-todo-id="item.id"
+                  :item="item"
+                  :query="searched"
+                  :narrow="narrow"
+                  :place="index"
+                  :carried="carriedLines.has(item.id) && run.key === 'waiting'"
+                  :ways-live="itemWaysLive(deployView, item)"
+                  :testbed-turn="testbedTurns.get(item.id) ?? null"
+                  :questions="askedOf.get(item.id) ?? null"
+                  :match="rowMatches.get(item.id) ?? null"
+                  :overlap="overlapsOf.get(item.id) ?? null"
+                  @open="toggle"
+                  @question="openQuestion"
+                />
+              </template>
+            </SortableList>
           </template>
         </section>
+
+        <EmptyState v-if="lent && loaded && blocks.length === 0 && emptyLine !== null" class="px-1" :text="emptyLine" />
+
+        <!-- The foot of the finished list. Reaching it is what asks for the next page, so the
+             list carries on for as long as he keeps scrolling; when there is no more, it says
+             how many there were rather than leaving him wondering whether it stopped early. -->
+        <template v-if="loaded && sections.some((section) => section.key === 'done')">
+          <div ref="listFoot" class="h-px" />
+
+          <!-- The next page of finished rows, in the shape of the rows already above it. -->
+          <ContentSkeleton v-if="loadingMore" :rows="2" listClass="flex flex-col gap-1 pt-1" :label="$t('todo.status.more_done_loading')">
+            <ItemRowSkeleton :narrow="narrow" />
+          </ContentSkeleton>
+          <p v-else-if="doneTailLine !== null" class="px-1 pt-2 text-sm text-muted">{{ doneTailLine }}</p>
+        </template>
         </div>
       </div>
     </TabSlide>
@@ -405,14 +419,16 @@ import { COUNT_BADGE } from "~/domain/numbers";
 import { questionSummary, useOpenQuestions } from "~/domain/questions";
 import { useRoomSummaries } from "~/domain/room-list";
 import { provideTodoClock } from "~/domain/todo-clock";
-import { useTodoPanelLayout, useTodoView } from "~/domain/todo-settings";
+import { useTodoFolds, useTodoPanelLayout, useTodoView } from "~/domain/todo-settings";
 import { toUnixSeconds } from "bmo-ui/app/domain/time";
 import { holdWaits, itemWaysLive } from "~/domain/deploy";
 import { useIsland } from "bmo-ui/app/domain/island";
 import { useConfirm } from "~/domain/confirm";
 import { matchFields } from "bmo-ui/shared/search";
 import {
+  boardAmong,
   boardInOrder,
+  groupedSections,
   doneTail,
   keptDoneLimit,
   nextDoneLimit,
@@ -456,7 +472,8 @@ import type {
 } from "#shared/types";
 import type { SearchMatch } from "bmo-ui/shared/search";
 import type { RowOverlap, WorkspaceOverlaps } from "#shared/workspace";
-import type { RowVerb, TodoActFields, TodoConditions, TodoFilter } from "~/domain/todos";
+import type { RowVerb, TodoActFields, TodoConditions, TodoFilter, TodoSection } from "~/domain/todos";
+import type { LentAction, LentGroup, LentRow } from "~/domain/todo-lend";
 import { jobRunNameOf } from "#shared/run-name";
 import type { RunIdentity } from "#shared/run-name";
 import type { LogPlace } from "~/domain/log";
@@ -469,16 +486,25 @@ interface Props {
   place: "aside" | "drawer";
   // Whether it stands as a tab of the side panel, which holds the frame, the width and the closing itself.
   inTab?: boolean;
-  // The items of a list lent to a unit's screen: the panel then draws those alone, with no head of its own.
-  items?: readonly number[];
-  // The phrase whose matches the rows of a lent list mark.
-  query?: string;
+  // A queue's own panel, lent to a unit's screen: the lines of that queue alone, under the lender's headings.
+  queue?: string;
+  groups?: readonly LentGroup[];
+  // The heading of the lines under none of them.
+  ungrouped?: string;
+  // Buttons of the lender's in the head, and the acts it adds to the end of a row's menu.
+  actions?: readonly LentAction[];
+  rowMenu?: (item: LentRow) => readonly LentAction[];
+  // A heading to unfold and scroll to, and what is called once it stands there.
+  reveal?: string | null;
+  onRevealed?: () => void;
+  // Draws the item window the address asks for and nothing else: no board is read.
+  itemOnly?: boolean;
 }
 
 const props = defineProps<Props>();
 const { t } = useI18n();
 const administrator = useAdministrator();
-const lent = computed(() => props.items !== undefined);
+const lent = computed(() => props.queue !== undefined);
 // Each agent drawn as every picker of agents draws it (`~/domain/room-choices`).
 const { agentLook } = useChoiceLooks();
 // The model each row names as the one its work will go out on, read while the panel stands (docs/web.md, the TODO
@@ -628,7 +654,8 @@ const readingItem = computed<TodoItem | null>(() => (opened.value === null ? nul
 const busy = ref(new Set<string>());
 
 const { width, collapsed, setWidth, setCollapsed } = useTodoPanelLayout();
-const { view, setView } = useTodoView();
+const { view, setView } = useTodoView(props.queue);
+const { folds, setFold } = useTodoFolds(props.queue);
 
 // Whether a line is being carried by its handle, and whether an order is on its way to the bot.
 // The panel does not re-read while either is going on: a re-read in the middle of it would put the
@@ -648,8 +675,6 @@ const listRoot = ref<HTMLElement | null>(null);
 // worker, a room or a person added later stands here without a change.
 const ANY = "*";
 const conditionsOpen = ref(false);
-// A lent list shows every state of its items, whatever the panel was last set to show.
-const shownView = computed(() => (lent.value ? DEFAULT_VIEW : view.value));
 const conditionsSet = computed(() => conditionCount(view.value.conditions));
 
 const conditionFields = computed<{ key: keyof TodoConditions; label: string; items: { label: string; value: string }[] }[]>(() => {
@@ -707,7 +732,12 @@ const filterTabs = computed(() =>
     };
   })
 );
-const questionCount = computed(() => questionSummary(t, questions.value, now.value));
+const questionCount = computed(() => {
+  const members = new Set(board.value.members);
+  const own = lent.value ? questions.value.filter((question) => members.has(question.todoId)) : questions.value;
+
+  return questionSummary(t, own, now.value);
+});
 // The questions not yet settled, by the item whose job asked them: what a row's badge reads, against the clock, to say
 // whether its job stands still behind one.
 const askedOf = computed(() => {
@@ -719,8 +749,36 @@ const askedOf = computed(() => {
 
   return asked;
 });
-const sections = computed(() => todoSections(t, board.value, shownView.value, hasPhrase.value).filter((section) => !lent.value || section.items.length > 0));
-const marked = computed(() => (lent.value ? (props.query?.trim() ?? "") : searched.value));
+const sections = computed(() => todoSections(t, board.value, view.value, hasPhrase.value));
+
+// What the list stands: a section for each state, or on a queue's own panel a heading with its runs under it. A search
+// unfolds every heading, so none hides what was found.
+interface ListBlock {
+  key: string;
+  head: { group: string; title: string; line?: string; detail?: string; menu?: readonly LentAction[]; count: number } | null;
+  folded: boolean;
+  runs: TodoSection[];
+}
+
+const groupValues = computed(() => (props.groups ?? []).map((group) => group.value));
+const blocks = computed<ListBlock[]>(() => {
+  if (!loaded.value) return [];
+  if (!lent.value) return sections.value.map((section) => ({ key: section.key, head: null, folded: false, runs: [section] }));
+
+  return groupedSections(sections.value, groupValues.value, view.value, hasPhrase.value).map((grouped) => {
+    const lender = props.groups?.find((group) => group.value === grouped.value);
+    const group = grouped.value ?? "";
+
+    return {
+      key: `group:${group}`,
+      head: { group, title: lender?.title ?? props.ungrouped ?? "", line: lender?.line, detail: lender?.detail, menu: lender?.menu, count: grouped.count },
+      folded: !hasPhrase.value && (folds.value[group] ?? lender?.folded === true),
+      runs: grouped.runs
+    };
+  });
+});
+// What a queue's own panel says where it stands no heading and no line.
+const emptyLine = computed(() => (view.value.filter === "all" ? t("todo.message.section_waiting_empty") : (sections.value[0]?.empty ?? null)));
 
 // Where each row on the screen matched the phrase it was found with, read once as the answer arrives: a wait line is
 // matched as it read in that second, so the clock redraws no row for it. An item a re-read kept as it was, found by the
@@ -732,35 +790,35 @@ let matchesBefore: { query: string; found: WeakMap<TodoItem, SearchMatch | null>
 const rowMatches = computed(() => {
   const matches = new Map<number, SearchMatch | null>();
 
-  if (marked.value === "") {
+  if (searched.value === "") {
     return matches;
   }
 
   const at = toUnixSeconds(Date.now());
-  const same = matchesBefore.query === marked.value;
+  const same = matchesBefore.query === searched.value;
   const kept = same ? matchesBefore.found : new WeakMap<TodoItem, SearchMatch | null>();
 
   for (const item of sections.value.flatMap((section) => section.items)) {
-    const match = kept.has(item) ? kept.get(item)! : matchFields(todoSearchFields(t, item, at), marked.value);
+    const match = kept.has(item) ? kept.get(item)! : matchFields(todoSearchFields(t, item, at), searched.value);
 
     kept.set(item, match);
     matches.set(item.id, match);
   }
 
-  matchesBefore = { query: marked.value, found: kept };
+  matchesBefore = { query: searched.value, found: kept };
 
   return matches;
 });
 
 // The tab is what the list is: a search or a condition narrows the same list, and its rows move within it, while
 // another tab is another list.
-const listKey = computed(() => shownView.value.filter);
-const filterIndex = computed(() => todoFilters().indexOf(shownView.value.filter));
+const listKey = computed(() => view.value.filter);
+const filterIndex = computed(() => todoFilters().indexOf(view.value.filter));
 
 // The titles that stand while the board is still being read, with how many placeholder rows go
 // under each.
 const waitingSections = computed(() =>
-  props.items === undefined ? todoWaitingSections(t, view.value, hasPhrase.value) : [{ key: "waiting", label: null, rows: Math.min(props.items.length, 4) }]
+  lent.value ? [{ key: "waiting", label: null, rows: 4 }] : todoWaitingSections(t, view.value, hasPhrase.value)
 );
 const doneTailLine = computed(() =>
   doneTail(t, { shown: board.value.done.length, total: board.value.doneTotal, searching: hasPhrase.value })
@@ -775,39 +833,40 @@ const summary = computed(() => todoSummary(t, board.value));
 // The queue lines a carry moves: a waiting line, where the view shows every line an order could move. A line a job
 // goes on for, one waiting for its seat among them, is pinned whoever is carried where, so it holds no handle and
 // nothing lands on it.
-const carriedLines = computed(() => new Set(queueRows.value.filter((one) => canDrag(one, shownView.value, searched.value !== "")).map((one) => one.id)));
+const carriedLines = computed(() => new Set(queueRows.value.filter((one) => canDrag(one, view.value, searched.value !== "")).map((one) => one.id)));
 
-// A line set down at another place in the queue, by where it stood and where it landed among the queue's lines.
-function moveLine(from: number, to: number): Promise<void> | undefined {
-  const moved = queueRows.value[from];
-  const onto = queueRows.value[to];
+// A line set down at another place in its run, by where it stood and where it landed. Under a heading the lines
+// trade the places they hold among themselves.
+function moveLine(run: TodoSection, from: number, to: number): Promise<void> | undefined {
+  const moved = run.items[from];
+  const onto = run.items[to];
 
-  return moved === undefined || onto === undefined ? undefined : saveOrder(moved.id, onto.id);
+  return moved === undefined || onto === undefined ? undefined : saveOrder(moved.id, onto.id, lent.value ? run.items : null);
 }
 
 // One read of the whole board. The finished list comes as far back as it is asked for, and what
 // is being searched for goes with it: the search reaches the archive, not the rows in hand, so
 // a row still in the queue is found as readily as one finished months ago.
 async function read(limit: number, more = false): Promise<void> {
+  if (props.itemOnly) return;
+
   const generation = ++boardGeneration;
   const query = search.value.trim();
-  const conditions = shownView.value.conditions;
-  const ids = props.items;
+  const conditions = view.value.conditions;
   pending.value = !more;
   loadingMore.value = more;
   boardFailure.value = "";
   try {
-    // A list of no items is empty without asking.
-    const answer = ids?.length === 0 ? EMPTY : await $fetch<TodoBoard>("/api/todos", {
-      query: { done: limit, ...(ids === undefined ? {} : { ids: ids.join(",") }), ...(query === "" ? {} : { q: query }), ...conditionQuery(conditions) }
+    const answer = await $fetch<TodoBoard>("/api/todos", {
+      query: { done: limit, ...queueQuery(), ...(query === "" ? {} : { q: query }), ...conditionQuery(conditions) }
     });
-    if (generation !== boardGeneration || query !== search.value.trim() || conditions !== shownView.value.conditions) return;
+    if (generation !== boardGeneration || query !== search.value.trim() || conditions !== view.value.conditions) return;
     // Every item that came back as it was stays the one its row was drawn from.
     board.value = sameItemsKept(board.value, answer);
     searched.value = query;
     loaded.value = true;
   } catch (error) {
-    if (generation === boardGeneration && query === search.value.trim() && conditions === shownView.value.conditions) boardFailure.value = failureText(error, t("todo.error.load_failed"));
+    if (generation === boardGeneration && query === search.value.trim() && conditions === view.value.conditions) boardFailure.value = failureText(error, t("todo.error.load_failed"));
   } finally {
     if (generation === boardGeneration) {
       pending.value = false;
@@ -817,6 +876,13 @@ async function read(limit: number, more = false): Promise<void> {
 }
 
 async function reload(): Promise<void> {
+  // With no board, the item opened from the address is what there is to read again.
+  if (props.itemOnly) {
+    if (stray.value !== null) await readStray(stray.value.id);
+
+    return;
+  }
+
   await read(keptDoneLimit(board.value.done.length));
 }
 
@@ -824,16 +890,23 @@ async function reload(): Promise<void> {
 // line holds, and a line that left its list or was never on the page changes which lines the board holds, so either
 // reads the whole board instead. A whole read begun meanwhile is newer than this one, which then puts nothing in.
 async function readRows(ids: number[]): Promise<void> {
-  if (searched.value !== "" || conditionsSet.value > 0) return await reload();
+  const narrowed = searched.value !== "" || conditionsSet.value > 0;
+
+  if (narrowed && !lent.value) return await reload();
 
   const generation = boardGeneration;
 
   try {
-    const rows = await $fetch<TodoBoardRow[]>("/api/todos/rows", { query: { ids: ids.join(",") } });
+    const rows = await $fetch<TodoBoardRow[]>("/api/todos/rows", { query: { ids: ids.join(","), ...queueQuery() } });
 
     if (generation !== boardGeneration) return;
 
-    const next = rows.length === ids.length ? patchedBoard(board.value, rows) : null;
+    // A queue's own panel passes over a word naming no line that is or was of its queue.
+    const named = lent.value ? ids.filter((id) => board.value.members?.includes(id) || rows.some((row) => row.item.id === id)) : ids;
+
+    if (named.length === 0) return;
+
+    const next = !narrowed && rows.length === named.length ? patchedBoard(board.value, rows) : null;
 
     if (next === null) return await reload();
 
@@ -841,6 +914,10 @@ async function readRows(ids: number[]): Promise<void> {
   } catch {
     await reload();
   }
+}
+
+function queueQuery(): { queue?: string } {
+  return props.queue === undefined ? {} : { queue: props.queue };
 }
 
 const boardRead = useReadFailure({ failed: () => boardFailure.value !== "", reading: () => pending.value, reread: () => void reload() });
@@ -923,16 +1000,11 @@ async function reloadFromTop(): Promise<void> {
 
 // A change of conditions is a different list, so it is read from the first page like a new search.
 watch(
-  () => shownView.value.conditions,
+  () => view.value.conditions,
   () => {
     boardGeneration++;
     void reloadFromTop();
   }
-);
-
-watch(
-  () => props.items?.join(","),
-  () => void reload()
 );
 
 // Opening an item brings up whatever word is already on it, so saving does not wipe it by
@@ -1120,7 +1192,7 @@ const ROW_VERBS: Record<RowVerb, { label: string; icon: string }> = {
 // so nothing the list draws reads the menu, and opening it, closing it or asking it over another row draws no row
 // again (docs/web.md, 「Floating things」).
 const menuSurface = useTemplateRef<HTMLElement>("menuSurface");
-const rowMenu = useTemplateRef<{ openAt: (acts: ContextMenuItem[][], at: { x: number; y: number }) => void }>("rowMenu");
+const pointMenu = useTemplateRef<{ openAt: (acts: ContextMenuItem[][], at: { x: number; y: number }) => void }>("rowMenu");
 
 // A right press over the list, or the held finger's: never the browser's own menu, and the row's menu where the
 // press landed on a row something can be done to. A press over no row opens none, nor does a finger resting on a
@@ -1139,7 +1211,7 @@ function askRowMenu(event: MouseEvent): void {
 
   const acts = rowActs(item);
 
-  if (acts.length > 0) rowMenu.value?.openAt(acts, { x: event.clientX, y: event.clientY });
+  if (acts.length > 0) pointMenu.value?.openAt(acts, { x: event.clientX, y: event.clientY });
 }
 
 // The acts of one row's menu, in their groups.
@@ -1159,8 +1231,9 @@ function rowActs(item: TodoItem): ContextMenuItem[][] {
     verbs.filter((verb) => verb !== "log" && !takesAway(verb)),
     verbs.filter(takesAway)
   ]
-    .filter((group) => group.length > 0)
-    .map((group) => group.map(entry));
+    .map((group) => group.map(entry))
+    .concat([[...(props.rowMenu?.({ id: item.id, group: item.group }) ?? [])]])
+    .filter((group) => group.length > 0);
 }
 
 // A held finger opens the menu through the console's one long press; the finger's lift that follows
@@ -1333,10 +1406,10 @@ async function sendAppend(): Promise<void> {
 // the queue having moved under the drag — puts them back exactly where they were. A drop that
 // leaves the rows standing as they already stood saves nothing, so a stored priority only ever
 // moves when the owner has actually moved a row.
-async function saveOrder(dragged: number, onto: number): Promise<void> {
+async function saveOrder(dragged: number, onto: number, among: readonly TodoItem[] | null): Promise<void> {
   // The whole queue, whatever the tab hides of it: the order the bot is asked to write is the
   // whole of its queue, and the waiting tab leaves out rows that are still part of it.
-  const rows = queueSection(board.value);
+  const rows = among === null ? queueSection(board.value) : [...among];
   const order = reorderedQueue(rows, dragged, onto);
   const before = board.value;
 
@@ -1344,13 +1417,13 @@ async function saveOrder(dragged: number, onto: number): Promise<void> {
     return;
   }
 
-  board.value = boardInOrder(before, order);
+  board.value = among === null ? boardInOrder(before, order) : boardAmong(before, order);
   // A read sent before this order must not put the old one back.
   boardGeneration++;
   saving.value = true;
 
   try {
-    await $fetch("/api/todos", { method: "POST", body: { action: "reorder", id: dragged, order, ...(lent.value ? { among: true } : {}) } });
+    await $fetch("/api/todos", { method: "POST", body: { action: "reorder", id: dragged, order, ...(among === null ? {} : { among: true }) } });
     await reload();
   } catch (error) {
     board.value = before;
@@ -1402,9 +1475,7 @@ useLiveRefresh(
       return;
     }
 
-    // A lent list is read whole, and only where the word names one of its items.
-    if (props.items === undefined) void readRows([...named]);
-    else if (props.items.some((id) => named.has(id))) void reload();
+    if (!props.itemOnly) void readRows([...named]);
 
     if (opened.value !== null && named.has(opened.value)) detail.value?.reread(opened.value);
     if (stray.value !== null && named.has(stray.value.id) && boardItem(stray.value.id) === undefined) void readStray(stray.value.id);
@@ -1477,11 +1548,29 @@ async function openAsked(): Promise<void> {
 // what turns that into the row opening.
 watch(() => route.query.todo, () => void openAsked());
 
+// The heading the lender asks for is unfolded and stood at the top, on every state where the tab shown does not
+// hold it. Only the panel being read answers, so the hidden copy does not let go of the address first.
+watch(
+  () => [props.reveal, loaded.value, showsDetail.value, groupValues.value.join()] as const,
+  async () => {
+    const group = props.reveal;
+
+    if (group === undefined || group === null || !loaded.value || !showsDetail.value || !groupValues.value.includes(group)) return;
+
+    if (!blocks.value.some((block) => block.head?.group === group)) setView(DEFAULT_VIEW);
+    setFold(group, false);
+    await nextTick();
+    listRoot.value?.querySelector(`[data-group="${CSS.escape(group)}"]`)?.scrollIntoView({ block: "start" });
+    props.onRevealed?.();
+  },
+  { immediate: true, flush: "post" }
+);
+
 // The foot of the list coming into view is what asks for the next page. It is watched rather
 // than measured on every scroll, and it is watched inside the list's own box, so a panel that
 // scrolls its rows without the page moving still reaches its end.
 function watchFoot(): void {
-  const foot = footOf();
+  const foot = listFoot.value;
 
   watcher?.disconnect();
 
@@ -1501,21 +1590,13 @@ function watchFoot(): void {
   watcher.observe(foot);
 }
 
-// The foot is rendered inside a list the sections loop over, so what the template hands back is
-// whatever that loop made of it.
-function footOf(): HTMLElement | null {
-  const held = listFoot.value as HTMLElement | HTMLElement[] | null;
-
-  return Array.isArray(held) ? (held[0] ?? null) : held;
-}
-
 onMounted(() => {
   void reload().then(openAsked);
 
   // The foot appears with the finished section and goes when a filter hides it, so the watch is
   // set again whenever the list is redrawn around it.
   watch(
-    () => [footOf(), listRoot.value] as const,
+    () => [listFoot.value, listRoot.value] as const,
     () => watchFoot(),
     { flush: "post" }
   );

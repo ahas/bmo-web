@@ -406,6 +406,8 @@ export interface TodoItem {
   // The role whose agents a `model` label is taken among, its `role` label; null or absent where it names none and the
   // role is the one its job runs as.
   role?: string | null;
+  // The heading the line stands under on a queue's own panel, or null for none.
+  group: string | null;
   // The agent the job under way for this item runs on, the agency's job `agentName`: what launched it, which a change
   // of the item's label never moves. Null or absent where no job of it is under way.
   jobAgent?: string | null;
@@ -520,6 +522,8 @@ export interface TodoBoard {
   // A deployment holding the queue until no job is at work, apart from the owner's pause and let go by
   // another button: what it carries, what it takes away, whom it waits for and until when.
   deployHold: DeployHold | null;
+  // Every item of the queue a board was asked for, whatever it is narrowed to; a whole board names none.
+  members?: number[];
 }
 
 // One line of the board as the board reads it, with the list it stands in: what a word naming one item reads in place of

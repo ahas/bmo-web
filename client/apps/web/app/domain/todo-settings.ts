@@ -10,6 +10,7 @@ import type { Ref } from "vue";
 
 const PANEL_KEY = "bmo-web.todo-panel";
 const TODO_VIEW_KEY = "bmo-web.todo-view";
+const TODO_FOLDS_KEY = "bmo-web.todo-folds";
 
 export interface TodoPanelLayout {
   width: Ref<number>;
@@ -24,7 +25,7 @@ export interface TodoViewSettings {
 }
 
 let restoredPanel = false;
-let restoredView = false;
+const restoredViews = new Set<string>();
 
 // A choice kept in this browser is put back once the component asking for it has mounted. The server drew
 // the default, and a value put back before hydration leaves the attributes the server drew — a label, a
@@ -78,14 +79,15 @@ export function useTodoPanelLayout(): TodoPanelLayout {
   return { width, collapsed, setWidth, setCollapsed };
 }
 
-// Which state the panel is showing and in what order.
-export function useTodoView(): TodoViewSettings {
-  const view = useState<TodoView>("bmo-todo-view", () => DEFAULT_VIEW);
+// Which state the panel is showing and in what order, the board's own or a queue's.
+export function useTodoView(queue?: string): TodoViewSettings {
+  const key = queue === undefined ? TODO_VIEW_KEY : `${TODO_VIEW_KEY}.${queue}`;
+  const view = useState<TodoView>(queue === undefined ? "bmo-todo-view" : `bmo-todo-view.${queue}`, () => DEFAULT_VIEW);
 
-  if (import.meta.client && !restoredView) {
-    restoredView = true;
+  if (import.meta.client && !restoredViews.has(key)) {
+    restoredViews.add(key);
     afterMount(() => {
-      view.value = readView();
+      view.value = readView(key);
     });
   }
 
@@ -94,7 +96,7 @@ export function useTodoView(): TodoViewSettings {
 
     if (import.meta.client) {
       try {
-        window.localStorage.setItem(TODO_VIEW_KEY, JSON.stringify(next));
+        window.localStorage.setItem(key, JSON.stringify(next));
       } catch {
         // A browser that refuses storage still shows what was picked for this visit.
       }
@@ -124,9 +126,47 @@ function readPanel(): { width: number; collapsed: boolean } {
   }
 }
 
-function readView(): TodoView {
+// Which headings of a queue's panel stand folded, where the reader has said; the rest stand as their lender asks.
+export function useTodoFolds(queue: string | undefined): { folds: Ref<Record<string, boolean>>; setFold: (group: string, folded: boolean) => void } {
+  const key = `${TODO_FOLDS_KEY}.${queue ?? ""}`;
+  const folds = useState<Record<string, boolean>>(`bmo-todo-folds.${queue ?? ""}`, () => ({}));
+
+  if (import.meta.client && queue !== undefined) {
+    afterMount(() => {
+      folds.value = readFolds(key);
+    });
+  }
+
+  function setFold(group: string, folded: boolean): void {
+    folds.value = { ...folds.value, [group]: folded };
+
+    if (import.meta.client) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(folds.value));
+      } catch {
+        // A browser that refuses storage still folds for this visit.
+      }
+    }
+  }
+
+  return { folds, setFold };
+}
+
+function readFolds(key: string): Record<string, boolean> {
   try {
-    const raw = window.localStorage.getItem(TODO_VIEW_KEY);
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? "null");
+
+    if (parsed === null || typeof parsed !== "object") return {};
+
+    return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"));
+  } catch {
+    return {};
+  }
+}
+
+function readView(key: string): TodoView {
+  try {
+    const raw = window.localStorage.getItem(key);
     const parsed: unknown = raw === null ? null : JSON.parse(raw);
     const held = parsed === null || typeof parsed !== "object" ? {} : (parsed as Record<string, unknown>);
 

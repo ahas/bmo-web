@@ -746,6 +746,56 @@ export function todoSections(
   return conditionCount(view.conditions) === 0 ? shown : shown.filter((section) => section.items.length > 0);
 }
 
+/** The rows a tab picked out as they stand under one heading: a run for each state that holds any, in the order the
+ * states stand. `value` null is the heading of the rows under none. */
+export interface GroupedSection {
+  value: string | null;
+  runs: TodoSection[];
+  count: number;
+}
+
+/** The sections split under the headings named, in their order, with a row of no heading or an unknown one under a
+ * last one. A heading holding nothing stands only on the whole list with nothing narrowing it. */
+export function groupedSections(
+  sections: readonly TodoSection[],
+  groups: readonly string[],
+  view: TodoView = DEFAULT_VIEW,
+  searching: boolean = false
+): GroupedSection[] {
+  const known = new Set(groups);
+  const headingOf = (item: TodoItem): string | null => (item.group !== null && known.has(item.group) ? item.group : null);
+  const empties = view.filter === "all" && conditionCount(view.conditions) === 0 && !searching;
+
+  return [...groups, null]
+    .map((value) => {
+      const runs = sections
+        .map((section) => ({ ...section, items: section.items.filter((item) => headingOf(item) === value) }))
+        .filter((run) => run.items.length > 0);
+
+      return { value, runs, count: runs.reduce((count, run) => count + run.items.length, 0) };
+    })
+    .filter((group) => group.count > 0 || (empties && group.value !== null));
+}
+
+// The board with lines of the queue set in a new order among the places they already hold, each taking the priority
+// and position of the line that stood where it now stands. No other line moves.
+export function boardAmong(board: TodoBoard, order: readonly number[]): TodoBoard {
+  const ordered = new Set(order);
+  const held = [...board.queue].sort(byQueueOrder).filter((item) => ordered.has(item.id));
+  const places = new Map(order.map((id, at) => [id, held[at]]));
+
+  return {
+    ...board,
+    queue: board.queue
+      .map((item) => {
+        const place = places.get(item.id);
+
+        return place === undefined || place === item ? item : { ...item, priority: place.priority, position: place.position };
+      })
+      .sort(byQueueOrder)
+  };
+}
+
 // How long the item took, as the block beside its account reads it: the whole of the time, how
 // many runs went into it, and the bars that break it down.
 export interface TodoTime {

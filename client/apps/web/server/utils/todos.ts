@@ -39,6 +39,11 @@ export function doneLimit(value: unknown): number {
   return Number.isInteger(asked) && asked > 0 ? Math.min(asked, DONE_MAX) : DONE_PAGE_SIZE;
 }
 
+// The queue asked for alone, as `?queue=`, or null for the whole board.
+export function queueOf(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
 // The numbers asked for, as `?ids=1,2,3`; anything that is not a whole number is passed over.
 export function idsOf(value: unknown, limit: number): number[] {
   const raw = typeof value === "string" ? value.split(",") : [];
@@ -50,17 +55,20 @@ export function idsOf(value: unknown, limit: number): number[] {
 // no list of the board.
 const onBoard = (item: Item): boolean => !/^[a-z][a-z0-9-]*:/.test(item.scope ?? "");
 
+// Whether an item stands on the board read: the named queue's own, whatever their scope, or else the whole board's.
+const standsOn = (item: Item, queue: string | null): boolean => (queue === null ? onBoard(item) : item.queueName === queue);
+
 const seconds = (ms: number | null | undefined): number | null => (ms === null || ms === undefined ? null : Math.floor(ms / 1000));
 
 /** Every item, a page at a time, in the queue's order, narrowed as bmo-job's `GET /items` narrows them. */
-export async function allItems(query: { q?: string; state?: string; label?: string } = {}): Promise<Item[]> {
+export async function allItems(query: { q?: string; state?: string; label?: string; queueName?: string } = {}): Promise<Item[]> {
   const found: Item[] = [];
   let after: number | undefined;
 
   for (;;) {
     const page = await jobCall(
       job().GET("/items", {
-        params: { query: { limit: 500, ...(after === undefined ? {} : { after }), ...(query.q === undefined ? {} : { q: query.q }), ...(query.state === undefined ? {} : { state: query.state }), ...(query.label === undefined ? {} : { label: query.label }) } }
+        params: { query: { limit: 500, ...(after === undefined ? {} : { after }), ...query } }
       })
     );
 
@@ -472,6 +480,13 @@ function listOf(item: Item, items: Items, places: Places, stops: Stops): List {
   return "queue";
 }
 
+// The heading an item's line stands under on a queue's own panel, by its `goal` label.
+function groupOf(labels: Readonly<Record<string, string>>): string | null {
+  const named = (labels.goal ?? "").trim();
+
+  return named === "" || named === "none" ? null : named;
+}
+
 // Which places a job of the item is going on for, which wait on a deployment, and which hold is the deployment's
 // rather than the item's, are read by the one shared table of the codes (`#shared/item-place`) — the same reading the
 // queue's counts, the filters, a row's acts and every screen's word are made from, so nothing of an item's standing
@@ -510,6 +525,7 @@ function itemOf(
     model: namedLabel(item.labels, "model"),
     agent: namedLabel(item.labels, "agent"),
     role: namedLabel(item.labels, "role"),
+    group: groupOf(item.labels),
     // The agent the job under way runs on, the agency's own word for it, never the item's label (docs/web.md, the TODO
     // panel's section): the label may name the next launch's agent, and the job keeps the one it was launched with.
     jobAgent: underWay?.agent ?? null,
@@ -979,7 +995,7 @@ async function boardRows(
  * Some of the board's lines, each as the board reads it and with the list it stands in, for a word naming the items
  * it moved (docs/web.md, the TODO panel's section). A number with no item behind it is left out.
  */
-export async function readBoardRows(ids: readonly number[], account: number | null = null): Promise<TodoBoardRow[]> {
+export async function readBoardRows(ids: readonly number[], account: number | null = null, queue: string | null = null): Promise<TodoBoardRow[]> {
   if (ids.length === 0) return [];
 
   const [read, underWay, places] = await Promise.all([
@@ -987,7 +1003,7 @@ export async function readBoardRows(ids: readonly number[], account: number | nu
     jobsUnderWay(),
     readPlaces(ids)
   ]);
-  const page = { ...read, items: read.items.filter((item) => onBoard(item) && (account === null || itemOfAccount(item.labels, account))) };
+  const page = { ...read, items: read.items.filter((item) => standsOn(item, queue) && (account === null || itemOfAccount(item.labels, account))) };
   const [all, raised] = await Promise.all([mergesAmong(page.items), readRaisedLines()]);
   const reported = [...new Set([...page.items.filter((item) => listOfState(item, all) === "done"), ...heldOnTheirOwn(page.items, places)])];
   const { rows, stops } = await boardRows(page.items, reported, underWay, all, raised, places, false);
@@ -999,39 +1015,32 @@ export async function readBoardRows(ids: readonly number[], account: number | nu
   });
 }
 
-async function itemsInOrder(ids: readonly number[]): Promise<Item[]> {
-  if (ids.length === 0) return [];
-
-  const page = await jobCall(job().GET("/items", { params: { query: { ids: [...new Set(ids)].sort((one, other) => one - other).join(","), limit: 500 } } }));
-
-  return [...page.items].sort(byQueueOrder);
-}
-
 /**
  * The lists the panel stands on, read from bmo-job: the queue, what waits on the owner, what is set aside and what
  * is finished, narrowed by its conditions and its search. The items are read whole in one walk; a finished item
- * beyond the page in hand is not read at all. Asked by number, it reads those items alone, whatever their scope, with
- * every finished one of them on the page.
+ * beyond the page in hand is not read at all. Asked for a queue, it reads that queue's items alone, whatever their
+ * scope, and names them all in `members`.
  */
 export async function readTodoBoard(
-  input: { limit?: number; query?: string | null; conditions?: TodoConditions; account?: number | null; ids?: readonly number[] | null } = {}
+  input: { limit?: number; query?: string | null; conditions?: TodoConditions; account?: number | null; queue?: string | null } = {}
 ): Promise<TodoBoard> {
-  const ids = input.ids ?? null;
-  const limit = ids?.length ?? input.limit ?? DONE_PAGE_SIZE;
+  const queue = input.queue ?? null;
+  const limit = input.limit ?? DONE_PAGE_SIZE;
   const query = input.query ?? null;
   const conditions = input.conditions ?? NO_CONDITIONS;
   const account = input.account ?? null;
   // A member's board holds the items their own supervisors filed alone (docs/web.md, the TODO panel's section).
   const [read, queues, underWay, awaiting] = await Promise.all([
-    ids !== null ? itemsInOrder(ids) : account === null ? allItems() : allItems({ label: `${ACCOUNT_LABEL}=${account}` }),
+    allItems({ ...(queue === null ? {} : { queueName: queue }), ...(account === null ? {} : { label: `${ACCOUNT_LABEL}=${account}` }) }),
     readQueues(),
     jobsUnderWay(),
     awaitingItems(conditions)
   ]);
-  const items = read.filter((item) => (ids !== null || onBoard(item)) && (account === null || itemOfAccount(item.labels, account)));
-  // Where every item is in hand, the merges' carriers and the lines raised from notes are found among them.
-  const all = ids === null ? byNumber(items) : await mergesAmong(items);
-  const raised = ids === null ? raisedLinesAmong(items) : await readRaisedLines();
+  const items = read.filter((item) => standsOn(item, queue) && (account === null || itemOfAccount(item.labels, account)));
+  // Where every item is in hand, the merges' carriers and the lines raised from notes are found among them; a
+  // queue's own may be carried or raised in another.
+  const all = queue === null ? byNumber(items) : await mergesAmong(items);
+  const raised = queue === null ? raisedLinesAmong(items) : await readRaisedLines();
   // No item's line carries its unfinished note, so the condition on one reads the reports of every finished item,
   // kept as the page's are (docs/boundary.md, 「Gaps the console meets」).
   const reports = conditions.unfinished === null ? new Map<number, Report[]>() : await boardReports(items.filter((item) => isFinished(item, all)));
@@ -1084,7 +1093,8 @@ export async function readTodoBoard(
     choices,
     standing: standingOf(unended, all, places, stops),
     paused: queues.length > 0 && queues.every((queue) => queue.state === "paused"),
-    deployHold: deployHeld === null ? null : holdOf(deployHeld.hold)
+    deployHold: deployHeld === null ? null : holdOf(deployHeld.hold),
+    ...(queue === null ? {} : { members: items.map((item) => item.id) })
   };
 }
 

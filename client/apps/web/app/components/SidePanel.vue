@@ -113,9 +113,9 @@
         <TodoPanel v-else-if="tab === 'todo'" key="todo" :place="props.place" in-tab @close="emit('close')" />
         <ArtifactPanel v-else key="artifacts" />
       </KeepAlive>
-      <!-- Lent tabs with no rows built leave nothing to read the address, so a list of none opens its item window. -->
+      <!-- Lent tabs with no panel built leave nothing to read the address, so one standing no board opens its item window. -->
       <div v-if="itemUnread" class="hidden">
-        <TodoPanel :place="props.place" :items="[]" />
+        <TodoPanel :place="props.place" item-only />
       </div>
     </AfterFirstFrame>
   </aside>
@@ -127,7 +127,7 @@ import { todoOfQuery } from "#shared/paths";
 import { COUNT_BADGE } from "~/domain/numbers";
 import { SIDE_PLACE, useLentSharing, useLentTab, useLentTabs } from "~/domain/side-lend";
 import { useOwnerNotices, useSideTab, type SideTab } from "~/domain/side-panel";
-import { lentRowsMounted } from "~/domain/todo-lend";
+import { lentPanelMounted } from "~/domain/todo-lend";
 import { ARTIFACT_PANEL_MIN_WIDTH, useArtifactPanelWidth, useTodoPanelLayout } from "~/domain/todo-settings";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "~/domain/todos";
 
@@ -149,8 +149,8 @@ const lentTab = useLentTab();
 const sharing = useLentSharing();
 const lentShown = computed(() => lent.value?.find((one) => one.value === lentTab.value) ?? null);
 const route = useRoute();
-// Whether the address asks for an item no list built in this copy of the panel would open.
-const itemUnread = computed(() => lent.value !== null && lentRowsMounted[props.place] === 0 && todoOfQuery(route.query.todo) !== null);
+// Whether the address asks for an item no panel built in this copy of the panel would open.
+const itemUnread = computed(() => lent.value !== null && lentPanelMounted[props.place] === 0 && todoOfQuery(route.query.todo) !== null);
 
 // The tab shown, a lent one while tabs are lent.
 const shownTab = computed<string>({

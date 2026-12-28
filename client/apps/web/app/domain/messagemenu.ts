@@ -59,6 +59,11 @@ function reactions(t: Translate): ContextMenuItem {
   return { label: t("room.action.react"), slot: REACTION_STRIP_SLOT, class: REACTION_STRIP_ROW, onSelect: () => {} };
 }
 
+/** Whether the record takes the reader's delete of a message: their own, or any where they govern the room. */
+export function mayDelete(item: Pick<MessageMenuState, "administrator" | "writable" | "governs" | "mine">): boolean {
+  return (item.administrator === true || item.writable === true) && (item.mine === true || item.governs === true);
+}
+
 export function messageMenu(t: Translate, item: MessageMenuState, actions: MessageMenuActions): ContextMenuItem[][] {
   // A deleted message has nothing left to answer, act on, copy or choose but the line that points at it.
   if (item.deleted === true) {
@@ -74,7 +79,7 @@ export function messageMenu(t: Translate, item: MessageMenuState, actions: Messa
     own.push({ label: t("room.action.edit_message"), icon: "i-material-symbols-edit-outline", onSelect: () => actions.edit() });
   }
 
-  if (writable && (item.mine === true || item.governs === true)) {
+  if (mayDelete(item)) {
     own.push({ label: t("common.action.delete"), icon: "i-material-symbols-delete-outline", onSelect: () => actions.remove() });
   }
 

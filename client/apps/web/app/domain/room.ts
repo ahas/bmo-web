@@ -451,6 +451,37 @@ export interface InnerSound {
   item: FeedItem;
 }
 
+// A stretch of a row's transcript and the sounds heard after it.
+export interface TranscriptPiece {
+  text: string;
+  sounds: FeedItem[];
+}
+
+// A row's transcript cut where its inner sounds were heard; sounds with no words between them stand together.
+export function transcriptPieces(transcript: string, inner: readonly InnerSound[] = []): TranscriptPiece[] {
+  if (inner.length === 0) return [{ text: transcript, sounds: [] }];
+
+  const pieces: TranscriptPiece[] = [];
+  let from = 0;
+
+  for (const { at, item } of inner) {
+    const to = Math.min(Math.max(at, from), transcript.length);
+    const text = transcript.slice(from, to).trim();
+    const last = pieces.at(-1);
+
+    if (last !== undefined && text === "") last.sounds.push(item);
+    else pieces.push({ text, sounds: [item] });
+
+    from = to;
+  }
+
+  const rest = transcript.slice(from).trim();
+
+  if (rest !== "") pieces.push({ text: rest, sounds: [] });
+
+  return pieces;
+}
+
 // A row standing for an archived message, which always names it.
 export type ArchivedItem = FeedItem & { messageId: ExactMessageId };
 

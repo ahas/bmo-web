@@ -177,8 +177,8 @@
                       <!-- A message stands under the name of whoever said it, and nothing beside it (docs/web.md, the
                            naming rule). -->
                       <span data-words v-if="named" data-name class="truncate text-sm leading-(--chat-meta-line) font-medium" :class="nameColour(senderIdentity(props.item))">{{ props.item.senderName }}</span>
-                      <!-- What a live talk heard: a voice that was not the sender's, or a sound that is no speech; the name
-                           above stays the sender's (docs/web.md, 「Live talk」). -->
+                      <!-- A voice a live talk heard that was not the sender's; the name above stays the sender's
+                           (docs/web.md, 「Live talk」). -->
                       <span v-if="heardAs !== ''" class="flex min-w-0 items-center gap-1 text-sm leading-(--chat-meta-line) text-dimmed">
                         <UIcon name="i-material-symbols-graphic-eq" class="size-3.5 shrink-0" aria-hidden="true" />
                         <span class="truncate">{{ heardAs }}</span>
@@ -241,7 +241,25 @@
                       <!-- A voice note stands the words heard in it, or the one line that it could not be heard; its play chip
                            stands beside the time (docs/web.md, the room screen's sound messages). -->
                       <div v-if="said" class="flex min-w-0 basis-full flex-col gap-1">
-                        <p v-if="transcript !== null" data-transcript class="min-w-0 break-words whitespace-pre-wrap">{{ transcript }}</p>
+                        <template v-if="transcript !== null">
+                          <template v-for="(piece, at) in pieces" :key="at">
+                            <p v-if="piece.text !== ''" data-transcript class="min-w-0 break-words whitespace-pre-wrap">{{ piece.text }}</p>
+                            <RoomSounds
+                              v-if="piece.sounds.length > 0"
+                              inside
+                              :sounds="piece.sounds"
+                              :playing="props.playing"
+                              :flashed="props.flashedSound"
+                              :talking="props.talking"
+                              :selecting="props.selecting"
+                              :administrator="props.administrator"
+                              :governs="props.governs"
+                              :writable="props.writable"
+                              @voice="emit('voice', $event)"
+                              @remove="emit('remove', $event)"
+                            />
+                          </template>
+                        </template>
                         <p v-else-if="voiceFailed" data-voice-failed class="text-sm text-dimmed">{{ $t("room.label.voice_failed") }}</p>
                       </div>
 
@@ -510,12 +528,11 @@ import { keepFitted } from "~/domain/bubble-fit";
 import { chipLook } from "~/domain/chips";
 import { quoteGroups, senderIdentity } from "~/domain/room";
 import { messageMenu, reactionStrip } from "~/domain/messagemenu";
-import { soundName } from "~/domain/live-stage";
 import { mineReaction } from "~/domain/message-acts";
 import { mediaUrl } from "~/domain/player";
 import { chipStanding } from "~/domain/voice-chip-player";
 import type { ChipState } from "~/domain/voice-chip-player";
-import { asideSlide, bubbleLook, choosingMotion, nameColour, playable, sendMark, sideLayout, wordsWrap } from "~/domain/room";
+import { asideSlide, bubbleLook, choosingMotion, nameColour, playable, sendMark, sideLayout, transcriptPieces, wordsWrap } from "~/domain/room";
 import { secretRequestsOf, useConsoleBases, useSecretRequest } from "~/domain/secret-form";
 import { releaseFocusOutside } from "~/domain/tapfocus";
 import { playClock } from "bmo-ui/app/domain/player";
@@ -556,13 +573,16 @@ interface Props {
   writable?: boolean;
   // Where this row's voice stands as its chip plays it; null where it does not sound.
   chip?: ChipState | null;
+  // The voice now sounding and the row flashed, which the sounds inside this row's words read.
+  playing?: { key: string; state: ChipState } | null;
+  flashedSound?: string | null;
   // Whether a live talk is on or opening, whose microphone would hear a line played.
   talking?: boolean;
   // Whether the room has a live talk, whose voice says again an agent's line that kept no recording.
   speaks?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { photoInMargin: false, arriving: false, quoting: false, administrator: false, governs: false, writable: false, chip: null, talking: false, speaks: false });
+const props = withDefaults(defineProps<Props>(), { photoInMargin: false, arriving: false, quoting: false, administrator: false, governs: false, writable: false, chip: null, playing: null, flashedSound: null, talking: false, speaks: false });
 const ownPhoto = useOwnPhoto();
 const marginPhoto = computed(() => props.photoInMargin && !ownPhoto.value && props.item.look.side === "right" && !props.item.notice);
 
@@ -620,6 +640,7 @@ const showingDeleted = ref(false);
 // What the record heard in a voice note: the words, how long the recording ran in seconds, and whether it could be
 // heard at all (the receiver's `docs/messages.md`). All nothing on a sound that is not a voice note.
 const transcript = computed<string | null>(() => ((props.item.transcript ?? "").trim() === "" ? null : props.item.transcript!));
+const pieces = computed(() => transcriptPieces(transcript.value ?? "", props.item.innerSounds));
 const voiceSeconds = computed<number | null>(() => props.item.voiceSeconds ?? null);
 const voiceFailed = computed<boolean>(() => props.item.voiceState === "failed");
 
@@ -638,7 +659,6 @@ const chipIcon = computed<string>(() => {
 const empty = computed<boolean>(
   () =>
     !props.item.shownText &&
-    props.item.sounds === undefined &&
     props.item.imageUrl === null &&
     (props.item.attachments ?? []).length === 0 &&
     stickerEmoji.value === null &&
@@ -683,6 +703,7 @@ const boxLast = computed<boolean>(
     !bare.value &&
     reactions.value.length === 0 &&
     (buttonLinks.value.length > 0 ||
+      (transcript.value !== null && (pieces.value.at(-1)?.sounds.length ?? 0) > 0) ||
       (filed.value.length > 0 ? !playerLast.value : placed.value || carded.value || secretRequests.value.length > 0))
 );
 // Whether the play chip is all the bubble holds besides its head, so the meta line itself gives the bubble its size.
@@ -770,10 +791,9 @@ const filed = computed<MessageAttachment[]>(() =>
   )
 );
 
-// The chip of what a live talk heard: a sound that is no speech, else a voice that was not the sender's, by the account
-// it sounded like or the number of a voice nobody registered; empty where there is neither.
+// The chip of a voice a live talk heard that was not the sender's, by the account it sounded like or the number of a
+// voice nobody registered; empty where there is none.
 const heardAs = computed<string>(() => {
-  if (props.item.sounds !== undefined) return soundName(t, props.item.sounds);
   if (props.item.heardSpeaker === props.item.senderName) return "";
   if (props.item.heardSpeaker !== undefined) return t("room.label.heard_speaker", { name: props.item.heardSpeaker });
   if (props.item.heardUnknown !== undefined) return t("room.label.heard_unknown", { number: props.item.heardUnknown });

@@ -740,6 +740,8 @@ room:
     show_in_message: Show in message
     voice_play: "Play voice message"
     voice_stop: "Stop voice message"
+    sound_play: "Play {name}"
+    sound_stop: "Stop {name}"
     spoiler_show: Show spoiler
     quote_expand: Expand quote
     quote_collapse: Collapse quote

@@ -740,6 +740,8 @@ room:
     show_in_message: 在消息中查看
     voice_play: "播放语音消息"
     voice_stop: "停止播放语音消息"
+    sound_play: "播放{name}"
+    sound_stop: "停止播放{name}"
     spoiler_show: 显示剧透
     quote_expand: 展开引用
     quote_collapse: 收起引用

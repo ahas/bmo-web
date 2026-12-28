@@ -107,9 +107,12 @@ const SOUND_WORDS: Readonly<Record<string, string>> = {
   other: "room.label.sound_other"
 };
 
-/** What a sound that is no speech stands as, by the codes of what was heard in it. */
-export function soundName(t: Translate, sounds: readonly HeardSound[]): string {
-  const names = [...new Set(sounds.map((sound) => sound.code))].map((code) => (Object.hasOwn(SOUND_WORDS, code) ? t(SOUND_WORDS[code]!) : code));
+/** What was heard in a sound that is no speech, by its codes. */
+export function soundWords(t: Translate, sounds: readonly HeardSound[]): string {
+  return [...new Set(sounds.map((sound) => sound.code))].map((code) => (Object.hasOwn(SOUND_WORDS, code) ? t(SOUND_WORDS[code]!) : code)).join(", ");
+}
 
-  return t("room.label.sound", { name: names.join(", ") });
+/** What a sound that is no speech stands as where only words name it. */
+export function soundName(t: Translate, sounds: readonly HeardSound[]): string {
+  return t("room.label.sound", { name: soundWords(t, sounds) });
 }

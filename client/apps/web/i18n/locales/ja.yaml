@@ -740,6 +740,8 @@ room:
     show_in_message: メッセージで表示
     voice_play: "音声メッセージを再生"
     voice_stop: "音声メッセージを停止"
+    sound_play: "{name}を再生"
+    sound_stop: "{name}を停止"
     spoiler_show: ネタバレを表示
     quote_expand: 引用を展開
     quote_collapse: 引用を折りたたむ

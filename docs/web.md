@@ -4503,8 +4503,11 @@ Four bounds keep it from growing forever.
   the shown name of the account it sounded like, or 알 수 없는 사람 with its number among several voices. The receiver sets
   `heardSpeaker` and `heardUnknown` on the message; a `heardSpeaker` that is the sender's own draws no chip. The name
   above stays the sender's, and a recognised voice grants nothing.
-- **A sound that is no speech** (`sounds` on its message) stands as a chip `소리: {name}` with the play chip and no words,
-  each name the pack's `room.label.sound_<code>`.
+- **A sound that is no speech** (`sounds` on its message) stands in no bubble: a faint line of its name, the pack's
+  `room.label.sound_<code>`, between the rows (`RoomSounds`), sounds heard one after another sharing one line. One
+  heard between the sentences of a part (`within`) stands there inside the part's bubble. A sound that kept its
+  recording is pressed to play it and again to stop; its own menu holds the delete alone. It joins and parts no run,
+  counts as no unread message, is neither chosen, quoted nor marked by the find, and leaves no line once deleted.
 - **The talk's list of lines names each by its voice** (`lineName`): the name it is known by, else 분석 중 while it is
   still being told apart, else 알 수 없는 사람 with its number; a line with no voice stands under its sender, and a sound
   under its own name. The talk holds each voice by its number in the talk, with its name, unknown number and whether

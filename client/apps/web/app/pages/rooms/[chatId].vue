@@ -297,6 +297,21 @@
               <RoomDayPicker :label="entry.day.label" :day="entry.day.key" @pick="jumpToDay" />
             </div>
 
+            <!-- Sounds heard before the day's first words, which no run holds. -->
+            <RoomSounds
+              v-if="entry.leading.length > 0"
+              :sounds="entry.leading"
+              :playing="sounding"
+              :flashed="flashKey"
+              :talking="liveOn"
+              :selecting="selecting"
+              :administrator="manages"
+              :governs="governs"
+              :writable="writable"
+              @voice="toggleVoice"
+              @remove="removeMessage"
+            />
+
             <RoomSenderRun
               v-for="run in entry.runs"
               :key="run.key"
@@ -306,47 +321,62 @@
               :selecting="selecting"
               :photo-in-margin="photoInMargin"
             >
-              <RoomMessage
-                v-for="(item, at) in run.rows"
-                :key="item.life ?? item.key"
-                :item="item"
-                :day="entry.day.key"
-                :place="runPlace(at === 0, at === run.rows.length - 1)"
-                :arriving="arrivals.has(item.key)"
-                :chat-id="chatId"
-                :selecting="selecting"
-                :photo-in-margin="photoInMargin"
-                :selected="selected.has(item.key)"
-                :quoting="quotingKey === item.key"
-                :flashed="flashKey === item.key"
-                :roving="item.key === rovingKey"
-                :administrator="manages"
-                :governs="governs"
-                :writable="writable"
-                :chip="voiceRow === item.key ? voiceState : null"
-                :talking="liveOn"
-                :speaks="sessionActs?.live === true"
-                @voice="toggleVoice"
-                @select="startAt"
-                @pick="pick"
-                @reply="startReply"
-                @quote="startQuote"
-                @unquote="stopQuote"
-                @copy="copyOne"
-                @copy-body="copyBody"
-                @copy-ref="copyRef"
-                @jump="jumpTo"
-                @focused="focusedKey = $event"
-                @move="moveFocus"
-                @retry="retry"
-                @discard="discard"
-                @forward="forwardMessageOf"
-                @react="reactToMessage"
-                @pin="pinMessageAsReader"
-                @resend="resendMessageAsReader"
-                @edit="editMessageOf"
-                @remove="removeMessage"
-              />
+              <template v-for="(item, at) in run.rows" :key="item.life ?? item.key">
+                <RoomMessage
+                  :item="item"
+                  :day="entry.day.key"
+                  :place="runPlace(at === 0, at === run.rows.length - 1)"
+                  :arriving="arrivals.has(item.key)"
+                  :chat-id="chatId"
+                  :selecting="selecting"
+                  :photo-in-margin="photoInMargin"
+                  :selected="selected.has(item.key)"
+                  :quoting="quotingKey === item.key"
+                  :flashed="flashKey === item.key"
+                  :roving="item.key === rovingKey"
+                  :administrator="manages"
+                  :governs="governs"
+                  :writable="writable"
+                  :chip="voiceRow === item.key ? voiceState : null"
+                  :talking="liveOn"
+                  :speaks="sessionActs?.live === true"
+                  :playing="item.innerSounds === undefined ? null : sounding"
+                  :flashed-sound="item.innerSounds === undefined ? null : flashKey"
+                  @voice="toggleVoice"
+                  @select="startAt"
+                  @pick="pick"
+                  @reply="startReply"
+                  @quote="startQuote"
+                  @unquote="stopQuote"
+                  @copy="copyOne"
+                  @copy-body="copyBody"
+                  @copy-ref="copyRef"
+                  @jump="jumpTo"
+                  @focused="focusedKey = $event"
+                  @move="moveFocus"
+                  @retry="retry"
+                  @discard="discard"
+                  @forward="forwardMessageOf"
+                  @react="reactToMessage"
+                  @pin="pinMessageAsReader"
+                  @resend="resendMessageAsReader"
+                  @edit="editMessageOf"
+                  @remove="removeMessage"
+                />
+                <RoomSounds
+                  v-if="run.sounds.has(item.key)"
+                  :sounds="run.sounds.get(item.key)!"
+                  :playing="sounding"
+                  :flashed="flashKey"
+                  :talking="liveOn"
+                  :selecting="selecting"
+                  :administrator="manages"
+                  :governs="governs"
+                  :writable="writable"
+                  @voice="toggleVoice"
+                  @remove="removeMessage"
+                />
+              </template>
             </RoomSenderRun>
           </template>
 
@@ -489,7 +519,7 @@
        message menu). -->
   <!-- Words chosen in a bubble quoted with words of the reader's own, and the marks every quoted passage leaves
        (docs/web.md, the room screen's section on quoting passages). -->
-  <RoomQuoting v-if="writable" v-model:quotes="passageQuotes" :root="feedRef?.$el" :items="items" @send="sendQuote" @rewrite="rewriteQuote" @close="stopQuote" />
+  <RoomQuoting v-if="writable" v-model:quotes="passageQuotes" :root="feedRef?.$el" :items="spoken" @send="sendQuote" @rewrite="rewriteQuote" @close="stopQuote" />
 
   <RoomMessageEditDialog v-model:open="editingOpen" :text="editing?.text ?? ''" :description="editing?.senderName ?? ''" :save="saveEdit" />
 
@@ -575,6 +605,7 @@ import {
   runPlace,
   senderIdentity,
   senderRuns,
+  leadingSounds,
   roundAnswer,
   useRoomFeed,
   withLives,
@@ -851,7 +882,7 @@ const { current, outcome } = useRoomRun(chatId, {
   answered: (run: RunState) => roundAnswer(run, (otherAnswererOf(run.speaker) ?? botSpeaker(roomFeed.messages.value)).id, roomFeed.messages.value) !== undefined
 });
 
-const { pins, pinnedShown, pinnedLine, pinnedTip, readPins, stepPinned, itemOf, reactToMessage, pinMessageAsReader, resendMessageAsReader, editing, editingOpen, editMessageOf, saveEdit, editRow, removeMessage, forwardingOpen, forwardingRooms, forwardingDescription, forwardMessageOf, saveForward } = useRoomReaderActs({ chatId, island, askFirst, roomFeed, rooms, items: computed(() => items.value), jumpTo: (messageId) => jumpTo(messageId) });
+const { pins, pinnedShown, pinnedLine, pinnedTip, readPins, stepPinned, itemOf, reactToMessage, pinMessageAsReader, resendMessageAsReader, editing, editingOpen, editMessageOf, saveEdit, editRow, removeMessage, forwardingOpen, forwardingRooms, forwardingDescription, forwardMessageOf, saveForward } = useRoomReaderActs({ chatId, island, askFirst, roomFeed, rooms, items: computed(() => heardItems.value), jumpTo: (messageId) => jumpTo(messageId) });
 
 // The room's verdicts by the message they stand under, wherever the gate filed it (docs/web.md, the room screen's
 // verdicts).
@@ -1250,9 +1281,16 @@ watch(
 
 // The days as the feed stands them, each as its senders' runs (docs/web.md, 「One sender's run is one
 // block」).
-const dayRuns = computed<{ key: string; day: DayGroup; runs: SenderRun[] }[]>(() =>
-  days.value.map((day) => ({ key: day.key, day, runs: senderRuns(day.items, `day:${day.key}`) }))
+const dayRuns = computed<{ key: string; day: DayGroup; leading: FeedItem[]; runs: SenderRun[] }[]>(() =>
+  days.value.map((day) => ({ key: day.key, day, leading: leadingSounds(day.items), runs: senderRuns(day.items, `day:${day.key}`) }))
 );
+
+const sounding = computed(() => (voiceRow.value === null || voiceState.value === null ? null : { key: voiceRow.value, state: voiceState.value }));
+
+// A sound deleted while it plays has no line left to stop it from.
+watch(roomFeed.messages, (messages) => {
+  if (messages.some((message) => message.sounds != null && message.deletedAt != null && `m${message.messageId}` === voiceRow.value)) stopVoice();
+});
 
 // The supervisors whose loop runs as the room's one thinking line stands them, the earliest first, for a reader who
 // left the line on. While the stream cannot say its record is current none stands. What each is doing is what its
@@ -1357,8 +1395,8 @@ watch(secretSaved, (saved) => {
   void send({ text: handedLines(t, [saved.handed], true), files: [] }, false);
 });
 
-// Every row the feed is showing, in the order they stand.
-const rowKeys = computed<string[]>(() => days.value.flatMap((day) => day.items).map((item) => item.key));
+// Every message row the feed is showing, in the order they stand; a sound's line is none.
+const rowKeys = computed<string[]>(() => days.value.flatMap((day) => day.items).filter((item) => item.sounds === undefined).map((item) => item.key));
 
 const rovingKey = computed<string | null>(() => {
   const held = focusedKey.value;
@@ -1383,7 +1421,11 @@ async function moveFocus(key: string, delta: number): Promise<void> {
 const items = computed<FeedItem[]>(() =>
   days.value.flatMap((day) => day.items).filter((item) => item.pending === null)
 );
-const itemKeys = computed<string[]>(() => items.value.map((item) => item.key));
+// The messages that are chosen, quoted and copied: every one but the sounds.
+const spoken = computed<FeedItem[]>(() => items.value.filter((item) => item.sounds === undefined));
+const itemKeys = computed<string[]>(() => spoken.value.map((item) => item.key));
+// Every line standing, the sounds inside a row's words after that row.
+const heardItems = computed<FeedItem[]>(() => items.value.flatMap((item) => [item, ...(item.innerSounds ?? []).map((inner) => inner.item)]));
 
 // The last line standing when a talk began, which its own lines follow.
 const liveSince = ref<string | null>(null);
@@ -1410,12 +1452,12 @@ const livePerson = computed(() => spokenName(t, speaker.value.name, voiceNumbere
 const liveLines = computed(() => {
   if (!liveOn.value) return [];
 
-  const since = liveSince.value === null ? -1 : items.value.findIndex((item) => item.key === liveSince.value);
+  const since = liveSince.value === null ? -1 : heardItems.value.findIndex((item) => item.key === liveSince.value);
 
   // A window of the history that no longer holds where the talk began shows none of it.
   if (liveSince.value !== null && since === -1) return [];
 
-  const lines = items.value.slice(since + 1).flatMap((item) => {
+  const lines = heardItems.value.slice(since + 1).flatMap((item) => {
     if (item.notice || item.thinking || item.deleted) return [];
     if (item.sounds !== undefined) return [{ key: item.key, name: soundName(t, item.sounds), words: "" }];
 
@@ -1577,9 +1619,9 @@ function scroller(): HTMLElement | null {
 
 const { openAt, rowLine, rowOf, jumpToDay, jumpTo, scrollToBottom, followAfterRender, onScroll, startAt, keepFeedStill, fullscreenPlace, bottom, holdEnd, letEndGo } = useRoomScroll({ chatId, island, roomFeed, items, scroller, firstUnreadOutOfView, flashKey, FLASH_MS, scrolledUp, selecting, selected, anchor, stopQuote: () => stopQuote() });
 
-const { startReply, startQuote, stopQuote, quotesReply, sendQuote, rewriteQuote, cancelReply, onEscape } = useRoomQuoting({ island, askFirst, items, replyTarget, composer, selecting, quotingKey, passageQuotes, quoteSource, itemOf, send, removeMessage, editRow, stopSelecting: () => stopSelecting() });
+const { startReply, startQuote, stopQuote, quotesReply, sendQuote, rewriteQuote, cancelReply, onEscape } = useRoomQuoting({ island, askFirst, items: spoken, replyTarget, composer, selecting, quotingKey, passageQuotes, quoteSource, itemOf, send, removeMessage, editRow, stopSelecting: () => stopSelecting() });
 
-const { pick, startSelecting, stopSelecting, choiceBoxes, chooseAll, copyOne, copyRef, copyBody, copySelected, copyAll } = useRoomChoosing({ chatId, island, title, items, itemKeys, feedRef, scroller, selecting, selected, anchor, quotingKey, itemOf, startAt, keepFeedStill, stopQuote, closeFind: () => closeFind() });
+const { pick, startSelecting, stopSelecting, choiceBoxes, chooseAll, copyOne, copyRef, copyBody, copySelected, copyAll } = useRoomChoosing({ chatId, island, title, items: spoken, itemKeys, feedRef, scroller, selecting, selected, anchor, quotingKey, itemOf, startAt, keepFeedStill, stopQuote, closeFind: () => closeFind() });
 
 const { finding, findQuery, found, findBox, barGrown, foundAt, findCount, openFind, closeFind, stepFound } = useRoomFindBar({ chatId, island, roomFeed, items, scroller, selecting, stopSelecting, jumpTo, rowLine });
 

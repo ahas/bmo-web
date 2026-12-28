@@ -37,7 +37,10 @@ export function markFound(root: ParentNode | null, query: string, current: (row:
 
   for (const row of root.querySelectorAll("[data-message]")) {
     const ranges: Range[] = [];
-    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    // A sound's name is no words the room's find answers to.
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT, (node) =>
+      node.parentElement?.closest("[data-sounds]") == null ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+    );
 
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
       const text = node.textContent ?? "";

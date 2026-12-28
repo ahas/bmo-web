@@ -32,7 +32,8 @@ import {
   withoutMediaMark,
   atFoot,
   messageSenderName,
-  leadingSounds
+  leadingSounds,
+  transcriptPieces
 } from "../../../apps/web/app/domain/room";
 import { typingWords } from "../../../apps/web/app/domain/presence";
 import { soundName } from "../../../apps/web/app/domain/live-stage";
@@ -1471,6 +1472,14 @@ describe("a sound heard in a live talk", () => {
 
     expect(ids(said)).toEqual(["3973025898369060353"]);
     expect(said[0]!.innerSounds?.map((inner) => [inner.at, inner.item.messageId])).toEqual([[4, "3"], [9, "2"]]);
+  });
+
+  test("cuts the part's words at its places, losing none of them", () => {
+    const [one, two] = rows([sound(2), sound(3)]);
+    const pieces = transcriptPieces("One. Two.", [{ at: 5, item: one! }, { at: 5, item: two! }]);
+
+    expect(pieces.map((piece) => [piece.text, ids(piece.sounds)])).toEqual([["One.", ["2", "3"]], ["Two.", []]]);
+    expect(transcriptPieces("One.", [{ at: 99, item: one! }]).map((piece) => piece.text)).toEqual(["One."]);
   });
 
   test("stands on its own where its part is not on the screen or was deleted", () => {

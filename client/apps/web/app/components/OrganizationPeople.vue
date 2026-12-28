@@ -15,7 +15,7 @@
       class="min-h-0 flex-1"
     >
       <template #list>
-        <section ref="listRegion" class="flex min-h-0 min-w-0 flex-1 flex-col" :aria-label="$t('roster.label.tab')">
+        <section ref="listRegion" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto" :aria-label="$t('roster.label.tab')">
           <!-- The list's head: the search box, how many people match, and the filters, their button last on a narrow
                screen so the count changing never moves it. -->
           <div class="flex shrink-0 flex-col gap-2 border-b border-default p-4">
@@ -55,175 +55,178 @@
           </div>
 
           <!-- The list itself: a failure, the first read's skeleton, a line where nobody stands, or the rows. -->
-          <div v-if="failure !== ''" class="min-h-0 flex-1 overflow-y-auto p-4">
-            <FailedRead :message="failure" :reading="reading" @retry="readFirst" />
-          </div>
-          <template v-else-if="people === null">
-            <DataTableSkeleton v-if="!narrow" layout="fill" :headers="tableHeaders(columns)" :rows="8" :label="$t('roster.status.loading')" />
-            <ContentSkeleton v-else :rows="8" listClass="flex flex-col divide-y divide-default" :label="$t('roster.status.loading')">
-              <div class="flex flex-col gap-1 px-4 py-2">
-                <div class="flex h-6 items-center gap-2">
-                  <SkeletonBar class="size-6 shrink-0 rounded-full" />
-                  <SkeletonBar class="h-4 w-1/3" />
+          <!-- A floor under the list, so a low window scrolls the region rather than leaving the list no height. -->
+          <div class="flex min-h-64 min-w-0 flex-1 flex-col">
+            <div v-if="failure !== ''" class="min-h-0 flex-1 overflow-y-auto p-4">
+              <FailedRead :message="failure" :reading="reading" @retry="readFirst" />
+            </div>
+            <template v-else-if="people === null">
+              <DataTableSkeleton v-if="!narrow" layout="fill" :headers="tableHeaders(columns)" :rows="8" :label="$t('roster.status.loading')" />
+              <ContentSkeleton v-else :rows="8" listClass="flex flex-col divide-y divide-default" :label="$t('roster.status.loading')">
+                <div class="flex flex-col gap-1 px-4 py-2">
+                  <div class="flex h-6 items-center gap-2">
+                    <SkeletonBar class="size-6 shrink-0 rounded-full" />
+                    <SkeletonBar class="h-4 w-1/3" />
+                  </div>
+                  <SkeletonLine width="w-1/2" />
                 </div>
-                <SkeletonLine width="w-1/2" />
-              </div>
-            </ContentSkeleton>
-          </template>
-          <div v-else-if="people.length === 0" class="flex min-h-0 flex-1 items-center justify-center p-4">
-            <EmptyState :text="$t(view.q === '' && filtersSet === 0 ? 'roster.status.none' : 'roster.status.no_results')" />
-          </div>
+              </ContentSkeleton>
+            </template>
+            <div v-else-if="people.length === 0" class="flex min-h-0 flex-1 items-center justify-center p-4">
+              <EmptyState :text="$t(view.q === '' && filtersSet === 0 ? 'roster.status.none' : 'roster.status.no_results')" />
+            </div>
 
-          <SettingsTable
-            v-else-if="!narrow"
-            layout="fill"
-            selectable
-            :data="people"
-            :columns="columns"
-            :row-key="(row: RosterPerson) => row.user"
-            :row-class="(row: RosterPerson) => (row.user === user ? 'bg-elevated' : '')"
-            data-roster-table
-            @select="(row: RosterPerson) => openPerson(row.user)"
-          >
-            <template #name-cell="{ row }">
-              <span :class="CELL_TEXT_LINE" class="ps-4" :data-roster-row="row.original.user">
-                <UAvatar v-bind="faceOf(row.original)" size="xs" class="shrink-0" />
-                <span class="flex min-w-0 flex-col">
-                  <SearchText class="truncate text-sm font-medium text-highlighted" :text="shownName(row.original)" :query="view.q" />
-                  <!-- A hit only in a field the row does not show, said under the name. -->
-                  <span v-if="hiddenHit(row.original, true) !== null" class="truncate text-sm text-muted">
-                    {{ hiddenHit(row.original, true)!.label }} · <SearchText :text="hiddenHit(row.original, true)!.snippet" :query="view.q" />
+            <SettingsTable
+              v-else-if="!narrow"
+              layout="fill"
+              selectable
+              :data="people"
+              :columns="columns"
+              :row-key="(row: RosterPerson) => row.user"
+              :row-class="(row: RosterPerson) => (row.user === user ? 'bg-elevated' : '')"
+              data-roster-table
+              @select="(row: RosterPerson) => openPerson(row.user)"
+            >
+              <template #name-cell="{ row }">
+                <span :class="CELL_TEXT_LINE" class="ps-4" :data-roster-row="row.original.user">
+                  <UAvatar v-bind="faceOf(row.original)" size="xs" class="shrink-0" />
+                  <span class="flex min-w-0 flex-col">
+                    <SearchText class="truncate text-sm font-medium text-highlighted" :text="shownName(row.original)" :query="view.q" />
+                    <!-- A hit only in a field the row does not show, said under the name. -->
+                    <span v-if="hiddenHit(row.original, true) !== null" class="truncate text-sm text-muted">
+                      {{ hiddenHit(row.original, true)!.label }} · <SearchText :text="hiddenHit(row.original, true)!.snippet" :query="view.q" />
+                    </span>
                   </span>
                 </span>
-              </span>
-            </template>
-            <template #login-cell="{ row }">
-              <span :class="CELL_TEXT"><SearchText class="truncate text-sm text-toned" :text="row.original.login" :query="view.q" /></span>
-            </template>
-            <template #unit-cell="{ row }">
-              <span :class="CELL_TEXT_LINE">
-                <SearchText class="truncate text-sm text-toned" :text="(row.original.post ?? row.original.unit).name" :query="view.q" />
-                <UBadge v-if="row.original.post" :label="$t('organization.label.post_mark')" color="neutral" variant="subtle" size="sm" class="shrink-0" />
-              </span>
-            </template>
-            <template #position-cell="{ row }">
-              <span :class="[CELL_TEXT, row.original.role ? 'text-toned' : 'text-muted']" class="truncate text-sm"><SearchText :text="row.original.role?.name ?? '—'" :query="view.q" /></span>
-            </template>
-            <template #role-cell="{ row }">
-              <span :class="CELL_TEXT_LINE" class="text-sm text-toned">
-                {{ $t(ROSTER_ROLE_LABELS[rosterRoleOf(row.original)]) }}
-                <UBadge v-if="row.original.acting" :label="$t('organization.label.acting_mark')" color="neutral" variant="subtle" size="sm" class="shrink-0" />
-              </span>
-            </template>
-            <template #state-cell="{ row }">
-              <span :class="CELL_TEXT_LINE">
-                <HintTip :text="$t(ROSTER_STATE_FACES[row.original.state].label)" press class="inline-flex">
-                  <span role="img" class="inline-flex" :aria-label="$t(ROSTER_STATE_FACES[row.original.state].label)">
-                    <UIcon :name="ROSTER_STATE_FACES[row.original.state].icon" class="size-5" :class="['badge-ink', ROSTER_STATE_FACES[row.original.state].tone]" />
-                  </span>
-                </HintTip>
-              </span>
-            </template>
-            <template #machine-cell="{ row }">
-              <span :class="[CELL_TEXT, row.original.machine === null ? 'text-muted' : 'font-mono text-toned']" class="truncate text-sm">{{ row.original.machine ?? "—" }}</span>
-            </template>
-            <template #usage-cell="{ row }">
-              <span :class="CELL_TEXT_LINE">
-                <SkeletonStatus v-if="usageRead?.initial.value" :label="$t('usage.status.loading')" class="w-full"><SkeletonLine width="w-24" /></SkeletonStatus>
-                <HintTip v-else-if="usageOf(row.original) !== null" press :label="usageLabel(usageOf(row.original)!)" class="inline-flex gap-2 whitespace-nowrap text-sm tabular-nums">
-                  <template v-for="(figure, at) in figuresOf(usageOf(row.original)!.lowest)" :key="figure.name">
-                    <span v-if="at > 0" class="text-muted">·</span>
-                    <span :class="figure.tone">{{ figure.name }} {{ figure.share }}</span>
-                  </template>
-
-                  <template #content>
-                    <span class="flex min-w-0 flex-col gap-1 py-1 text-sm tabular-nums">
-                      <span v-for="login in usageOf(row.original)!.logins" :key="login.id" class="flex min-w-0 flex-col">
-                        <span class="break-words font-medium text-highlighted">{{ login.name }}</span>
-                        <span class="text-toned">{{ figuresText(login.windows) }}</span>
-                      </span>
-                    </span>
-                  </template>
-                </HintTip>
-                <span v-else class="text-sm text-muted">—</span>
-              </span>
-            </template>
-            <template #signIn-cell="{ row }">
-              <span :class="CELL_TEXT" class="pe-4 text-sm text-toned tabular-nums">{{ signInText(row.original) }}</span>
-            </template>
-
-            <!-- The next page's place while it comes, the list's end once a list of more than one page has no more,
-                 a failure of the next page, and the foot the next page is asked by. -->
-            <template #body-bottom>
-              <template v-if="adding">
-                <tr v-for="n in NEXT_SKELETON_ROWS" :key="`more-${n}`" :role="n === 1 ? 'status' : undefined" :aria-label="n === 1 ? $t('roster.status.more_loading') : undefined" class="border-b border-default">
-                  <td v-for="(column, index) in columns" :key="String(column.id)" class="p-0"><div class="flex h-12 items-center px-2" :class="index === 0 ? 'ps-4' : ''"><SkeletonBar class="h-4 w-4/5" /></div></td>
-                </tr>
               </template>
-              <!-- The failure and the list's end stand in the part of the table in view, however far it is scrolled sideways:
-                   held to the region's leading edge, their cell lets them past its own clip. -->
-              <tr v-else-if="moreFailure !== ''">
-                <td :colspan="columns.length" class="overflow-visible! p-0">
-                  <div class="sticky start-0 p-4" :style="{ width: `${listWidth}px` }"><FailedRead :message="moreFailure" :reading="reading" @retry="retryMore" /></div>
-                </td>
-              </tr>
-              <tr v-else-if="ended">
-                <td :colspan="columns.length" class="overflow-visible! p-0">
-                  <p class="sticky start-0 py-3 text-center text-sm text-muted" :style="{ width: `${listWidth}px` }">{{ $t("roster.status.end") }}</p>
-                </td>
-              </tr>
-              <tr ref="foot" aria-hidden="true"><td :colspan="columns.length" class="h-px p-0" /></tr>
-            </template>
-          </SettingsTable>
-
-          <div v-else class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
-            <ul class="flex flex-col divide-y divide-default">
-              <li v-for="one in people" :key="one.user">
-                <button
-                  type="button"
-                  class="flex w-full min-w-0 flex-col gap-1 px-4 py-2 text-start transition-colors select-none hover:bg-elevated active:bg-accented focus-inset"
-                  :class="one.user === user ? 'bg-elevated' : ''"
-                  :data-roster-row="one.user"
-                  @click="openPerson(one.user)"
-                >
-                  <span class="flex h-6 min-w-0 items-center gap-2">
-                    <UAvatar v-bind="faceOf(one)" size="2xs" class="shrink-0" />
-                    <SearchText class="min-w-0 flex-1 truncate text-sm font-medium text-highlighted" :text="shownName(one)" :query="view.q" />
-                    <HintTip :text="$t(ROSTER_STATE_FACES[one.state].label)" press class="inline-flex shrink-0">
-                      <span role="img" class="inline-flex" :aria-label="$t(ROSTER_STATE_FACES[one.state].label)">
-                        <UIcon :name="ROSTER_STATE_FACES[one.state].icon" class="size-5" :class="['badge-ink', ROSTER_STATE_FACES[one.state].tone]" />
-                      </span>
-                    </HintTip>
-                  </span>
-                  <span class="flex min-w-0 items-center gap-2 text-sm text-muted">
-                    <SearchText class="min-w-0 truncate" :text="(one.post ?? one.unit).name" :query="view.q" />
-                    <UBadge v-if="one.post" :label="$t('organization.label.post_mark')" color="neutral" variant="subtle" size="sm" class="shrink-0" />
-                    <span class="shrink-0">·</span>
-                    <span class="shrink-0">{{ $t(ROSTER_ROLE_LABELS[rosterRoleOf(one)]) }}</span>
-                    <UBadge v-if="one.acting" :label="$t('organization.label.acting_mark')" color="neutral" variant="subtle" size="sm" class="shrink-0" />
-                    <template v-if="one.role">
-                      <span class="shrink-0">·</span>
-                      <SearchText class="min-w-0 truncate" :text="one.role.name" :query="view.q" />
+              <template #login-cell="{ row }">
+                <span :class="CELL_TEXT"><SearchText class="truncate text-sm text-toned" :text="row.original.login" :query="view.q" /></span>
+              </template>
+              <template #unit-cell="{ row }">
+                <span :class="CELL_TEXT_LINE">
+                  <SearchText class="truncate text-sm text-toned" :text="(row.original.post ?? row.original.unit).name" :query="view.q" />
+                  <UBadge v-if="row.original.post" :label="$t('organization.label.post_mark')" color="neutral" variant="subtle" size="sm" class="shrink-0" />
+                </span>
+              </template>
+              <template #position-cell="{ row }">
+                <span :class="[CELL_TEXT, row.original.role ? 'text-toned' : 'text-muted']" class="truncate text-sm"><SearchText :text="row.original.role?.name ?? '—'" :query="view.q" /></span>
+              </template>
+              <template #role-cell="{ row }">
+                <span :class="CELL_TEXT_LINE" class="text-sm text-toned">
+                  {{ $t(ROSTER_ROLE_LABELS[rosterRoleOf(row.original)]) }}
+                  <UBadge v-if="row.original.acting" :label="$t('organization.label.acting_mark')" color="neutral" variant="subtle" size="sm" class="shrink-0" />
+                </span>
+              </template>
+              <template #state-cell="{ row }">
+                <span :class="CELL_TEXT_LINE">
+                  <HintTip :text="$t(ROSTER_STATE_FACES[row.original.state].label)" press class="inline-flex">
+                    <span role="img" class="inline-flex" :aria-label="$t(ROSTER_STATE_FACES[row.original.state].label)">
+                      <UIcon :name="ROSTER_STATE_FACES[row.original.state].icon" class="size-5" :class="['badge-ink', ROSTER_STATE_FACES[row.original.state].tone]" />
+                    </span>
+                  </HintTip>
+                </span>
+              </template>
+              <template #machine-cell="{ row }">
+                <span :class="[CELL_TEXT, row.original.machine === null ? 'text-muted' : 'font-mono text-toned']" class="truncate text-sm">{{ row.original.machine ?? "—" }}</span>
+              </template>
+              <template #usage-cell="{ row }">
+                <span :class="CELL_TEXT_LINE">
+                  <SkeletonStatus v-if="usageRead?.initial.value" :label="$t('usage.status.loading')" class="w-full"><SkeletonLine width="w-24" /></SkeletonStatus>
+                  <HintTip v-else-if="usageOf(row.original) !== null" press :label="usageLabel(usageOf(row.original)!)" class="inline-flex gap-2 whitespace-nowrap text-sm tabular-nums">
+                    <template v-for="(figure, at) in figuresOf(usageOf(row.original)!.lowest)" :key="figure.name">
+                      <span v-if="at > 0" class="text-muted">·</span>
+                      <span :class="figure.tone">{{ figure.name }} {{ figure.share }}</span>
                     </template>
-                  </span>
-                  <span v-if="hiddenHit(one, false) !== null" class="truncate text-sm text-muted">
-                    {{ hiddenHit(one, false)!.label }} · <SearchText :text="hiddenHit(one, false)!.snippet" :query="view.q" />
-                  </span>
-                </button>
-              </li>
-            </ul>
-            <ContentSkeleton v-if="adding" :rows="NEXT_SKELETON_ROWS" listClass="flex flex-col divide-y divide-default border-t border-default" :label="$t('roster.status.more_loading')">
-              <div class="flex flex-col gap-1 px-4 py-2">
-                <div class="flex h-6 items-center gap-2">
-                  <SkeletonBar class="size-6 shrink-0 rounded-full" />
-                  <SkeletonBar class="h-4 w-1/3" />
+
+                    <template #content>
+                      <span class="flex min-w-0 flex-col gap-1 py-1 text-sm tabular-nums">
+                        <span v-for="login in usageOf(row.original)!.logins" :key="login.id" class="flex min-w-0 flex-col">
+                          <span class="break-words font-medium text-highlighted">{{ login.name }}</span>
+                          <span class="text-toned">{{ figuresText(login.windows) }}</span>
+                        </span>
+                      </span>
+                    </template>
+                  </HintTip>
+                  <span v-else class="text-sm text-muted">—</span>
+                </span>
+              </template>
+              <template #signIn-cell="{ row }">
+                <span :class="CELL_TEXT" class="pe-4 text-sm text-toned tabular-nums">{{ signInText(row.original) }}</span>
+              </template>
+
+              <!-- The next page's place while it comes, the list's end once a list of more than one page has no more,
+                   a failure of the next page, and the foot the next page is asked by. -->
+              <template #body-bottom>
+                <template v-if="adding">
+                  <tr v-for="n in NEXT_SKELETON_ROWS" :key="`more-${n}`" :role="n === 1 ? 'status' : undefined" :aria-label="n === 1 ? $t('roster.status.more_loading') : undefined" class="border-b border-default">
+                    <td v-for="(column, index) in columns" :key="String(column.id)" class="p-0"><div class="flex h-12 items-center px-2" :class="index === 0 ? 'ps-4' : ''"><SkeletonBar class="h-4 w-4/5" /></div></td>
+                  </tr>
+                </template>
+                <!-- The failure and the list's end stand in the part of the table in view, however far it is scrolled sideways:
+                     held to the region's leading edge, their cell lets them past its own clip. -->
+                <tr v-else-if="moreFailure !== ''">
+                  <td :colspan="columns.length" class="overflow-visible! p-0">
+                    <div class="sticky start-0 p-4" :style="{ width: `${listWidth}px` }"><FailedRead :message="moreFailure" :reading="reading" @retry="retryMore" /></div>
+                  </td>
+                </tr>
+                <tr v-else-if="ended">
+                  <td :colspan="columns.length" class="overflow-visible! p-0">
+                    <p class="sticky start-0 py-3 text-center text-sm text-muted" :style="{ width: `${listWidth}px` }">{{ $t("roster.status.end") }}</p>
+                  </td>
+                </tr>
+                <tr ref="foot" aria-hidden="true"><td :colspan="columns.length" class="h-px p-0" /></tr>
+              </template>
+            </SettingsTable>
+
+            <div v-else class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+              <ul class="flex flex-col divide-y divide-default">
+                <li v-for="one in people" :key="one.user">
+                  <button
+                    type="button"
+                    class="flex w-full min-w-0 flex-col gap-1 px-4 py-2 text-start transition-colors select-none hover:bg-elevated active:bg-accented focus-inset"
+                    :class="one.user === user ? 'bg-elevated' : ''"
+                    :data-roster-row="one.user"
+                    @click="openPerson(one.user)"
+                  >
+                    <span class="flex h-6 min-w-0 items-center gap-2">
+                      <UAvatar v-bind="faceOf(one)" size="2xs" class="shrink-0" />
+                      <SearchText class="min-w-0 flex-1 truncate text-sm font-medium text-highlighted" :text="shownName(one)" :query="view.q" />
+                      <HintTip :text="$t(ROSTER_STATE_FACES[one.state].label)" press class="inline-flex shrink-0">
+                        <span role="img" class="inline-flex" :aria-label="$t(ROSTER_STATE_FACES[one.state].label)">
+                          <UIcon :name="ROSTER_STATE_FACES[one.state].icon" class="size-5" :class="['badge-ink', ROSTER_STATE_FACES[one.state].tone]" />
+                        </span>
+                      </HintTip>
+                    </span>
+                    <span class="flex min-w-0 items-center gap-2 text-sm text-muted">
+                      <SearchText class="min-w-0 truncate" :text="(one.post ?? one.unit).name" :query="view.q" />
+                      <UBadge v-if="one.post" :label="$t('organization.label.post_mark')" color="neutral" variant="subtle" size="sm" class="shrink-0" />
+                      <span class="shrink-0">·</span>
+                      <span class="shrink-0">{{ $t(ROSTER_ROLE_LABELS[rosterRoleOf(one)]) }}</span>
+                      <UBadge v-if="one.acting" :label="$t('organization.label.acting_mark')" color="neutral" variant="subtle" size="sm" class="shrink-0" />
+                      <template v-if="one.role">
+                        <span class="shrink-0">·</span>
+                        <SearchText class="min-w-0 truncate" :text="one.role.name" :query="view.q" />
+                      </template>
+                    </span>
+                    <span v-if="hiddenHit(one, false) !== null" class="truncate text-sm text-muted">
+                      {{ hiddenHit(one, false)!.label }} · <SearchText :text="hiddenHit(one, false)!.snippet" :query="view.q" />
+                    </span>
+                  </button>
+                </li>
+              </ul>
+              <ContentSkeleton v-if="adding" :rows="NEXT_SKELETON_ROWS" listClass="flex flex-col divide-y divide-default border-t border-default" :label="$t('roster.status.more_loading')">
+                <div class="flex flex-col gap-1 px-4 py-2">
+                  <div class="flex h-6 items-center gap-2">
+                    <SkeletonBar class="size-6 shrink-0 rounded-full" />
+                    <SkeletonBar class="h-4 w-1/3" />
+                  </div>
+                  <SkeletonLine width="w-1/2" />
                 </div>
-                <SkeletonLine width="w-1/2" />
-              </div>
-            </ContentSkeleton>
-            <div v-else-if="moreFailure !== ''" class="p-4"><FailedRead :message="moreFailure" :reading="reading" @retry="retryMore" /></div>
-            <p v-else-if="ended" class="border-t border-default px-4 py-3 text-center text-sm text-muted">{{ $t("roster.status.end") }}</p>
-            <div ref="foot" aria-hidden="true" class="h-px" />
+              </ContentSkeleton>
+              <div v-else-if="moreFailure !== ''" class="p-4"><FailedRead :message="moreFailure" :reading="reading" @retry="retryMore" /></div>
+              <p v-else-if="ended" class="border-t border-default px-4 py-3 text-center text-sm text-muted">{{ $t("roster.status.end") }}</p>
+              <div ref="foot" aria-hidden="true" class="h-px" />
+            </div>
           </div>
         </section>
       </template>

@@ -44,12 +44,13 @@ function locate(text: string, words: readonly string[]): Span[] {
   });
 }
 
-// The end of the first `share` of a stretch of the text, never inside a character.
-function part(text: string, from: number, to: number, share: number): number {
-  const characters = [...graphemes.segment(text.slice(from, to))];
-  const reached = characters[Math.max(0, Math.floor(share * characters.length))];
+const starts = (text: string): number[] => [...graphemes.segment(text)].map((character) => character.index);
 
-  return reached === undefined ? to : from + reached.index;
+// The end of the first `share` of a stretch whose characters start at `at`, never inside a character.
+const reach = (at: readonly number[], length: number, share: number): number => at[Math.max(0, Math.floor(share * at.length))] ?? length;
+
+function part(text: string, { from, to }: { from: number; to: number }, share: number): number {
+  return from + reach(starts(text.slice(from, to)), to - from, share);
 }
 
 function timed(text: string, marks: readonly WordMark[], spans: readonly Span[], milliseconds: number): number {
@@ -66,7 +67,7 @@ function timed(text: string, marks: readonly WordMark[], spans: readonly Span[],
     }
 
     if (milliseconds >= mark.start_ms && span !== null) {
-      const reached = part(text, span.from, span.to, (milliseconds - mark.start_ms) / (mark.end_ms - mark.start_ms));
+      const reached = part(text, span, (milliseconds - mark.start_ms) / (mark.end_ms - mark.start_ms));
 
       if (reached > span.from) end = reached;
     }
@@ -77,9 +78,22 @@ function timed(text: string, marks: readonly WordMark[], spans: readonly Span[],
   return end;
 }
 
+// A sentence is matched word by word, as the voice says a rewritten script: markup off, spacing and some words changed.
+function sentenceSpans(text: string, sentences: readonly ChipSentence[]): Span[] {
+  const words = sentences.map((sentence) => sentence.text.split(/\s+/).filter((word) => word !== ""));
+  const spans = locate(text, words.flat());
+  let taken = 0;
+
+  return words.map((own) => {
+    const found = spans.slice(taken, (taken += own.length)).filter((span) => span !== null);
+
+    return found.length === 0 ? null : { from: found[0]!.from, to: found.at(-1)!.to };
+  });
+}
+
 // A sentence still arriving has no length to share out yet, so the fill waits at its start rather than run ahead.
 function spoken(text: string, sentences: readonly ChipSentence[], position: number): number {
-  const spans = locate(text, sentences.map((sentence) => sentence.text));
+  const spans = sentenceSpans(text, sentences);
   let end = 0;
 
   for (const [index, sentence] of sentences.entries()) {
@@ -92,7 +106,7 @@ function spoken(text: string, sentences: readonly ChipSentence[], position: numb
       continue;
     }
 
-    if (span !== null) end = sentence.whole ? part(text, span.from, span.to, (position - sentence.start) / sentence.seconds) : span.from;
+    if (span !== null) end = sentence.whole ? part(text, span, (position - sentence.start) / sentence.seconds) : span.from;
 
     break;
   }
@@ -106,11 +120,12 @@ function spoken(text: string, sentences: readonly ChipSentence[], position: numb
  */
 export function wordFill(text: string, marks: readonly WordMark[] | null): (place: Pick<ChipPlace, "position" | "length" | "sentences">) => number {
   const spans = marks === null ? [] : locate(text, marks.map((mark) => mark.text));
+  const characters = starts(text);
 
   return ({ position, length, sentences }) => {
     if (sentences !== null) return length !== null && position >= length ? text.length : spoken(text, sentences, position);
     if (marks !== null && marks.length > 0) return timed(text, marks, spans, position * 1000);
 
-    return length === null || length <= 0 ? 0 : part(text, 0, text.length, position / length);
+    return length === null || length <= 0 ? 0 : reach(characters, text.length, position / length);
   };
 }

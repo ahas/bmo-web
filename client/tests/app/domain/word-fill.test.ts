@@ -60,4 +60,17 @@ describe("the words filled with no times", () => {
     sentences[1] = { text: "Efgh.", start: 6, seconds: 5, whole: true };
     expect([to(9), to(11, 11)]).toEqual(["Abcd. Efg", text]);
   });
+
+  test("find a sentence the voice said in other spacing, and one after a sentence the text does not show", () => {
+    const text = "Read  the\nnotes. 3 left. Then rest.";
+    const fill = wordFill(text, null);
+    const sentences = [
+      { text: "Read the notes.", start: 0, seconds: 1, whole: true },
+      { text: "Three remaining.", start: 1, seconds: 1, whole: true },
+      { text: "Then rest.", start: 2, seconds: 1, whole: true }
+    ];
+    const to = (position: number) => shown(text, fill({ position, length: null, sentences }));
+
+    expect([to(1), to(1.5), to(3)]).toEqual(["Read  the\nnotes.", "Read  the\nnotes.", text]);
+  });
 });

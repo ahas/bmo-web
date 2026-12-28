@@ -35,7 +35,7 @@
       </SettingsGroup>
 
       <template v-else>
-        <p v-if="reviewLine !== ''" class="break-words text-sm text-muted">{{ reviewLine }}</p>
+        <p v-if="reviewLine !== ''" class="break-words text-sm" :class="reviewFailed ? 'text-error' : 'text-muted'">{{ reviewLine }}</p>
 
         <SettingsList
           :rows="view === null ? null : view.candidates"
@@ -138,6 +138,14 @@ const reviewLine = computed(() => {
 
   // A pass can fail short of the model, which the line says beside its moment.
   return review.error === null ? checked : `${checked} · ${review.error}`;
+});
+
+const reviewFailed = computed(() => {
+  const review = view.value?.review ?? null;
+
+  if (review === null) return false;
+
+  return review.stopped === "no-answer" || (review.stopped === null && !review.running && review.error !== null);
 });
 
 // The types a candidate carries, each by its name in the pack (the brain's `docs/design.md`, 「Raising a memory to the

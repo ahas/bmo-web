@@ -1,6 +1,7 @@
 import { beforeAll, expect, mock, test } from "bun:test";
 import { computed, ref } from "vue";
 
+import { clock, settle } from "../../support/clock";
 import { globalsRestoredAfter } from "../../support/globals";
 
 import type { ConsoleScreen } from "../../../apps/web/shared/console-bundles";
@@ -10,7 +11,8 @@ import type { ConsoleScreen } from "../../../apps/web/shared/console-bundles";
 
 mock.module("#console-shared", () => ({ shared: { vue: async () => ({ ref: 1 }) } }));
 
-const { mergedScreens, useScreensReader } = await import("../../../apps/web/app/domain/console-screens");
+const { mergedScreens, useScreensLacking, useScreensReader } = await import("../../../apps/web/app/domain/console-screens");
+const { readWhole, rereading } = await import("../../../apps/web/app/domain/live-screens");
 
 globalsRestoredAfter(["computed", "useState", "useRequestFetch", "useRouter", "useUserSession", "useNuxtApp"]);
 
@@ -50,6 +52,8 @@ test("a loaded app keeps the files it was loaded from, and one not loaded takes 
 const state = new Map<string, { value: unknown }>();
 const user = ref({ id: 1 });
 const asked: ((screens: ConsoleScreen[]) => void)[] = [];
+// The server could not hear from every unit, so an app missing from a reading stays for the same login.
+let header: string | null = "*";
 
 beforeAll(() => {
   const globals = globalThis as Record<string, unknown>;
@@ -63,8 +67,7 @@ beforeAll(() => {
   globals.useRequestFetch = () => (_: string, options: { onResponse: (got: { response: Response }) => void }) =>
     new Promise<ConsoleScreen[]>((resolve) =>
       asked.push((screens) => {
-        // The server could not hear from every unit, so an app missing from a reading stays for the same login.
-        options.onResponse({ response: new Response(null, { headers: { "Screens-Unanswered": "*" } }) });
+        options.onResponse({ response: new Response(null, { headers: header === null ? {} : { "Screens-Unanswered": header } }) });
         resolve(screens);
       })
     );
@@ -110,4 +113,55 @@ test("a read answering after a later one is dropped", async () => {
   asked[0]!([screen("stale")]);
   expect(names((await earlier)!)).not.toContain("stale");
   asked.length = 0;
+});
+
+// The reader followed as a shell follows it, each request answered under the next header, the last one standing.
+async function followed(...headers: (string | null)[]) {
+  const read = useScreensReader();
+  const lacking = useScreensLacking();
+  const timer = clock();
+  const listed: string[][] = [];
+  let reads = 0;
+  const reading = rereading(() => readWhole(() => read("/"), lacking, async (screens) => void listed.push(names(screens))), timer.later);
+  const drain = async () => {
+    for (let turn = 0; turn < 20; turn += 1) {
+      await settle();
+
+      if (asked.length > 0) {
+        header = headers[Math.min(reads, headers.length - 1)]!;
+        reads += 1;
+        asked.shift()!([screen("a")]);
+        await settle();
+      }
+
+      timer.fire();
+    }
+  };
+
+  reading.word();
+  await drain();
+
+  return { reading, drain, timer, listed, reads: () => reads };
+}
+
+test("an answer naming a screen or the reader's own is read again until the header is gone", async () => {
+  for (const said of ["quiet", "my-", "*,quiet"]) {
+    const { reads, timer, listed } = await followed(said, null);
+
+    expect([said, reads(), timer.waiting.size]).toEqual([said, 2, 0]);
+    expect(listed[0]).toContain("a");
+  }
+});
+
+test("a screen still unanswered is read five more times, and a new word counts afresh", async () => {
+  const { reading, drain, reads } = await followed("quiet");
+
+  expect(reads()).toBe(6);
+  reading.word();
+  await drain();
+  expect(reads()).toBe(12);
+});
+
+test("an answer lacking only units yet to answer is not read again", async () => {
+  expect((await followed("*")).reads()).toBe(1);
 });

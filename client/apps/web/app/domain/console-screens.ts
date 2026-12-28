@@ -26,6 +26,12 @@ export function useLingeringScreen() {
   return useState<string | null>("console-screens-lingering", () => null);
 }
 
+/** Whether the list last merged may lack a screen that no word of the console's will bring: one its answer named
+ * itself, or the reader's own. */
+export function useScreensLacking() {
+  return useState<boolean>("console-screens-lacking", () => false);
+}
+
 /** What a list read again is merged by: what the answer says it may lack, the name of the screen the reader stands
  * on, and which screens' bundles the tab has loaded. */
 export interface ScreensMerge {
@@ -83,6 +89,7 @@ export type ScreensReader = (path: string) => Promise<ConsoleScreen[] | null>;
 export function useScreensReader(): ScreensReader {
   const screens = useConsoleScreens();
   const lingering = useLingeringScreen();
+  const lacking = useScreensLacking();
   const asked = useState<number>("console-screens-asked", () => 0);
   const answered = useState<number>("console-screens-answered", () => 0);
   const listedFor = useState<string | null>("console-screens-login", () => null);
@@ -116,6 +123,7 @@ export function useScreensReader(): ScreensReader {
     answered.value = ask;
     listedFor.value = askedFor;
     lingering.value = merged.lingering;
+    lacking.value = unanswered.some((name) => name !== ANY_UNANSWERED);
 
     if (next !== screens.value) {
       screens.value = next;

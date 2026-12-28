@@ -53,14 +53,15 @@ const attach = await routeOf<SentAttachments>(import("../../../apps/web/server/a
 
 const file = (name: string) => ({ name: "file", filename: name, type: "image/png", data: new Uint8Array([137, 80, 78, 71]) });
 
-// The route's answer for two pictures sent together, and every line it wrote to the log on the way.
+// The route's answer for two pictures sent together, and the lines the log took about their room on the way; other
+// files' late warnings land on the same console.
 async function sentTwo(): Promise<{ answer: SentAttachments | null; logged: string[] }> {
   const warned = spyOn(console, "warn").mockImplementation(() => {});
 
   try {
     const sent = await asked(attach, { params: { chatId: String(GROUP) }, parts: [file("a.png"), file("b.png")], context: { readableRooms: new Set([GROUP]) } });
 
-    return { answer: sent.answer, logged: warned.mock.calls.map((call) => call.map(String).join(" ")) };
+    return { answer: sent.answer, logged: warned.mock.calls.map((call) => call.map(String).join(" ")).filter((line) => line.startsWith(`room ${GROUP}: `)) };
   } finally {
     warned.mockRestore();
   }

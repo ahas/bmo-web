@@ -247,7 +247,7 @@ async function send(said: { text: string } | { sound: string }): Promise<void> {
     const answer = await $fetch<SpeechServiceTested>("/api/speech-services/tests", {
       method: "POST",
       query: { scope: props.scope },
-      body: { ...(props.saved === null ? {} : { id: props.saved.id }), kind: draft.kind, ...registration(), ...said, language: locale.value.split("-")[0] }
+      body: { ...(props.saved === null ? {} : { id: props.saved.id }), kind: draft.kind, ...registration(), ...said, ...("text" in said ? { language: locale.value.split("-")[0] } : {}) }
     });
 
     if (at === trial) tried.value = answer;

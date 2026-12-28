@@ -357,7 +357,6 @@ export class LiveSocket {
     }
 
     const speaker = await speakerOf(signed);
-    const language = asked.searchParams.get("language") ?? "";
     const said = askedLanguage(cookiesOf(request.headers).get(LANGUAGE_COOKIE), request.headers.get("accept-language") ?? undefined);
 
     if (this.over) return;
@@ -389,7 +388,7 @@ export class LiveSocket {
 
     this.hushKept(opened.kept ?? 0);
 
-    this.hear(this.talk, /^[a-z]{2,3}$/.test(language) ? language : said.split("-")[0]!);
+    this.hear(this.talk);
   }
 
   private learn(voices: KnownVoice[]): void {
@@ -425,7 +424,7 @@ export class LiveSocket {
     }
   }
 
-  private hear({ agent, talk, heard, betweenLinesMs }: Talk, language: string): void {
+  private hear({ agent, talk, heard, betweenLinesMs }: Talk): void {
     const unit = unitAt(SPEECH_SLOT);
 
     if (unit === null) return this.fail("unreachable", FAILED);
@@ -434,7 +433,6 @@ export class LiveSocket {
 
     target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
     target.search = new URLSearchParams({
-      language,
       talk,
       silenceMs: String(agent.waits!.silenceMs),
       patienceMs: String(agent.waits!.patienceMs),

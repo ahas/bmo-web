@@ -10,6 +10,7 @@ import { signIn } from "../../../apps/web/server/utils/account-service";
 import { forgetSectionAccess } from "../../../apps/web/server/utils/section-access";
 import { forgetAttachments, keepAttachments, SPEECH_SLOT } from "../../../apps/web/server/utils/slots";
 import { wordingIn } from "../../../apps/web/shared/wording";
+import { LANGUAGE_COOKIE } from "../../../apps/web/shared/languages";
 import { standInAccountService } from "../../support/account-service";
 import { answer, attachTo, standIn } from "../../support/units";
 import { scratchWebDatabase } from "../../support/web-database";
@@ -270,7 +271,7 @@ describe("a live talk's socket", () => {
   });
 
   test("keeps each part's and sound's own sound in the order told, what was said over the agent with its part", async () => {
-    const { socket, heard } = opened(tester);
+    const { socket, heard } = opened(`${tester}; ${LANGUAGE_COOKIE}=ko`);
     const words = (type: string): number => heard.filter((event) => event.type === type).length;
 
     await until(() => words("ready") === 1);
@@ -317,6 +318,8 @@ describe("a live talk's socket", () => {
     expect(await soundOf(parts[2]!)).toEqual([8, 9, 10]);
 
     expect(hearing.opened[0]!.owner).toBe("1");
+    // The screen's language is not the one spoken.
+    expect(new URL(hearing.opened[0]!.url).searchParams.has("language")).toBe(false);
     expect(new URL(hearing.opened[0]!.url).searchParams.get("patienceMs")).toBe("1200");
     expect(new URL(hearing.opened[0]!.url).searchParams.get("expected")).toBe("key-1");
     expect(new URL(hearing.opened[0]!.url).searchParams.get("names")).toBe("Agent A,tester");

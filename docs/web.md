@@ -4501,12 +4501,13 @@ Four bounds keep it from growing forever.
 - **The supply page's 듣기·목소리 section** (`speech-services`) lists the registrations at the platform's link and at
   the reader's own, where the platform's they may use stand read-only, and adds, changes, deletes and tries them. The
   key field always opens empty. A platform one is opened to everyone or to chosen people and units. A hearing trial
-  records up to eight seconds of the chosen microphone as a 16 kHz mono WAV; a voice trial says one line of the pack.
+  records up to eight seconds of the chosen microphone as a 16 kHz mono WAV and sends no language; a voice trial says one line
+  of the pack in the console's language.
 - **A supervisor's settings offer the services its owner may use** (`GET /api/supervisors/{name}/speech-services`),
   whoever reads them, with the default first; a chosen one no longer offered stands as 삭제된 등록. The two waits are
   written in seconds, an empty one being the agency's default.
-- **`GET /api/rooms/{chatId}/live?since=<ms>&at=<sample>&language=<code>`** is the talk's socket (「The live talk's
-  socket」). `since` is when the talk was switched on and `at` where its sound starts in all the talk's; with no `language` the console's language of the request is heard.
+- **`GET /api/rooms/{chatId}/live?since=<ms>&at=<sample>`** is the talk's socket (「The live talk's
+  socket」). `since` is when the talk was switched on and `at` where its sound starts in all the talk's.
 - **`POST /api/rooms/{chatId}/live-speech`** says one message of that agent's in the talk's voice, a sentence a
   request, all under one `passage` of that playback. A sentence with no letter or digit is not asked for, one the
   engine answers 400 or `spoken-needed` is left out, and where nothing sounded the `failed` carries that refusal's
@@ -4638,7 +4639,8 @@ Four bounds keep it from growing forever.
 
 The console's server judges sign-in, the right to change the room and its live agent once, as the socket opens, then
 opens the receiver's `POST /rooms/{roomId}/live-talks` and the voice engine's `GET /hearing-streams` with the
-supervisor's waits, and lets the talk go (`DELETE`) with the last socket of it. A supervisor with no waits opens none.
+supervisor's waits and no language, so what is said is written in the language spoken, and lets the talk go (`DELETE`)
+with the last socket of it. A supervisor with no waits opens none.
 While the browser's sound comes, the talk is renewed at the receiver (`PUT` of the same path) every five seconds.
 
 - **A socket that cannot be served** says how it may be asked again. A console that has not yet read the attached

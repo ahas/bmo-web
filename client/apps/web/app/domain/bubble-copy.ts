@@ -58,6 +58,27 @@ function inline(element: Element): boolean {
   return getComputedStyle(element).display.startsWith("inline");
 }
 
+// What draws on the page with no words in it.
+const DRAWN_ALONE = "br, img, svg, video, audio, canvas, input, iframe";
+
+// Whether a node draws nothing: a comment, an empty run of words, an inline element with nothing in it.
+function drawsNothing(node: Node): boolean {
+  if (node instanceof Element) {
+    return inline(node) && !node.matches(DRAWN_ALONE) && node.querySelector(DRAWN_ALONE) === null && node.textContent === "";
+  }
+
+  return node.nodeType === Node.COMMENT_NODE || node.nodeValue === "";
+}
+
+// What is drawn next after a node among its siblings.
+function drawnAfter(node: Node): ChildNode | null {
+  let next = node.nextSibling;
+
+  while (next !== null && drawsNothing(next)) next = next.nextSibling;
+
+  return next;
+}
+
 // A line break that ends the words before a block, or the last words of a block, draws no line: the code's own
 // last line break, the one a run of words carries into a code box or a quote. The browser's reading of the words
 // counts it all the same, so it is taken out before the words are read, and a copy holds the lines the bubble
@@ -73,11 +94,11 @@ function undrawnBreaks(root: HTMLElement): void {
   for (const text of texts) {
     let at: Node = text;
 
-    while (at.nextSibling === null && at.parentElement !== null && at.parentElement !== root && inline(at.parentElement)) {
+    while (drawnAfter(at) === null && at.parentElement !== null && at.parentElement !== root && inline(at.parentElement)) {
       at = at.parentElement;
     }
 
-    const next = at.nextSibling;
+    const next = drawnAfter(at);
 
     if (next === null || (next instanceof Element && !inline(next))) {
       text.nodeValue = text.nodeValue!.slice(0, -1);

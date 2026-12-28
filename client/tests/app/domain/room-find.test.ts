@@ -45,7 +45,10 @@ describe("the marks of a find", () => {
       CSS: { highlights: marked },
       Highlight: class extends Array<{ node: unknown }> {}
     });
-    markFound({ querySelectorAll: () => [{}] } as unknown as ParentNode, "knock", () => false);
+    const root: object = { querySelectorAll: () => [{}] };
+    const stands = (value: object): value is ParentNode => "querySelectorAll" in value;
+
+    markFound(stands(root) ? root : null, "knock", () => false);
 
     expect([...marked.get(FOUND)!].map((range) => range.node)).toEqual([nodes[0]]);
   });

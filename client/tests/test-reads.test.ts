@@ -26,7 +26,8 @@ const OWES_NOTHING: Record<string, string> = {
   "server/api/live-socket.test.ts": "resolves an installed package",
   "server/api/relay-socket.test.ts": "resolves an installed package",
   "server/remove-script.test.ts": "runs its script, named by URL, from the app's folder",
-  "server/utils/push.test.ts": "resolves an installed package"
+  "server/utils/push.test.ts": "resolves an installed package",
+  "server/utils/voice-ringer.test.ts": "resolves an installed package"
 };
 
 /** The forms in a module's source that name a file the change check cannot follow. */

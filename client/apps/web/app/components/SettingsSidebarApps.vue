@@ -35,6 +35,7 @@
             :label="$t('common.action.delete')"
             @click="void drop(row.folder, row.label)"
           />
+          <span v-else class="size-8 shrink-0" aria-hidden="true" />
         </div>
         <div v-else class="flex min-h-10 min-w-0 items-center gap-2">
           <SortableHandle :index="index" />
@@ -44,7 +45,7 @@
             :model-value="row.folder"
             :items="folderItems"
             value-key="value"
-            class="w-32 shrink-0"
+            class="w-34 shrink-0"
             :aria-label="$t('screens.aria.app_folder', { name: row.label })"
             @update:model-value="(folder: string) => void layout.change({ kind: 'move-app', app: row.app, folder })"
           />

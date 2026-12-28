@@ -16,6 +16,7 @@ export function foldedFolder<Item extends NavigationMenuItem>(
     label: folder.name,
     icon: "i-material-symbols-folder",
     value: folder.id,
+    "aria-label": folder.name,
     children,
     ui: { linkLeadingIcon: folderTone(folder.colour) }
   };

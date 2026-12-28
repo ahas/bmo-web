@@ -35,7 +35,7 @@
             :label="$t('common.action.delete')"
             @click="void drop(row.folder, row.label)"
           />
-          <span v-else class="size-8 shrink-0" aria-hidden="true" />
+          <span v-else class="hidden size-7 shrink-0 sm:block" aria-hidden="true" />
         </div>
         <div v-else class="flex min-h-10 min-w-0 items-center gap-2">
           <SortableHandle :index="index" />

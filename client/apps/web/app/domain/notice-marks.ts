@@ -1,8 +1,8 @@
-import { keysOf } from "./notice-reads";
+import { keysOf, noticeScreen } from "./notice-reads";
 
 // Which notices the reader has marked important (docs/web.md, 「The side panel」), under the keys the read marks use.
-// The marks are kept against the account on the server under the screen key `notice-marks`.
-const ADDRESS = "/api/tab-states/notice-marks";
+// The marks are kept against the account on the server under the screen key `notice-marks`, a lent panel's under
+// `notice-marks-<name>`.
 
 /** The keys marked out of what the server kept; anything of another shape is none. */
 export function readMarks(state: unknown): string[] {
@@ -22,41 +22,55 @@ export function markedFirst<T>(rows: readonly T[], marked: (row: T) => boolean):
 }
 
 let queue: Promise<void> = Promise.resolve();
+const reading = new Set<string>();
 
 /** The keys marked important, read once for the page. A change shows at once and goes back where the server refuses
- * it. Nothing is changed before the kept marks have been read, so a read that failed never writes over them. */
-export function useNoticeMarks() {
-  const marks = useState<string[]>("notice-marks", () => []);
-  const settled = useState<boolean>("notice-marks-settled", () => false);
-  const reading = useState<boolean>("notice-marks-reading", () => false);
+ * it. Nothing is changed before the kept marks have been read, so a read that failed never writes over them. `name`
+ * keeps a lent panel's marks apart, as its reads are. */
+export function useNoticeMarks(name?: () => string) {
+  const kept = useState<Record<string, string[]>>("notice-marks", () => ({}));
+  const screen = (): string => noticeScreen("notice-marks", name?.());
+  const marks = computed(() => kept.value[screen()] ?? []);
+  const settled = computed(() => kept.value[screen()] !== undefined);
 
-  onMounted(async () => {
-    if (settled.value || reading.value) return;
+  function keep(at: string, keys: string[]): void {
+    kept.value = { ...kept.value, [at]: keys };
+  }
 
-    reading.value = true;
+  async function load(at: string): Promise<void> {
+    if (kept.value[at] !== undefined || reading.has(at)) return;
+
+    reading.add(at);
 
     try {
-      marks.value = readMarks((await $fetch<{ state: unknown }>(ADDRESS)).state);
-      settled.value = true;
+      keep(at, readMarks((await $fetch<{ state: unknown }>(`/api/tab-states/${at}`)).state));
     } catch {
       // The next place that mounts asks again.
     }
 
-    reading.value = false;
+    reading.delete(at);
+  }
+
+  onMounted(() => {
+    watch(screen, (at) => void load(at), { immediate: true });
   });
 
   /** Marks or unmarks a key, keeping of the marks those of the notices `listed` alone, so a notice that has left the
    * list leaves the store too. Throws the server's refusal, with the key put back. */
   function toggle(key: string, listed: readonly string[]): Promise<void> {
-    const on = !marks.value.includes(key);
+    const at = screen();
 
-    marks.value = withMark(marks.value.filter((one) => listed.includes(one)), key, on);
+    if (kept.value[at] === undefined) return Promise.resolve();
+
+    const on = !kept.value[at].includes(key);
+
+    keep(at, withMark(kept.value[at].filter((one) => listed.includes(one)), key, on));
 
     const done = queue.then(async () => {
       try {
-        await $fetch(ADDRESS, { method: "PUT", body: { state: { important: marks.value } } });
+        await $fetch(`/api/tab-states/${at}`, { method: "PUT", body: { state: { important: kept.value[at] } } });
       } catch (error) {
-        marks.value = withMark(marks.value, key, !on);
+        keep(at, withMark(kept.value[at] ?? [], key, !on));
         throw error;
       }
     });

@@ -5,8 +5,13 @@ import type { HeldItem, OwnerCheck } from "#shared/types";
 // Which notices the reader has marked read (docs/web.md, 「The side panel」): a notice is a system notice, named by its
 // own key, or a question, a check or a held item that waits on a decision alone, named `q:<id>`, `c:<id>` or `h:<id>`.
 // The keys read are kept against the account
-// on the server under the screen key `notice-reads`, so every place and every device shows the same count.
-const ADDRESS = "/api/tab-states/notice-reads";
+// on the server under the screen key `notice-reads`, so every place and every device shows the same count; a lent
+// panel keeps its own under `notice-reads-<name>`.
+
+/** The screen key a kind of notice mark is kept under, the console's own or a lent panel's. */
+export function noticeScreen(kind: "notice-reads" | "notice-marks", name: string | undefined): string {
+  return name === undefined ? kind : `${kind}-${name}`;
+}
 
 /** The keys of the notices the count takes now: every system notice, every open question, every check and the held
  * items whose waits have all ended. */
@@ -44,41 +49,52 @@ export function unreadCount(keys: readonly string[], read: readonly string[]): n
 }
 
 let queue: Promise<void> = Promise.resolve();
+const reading = new Set<string>();
 
 /** The keys marked read as every place reads them: read once for the page and changed only by "read all". The change
- * shows at once and goes back where the server refuses it; a read that fails is none read. */
-export function useNoticeReads() {
-  const read = useState<string[]>("notice-reads", () => []);
-  const settled = useState<boolean>("notice-reads-settled", () => false);
-  const reading = useState<boolean>("notice-reads-reading", () => false);
+ * shows at once and goes back where the server refuses it; a read that fails is none read. `name` keeps a lent panel's
+ * reads apart from every other's, and is read again as it changes. */
+export function useNoticeReads(name?: () => string) {
+  const kept = useState<Record<string, string[]>>("notice-reads", () => ({}));
+  const screen = (): string => noticeScreen("notice-reads", name?.());
+  const read = computed(() => kept.value[screen()] ?? []);
+  const settled = computed(() => kept.value[screen()] !== undefined);
 
-  onMounted(async () => {
-    if (settled.value || reading.value) return;
+  function keep(at: string, keys: string[]): void {
+    kept.value = { ...kept.value, [at]: keys };
+  }
 
-    reading.value = true;
+  async function load(at: string): Promise<void> {
+    if (kept.value[at] !== undefined || reading.has(at)) return;
+
+    reading.add(at);
 
     try {
-      read.value = readKeys((await $fetch<{ state: unknown }>(ADDRESS)).state);
+      keep(at, readKeys((await $fetch<{ state: unknown }>(`/api/tab-states/${at}`)).state));
     } catch {
-      read.value = [];
+      keep(at, []);
     }
 
-    settled.value = true;
-    reading.value = false;
+    reading.delete(at);
+  }
+
+  onMounted(() => {
+    watch(screen, (at) => void load(at), { immediate: true });
   });
 
   /** Keeps exactly these keys as read, in place of what was kept, so a notice that has left the list leaves the store
    * too. Throws the server's refusal, with the state put back. */
   function readAll(keys: readonly string[]): Promise<void> {
+    const at = screen();
     const done = queue.then(async () => {
-      const before = read.value;
+      const before = kept.value[at] ?? [];
 
-      read.value = [...keys];
+      keep(at, [...keys]);
 
       try {
-        await $fetch(ADDRESS, { method: "PUT", body: { state: { read: read.value } } });
+        await $fetch(`/api/tab-states/${at}`, { method: "PUT", body: { state: { read: [...keys] } } });
       } catch (error) {
-        read.value = before;
+        keep(at, before);
         throw error;
       }
     });

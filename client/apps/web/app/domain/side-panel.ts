@@ -5,6 +5,7 @@ import { markedFirst, useNoticeMarks } from "~/domain/notice-marks";
 import { noticeKeys, unreadCount, useNoticeReads } from "~/domain/notice-reads";
 import { useOwnerChecks } from "~/domain/owner-checks";
 import { shareInLent } from "~/domain/side-lend";
+import { useSourceNotices, type NoticeSource } from "~/domain/source-notices";
 import { useSystemNotices, type SystemNotice } from "~/domain/system-notices";
 import { useOpenQuestions, type QuestionCard } from "~/domain/questions";
 import type { HeldItem, OwnerCheck } from "#shared/types";
@@ -82,13 +83,21 @@ function storeSideTab(tab: SideTab): void {
  * shows them. Those the reader marked important stand first among their own kind. The count takes a held item only
  * once every moment it waits for has ended, since then it waits on a decision alone, and only the notices the reader
  * has not marked read. */
-export interface OwnerNotices {
+export interface NoticeLists {
   system: ComputedRef<SystemNotice[]>;
   /** Reads the accounts the system's notices come from again. */
   rereadSystem: () => void;
   questions: ComputedRef<QuestionCard[]>;
   checks: ComputedRef<OwnerCheck[]>;
   held: ComputedRef<HeldItem[]>;
+  /** Whether a check can be marked done here. */
+  finishable: ComputedRef<boolean>;
+  done: (id: number) => Promise<void>;
+  /** Marks the checks named done in one request, answering how many were taken off. */
+  doneAll: (ids: number[]) => Promise<number>;
+}
+
+export interface OwnerNotices extends NoticeLists {
   count: ComputedRef<number>;
   /** Whether a notice, by its key, is one the reader has not marked read. */
   unread: (key: string) => boolean;
@@ -102,14 +111,23 @@ export interface OwnerNotices {
   mark: (key: string) => Promise<void>;
 }
 
-export function useOwnerNotices(t: Translate): OwnerNotices {
+function useBoardNotices(t: Translate): NoticeLists {
   const { open } = useOpenQuestions(t);
-  const { checks } = useOwnerChecks();
+  const { checks, done, doneAll } = useOwnerChecks();
   const { held } = useHeldItems();
   const system = useSystemNotices();
-  const reads = useNoticeReads();
-  const marks = useNoticeMarks();
-  const keys = computed(() => noticeKeys(system.notices.value, open.value, checks.value, held.value));
+
+  return { system: system.notices, rereadSystem: system.reread, questions: open, checks, held, finishable: computed(() => true), done, doneAll };
+}
+
+/** The console's own notices, or a lender's where its `source` is given. */
+export function useOwnerNotices(t: Translate, source?: () => NoticeSource): OwnerNotices {
+  const lists = source === undefined ? useBoardNotices(t) : useSourceNotices(t, source);
+  const name = source === undefined ? undefined : () => source().name;
+  const reads = useNoticeReads(name);
+  const marks = useNoticeMarks(name);
+  const { questions: open, checks, held, system } = lists;
+  const keys = computed(() => noticeKeys(system.value, open.value, checks.value, held.value));
   const important = (key: string): boolean => marks.marks.value.includes(key);
   // Every row a mark can stand on, a held item still waiting among them.
   const listed = computed(() => [
@@ -129,8 +147,7 @@ export function useOwnerNotices(t: Translate): OwnerNotices {
   }
 
   return {
-    system: system.notices,
-    rereadSystem: system.reread,
+    ...lists,
     questions: computed(() => markedFirst(open.value, (question) => important(`q:${question.id}`))),
     checks: computed(() => markedFirst(checks.value, (check) => important(`c:${check.id}`))),
     held: computed(() => markedFirst(held.value, (item) => important(`h:${item.id}`))),

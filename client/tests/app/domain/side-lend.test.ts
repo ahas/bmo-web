@@ -6,6 +6,7 @@ import {
   CONSOLE_SIDE_PANEL,
   provideConsoleSidePanel,
   shareInLent,
+  sideStandsWide,
   useLentSharing,
   useLentTab,
   useLentTabs,
@@ -22,7 +23,7 @@ function tabs(): LentSideTab[] {
   return [
     { value: "overview", label: "Overview", icon: "i-x", component: blank },
     { value: "notices", label: "Notices", icon: "i-x", count: 2, component: blank },
-    { value: "artifacts", label: "Artifacts", icon: "i-x", shares: true, wide: true, component: blank }
+    { value: "artifacts", label: "Artifacts", icon: "i-x", shares: true, component: blank }
   ];
 }
 
@@ -149,5 +150,23 @@ describe("the side panel lent to a screen", () => {
 
     (await offered(() => asked++)).offer.openQuestions?.();
     expect(asked).toBe(1);
+  });
+});
+
+describe("the side panel's width", () => {
+  const shown = { lent: false, tab: "artifacts", shares: false, opened: false, sharing: false };
+
+  test("the artifacts tab widens once a document is open in it", () => {
+    expect(sideStandsWide(shown)).toBe(false);
+    expect(sideStandsWide({ ...shown, opened: true })).toBe(true);
+    expect(sideStandsWide({ ...shown, tab: "notices", opened: true })).toBe(false);
+  });
+
+  test("a lent tab widens only while it reads a share", () => {
+    const lent = { ...shown, lent: true, shares: true, opened: true };
+
+    expect(sideStandsWide(lent)).toBe(false);
+    expect(sideStandsWide({ ...lent, sharing: true })).toBe(true);
+    expect(sideStandsWide({ ...lent, shares: false, sharing: true })).toBe(false);
   });
 });

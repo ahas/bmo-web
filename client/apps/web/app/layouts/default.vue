@@ -182,6 +182,7 @@ import { provideConsoleSidePanel } from "~/domain/side-lend";
 import { provideConsoleEditors } from "~/domain/editor-lend";
 import { provideConsolePanels } from "~/domain/panel-lend";
 import { loadBundle } from "~/domain/bundle-loader";
+import { provideConsoleNotices } from "~/domain/notice-lend";
 import { provideConsoleTodoPanel } from "~/domain/todo-lend";
 import { useTodoPanelLayout } from "~/domain/todo-settings";
 import { useOpenQuestions, useQuestionsUnfolded } from "~/domain/questions";
@@ -259,6 +260,7 @@ function openAskedTodo(): void {
 // The side panel lent to a screen a unit brings: a tab it chooses is shown unfolded beside the page or in the drawer,
 // and the questions it lists are answered where the panel's own are, in the owner's room.
 provideConsoleTodoPanel();
+provideConsoleNotices(t);
 provideConsoleEditors();
 provideConsolePanels(bundles, loadBundle);
 const sideLayout = useTodoPanelLayout();

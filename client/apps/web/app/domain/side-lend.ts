@@ -8,14 +8,12 @@ import type { Component, ComputedRef, InjectionKey } from "vue";
 export const CONSOLE_SIDE_PANEL = "bmo-console-side-panel";
 
 /** One tab a screen lends the panel: its value, label and icon, a count drawn as a badge on the tab and on the folded
- *  strip, `wide` for one that stands at the artifacts tab's half-screen width, `shares` for the one a share page a
- *  link opens is read in, and the component drawn under it with its props. */
+ *  strip, `shares` for the one a share page a link opens is read in, and the component drawn under it with its props. */
 export interface LentSideTab {
   value: string;
   label: string;
   icon: string;
   count?: number;
-  wide?: boolean;
   shares?: boolean;
   component: Component;
   props?: Record<string, unknown>;
@@ -126,6 +124,12 @@ export function shareInLent(): boolean {
   sharing.value = true;
 
   return true;
+}
+
+/** Whether the side panel stands at the artifacts tab's wide width, which it does only for a document actually open:
+ *  the console's own artifacts tab with a page in it, or a lent tab showing a share page. */
+export function sideStandsWide(shown: { lent: boolean; tab: string; shares: boolean; opened: boolean; sharing: boolean }): boolean {
+  return shown.lent ? shown.shares && shown.sharing : shown.tab === "artifacts" && shown.opened;
 }
 
 /** Offers the side panel to every screen under the layout. `reveal` shows the panel wherever it stands: unfolded

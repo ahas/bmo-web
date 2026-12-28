@@ -17,7 +17,7 @@
         @click="readAll"
       />
       <UButton
-        v-if="notices.checks.value.length > 0"
+        v-if="notices.finishable.value && notices.checks.value.length > 0"
         size="sm"
         color="neutral"
         variant="soft"
@@ -90,7 +90,7 @@
               v-if="card.hasItem"
               :to="itemLink(card.todoId)"
               class="self-start text-sm text-primary tabular-nums hover:text-primary/75 active:text-primary/60"
-              @click="openItem"
+              @click="openItem(card.todoId)"
             >#{{ card.todoId }}</ULink>
             <span class="text-sm text-muted tabular-nums">{{ card.status }}</span>
           </div>
@@ -120,7 +120,7 @@
               <span>{{ $t("side.label.check_number", { id: check.id }) }}</span>
             </span>
             <span class="text-sm text-highlighted"><MarkdownText :text="check.check" kind="line" /></span>
-            <ULink :to="itemLink(check.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60" @click="openItem">
+            <ULink :to="itemLink(check.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60" @click="openItem(check.id)">
               <span class="tabular-nums">#{{ check.id }}</span> {{ check.title }}
             </ULink>
           </div>
@@ -136,6 +136,7 @@
               @click="reply('check', check.id)"
             />
             <UButton
+              v-if="notices.finishable.value"
               size="sm"
               color="neutral"
               variant="soft"
@@ -157,7 +158,7 @@
           <div class="flex min-w-0 flex-1 flex-col gap-1">
             <span class="flex items-center gap-1.5">
               <span v-if="waitEnded(item) && notices.unread(`h:${item.id}`)" class="size-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />
-              <ULink :to="itemLink(item.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60" @click="openItem">
+              <ULink :to="itemLink(item.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60" @click="openItem(item.id)">
                 <span class="tabular-nums">#{{ item.id }}</span> {{ item.title }}
               </ULink>
             </span>
@@ -171,7 +172,7 @@
                 :key="wait.item"
                 :to="itemLink(wait.item)"
                 class="inline-flex items-center gap-1 text-primary tabular-nums hover:text-primary/75 active:text-primary/60"
-                @click="openItem"
+                @click="openItem(wait.item)"
               >
                 <UIcon :name="WAIT_ICONS[wait.outcome ?? 'waiting']" class="size-4 shrink-0" aria-hidden="true" />
                 <span>{{ waitWords(wait) }}</span>
@@ -192,30 +193,31 @@ import { useNowSeconds } from "bmo-ui/app/domain/time";
 import { copyText } from "~/domain/copy";
 import { useComposerCall, useDraftSeed } from "~/domain/drafts";
 import { waitEnded } from "~/domain/held-items";
-import { useOwnerChecks } from "~/domain/owner-checks";
 import { useOpenQuestions, useQuestionsUnfolded } from "~/domain/questions";
 import { useOwnerNotices, useSideTab } from "~/domain/side-panel";
 import { systemNoticeText } from "~/domain/system-notices";
 import { heldChip } from "~/domain/todos";
 
+import type { NoticeSource } from "~/domain/source-notices";
 import type { HeldWait } from "#shared/types";
 import type { RouteLocationRaw } from "vue-router";
 
 const props = defineProps<{
   place: "aside" | "drawer";
+  // A lender's notices in place of the console's own.
+  source?: NoticeSource;
 }>();
 
 const emit = defineEmits<{ opened: [] }>();
 const { t } = useI18n();
-const notices = useOwnerNotices(t);
-const { where, ownerRoom } = useOpenQuestions(t);
+const notices = useOwnerNotices(t, props.source === undefined ? undefined : () => props.source!);
+const { ownerRoom } = useOpenQuestions(t);
 const unfolded = useQuestionsUnfolded();
 const route = useRoute();
 const island = useIsland(t);
 const tab = useSideTab();
 const seed = useDraftSeed("room");
 const composerCall = useComposerCall();
-const { done, doneAll } = useOwnerChecks();
 // The checks being marked done, each spinning on its own button until the change lands.
 const marking = ref<number[]>([]);
 const readingAll = ref(false);
@@ -248,8 +250,9 @@ function itemLink(id: number): RouteLocationRaw {
   return { query: { ...route.query, todo: String(id) } };
 }
 
-function openItem(): void {
-  tab.value = "todo";
+function openItem(id: number): void {
+  if (props.source === undefined) tab.value = "todo";
+  else props.source.onItem?.(id);
 }
 
 // How each moment stands, at a glance: still to come, come, or never to come.
@@ -272,9 +275,11 @@ function waitWords(wait: HeldWait): string {
 
 // A question's words open the owner's own room, where its card stands over the box he types in, the box left as it is.
 async function openQuestion(): Promise<void> {
-  const room = where.value;
+  const chatId = ownerRoom.value;
 
-  if (room === null) return;
+  if (chatId === null) return;
+
+  const room = roomRoute(chatId);
 
   unfolded.value = true;
   if (props.place === "drawer") emit("opened");
@@ -308,7 +313,7 @@ async function markDone(id: number): Promise<void> {
   marking.value = [...marking.value, id];
 
   try {
-    await done(id);
+    await notices.done(id);
   } catch (error) {
     island.fail(error, t("side.error.check_failed"));
   } finally {
@@ -323,7 +328,7 @@ async function markAllDone(): Promise<void> {
   markingAll.value = true;
 
   try {
-    const cleared = await doneAll(notices.checks.value.map((check) => check.id));
+    const cleared = await notices.doneAll(notices.checks.value.map((check) => check.id));
 
     island.say({ tone: "success", title: t("side.message.check_done_all", { n: cleared }) });
   } catch (error) {

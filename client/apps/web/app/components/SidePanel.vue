@@ -38,8 +38,8 @@
          dragged or stepped by the arrow keys, and the width it settles at is kept. It is laid exactly over
          this panel's own leading border, so its line is that border, lit while it is dragged. -->
     <div v-if="props.place === 'aside'" class="absolute inset-y-0 -start-px z-10 flex">
-      <!-- The artifacts tab keeps a width of its own, about half the screen, apart from the notices' and TODO's; a
-           lent tab marked wide stands at it too. -->
+      <!-- A document open in the artifacts tab, or in the lent tab that reads shares, stands at a width of its own,
+           about half the screen, apart from the panel's other width. -->
       <SplitHandle
         v-if="wide"
         :label="$t('todo.aria.panel_width')"
@@ -125,8 +125,8 @@
 import { TAB_ROW_UI } from "bmo-ui/app/domain/tabs";
 import { todoOfQuery } from "#shared/paths";
 import { COUNT_BADGE } from "~/domain/numbers";
-import { SIDE_PLACE, useLentSharing, useLentTab, useLentTabs } from "~/domain/side-lend";
-import { useOwnerNotices, useSideTab, type SideTab } from "~/domain/side-panel";
+import { SIDE_PLACE, sideStandsWide, useLentSharing, useLentTab, useLentTabs } from "~/domain/side-lend";
+import { useOwnerNotices, useSideShare, useSideTab, type SideTab } from "~/domain/side-panel";
 import { lentPanelMounted } from "~/domain/todo-lend";
 import { ARTIFACT_PANEL_MIN_WIDTH, useArtifactPanelWidth, useTodoPanelLayout } from "~/domain/todo-settings";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "~/domain/todos";
@@ -161,9 +161,9 @@ const shownTab = computed<string>({
   }
 });
 
-// Whether the panel stands at the artifacts tab's wide width: on that tab, or on a lent tab marked wide or showing a share.
+const share = useSideShare();
 const wide = computed(() =>
-  lent.value === null ? tab.value === "artifacts" : lentShown.value?.wide === true || (lentShown.value?.shares === true && sharing.value)
+  sideStandsWide({ lent: lent.value !== null, tab: tab.value, shares: lentShown.value?.shares === true, opened: share.value !== null, sharing: sharing.value })
 );
 
 // The width the panel stands at: the artifacts tab's own, or the one the notices and TODO share.

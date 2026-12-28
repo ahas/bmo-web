@@ -7135,23 +7135,29 @@ five seconds.
   below the screen of a unit with a kind that has a tab of its own, while a screen lends a tab that reads shares.
 - **Any other console link that asks for a new tab goes there in this window,** the drawer closed. Where lent tabs
   none of which reads shares stand, the side panel takes no page and the link does the same.
-- **The artifacts tab keeps a width of its own:** half the window until it is dragged, then as dragged, kept in the
-  browser apart from the width the notices and TODO share, from 360 pixels to all of the window but 360.
+- **The panel widens only for an open document:** while the artifacts tab holds a page, or the lent tab that reads
+  shares shows one. That width is its own: half the window until it is dragged, then as dragged, kept in the
+  browser apart from the width the rest shares, from 360 pixels to all of the window but 360.
 - **A screen a unit brings may lend the panel tabs of its own** under the key `bmo-console-side-panel` (bmo-ui's
   `docs/console-bundles.md`): while it stands, its tabs take the place of the three, on the head, the folded strip
-  and in the drawer alike, each with its label, icon and count, and go when it does. A lent tab marked wide stands
-  at the artifacts tab's width; the one marked as reading shares shows a share page a link opened over its own list,
-  with a way back to it, in place of the artifacts tab. The lent tab each screen last chose is kept per screen in the
-  browser, so a reload or a move to another screen and back opens it on that tab, and on its first tab where that
-  one is no longer lent. The screen may choose a tab, which unfolds the panel or opens the drawer, and in the
-  administrator's shell open the place the questions are answered in. An item the address asks for (`?todo=`) opens
-  its item window while these tabs stand, also where they show no rows.
-- **A screen a unit brings may borrow the TODO panel's rows** under the key `bmo-console-todo-rows` (bmo-ui's
-  `docs/console-bundles.md`), drawn in a tab it lends: the panel's own list for the items the screen names, with its
-  row menu, drag, item window, added words and job log, and `?todo=` opening an item as in the panel. It has no
-  head, state tabs, search, conditions, pause or deployment band, draws no section that holds nothing, shows every
-  state whatever the panel is set to, and marks the screen's own phrase. It reads `GET /api/todos?ids=`, and reads
-  it again on a word naming one of its items or none.
+  and in the drawer alike, each with its label, icon and count, and go when it does. The one marked as reading shares
+  shows a share page a link opened over its own list, with a way back to it, in place of the artifacts tab. The lent
+  tab each screen last chose is kept per screen in the browser, so a reload or a move to another screen and back opens
+  it on that tab, and on its first tab where that one is no longer lent. The screen may choose a tab, which unfolds
+  the panel or opens the drawer, and in the administrator's shell open the place the questions are answered in. An
+  item the address asks for (`?todo=`) opens its item window while these tabs stand, also where they show no panel.
+- **A screen a unit brings may borrow the TODO panel** under the key `bmo-console-todo-panel` (bmo-ui's
+  `docs/console-bundles.md`), drawn in a tab it lends: the panel over one queue's items, with its search, state tabs,
+  conditions, row menu, drag, item window, added words and job log. It has no title, collapse, pause or deployment
+  band. Its rows stand under the screen's groups, and those under none under one heading the screen names; a group
+  folds, the fold and the view kept per queue in the browser, and a search unfolds them all. A drag reorders the
+  queue within one group. The screen's own acts stand at the head, in a group's menu and at the end of a row's menu.
+  It reads `GET /api/todos?queue=` and `GET /api/todos/rows?queue=`, where an item's group is its `group` label.
+- **A screen a unit brings may borrow the notices tab** under the key `bmo-console-notices` (bmo-ui's
+  `docs/console-bundles.md`): the questions and checks the screen hands it and the held items of its queue
+  (`GET /api/todos/held?queue=`), with no system notice. Its read and important marks are kept under the screen's own
+  name, apart from every other place's, so reading all there reads that list alone; its checks are marked done only
+  where the screen hands a way to.
 
 #### Lent editors
 
@@ -7200,10 +7206,10 @@ that arrives or changes later is followed by a screen that asks as it draws.
   queue and no other item's notes. What they may do on an item stays what their sections open, and they mark the
   checks of their own items done, one or all at once (`POST /api/todos/checks`, 「The side panel」).
 - **The panel holds no project's work.** An item filed under a `project:` scope stands on none of its lists, counts
-  or note choices. A board asked by item number (`ids`, the lent rows above) is the exception: it holds those items
-  alone, whatever their scope, narrowed to a member's own as every board is. A drag in such a list trades the queue
-  places its items hold among themselves, the line set down taking the priority of the line it lands beside, and
-  writes no other item. Its move buttons, to the top and bottom among them, are offered by where a line stands in that list.
+  or note choices. A board asked for one queue (`?queue=`, the lent panel above) is the exception: it holds that queue's
+  items alone, whatever their scope, narrowed to a member's own as every board is. A drag there trades the queue
+  places the lines of one group hold among themselves, the line set down taking the priority of the line it lands
+  beside, and writes no other item.
 - After login, the same TODO panel stands on the right of every page. Being in the common layout, moving pages keeps
   the open item, search and scroll state. On a narrow screen it becomes a drawer opened by each page's top-bar
   「TODO 열기」 button. The drawer stands right after the app rather than at the page's end, so a menu or a dialog

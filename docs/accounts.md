@@ -2219,6 +2219,7 @@ is looked up by its hash, and each turns over by itself as it expires or is used
   `m20261223_000023_room_thinking_hidden` adds `web_room_thinking_hidden`; its way down drops it.
   `m20261224_000025_pinned_rooms` adds `web_pinned_rooms`; its way down drops it.
   `m20261228_000026_sidebar_layouts` adds `web_sidebar_layouts`; its way down drops it.
+  `m20261229_000028_apps_off` adds `web_apps_off`; its way down drops it.
 
 Beside sumida's own, the schema holds:
 
@@ -2274,6 +2275,7 @@ Beside sumida's own, the schema holds:
 | `web_pinned_rooms` | the rooms each account pinned for itself, in its order, by its login, with the user where the sign-in has one, and when the account last changed one; an account that never pinned one has no row (「A person's own pinned rooms」) |
 | `web_room_reads` | how far each user has read each room (`docs/boundary.md`, 「A room given another number」) |
 | `web_sidebar_layouts` | how each account arranged its sidebar, one JSON document, by its login, with the user where the sign-in has one, and when the account last changed it; an account that never arranged it has no row |
+| `web_apps_off` | each console app switched off for the whole deployment, by its service, with the screen, role, names and icon it had and when it was switched off; an app that is on has no row (`docs/web.md`, 「Screens a unit brings」) |
 | `web_room_leaves` | each room an account left or was taken out of on the console, when, and whether the receiver still owes taking the membership away; the row goes once the account is let in again (`docs/web.md`, 「Access」). With `web_room_reads` and `web_pinned_rooms` the only tables here that name a room |
 | `web_guides` | each account's progress through the start guide, by its user: the flow, the step reached, the supply's need as read when the flow began, whether that supply was put off, the road chosen, and when it was finished or put aside (`docs/web.md`, 「The start guide」) |
 | `document_talk` | the console's threads about a document: each word said over one, by whom, with the passage, heading and version it was said over (`docs/documents-viewer.md`, 「The record」) |

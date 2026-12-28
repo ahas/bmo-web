@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { LAYER_BOUND, LAYER_RANGE, LAYER_VERSION, consoleManifest } from "bmo-ui/shared/console-manifest";
 
-import { askedBundle, attachBundles, everyUnitAnswered, movedPage, namedUnits, onBundlesRead, readManifests, readerMay, relayedCall, relayedPath, screenOf, sharePage, silentBundles, unitsOf, withoutConflicts } from "../../../apps/web/server/utils/console-manifests";
+import { askedBundle, attachBundles, attachedBundles, attachedService, bundleOfPage, everyUnitAnswered, movedPage, namedUnits, onBundlesRead, readManifests, readerMay, relayedCall, relayedPath, screenOf, serviceOff, sharePage, silentBundles, standAppsOff, standingBundles, unitsOf, withoutConflicts } from "../../../apps/web/server/utils/console-manifests";
 import { manifestFields } from "../../support/console-manifest";
 
 // The manifests the units answer (docs/web.md, 「Screens a unit brings」): every unit the settings name is asked, a
@@ -443,6 +443,63 @@ test("a unit that stops answering is named silent, one dropped from the list is 
   } finally {
     letGo();
     listing = states([]);
+    await readManifests(environment);
+    await readManifests({});
+    listing = null;
+    await second.stop(true);
+  }
+});
+
+test("an app switched off leaves the list, its relay and the silent ones, returns when switched on, and a clash it is in still stands", async () => {
+  let down = false;
+  const second = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      if (down) return new Response(null, { status: 503 });
+
+      return Response.json(new URL(request.url).pathname === "/console/words" ? {} : manifestFields("unit-g"));
+    }
+  });
+  const environment = { BRAIN_ADDRESS: unit.address, WEB_SERVER_ADDRESS: accountService };
+  const names = () => attachedBundles().map(({ manifest }) => manifest.name);
+  const heard: string[][] = [];
+  const unheard = onBundlesRead((bundles) => heard.push(bundles.map(({ manifest }) => manifest.name)));
+
+  answers["/console-manifest"] = () => Response.json(manifestOf());
+  answers["/console/words"] = () => Response.json({});
+  listing = () => Response.json({ attachments: [{ service: "unit-g", address: `http://127.0.0.1:${second.port}`, name: {}, icon: "i", links: [] }] });
+
+  try {
+    await readManifests(environment);
+    standAppsOff(["unit-g"]);
+    expect(names()).toEqual(["unit-a"]);
+    expect(heard.at(-1)).toEqual(["unit-a"]);
+    expect(attachedService("unit-g")).toBeNull();
+    expect(serviceOff("UNIT_G")).toBe(true);
+    expect(standingBundles().map(({ manifest }) => manifest.name).toSorted()).toEqual(["unit-a", "unit-g"]);
+    expect(bundleOfPage("/", "/unit-g/page")?.manifest.name).toBe("unit-g");
+
+    down = true;
+    await readManifests(environment);
+    expect(silentBundles()).toEqual([]);
+
+    standAppsOff([]);
+    expect(silentBundles().map(({ manifest }) => manifest.name)).toEqual(["unit-g"]);
+
+    down = false;
+    await readManifests(environment);
+    expect(names().toSorted()).toEqual(["unit-a", "unit-g"]);
+
+    const bundle = attachedService("unit-g")!;
+
+    standAppsOff(["unit-g"]);
+    attachBundles(withoutConflicts([bundle, { ...bundle, manifest: { ...bundle.manifest, name: "unit-h", serviceName: "unit-h" } }]));
+    expect(names()).toEqual([]);
+  } finally {
+    unheard();
+    standAppsOff([]);
+    listing = () => Response.json({ attachments: [] });
     await readManifests(environment);
     await readManifests({});
     listing = null;

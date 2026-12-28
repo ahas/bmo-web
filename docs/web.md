@@ -12067,6 +12067,11 @@ title bar」), its people directory and the members of the reader's company.
   it, and the screen the reader stands on stays until they leave it; a screen whose bundle is loaded keeps the module
   and stylesheet it was loaded from. A member's section permissions are read again where the list names a section they
   do not hold.
+- **An app can be switched off for the whole deployment,** kept in the console's table `web_apps_off` by its service.
+  No list, sidebar count, notice or event stream of it stands, its pages are no screen's, and the relay answers its
+  service as one that does not exist, to every reader and share link. The list names the switched-off screens the
+  reader's role opens in its `Screens-Off` header. Nothing the app or the console keeps of it changes, so switching it
+  on brings it back as it was. No manifest is asked until the table has been read once.
 - **A screen that is an app is handed only to a reader it stands on for,** the console's own policy over the
   contract's offer (bmo-ui's `docs/console-bundles.md`, 「Roles and the owner key」). A bundle's screen is an app where
   its service name is the key of an app whose kinds stand on the delegation chain (`docs/accounts.md`, 「An app's two

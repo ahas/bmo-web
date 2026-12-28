@@ -1,8 +1,11 @@
 import { appGateOf } from "../utils/app-gate";
+import { offApps } from "../utils/apps-off";
 import { attachedBundles, everyUnitAnswered, readerMay, readerOf, screenOf, sharePage, silentBundles } from "../utils/console-manifests";
 import { readScreens } from "../utils/personal-screens";
 
-import { ANY_UNANSWERED, OWN_UNANSWERED, UNANSWERED_HEADER } from "#shared/console-bundles";
+import { roleAllows } from "bmo-ui/shared/console-manifest";
+
+import { ANY_UNANSWERED, OFF_HEADER, OWN_UNANSWERED, UNANSWERED_HEADER } from "#shared/console-bundles";
 
 import type { ConsoleScreen } from "#shared/console-bundles";
 
@@ -13,6 +16,9 @@ import type { ConsoleScreen } from "#shared/console-bundles";
 // the one bundle whose share page the asked `path` stands under — the one with the longest
 // screen path, where one screen path stands under another (bmo-ui's `docs/console-bundles.md`, 「Share pages」) — and
 // nothing else of any manifest.
+//
+// An app switched off for the deployment is in nobody's list; the `Screens-Off` header names those of them the reader's
+// role opens.
 //
 // A signed-in reader's list may lack screens whose source did not answer, which a page already holding them keeps:
 // the `Screens-Unanswered` header names them, comma-separated, `*` standing for any screen while some unit has not
@@ -33,10 +39,11 @@ export default defineEventHandler(async (event): Promise<ConsoleScreen[]> => {
 
   const signed = await signedInUser(event);
   const reader = readerOf(signed);
-  // The three are read at once, before anything is awaited, so the header speaks of the list it goes with.
+  // The four are read at once, before anything is awaited, so the headers speak of the list they go with.
   const allowed = attachedBundles().filter((bundle) => readerMay(reader, bundle.manifest));
   const silent = silentBundles().filter((bundle) => readerMay(reader, bundle.manifest));
   const unanswered = everyUnitAnswered() ? [] : [ANY_UNANSWERED];
+  const off = offApps().filter((app) => roleAllows(reader.role, app.role)).map((app) => app.screen);
   const gate = appGateOf(event, signed);
 
   const units = (await gate.openBundles(allowed)).map((bundle) => screenOf(bundle, baseURL, reader.role));
@@ -53,6 +60,7 @@ export default defineEventHandler(async (event): Promise<ConsoleScreen[]> => {
   unanswered.push(...new Set(kept.map((bundle) => bundle.manifest.name)));
   if (read === null) unanswered.push(OWN_UNANSWERED);
   if (unanswered.length > 0) setResponseHeader(event, UNANSWERED_HEADER, unanswered.join(","));
+  if (off.length > 0) setResponseHeader(event, OFF_HEADER, off.join(","));
 
   return [...units, ...own];
 });

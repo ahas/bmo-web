@@ -92,6 +92,15 @@ CREATE TABLE public.web_sidebar_layouts (
     updated_at bigint NOT NULL
 );
 
+CREATE TABLE public.web_apps_off (
+    service text PRIMARY KEY,
+    screen text NOT NULL,
+    role text NOT NULL,
+    titles text NOT NULL,
+    icon text NOT NULL,
+    off_at bigint NOT NULL
+);
+
 CREATE TABLE public.web_palettes (
     user_name text NOT NULL,
     palette text NOT NULL,

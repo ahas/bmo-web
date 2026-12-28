@@ -3,27 +3,34 @@ import { createError, getQuery } from "h3";
 
 import { AccountServiceDown } from "../../../apps/web/server/utils/account-service";
 import { AppGate } from "../../../apps/web/server/utils/app-gate";
-import { readManifests } from "../../../apps/web/server/utils/console-manifests";
+import { switchAppOff, switchAppOn } from "../../../apps/web/server/utils/apps-off";
+import { attachedService, readManifests } from "../../../apps/web/server/utils/console-manifests";
 import { fail } from "../../../apps/web/server/utils/fail";
 import { manifestFields } from "../../support/console-manifest";
 import { globalsRestoredAfter } from "../../support/globals";
 import { standInHandler } from "../../support/route-handler";
+import { scratchWebDatabase } from "../../support/web-database";
 
 // The list of screens a signed-in reader is handed says which screens it may lack because their source did not
-// answer (docs/web.md, 「Screens a unit brings」), and never names an app turned off for them.
+// answer (docs/web.md, 「Screens a unit brings」), and never names an app turned off for them; an app switched off for
+// the deployment is left out of the list and named in a header of its own.
 
 globalsRestoredAfter(["defineEventHandler", "useRuntimeConfig", "getUserSession", "signedInUser", "setResponseHeader", "getQuery", "createError", "fail"]);
 
+await scratchWebDatabase();
+
+let administrator = true;
 const sent: string[] = [];
+const offSent: string[] = [];
 
 Object.assign(globalThis, {
   defineEventHandler: (handler: unknown) => handler,
   useRuntimeConfig: () => ({ app: { baseURL: "/" } }),
   getUserSession: async () => ({ user: {} }),
-  signedInUser: async () => ({ name: "reader", id: 7, administrator: true }),
+  signedInUser: async () => ({ name: "reader", id: 7, administrator }),
   setResponseHeader: (_: unknown, name: string, value: string) => {
-    expect(name).toBe("Screens-Unanswered");
-    sent.push(value);
+    expect(["Screens-Unanswered", "Screens-Off"]).toContain(name);
+    (name === "Screens-Off" ? offSent : sent).push(value);
   },
   getQuery,
   createError,
@@ -84,6 +91,7 @@ async function listed(off: string[] = [], unanswered: string[] = []) {
   const logged = console.error;
 
   sent.length = 0;
+  offSent.length = 0;
   console.error = () => {};
 
   try {
@@ -124,5 +132,41 @@ test("the header says `my-` where the reader's own screens could not be read", a
     if (agency === undefined) delete process.env.AGENCY_ADDRESS;
     else process.env.AGENCY_ADDRESS = agency;
     delete process.env.BMO_MCP_HOST_SOCKET;
+  }
+});
+
+test("an app switched off is left out of the list and named in the `Screens-Off` header, until it is switched on", async () => {
+  down.clear();
+  await readManifests(environment);
+  await switchAppOff(attachedService("unit-f")!);
+
+  try {
+    expect(await listed()).toEqual({ names: ["unit-e"], unanswered: undefined });
+    expect(offSent).toEqual(["unit-f"]);
+  } finally {
+    await switchAppOn("unit-f");
+  }
+
+  expect(await listed()).toEqual({ names: ["unit-e", "unit-f"], unanswered: undefined });
+  expect(offSent).toEqual([]);
+});
+
+test("the `Screens-Off` header names only the screens the reader's role opens", async () => {
+  await readManifests(environment);
+
+  const bundle = attachedService("unit-f")!;
+
+  await switchAppOff({ ...bundle, manifest: { ...bundle.manifest, role: "administrator" } });
+
+  try {
+    await listed();
+    expect(offSent).toEqual(["unit-f"]);
+
+    administrator = false;
+    await listed();
+    expect(offSent).toEqual([]);
+  } finally {
+    administrator = true;
+    await switchAppOn("unit-f");
   }
 });

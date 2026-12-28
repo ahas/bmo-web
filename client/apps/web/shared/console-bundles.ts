@@ -52,3 +52,7 @@ export interface ConsolePanel {
 export const UNANSWERED_HEADER = "Screens-Unanswered";
 export const ANY_UNANSWERED = "*";
 export const OWN_UNANSWERED = "my-";
+
+// The screens of the apps switched off that the signed-in reader's role opens, comma-separated, which a page
+// holding one takes down.
+export const OFF_HEADER = "Screens-Off";

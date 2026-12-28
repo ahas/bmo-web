@@ -9,7 +9,7 @@ import { shareRead } from "bmo-ui/shared/console-manifest";
 
 import { APP_OFF, appGateOf } from "../utils/app-gate";
 import { relayedRest, socketRelay } from "../utils/bundle-relay";
-import { attachedService, bundleFile, bundleFiles, bundleOfPage, pageReaches, pageTranslates, readManifestAgain, readerMay, readerOf, relayedCall, sectionAllows, translatorAsk } from "../utils/console-manifests";
+import { attachedService, bundleFile, bundleFiles, bundleOfPage, pageReaches, pageTranslates, readManifestAgain, readerMay, readerOf, relayedCall, sectionAllows, serviceOff, translatorAsk } from "../utils/console-manifests";
 import { ACTING_ACCOUNT_HEADER, actingAccountOf } from "../utils/job";
 import { bodyToReplay } from "../utils/old-token";
 import { ownerHeaders } from "../utils/owner-key";
@@ -118,7 +118,8 @@ async function relayed(event: H3Event): Promise<Response> {
 
   const attached = attachedService(service);
   const setting = service.replaceAll("-", "_").toUpperCase();
-  const unit = attached?.unit ?? (CORE_UNITS.has(setting) ? unitAt(setting) : null);
+  // A service whose app is switched off is one that does not exist, for every reader and every call.
+  const unit = serviceOff(service) ? null : (attached?.unit ?? (CORE_UNITS.has(setting) ? unitAt(setting) : null));
   const method = getMethod(event).toUpperCase();
 
   const reading = method === "GET" || method === "HEAD";

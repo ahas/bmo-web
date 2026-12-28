@@ -58,7 +58,11 @@ const unreached = new Set<string>();
 // Whether the units last asked were listed with the attachments known.
 let attachmentsListed = false;
 
+// Every bundle standing, those of the apps switched off among them, and the ones of them the console shows.
+let standing: readonly AttachedBundle[] = [];
 let attached: readonly AttachedBundle[] = [];
+// The services of the apps switched off, each as its setting would be named.
+let off: ReadonlySet<string> = new Set();
 const listeners = new Set<(bundles: readonly AttachedBundle[]) => void>();
 
 /** The bundles attached as the manifests last read. */
@@ -71,16 +75,42 @@ export function attachedService(serviceName: string): AttachedBundle | null {
   return attached.find((bundle) => bundle.manifest.serviceName === serviceName) ?? null;
 }
 
-/** Stands a list of bundles as the attached ones, telling everyone who listens. */
+/** Stands a list of bundles, those of no app switched off as the attached ones, telling everyone who listens. */
 export function attachBundles(bundles: readonly AttachedBundle[]): void {
-  attached = bundles;
+  standing = bundles;
+  attached = bundles.filter((bundle) => !serviceOff(bundle.manifest.serviceName));
 
-  for (const listener of listeners) listener(bundles);
+  for (const listener of listeners) listener(attached);
+}
+
+/** Every bundle standing, those of the apps switched off among them. */
+export function standingBundles(): readonly AttachedBundle[] {
+  return standing;
+}
+
+// A service's name and the setting that names its unit are one however either is written.
+function settingName(service: string): string {
+  return service.toUpperCase().replaceAll("-", "_");
+}
+
+/** Whether the service's app is switched off for the whole deployment, whether or not its unit answers. */
+export function serviceOff(service: string): boolean {
+  return off.has(settingName(service));
+}
+
+/** Takes the services of the apps switched off, and stands the bundles again where they changed. */
+export function standAppsOff(services: Iterable<string>): void {
+  const next = new Set([...services].map(settingName));
+
+  if (next.size === off.size && [...next].every((service) => off.has(service))) return;
+
+  off = next;
+  attachBundles(standing);
 }
 
 /** The bundles of the listed units whose last answer brought none, each as the unit last brought it. */
 export function silentBundles(): AttachedBundle[] {
-  return [...lastBrought].filter(([name]) => brought.get(name) === null).map(([, bundle]) => bundle);
+  return [...lastBrought].filter(([name, bundle]) => brought.get(name) === null && !serviceOff(bundle.manifest.serviceName)).map(([, bundle]) => bundle);
 }
 
 /** Whether every unit there is to ask has answered: the attachments are known, and no unit is still on its first
@@ -135,7 +165,7 @@ export function unitsOf(attachments: readonly Attachment[], environment: Record<
   const units: NamedUnit[] = namedUnits(environment).map((named) => ({ ...named, section: null, tabbed: false, found: false }));
 
   for (const attachment of attachments) {
-    const name = attachment.service.toUpperCase().replaceAll("-", "_");
+    const name = settingName(attachment.service);
     const address = sameAddress(attachment.address);
     const known = units.find((unit) => unit.name === name) ?? units.find((unit) => sameAddress(unit.unit.address) === address);
 
@@ -506,7 +536,8 @@ export function bundleOfPage(baseURL: string, page: string | undefined): Attache
     path = path.slice(base.length) || "/";
   }
 
-  return attached.find(({ manifest }) => path === manifest.screenPath || path.startsWith(`${manifest.screenPath}/`)) ?? null;
+  // A page left open on an app since switched off stays held to what its manifest names under `calls`.
+  return standing.find(({ manifest }) => path === manifest.screenPath || path.startsWith(`${manifest.screenPath}/`)) ?? null;
 }
 
 /**

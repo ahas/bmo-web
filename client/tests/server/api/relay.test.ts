@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 
 import { globalsRestoredAfter } from "../../support/globals";
 
-import { attachBundles, attachedService, readManifests } from "../../../apps/web/server/utils/console-manifests";
+import { attachBundles, attachedService, readManifests, standAppsOff } from "../../../apps/web/server/utils/console-manifests";
 import { manifestFields, manifestOf } from "../../support/console-manifest";
 import { routeOf } from "../../support/nitro";
 import { answer, standIn } from "../../support/units";
@@ -493,6 +493,46 @@ describe("the relay of a route a manifest relays", () => {
 
 // The share reads a manifest names (bmo-ui's `docs/console-bundles.md`, 「Share pages」): relayed with no session and,
 // whoever is signed in, with no owner key and no role; a manifest naming none has none.
+describe("the relay of an app switched off", () => {
+  const served = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => Response.json({ ok: true }) });
+  const bundle = (name: string) => ({
+    manifest: manifestOf(name, { shareReads: ["/links/{token}"] }),
+    unit: { address: `http://127.0.0.1:${served.port}`, token: null },
+    words: {}
+  });
+  const call = (path: string) => handler({ params: { path }, method: "GET", node: {} } as RouteEvent).then((response) => response.status, (error: { statusCode?: number }) => error.statusCode);
+
+  afterAll(() => {
+    standAppsOff([]);
+    attachBundles([]);
+    void served.stop(true);
+  });
+
+  test("is a service that does not exist, to the administrator, a share link, its files and a unit the settings name alike", async () => {
+    const asked = ["shut/items", "shut/console/bundle.js", "shut/links/Ab3_x"];
+
+    attachBundles([bundle("shut")]);
+    standAppsOff(["shut", "gate"]);
+
+    const reached = unit.asked.length;
+
+    for (const path of [...asked, "gate/items", "GATE/items"]) expect(await call(path)).toBe(404);
+
+    session = {};
+
+    try {
+      for (const path of asked) expect(await call(path)).toBe(404);
+    } finally {
+      session = { user: { id: 1, name: "tester" } };
+    }
+
+    expect(unit.asked.length).toBe(reached);
+
+    standAppsOff([]);
+    for (const path of [...asked, "gate/items"]) expect(await call(path)).toBe(200);
+  });
+});
+
 describe("the relay of a share read", () => {
   const heard: { path: string; key: string | null; role: string | null }[] = [];
   const served = Bun.serve({

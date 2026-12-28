@@ -302,7 +302,7 @@ watch(secretSaved, (saved) => {
 function unhand(name: string): void {
   handed.value = handed.value.filter((one) => one.name !== name);
 }
-const words = useTemplateRef<{ focus: () => void; element: () => HTMLElement | null; insertPaste: (key: string) => void; mentionBox: () => MentionBox | null }>("words");
+const words = useTemplateRef<{ focus: (atEnd?: boolean) => void; element: () => HTMLElement | null; insertPaste: (key: string) => void; mentionBox: () => MentionBox | null }>("words");
 
 function submit(): void {
   if (props.disabled || props.busy) {
@@ -436,5 +436,5 @@ function takeOver(tray: ComposerTray): void {
   handed.value = [...tray.handed, ...handed.value];
 }
 
-defineExpose({ focus: () => words.value?.focus(), attach, clear, handOver, takeOver });
+defineExpose({ focus: (atEnd?: boolean) => words.value?.focus(atEnd), attach, clear, handOver, takeOver });
 </script>

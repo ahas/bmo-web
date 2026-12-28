@@ -785,7 +785,7 @@ const passageQuotes = useState<PassageQuote[]>(`room-quotes:${chatId}`, () => []
 const quoteSelecting = ref(false);
 const quoteSource = useQuoteSources();
 const flashKey = ref<string | null>(null);
-const composer = useTemplateRef<{ focus: () => void; attach: (files: File[]) => void; clear: (options?: { keepPreviews?: boolean }) => void; handOver: () => ComposerTray; takeOver: (tray: ComposerTray) => void }>("composer");
+const composer = useTemplateRef<{ focus: (atEnd?: boolean) => void; attach: (files: File[]) => void; clear: (options?: { keepPreviews?: boolean }) => void; handOver: () => ComposerTray; takeOver: (tray: ComposerTray) => void }>("composer");
 
 // A reply to a notice seeded this room's draft and asks for its box: the keyboard goes there once the box stands, the
 // caret after the line the press put in, and the ask is let go (docs/web.md, 「The side panel」).
@@ -797,7 +797,7 @@ watch(
     if (called !== chatId || box === null) return;
 
     composerCall.value = null;
-    box.focus();
+    box.focus(true);
   },
   { immediate: true, flush: "post" }
 );

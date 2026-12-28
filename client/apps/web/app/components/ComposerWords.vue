@@ -183,7 +183,7 @@ function mentionBox(): MentionBox | null {
 }
 
 defineExpose({
-  focus: () => editor.value?.editor?.commands.focus(),
+  focus: (atEnd = false) => editor.value?.editor?.commands.focus(atEnd ? "end" : null),
   element: (): HTMLElement | null => editor.value?.editor?.view.dom ?? null,
   insertPaste,
   mentionBox

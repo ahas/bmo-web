@@ -1,6 +1,6 @@
 import { useWebSql } from "./db";
 
-// Each account's switch to show its own photo beside its own messages (docs/accounts.md, 「Showing one's own
+// Each account's switch to always show its own photo beside its own messages (docs/accounts.md, 「Showing one's own
 // photo」): off unless the account turned it on, and kept as a row of `web_own_photo_shown` for each login that did.
 
 export async function ownPhotoShown(user: string): Promise<boolean> {

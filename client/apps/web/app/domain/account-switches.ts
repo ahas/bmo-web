@@ -36,7 +36,8 @@ function accountSwitch(key: string, address: string, unset: boolean) {
   };
 }
 
-// Whether the signed-in account's own photo stands beside its messages (docs/web.md, 「One photo to a run」).
+// Whether the signed-in account's own photo always stands beside its messages, whatever the width (docs/web.md,
+// 「One photo to a run」).
 export const { use: useOwnPhoto, read: readOwnPhoto, choose: chooseOwnPhoto } = accountSwitch("own-photo", "/api/account/own-photo", false);
 
 // Whether the signed-in account sees the thinking line on a room's screen (docs/web.md, 「Settings」).

@@ -1655,8 +1655,8 @@ account:
     own_bmo: "{name}の{agent}"
     bmo_name: スーパーバイザー
     own_bmo_room: "{name}"
-    own_photo: 自分のプロフィール写真
-    own_photo_description: 自分のメッセージの横に表示
+    own_photo: 自分のプロフィール写真を常に表示
+    own_photo_description: オフの場合は横の余白が十分なときだけ表示
     room_thinking: 「考え中」の表示
     room_thinking_description: スーパーバイザーが作業している間に表示
     palette: パレット

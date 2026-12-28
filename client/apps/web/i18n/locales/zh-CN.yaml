@@ -1655,8 +1655,8 @@ account:
     own_bmo: "{name}的{agent}"
     bmo_name: 主管
     own_bmo_room: "{name}"
-    own_photo: 我的头像
-    own_photo_description: 显示在我的消息旁
+    own_photo: 始终显示我的头像
+    own_photo_description: 关闭时，仅在两侧留白足够时显示
     room_thinking: “正在思考”提示
     room_thinking_description: 主管工作时显示
     palette: 调色板

@@ -4831,8 +4831,11 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
   - Each run has its own photo, and it never leaves its run: scrolled past the run's head, it goes up with it.
   - Whose photo stands is what 「Profile photos」 says, the owner's own included: the run only decides where it
     stands.
-  - An account that does not show its own photo (「대화방」) has no photo on its own runs and no room kept for one: its
-    bubbles stand at the trailing edge, their tails as before.
+  - The account's own photo stands in one of three ways (「대화방」). One that always shows it has it inside the
+    column, as above. One that does not has it in the margin past the column while the room on each side holds the
+    photo, the step before it and the side room of the row's box, 52px in all: the bubbles stand where they stand
+    without it, their tails as before, and the row's box reaches round the photo. Where the margin does not hold
+    it, there is none. The width is read again as the window or a panel changes the conversation's.
 - **The conversation's measures** are one set, declared once on the stylesheet's root, and every part of the
   room — a message, a picture, the bubble rising out of the input bar — names them rather than
   a number of its own. They follow Telegram's layout rounded to the console's 4px grid, and the console's own
@@ -8911,11 +8914,12 @@ their own skills alone; whether they may make one is the delegation chain's `per
   in the one under the pointer or the keyboard, under the account's theme; the list closing hands it
   back to the palette chosen, whatever the focus lands on as it closes. 밝게 and 어둡게 beside its
   name work as the theme's preview's do.
-- **내 프로필 사진** is a switch, off until the account turns it on, for the account's own photo beside its
-  messages (「One photo to a run」). The preview and the room change at once, it is kept against the account as
+- **내 프로필 사진 항상 표시** is a switch, off until the account turns it on, for the account's own photo beside
+  its messages at any width; off, the room shows it only where the margin holds it (「One photo to a run」), and
+  the preview shows it only while the switch is on. The preview and the room change at once, it is kept against the account as
   it is switched, and a refusal puts the switch back and says why under the preview.
 - **생각하는 중 표시** is a switch, on until the account turns it off, for the line a room's screen shows while a
-  supervisor works. It is kept and refused as 내 프로필 사진 is.
+  supervisor works. It is kept and refused as 내 프로필 사진 항상 표시 is.
 - **초기화** goes back to 청록.
 
 #### 알림

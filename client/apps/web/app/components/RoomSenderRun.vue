@@ -5,19 +5,20 @@
        column: while the run goes on below, the photo stands a small step above the input bar's top
        edge, following it as the bar grows, and slides with the scroll; it stops at the last bubble,
        never leaving the run. The rows keep the photo's room
-       themselves, so the column only draws the photo into it. An account that hides its own photo has
-       none on its own runs. -->
+       themselves, so the column only draws the photo into it. An account that always shows its own photo
+       has it inside the column like any other; one that does not has it in the margin past the column
+       where that holds it, the rows keeping no room, and none where it does not. -->
   <!-- A run keeps a quarter of the step round its rows, and each row a quarter round its box, so two rows of one run
        stand half a step apart and two runs a whole step (docs/web.md, 「The conversation's measures」). -->
   <div ref="root" class="relative flex flex-col py-[calc(var(--chat-message-gap)/4)]">
     <slot />
 
     <div
-      v-if="props.avatar !== undefined && (props.side !== 'right' || ownPhoto)"
+      v-if="props.avatar !== undefined && (props.side !== 'right' || ownPhoto || props.photoInMargin)"
       class="pointer-events-none absolute top-0 flex w-(--chat-face) flex-col justify-end"
       :class="
         props.side === 'right'
-          ? 'end-0'
+          ? (ownPhoto ? 'end-0' : '-end-(--chat-face-room)')
           : ['start-0', asideSlide(props.selecting)]
       "
       :style="{ bottom: `${foot}px` }"
@@ -50,9 +51,11 @@ interface Props {
   // While choosing, each row opens a column at its leading edge and slides its message aside by it;
   // a photo on that side takes the one slide its rows take, so a line moves as one piece.
   selecting: boolean;
+  // Whether the margin past the conversation column holds the reader's own photo.
+  photoInMargin?: boolean;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { photoInMargin: false });
 const ownPhoto = useOwnPhoto();
 
 const root = useTemplateRef<HTMLElement>("root");

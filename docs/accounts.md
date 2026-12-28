@@ -442,8 +442,8 @@ The contract's text is bmo-app-sdk's `docs/attach.md`; this service keeps what i
 
 ### Showing one's own photo
 
-- **Each account has one switch, to show its own photo beside its own messages,** off unless the account turns it
-  on (`docs/web.md`, 「대화방」).
+- **Each account has one switch, to always show its own photo beside its own messages,** off unless the account
+  turns it on; off, a room shows the photo only where its width holds it (`docs/web.md`, 「대화방」).
 - **The console keeps it,** in its own table `web_own_photo_shown`, one row for each account that turned it on,
   by its login, with the user where the sign-in has one. No route of the service carries it.
 

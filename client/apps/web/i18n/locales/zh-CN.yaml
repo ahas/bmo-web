@@ -1199,6 +1199,7 @@ screens:
     find: 查找界面·房间·智能体
     find_agent: "查找智能体"
   status:
+    no_agents_to_show: "没有智能体"
     agents_loading: 正在加载智能体列表…
     disconnected: 已断开
     no_settings_found: 未找到设置

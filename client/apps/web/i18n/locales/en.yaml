@@ -1199,6 +1199,7 @@ screens:
     find: "Find a screen, room or agent"
     find_agent: "Find an agent"
   status:
+    no_agents_to_show: "No agents"
     agents_loading: Loading agents…
     disconnected: Disconnected
     no_settings_found: No settings found

@@ -1945,7 +1945,7 @@ Four groups.
     console keeps no list of addresses of its own for a screen a unit brings, so a unit moves its screen by its
     manifest alone.
   - **Each section is a folder of the reader's own arrangement** (`docs/accounts.md`, 「A person's sidebar
-    arrangement」). The three folders 시스템 서비스, 애플리케이션 and 내 앱 always stand as the places new screens arrive
+    arrangement」). The three folders 시스템 서비스, 애플리케이션 and 내 앱 are always kept as the places new screens arrive
     in; the reader renames and colours them, makes folders of their own, moves screens between folders, orders the
     folders, and hides screens. A screen no folder lists stands in the folder of its section.
   - **A folder's head** carries the press that folds it, a mark in its colour, its name, the sum of the counts of

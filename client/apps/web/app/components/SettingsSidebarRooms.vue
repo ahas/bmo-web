@@ -9,7 +9,7 @@
         <SkeletonBar class="h-4 w-32" />
       </div>
     </ContentSkeleton>
-    <p v-else-if="listStatus === 'error'" role="alert" class="text-sm text-error">{{ $t("screens.error.rooms_failed") }}</p>
+    <FailedRead v-else-if="listStatus === 'error'" class="py-3" :message="$t('screens.error.rooms_failed')" :reading="false" @retry="void refresh()" />
     <SortableList
       v-else
       :items="rows"
@@ -31,9 +31,12 @@
           <IconButton size="sm" icon="i-material-symbols-edit-outline" :label="$t('screens.action.group_edit')" @click="edit(row.group)" />
           <IconButton size="sm" color="error" icon="i-material-symbols-delete-outline" :label="$t('common.action.delete')" @click="void drop(row.group)" />
         </div>
-        <div v-else-if="row.kind === 'loose'" class="flex min-h-10 min-w-0 items-center gap-2 pt-3">
-          <SortableHandle />
-          <span class="min-w-0 flex-1 truncate text-sm font-semibold text-muted">{{ row.label }}</span>
+        <div v-else-if="row.kind === 'loose'" class="pt-3">
+          <div class="flex min-h-10 min-w-0 items-center gap-2">
+            <SortableHandle />
+            <span class="min-w-0 flex-1 truncate text-sm font-semibold text-muted">{{ row.label }}</span>
+          </div>
+          <EmptyState v-if="row.empty" class="py-2" :text="$t('screens.label.ungrouped_rooms_none')" />
         </div>
         <div v-else class="flex min-h-10 min-w-0 items-center gap-2">
           <SortableHandle :index="index" />
@@ -83,7 +86,7 @@ const props = defineProps<{ layout: SidebarLayoutBook }>();
 
 const { t } = useI18n();
 const askFirst = useConfirm();
-const { data: listed, status: listStatus } = useHeldRoomList();
+const { data: listed, status: listStatus, refresh } = useHeldRoomList();
 const listInitial = useInitialRead(listStatus);
 const pinned = useOwnPinnedRooms();
 
@@ -96,7 +99,7 @@ const { value: stood, hold } = useCarryHold(() => ({
 type Row = { key: string; label: string } & (
   | { kind: "everyone"; pinned: true }
   | { kind: "group"; group: RoomGroup; place: RoomPlace }
-  | { kind: "loose"; place: RoomPlace }
+  | { kind: "loose"; place: RoomPlace; empty: boolean }
   | { kind: "room"; room: number; holding: string; pinned: boolean; place: RoomPlace }
 );
 
@@ -119,7 +122,7 @@ const arranged = computed<Row[]>(() => {
   const drawn = places.toSpliced(from === -1 ? places.length : from, 0, loose);
 
   return drawn.flatMap((place): Row[] => {
-    if (place.kind === "none") return [{ kind: "loose", key: "loose", label: t("screens.label.ungrouped"), place }];
+    if (place.kind === "none") return [{ kind: "loose", key: "loose", label: t("screens.label.ungrouped"), place, empty: from === -1 }];
 
     if (place.kind === "group") {
       const group = stood.value.groups.find((one) => one.id === place.group);

@@ -1199,6 +1199,7 @@ screens:
     find: 画面・ルーム・エージェントを検索
     find_agent: "エージェントを検索"
   status:
+    no_agents_to_show: "エージェントなし"
     agents_loading: エージェント一覧を読み込み中…
     disconnected: 切断
     no_settings_found: 該当する設定なし

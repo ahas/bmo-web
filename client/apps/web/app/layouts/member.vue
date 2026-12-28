@@ -78,7 +78,7 @@ import { loadBundle } from "~/domain/bundle-loader";
 import { provideConsoleTodoRows } from "~/domain/todo-lend";
 import { useTodoPanelLayout } from "~/domain/todo-settings";
 import { useAskedTodo, useFramedTodos } from "~/domain/todo-address";
-import { MEMBER_HOME, useSignedUser } from "~/domain/access";
+import { MEMBER_HOME } from "~/domain/access";
 import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { SCREEN_FRAME, useNarrow } from "bmo-ui/app/domain/screen";
 import { useVisibleShell } from "~/domain/overlay";
@@ -202,7 +202,6 @@ async function roomOpened(room: RoomAdded): Promise<void> {
   await refreshNuxtData("rooms");
   await navigateTo(`/rooms/${room.chatId}`);
 }
-const signedUser = useSignedUser();
 const screens = useListedScreens(bundles, false);
 // The counts the bundles declare, read for this reader while the sidebar stands (docs/web.md, 「Sidebar」).
 const unread = useSidebarUnread(rooms);

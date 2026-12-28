@@ -440,7 +440,7 @@ describe("a member's stream in a phone app", () => {
   test("carries the voice engine's events of the rooms read and a stop of every room, and no other unit's frame", async () => {
     const filter = roomStreamFilter(rooms, new Set(), true);
 
-    expect(filter.units).toBe("voice");
+    expect(filter.units).toBe("speech");
     expect(await Promise.all(frames.map(async (frame) => await filter.unitFrame!(frame, AbortSignal.timeout(1_000))))).toEqual([true, false, true, false, false]);
   });
 

@@ -17,7 +17,7 @@ import { roadFetch } from "./road";
 // also write frames of its own worked out of the receiver's: `derived` makes one reader for each stream, which
 // sees every whole receiver event — passed on or not — and answers with the frames to write after it. `units`
 // says whether bmo-job's, the agency's and the voice engine's streams are relayed beside the receiver's, or with
-// "voice" the voice engine's alone, and `unitFrame` which of the frames they write go on, every one where nothing
+// "speech" the voice engine's alone, and `unitFrame` which of the frames they write go on, every one where nothing
 // is said, each unit's frames written in the order they came while the word on each is awaited
 // (`UnitFrameQueue`); the word is asked under a signal that ends with the relay or after
 // `UNIT_FRAME_WORD_MS`, and a word that cannot be had drops its frame alone. `shape` writes each whole receiver event
@@ -27,7 +27,7 @@ export interface RelayFilter {
   frame?: (frame: string) => boolean;
   consoleEvent?: (event: ConsoleEvent) => boolean;
   derived?: () => (frame: string) => string[];
-  units?: boolean | "voice";
+  units?: boolean | "speech";
   unitFrame?: (frame: string, signal: AbortSignal) => boolean | Promise<boolean>;
 }
 

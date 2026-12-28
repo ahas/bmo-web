@@ -81,7 +81,7 @@ function voiceOnly(rooms: ReadRooms, reads: UnitRoomReads): Pick<RelayFilter, "u
   const unitRooms = new UnitFrameRooms(reads);
 
   return {
-    units: "voice",
+    units: "speech",
     unitFrame: async (frame, signal) => {
       if (frameEvent(frame)?.name !== "voice") return false;
 

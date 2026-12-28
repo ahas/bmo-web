@@ -30,7 +30,7 @@
           @click.stop="play(sound)"
         >
           <UIcon :name="iconOf(sound)" class="size-4 shrink-0" :class="{ 'animate-spin': stateOf(sound) === 'starting', 'opacity-50': props.talking }" />
-          <span class="min-w-0 wrap-anywhere">{{ nameOf(sound) }}</span>
+          <span :data-sound-name="sound.key" class="min-w-0 wrap-anywhere">{{ nameOf(sound) }}</span>
         </button>
         <span v-else class="flex min-w-0 items-center gap-1">
           <UIcon name="i-material-symbols-graphic-eq" class="size-4 shrink-0" aria-hidden="true" />

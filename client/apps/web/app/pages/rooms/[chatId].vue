@@ -308,7 +308,7 @@
               :administrator="manages"
               :governs="governs"
               :writable="writable"
-              @voice="toggleVoice"
+              @voice="pressVoice"
               @remove="removeMessage"
             />
 
@@ -373,7 +373,7 @@
                   :administrator="manages"
                   :governs="governs"
                   :writable="writable"
-                  @voice="toggleVoice"
+                  @voice="pressVoice"
                   @remove="removeMessage"
                 />
               </template>
@@ -689,6 +689,10 @@ useWordFill({
   state: voiceState,
   place: voicePlace,
   words: (key) => {
+    const name = feedRef.value?.$el?.querySelector<HTMLElement>(`[data-sound-name="${CSS.escape(key)}"]`);
+
+    if (name) return [name];
+
     const row = feedRef.value?.$el?.querySelector(`[data-message="${CSS.escape(key)}"]`);
 
     const heard = [...(row?.querySelectorAll<HTMLElement>("[data-transcript]") ?? [])];

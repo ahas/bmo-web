@@ -38,9 +38,16 @@ function read(words: readonly HTMLElement[]): { text: string; pieces: Piece[] } 
   let text = "";
   let block: Element | null = null;
 
-  for (const node of words.flatMap(textNodes)) {
-    if (node.parentElement?.closest("button, [hidden]")) continue;
+  // A button or a hidden part inside the words is left out; the sound line's words stand inside a button themselves.
+  const nodes = words.flatMap((element) =>
+    textNodes(element).filter((node) => {
+      const apart = node.parentElement?.closest("button, [hidden]");
 
+      return !apart || !element.contains(apart);
+    })
+  );
+
+  for (const node of nodes) {
     const own = node.parentElement?.closest(BLOCK) ?? null;
 
     if (text !== "" && (own !== block || node.previousSibling?.nodeName === "BR")) text += "\n";
@@ -218,7 +225,8 @@ export function useWordTimes(chatId: number, player: Player) {
     marks.value = null;
     seconds.value = row.voiceSeconds ?? null;
 
-    if (row.voiceNote === undefined || row.messageId === null) return;
+    // A heard sound has no words to time: its name fills evenly over the sound.
+    if (row.sounds !== undefined || row.voiceNote === undefined || row.messageId === null) return;
 
     void $fetch<WordTimes>(appUrl(`/api/rooms/${chatId}/messages/${row.messageId}/word-times`))
       .then((times) => {

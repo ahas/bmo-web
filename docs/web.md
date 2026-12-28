@@ -6830,7 +6830,8 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
   and links stand as they are: a press plays at once and asks the times beside it, filling evenly until they come;
   a held sound holds the colour, and the words stand plain again once it ends or another line takes over. With
   reduced motion the colour moves a word at a time and nothing comes in softly. A browser without highlights only
-  plays. The chip is off while a live talk is on, and a
+  plays. A heard sound's line that kept its recording
+  fills its name the same way, evenly over the sound, and asks no times. The chip is off while a live talk is on, and a
   talk turning on stops what plays.
 - **A recording not yet standing stands the chip, never a file line.** While it is being made or gathered the chip
   turns and takes no press, in the place and size the play button takes once it stands. Where an agent's words get

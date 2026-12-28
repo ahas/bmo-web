@@ -1,7 +1,7 @@
 import type { ChipPlace, ChipSentence } from "./voice-chip-player";
 import type { WordMark } from "#shared/word-marks";
 
-// How far into a message's shown words its sound has come (docs/web.md, 「소리 듣기」).
+// How far into a message's shown words its sound has come (docs/web.md, the room screen's sound messages).
 
 type Span = { from: number; to: number } | null;
 

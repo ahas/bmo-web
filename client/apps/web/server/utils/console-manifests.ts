@@ -51,6 +51,13 @@ export interface NamedUnit {
 const brought = new Map<string, AttachedBundle | null>();
 const asking = new Map<string, Promise<void>>();
 
+// The last bundle each listed unit brought, kept while its later asks bring none, and the units whose last ask got no
+// response at all.
+const lastBrought = new Map<string, AttachedBundle>();
+const unreached = new Set<string>();
+// Whether the units last asked were listed with the attachments known.
+let attachmentsListed = false;
+
 let attached: readonly AttachedBundle[] = [];
 const listeners = new Set<(bundles: readonly AttachedBundle[]) => void>();
 
@@ -69,6 +76,17 @@ export function attachBundles(bundles: readonly AttachedBundle[]): void {
   attached = bundles;
 
   for (const listener of listeners) listener(bundles);
+}
+
+/** The bundles of the listed units whose last answer brought none, each as the unit last brought it. */
+export function silentBundles(): AttachedBundle[] {
+  return [...lastBrought].filter(([name]) => brought.get(name) === null).map(([, bundle]) => bundle);
+}
+
+/** Whether every unit there is to ask has answered: the attachments are known, and no unit is still on its first
+ * ask or, having never brought a bundle, gave its last one no response. */
+export function everyUnitAnswered(): boolean {
+  return attachmentsListed && [...stated.keys()].every((name) => brought.has(name) && (!unreached.has(name) || lastBrought.has(name)));
 }
 
 /** Hears every reading of the manifests, the first included once it is made. */
@@ -162,15 +180,19 @@ export async function attachmentsStand(environment: Record<string, string | unde
   return attachmentsKnown();
 }
 
+/** What a unit that gave no response, or failed to serve one, is read as. */
+const NO_RESPONSE = Symbol("no response");
+
 async function answered(unit: UnitAddress, path: string, signal?: AbortSignal): Promise<unknown> {
   let response: Response;
 
   try {
     response = await roadFetch(`${unit.address}${path}`, { headers: { ...unitHeaders(unit), accept: "application/json" }, signal });
   } catch {
-    return undefined;
+    return NO_RESPONSE;
   }
 
+  if (response.status >= 500) return NO_RESPONSE;
   if (response.status !== 200) return undefined;
 
   return response.json().catch(() => undefined);
@@ -207,16 +229,16 @@ export function leftOutReason(manifest: ConsoleManifest): string | null {
  * One unit's bundle, or null where it answers none, its manifest does not read, its bundle is built on a release
  * outside the range of the layer the console runs (older than its bound, newer than its own release, or one the
  * layer's ledger does not hold) or its words do not answer; each but the first says why in the console's log, a
- * layer outside the range named beside the console's own and its bound.
+ * layer outside the range named beside the console's own and its bound. Undefined where the unit gave no response.
  */
-export async function askedBundle(name: string, unit: UnitAddress): Promise<AttachedBundle | null> {
+export async function askedBundle(name: string, unit: UnitAddress): Promise<AttachedBundle | null | undefined> {
   const subject = `${name}'s bundle`;
   const value = await answered(unit, CONSOLE_MANIFEST_ROUTE);
 
-  if (value === undefined) {
+  if (value === undefined || value === NO_RESPONSE) {
     recordLeftOut(subject, null);
 
-    return null;
+    return value === NO_RESPONSE ? undefined : null;
   }
 
   let manifest: ConsoleManifest;
@@ -242,7 +264,7 @@ export async function askedBundle(name: string, unit: UnitAddress): Promise<Atta
   if (typeof words !== "object" || words === null || Array.isArray(words)) {
     recordLeftOut(subject, `its words do not answer at ${manifest.words}`);
 
-    return null;
+    return words === NO_RESPONSE ? undefined : null;
   }
 
   recordLeftOut(subject, null);
@@ -309,7 +331,15 @@ function ask(name: string, unit: UnitAddress): Promise<void> {
 
   const asked = askedBundle(name, unit)
     .then((bundle) => {
-      brought.set(name, bundle === null ? null : { ...bundle, ...stated.get(name) });
+      // A unit dropped from the list while it was being asked brings nothing back.
+      if (!stated.has(name)) return;
+
+      const held = bundle ? { ...bundle, ...stated.get(name) } : null;
+
+      brought.set(name, held);
+      if (held !== null) lastBrought.set(name, held);
+      if (bundle === undefined) unreached.add(name);
+      else unreached.delete(name);
     })
     .finally(() => {
       asking.delete(name);
@@ -328,12 +358,20 @@ function ask(name: string, unit: UnitAddress): Promise<void> {
 export async function readManifests(environment: Record<string, string | undefined> = process.env): Promise<readonly AttachedBundle[]> {
   const units = unitsOf(await attachmentsRead(environment), environment);
 
+  attachmentsListed = attachmentsKnown();
   stated = new Map(units.map(({ name, section, tabbed, found }) => [name, { section, tabbed, found }]));
   reserved = new Set(units.filter(({ found }) => !found).map(({ name }) => name.toLowerCase().replaceAll("_", "-")));
 
   for (const [name, bundle] of [...brought]) {
     if (!stated.has(name)) brought.delete(name);
     else if (bundle !== null) Object.assign(bundle, stated.get(name));
+  }
+
+  for (const name of [...lastBrought.keys(), ...unreached]) {
+    if (stated.has(name)) continue;
+
+    lastBrought.delete(name);
+    unreached.delete(name);
   }
 
   await Promise.all(units.filter(({ name }) => !asking.has(name)).map(({ name, unit }) => ask(name, unit)));

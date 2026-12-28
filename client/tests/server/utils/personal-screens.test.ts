@@ -1,11 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createError } from "h3";
 import { join } from "node:path";
 
 import { LAYER_VERSION, consoleManifest } from "bmo-ui/shared/console-manifest";
 
 import { withoutConflicts } from "../../../apps/web/server/utils/console-manifests";
-import { personalBundle, personalPageService, readerScreen, readerScreens, relayPersonal } from "../../../apps/web/server/utils/personal-screens";
+import { fail } from "../../../apps/web/server/utils/fail";
+import { personalBundle, personalPageService, readScreens, readerScreen, readerScreens, relayPersonal } from "../../../apps/web/server/utils/personal-screens";
 import { manifestFields } from "../../support/console-manifest";
+import { globalsRestoredAfter } from "../../support/globals";
 import { scratchDir } from "../../support/scratch";
 
 // A reader's own screens (docs/web.md, 「A reader's own screens」): the console asks the agency for the reader's screen
@@ -77,6 +80,10 @@ const host = Bun.serve({
   }
 });
 
+// What Nitro imports into the server by itself, which a refusal of the agency's is read through.
+globalsRestoredAfter(["createError", "fail"]);
+Object.assign(globalThis, { createError, fail });
+
 const reader = { name: "reader", id: 7, administrator: false };
 
 beforeAll(() => {
@@ -115,6 +122,22 @@ describe("a reader's own screens", () => {
     // A login with no user, and an account the agency issues no session for, hold none.
     expect(await readerScreens({ ...reader, id: null })).toEqual([]);
     expect(await readerScreens({ ...reader, id: 404 }, true)).toEqual([]);
+  });
+
+  test("that could not be read are told apart from none", async () => {
+    // The agency refuses this account a session, so there is nothing to read.
+    expect(await readScreens({ ...reader, id: 404 }, true)).toEqual([]);
+
+    const agencyAt = process.env.AGENCY_ADDRESS;
+
+    process.env.AGENCY_ADDRESS = "http://127.0.0.1:1";
+
+    try {
+      expect(await readScreens({ ...reader, id: 8 }, true)).toBeNull();
+      expect(await readerScreens({ ...reader, id: 8 })).toEqual([]);
+    } finally {
+      process.env.AGENCY_ADDRESS = agencyAt;
+    }
   });
 
   test("relay a file under its digest, kept for good, and a call of the screen's own tool", async () => {

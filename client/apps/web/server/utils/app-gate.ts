@@ -50,18 +50,28 @@ export const CHAIN_DEPS: AppGateDeps = {
   resolve: async (key, person) => (await resolveChain(key, { person })).value
 };
 
-/** Whether one resolution lets an app through: a value but `false` does, and so does a kind nobody declared; a
- * resolution the service refuses otherwise, or does not answer, holds the app off. */
-async function lets(asked: Promise<unknown>): Promise<boolean> {
+/** What the chain said of an app: it stands on, it is held off, or the account service did not answer. */
+type Said = "on" | "off" | "unanswered";
+
+/** What one resolution says: a value but `false` lets the app through, and so does a kind nobody declared; a refusal
+ * holds it off, and a service that fails or does not answer leaves it unanswered, which holds it off as well. */
+async function saidBy(asked: Promise<unknown>): Promise<Said> {
   try {
-    return (await asked) !== false;
+    return (await asked) === false ? "off" : "on";
   } catch (error) {
-    if (error instanceof AccountRefusal && error.code === NO_SUCH_KIND) return true;
+    if (error instanceof AccountRefusal && error.code === NO_SUCH_KIND) return "on";
 
     console.error("app gate: an app is held off, its setting not answered:", error);
 
-    return false;
+    return error instanceof AccountRefusal && error.status < 500 ? "off" : "unanswered";
   }
+}
+
+// An explicit off stands over a setting left unanswered.
+function saidOf(words: readonly Said[]): Said {
+  if (words.includes("off")) return "off";
+
+  return words.includes("unanswered") ? "unanswered" : "on";
 }
 
 /**
@@ -69,7 +79,7 @@ async function lets(asked: Promise<unknown>): Promise<boolean> {
  * resolve for, and every app stands open to it.
  */
 export class AppGate {
-  private readonly asked = new Map<string, Promise<boolean>>();
+  private readonly asked = new Map<string, Promise<Said>>();
 
   constructor(
     private readonly person: string | null,
@@ -77,15 +87,19 @@ export class AppGate {
   ) {}
 
   /** Whether an app stands open for the person: offered and on, as the chain resolves both for them. */
-  open(app: string): Promise<boolean> {
-    if (this.person === null) return Promise.resolve(true);
+  async open(app: string): Promise<boolean> {
+    return (await this.said(app)) === "on";
+  }
+
+  private said(app: string): Promise<Said> {
+    if (this.person === null) return Promise.resolve("on");
 
     let held = this.asked.get(app);
 
     if (held === undefined) {
       const person = this.person;
 
-      held = Promise.all(APP_SETTINGS.map((setting) => lets(this.deps.resolve(appKind(app, setting), person)))).then((words) => words.every(Boolean));
+      held = Promise.all(APP_SETTINGS.map((setting) => saidBy(this.deps.resolve(appKind(app, setting), person)))).then(saidOf);
       this.asked.set(app, held);
     }
 
@@ -103,6 +117,13 @@ export class AppGate {
     const open = await Promise.all(bundles.map((bundle) => this.opens(bundle.manifest)));
 
     return bundles.filter((_, at) => open[at]);
+  }
+
+  /** The bundles among `bundles` whose screen is held off only because the account service did not answer. */
+  async unansweredBundles(bundles: readonly AttachedBundle[]): Promise<AttachedBundle[]> {
+    const said = await Promise.all(bundles.map(({ manifest }) => (manifest.role === "administrator" ? "on" : this.said(manifest.serviceName))));
+
+    return bundles.filter((_, at) => said[at] === "unanswered");
   }
 }
 

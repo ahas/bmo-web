@@ -1,4 +1,6 @@
 import { appParam, appsFailure, recallApp } from "../../../../../utils/apps";
+import { BUNDLES_WORD } from "../../../../../utils/bundles-news";
+import { publishConsoleEvent } from "../../../../../utils/console-events";
 
 // An app recalled: off everywhere at once under the platform's lock (docs/web.md, 「System and organisation」, the apps tab): the
 // administrator's.
@@ -8,6 +10,8 @@ export default defineEventHandler(async (event): Promise<null> => {
 
   try {
     await recallApp(app, signed);
+
+    publishConsoleEvent(BUNDLES_WORD, {});
 
     return null;
   } catch (error) {

@@ -3,6 +3,7 @@ import { consoleManifest, LAYER_BOUND, LAYER_VERSION, onThisLayer } from "bmo-ui
 import { agencyRoute } from "./agency";
 import { ownerKeyOf } from "./owner-key";
 import { inUnitLine } from "./unit-line";
+import { unitAt, unitRefusalOf } from "./units";
 
 import type { SignedIn } from "./accounts";
 import type { ConsoleManifest, ConsoleWords } from "bmo-ui/shared/console-manifest";
@@ -94,6 +95,9 @@ export function personalBundle(faced: Faced, reached: boolean): PersonalBundle |
 const SESSION_MARGIN_MS = 60_000;
 const sessions = new Map<string, { token: string; expiresAt: number }>();
 
+/** Where there is nothing to ask: no tool host or agency is set, or the agency refuses the account a session. */
+const NO_SCREENS = "no-screens";
+
 async function sessionToken(account: string, again: boolean): Promise<string | null> {
   const kept = sessions.get(account);
 
@@ -101,9 +105,19 @@ async function sessionToken(account: string, again: boolean): Promise<string | n
 
   sessions.delete(account);
 
-  const issued = await agencyRoute<{ token?: unknown; expiresAt?: unknown }>("POST", `/personal-apps/${account}/screen-session`).catch(() => null);
+  if (unitAt("AGENCY") === null) return NO_SCREENS;
 
-  if (issued === null || typeof issued.token !== "string" || typeof issued.expiresAt !== "number") return null;
+  let issued: { token?: unknown; expiresAt?: unknown };
+
+  try {
+    issued = await agencyRoute<{ token?: unknown; expiresAt?: unknown }>("POST", `/personal-apps/${account}/screen-session`);
+  } catch (error) {
+    const status = unitRefusalOf(error)?.status;
+
+    return status !== undefined && status < 500 ? NO_SCREENS : null;
+  }
+
+  if (typeof issued.token !== "string" || typeof issued.expiresAt !== "number") return null;
 
   sessions.set(account, { token: issued.token, expiresAt: issued.expiresAt });
 
@@ -120,14 +134,21 @@ export function toolHostSocket(env: NodeJS.ProcessEnv = process.env): string | n
 /** One request of the app face under the account's screen session; a token the host no longer takes is asked for
  * again once. Null where there is no session or no socket, or the host cannot be reached. */
 export async function appFace(account: string, path: string, init: { method?: string; body?: string } = {}): Promise<Response | null> {
+  const response = await faceAsked(account, path, init);
+
+  return response === NO_SCREENS ? null : response;
+}
+
+// The app face's request, telling an account with nothing to ask from one whose ask got no answer.
+async function faceAsked(account: string, path: string, init: { method?: string; body?: string }): Promise<Response | typeof NO_SCREENS | null> {
   const socket = toolHostSocket();
 
-  if (socket === null) return null;
+  if (socket === null) return NO_SCREENS;
 
   for (const again of [false, true]) {
     const token = await sessionToken(account, again);
 
-    if (token === null) return null;
+    if (token === null || token === NO_SCREENS) return token;
 
     // The host name is never resolved: the request goes to the socket, which answers every name.
     const response = await inUnitLine(socket, undefined, () =>
@@ -151,11 +172,16 @@ const written = new Map<string, string>();
 
 // Each account's screens as last read, a little while, so the relay finds a screen without asking the PC each time.
 const LISTED_FOR_MS = 30_000;
-const listed = new Map<string, { at: number; bundles: PersonalBundle[] }>();
+const listed = new Map<string, { at: number; bundles: PersonalBundle[] | null }>();
 
 /** The signed-in reader's own screens; none for a login with no user, or where the agency or the tool host do not
  * answer. `fresh` reads them again rather than taking the list read a moment ago. */
 export async function readerScreens(signed: SignedIn, fresh = false): Promise<PersonalBundle[]> {
+  return (await readScreens(signed, fresh)) ?? [];
+}
+
+/** The signed-in reader's own screens as `readerScreens` reads them, but null where the list was not answered. */
+export async function readScreens(signed: SignedIn, fresh = false): Promise<PersonalBundle[] | null> {
   const account = ownerKeyOf(signed);
 
   if (account === null) return [];
@@ -164,8 +190,17 @@ export async function readerScreens(signed: SignedIn, fresh = false): Promise<Pe
 
   if (!fresh && kept !== undefined && Date.now() - kept.at < LISTED_FOR_MS) return kept.bundles;
 
-  const response = await appFace(account, "/screens");
-  const page = response?.ok === true ? ((await response.json().catch(() => null)) as { items?: Faced[]; reached?: unknown } | null) : null;
+  const response = await faceAsked(account, "/screens", {});
+  // A refusal says the account has no screen to read; a failure or an unreadable list says nothing of them.
+  const none = response === NO_SCREENS || (response !== null && response.status >= 400 && response.status < 500);
+  const page = response !== NO_SCREENS && response?.ok === true ? ((await response.json().catch(() => null)) as { items?: Faced[]; reached?: unknown } | null) : null;
+
+  if (!none && !Array.isArray(page?.items)) {
+    listed.set(account, { at: Date.now(), bundles: null });
+
+    return null;
+  }
+
   const bundles: PersonalBundle[] = [];
 
   for (const faced of page?.items ?? []) {

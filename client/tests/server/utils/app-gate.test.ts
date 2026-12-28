@@ -77,6 +77,25 @@ test("a resolution the account service does not answer holds the app off", async
   }
 });
 
+test("an app left unanswered is told apart from one refused, and an explicit off stands over an unanswered setting", async () => {
+  const chain = chainOf({ "app.screen-a.offered": { "7": true }, "app.screen-b.offered": { "7": false } }, ["app.screen-a.on", "app.screen-b.on"]);
+  const refusing: AppGateDeps = {
+    resolve: async () => {
+      throw new AccountRefusal(403, "forbidden", "no");
+    }
+  };
+  const logged = console.error;
+
+  console.error = () => {};
+
+  try {
+    expect((await new AppGate("7", chain).unansweredBundles([bundle("screen-a"), bundle("screen-b")])).map((one) => one.manifest.name)).toEqual(["screen-a"]);
+    expect(await new AppGate("7", refusing).unansweredBundles([bundle("screen-a")])).toEqual([]);
+  } finally {
+    console.error = logged;
+  }
+});
+
 test("a login with no user is held to nothing and asks nothing", async () => {
   const chain = chainOf({ "app.screen-a.on": { "7": false } });
 

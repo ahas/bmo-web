@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { LAYER_BOUND, LAYER_RANGE, LAYER_VERSION, consoleManifest } from "bmo-ui/shared/console-manifest";
 
-import { askedBundle, attachBundles, movedPage, namedUnits, readManifests, readerMay, relayedCall, relayedPath, screenOf, sharePage, unitsOf, withoutConflicts } from "../../../apps/web/server/utils/console-manifests";
+import { askedBundle, attachBundles, everyUnitAnswered, movedPage, namedUnits, onBundlesRead, readManifests, readerMay, relayedCall, relayedPath, screenOf, sharePage, silentBundles, unitsOf, withoutConflicts } from "../../../apps/web/server/utils/console-manifests";
 import { manifestFields } from "../../support/console-manifest";
 
 // The manifests the units answer (docs/web.md, 「Screens a unit brings」): every unit the settings name is asked, a
@@ -383,4 +383,69 @@ test("a service found by its attachment alone takes no name of a unit the settin
   expect(bundles).toEqual([]);
   listing = () => Response.json({ attachments: [] });
   await readManifests({ WEB_SERVER_ADDRESS: accountService });
+});
+
+test("a unit that stops answering is named silent, one dropped from the list is not, and the others are attached while one has not answered", async () => {
+  // A service an attachment states, whose manifest is held until the test lets it go.
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => (letGo = resolve));
+  let down = false;
+  const second = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      if (down) return new Response(null, { status: 503 });
+      if (new URL(request.url).pathname === "/console/words") return Response.json({});
+
+      await held;
+
+      return Response.json(manifestFields("unit-d"));
+    }
+  });
+  const environment = { BRAIN_ADDRESS: unit.address, WEB_SERVER_ADDRESS: accountService };
+  const attachment = { service: "unit-d", address: `http://127.0.0.1:${second.port}`, name: {}, icon: "i", links: [] };
+  const states = (attachments: unknown[]) => () => Response.json({ attachments });
+
+  answers["/console-manifest"] = () => Response.json(manifestOf());
+  answers["/console/words"] = () => Response.json({});
+  listing = states([attachment]);
+
+  try {
+    const first = new Promise<string[]>((resolve) => {
+      const unheard = onBundlesRead((bundles) => {
+        unheard();
+        resolve(bundles.map(({ manifest }) => manifest.name));
+      });
+    });
+    const reading = readManifests(environment);
+
+    expect(await first).toEqual(["unit-a"]);
+    expect(everyUnitAnswered()).toBe(false);
+
+    letGo();
+    await reading;
+    expect(everyUnitAnswered()).toBe(true);
+    expect(silentBundles()).toEqual([]);
+
+    down = true;
+    await readManifests(environment);
+    expect(silentBundles().map(({ manifest }) => manifest.name)).toEqual(["unit-d"]);
+    expect(everyUnitAnswered()).toBe(true);
+
+    listing = states([]);
+    await readManifests(environment);
+    expect(silentBundles()).toEqual([]);
+
+    // A unit that never brought a bundle and gives no response has not answered, its screen's name being unknown.
+    listing = states([attachment]);
+    await readManifests(environment);
+    expect(everyUnitAnswered()).toBe(false);
+  } finally {
+    letGo();
+    listing = states([]);
+    await readManifests(environment);
+    await readManifests({});
+    listing = null;
+    await second.stop(true);
+  }
 });

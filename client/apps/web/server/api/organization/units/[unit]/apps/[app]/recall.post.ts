@@ -1,4 +1,6 @@
 import { appParam, appsFailure, recallUnitApp } from "../../../../../../utils/apps";
+import { BUNDLES_WORD } from "../../../../../../utils/bundles-news";
+import { publishConsoleEvent } from "../../../../../../utils/console-events";
 import { unitNumber } from "../../../../../../utils/organization";
 
 // A company's own shared app recalled at a unit, through the agency, which judges who heads it (docs/web.md,
@@ -9,6 +11,8 @@ export default defineEventHandler(async (event): Promise<null> => {
 
   try {
     await recallUnitApp(unit, app, await signedInUser(event));
+
+    publishConsoleEvent(BUNDLES_WORD, {});
 
     return null;
   } catch (error) {

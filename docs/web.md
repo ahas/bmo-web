@@ -737,8 +737,9 @@ nothing.
     console's own events, bmo-job's and the agency's events, and anything of a room they do not read never reach
     them. The console words that do are `deploy`, which carries nothing but
     that the deployment moved (「Deployment in the title bar」), `sidebar-counts`, which carries nothing
-    but that a unit's count may have moved (「Sidebar」), and `usage`, which carries nothing but that a reading of
-    remaining usage was stored (「Usage in the title bar」).
+    but that a unit's count may have moved (「Sidebar」), `usage`, which carries nothing but that a reading of
+    remaining usage was stored (「Usage in the title bar」), and `console-bundles`, which carries nothing but that
+    the screens attached may have changed (「Screens a unit brings」).
 - **The administrator's stream carries the rooms he reads, and the deployment's running that names no room.**
   bmo-job's, the agency's and the voice engine's events reach him as they are where they are of no room or of one he
   reads, and an event of another room does not, nor one whose room cannot be told. bmo-job tells a room by a scope
@@ -11997,6 +11998,15 @@ title bar」), its people directory and the members of the reader's company.
   new page to read it on; the last read asked stands, an earlier one answering after it being dropped, and the
   sidebar, drawn from the list as it stands rather than as it stood when the shell first drew, stands whole from
   the first screen after it (「Access」).
+- **The console's server says when the list may have changed.** It tells every open tab `console-bundles`, at
+  most once a second, when a reading of the manifests moves the bundles attached, their words, the units gone
+  silent or whether every unit has answered, and at once when an app is switched or recalled through the console.
+- **The list says what it may lack for want of an answer,** in the `Screens-Unanswered` header of a signed-in
+  reader's `GET /api/console-bundles`, comma-separated and absent where nothing is: a screen's name where its unit
+  brought it before and its last answer brought none, or where the account service did not answer its app's
+  setting, each only for a screen the reader's role opens and no setting turns off; `*` while some unit has not
+  answered (its first ask still out, or no response yet from a unit that has brought no bundle) or the attachments
+  are not read; and `my-` where the reader's own screens could not be read.
 - **A screen that is an app is handed only to a reader it stands on for,** the console's own policy over the
   contract's offer (bmo-ui's `docs/console-bundles.md`, 「Roles and the owner key」). A bundle's screen is an app where
   its service name is the key of an app whose kinds stand on the delegation chain (`docs/accounts.md`, 「An app's two
@@ -12105,7 +12115,8 @@ reader (bmo-ui's `docs/console-bundles.md`, 「A bundle that differs per reader�
   tool host's app face under it (bmo-pocket's `docs/api.md`, 「Personal screens」): `GET /screens` for the list, with
   its words and whether the reader's PC answered. A token the tool host no longer takes is asked for again once. A
   login with no user, an account with no PC, a refusal or a tool host that does not answer leaves the reader with
-  no screen of their own, nothing said.
+  no screen of their own, nothing said on the page; where it was for want of an answer, the list's header says so
+  (「Screens a unit brings」).
 - **They stand in the list of screens the reader is handed** (「Screens a unit brings」), the same way a unit's do,
   each read through bmo-ui's `consoleManifest` and `onThisLayer` as a manifest the console assembles from what the
   app face answers — role `member`, the owner key asked, its module and stylesheet the relay addresses below — and

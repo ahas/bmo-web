@@ -1,6 +1,6 @@
 import { appGateOf } from "../utils/app-gate";
-import { attachedBundles, readerMay, readerOf, screenOf, sharePage } from "../utils/console-manifests";
-import { readerScreens } from "../utils/personal-screens";
+import { attachedBundles, everyUnitAnswered, readerMay, readerOf, screenOf, sharePage, silentBundles } from "../utils/console-manifests";
+import { PERSONAL_PREFIX, readScreens } from "../utils/personal-screens";
 
 import type { ConsoleScreen } from "#shared/console-bundles";
 
@@ -11,6 +11,10 @@ import type { ConsoleScreen } from "#shared/console-bundles";
 // the one bundle whose share page the asked `path` stands under — the one with the longest
 // screen path, where one screen path stands under another (bmo-ui's `docs/console-bundles.md`, 「Share pages」) — and
 // nothing else of any manifest.
+//
+// A signed-in reader's list may lack screens whose source did not answer, which a page already holding them keeps:
+// the `Screens-Unanswered` header names them, comma-separated, `*` standing for any screen while some unit has not
+// answered and `my-` for the reader's own.
 export default defineEventHandler(async (event): Promise<ConsoleScreen[]> => {
   const baseURL = useRuntimeConfig().app.baseURL;
   const session = await getUserSession(event);
@@ -27,16 +31,26 @@ export default defineEventHandler(async (event): Promise<ConsoleScreen[]> => {
 
   const signed = await signedInUser(event);
   const reader = readerOf(signed);
+  // The three are read at once, before anything is awaited, so the header speaks of the list it goes with.
   const allowed = attachedBundles().filter((bundle) => readerMay(reader, bundle.manifest));
+  const silent = silentBundles().filter((bundle) => readerMay(reader, bundle.manifest));
+  const unanswered = everyUnitAnswered() ? [] : ["*"];
+  const gate = appGateOf(event, signed);
 
-  const units = (await appGateOf(event, signed).openBundles(allowed)).map((bundle) => screenOf(bundle, baseURL, reader.role));
-  const own = (await readerScreens(signed, true)).map((bundle): ConsoleScreen => ({
+  const units = (await gate.openBundles(allowed)).map((bundle) => screenOf(bundle, baseURL, reader.role));
+  const kept = [...(await gate.openBundles(silent)), ...(await gate.unansweredBundles([...allowed, ...silent]))];
+  const read = await readScreens(signed, true);
+  const own = (read ?? []).map((bundle): ConsoleScreen => ({
     ...screenOf({ manifest: bundle.manifest, words: bundle.words, unit: { address: "", token: null } }, baseURL, reader.role),
     // A reader's own screen reaches no service but its own, so none of it is drawn on another's.
     panels: undefined,
     sidebarSection: "mine",
     personal: { reached: bundle.reached }
   }));
+
+  unanswered.push(...new Set(kept.map((bundle) => bundle.manifest.name)));
+  if (read === null) unanswered.push(PERSONAL_PREFIX);
+  if (unanswered.length > 0) setResponseHeader(event, "Screens-Unanswered", unanswered.join(","));
 
   return [...units, ...own];
 });

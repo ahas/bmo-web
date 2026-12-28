@@ -1,6 +1,8 @@
 import { wording } from "#shared/wording";
 
 import { appParam, appWord, appsFailure, changeUnitApp } from "../../../../../utils/apps";
+import { BUNDLES_WORD } from "../../../../../utils/bundles-news";
+import { publishConsoleEvent } from "../../../../../utils/console-events";
 import { fail } from "../../../../../utils/fail";
 import { unitNumber } from "../../../../../utils/organization";
 
@@ -25,6 +27,8 @@ export default defineEventHandler(async (event): Promise<null> => {
 
   try {
     await changeUnitApp(unit, app, change, await signedInUser(event));
+
+    publishConsoleEvent(BUNDLES_WORD, {});
 
     return null;
   } catch (error) {

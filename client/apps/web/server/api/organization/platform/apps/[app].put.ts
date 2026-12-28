@@ -1,6 +1,8 @@
 import { wording } from "#shared/wording";
 
 import { appParam, appWord, appsFailure, changePlatformApp } from "../../../../utils/apps";
+import { BUNDLES_WORD } from "../../../../utils/bundles-news";
+import { publishConsoleEvent } from "../../../../utils/console-events";
 import { fail } from "../../../../utils/fail";
 
 import type { PlatformAppChange } from "#shared/apps";
@@ -24,6 +26,8 @@ export default defineEventHandler(async (event): Promise<null> => {
 
   try {
     await changePlatformApp(app, change, signed);
+
+    publishConsoleEvent(BUNDLES_WORD, {});
 
     return null;
   } catch (error) {

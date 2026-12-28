@@ -453,6 +453,8 @@ console page. No answer says which framework drew it. Strict transport is the re
   an embedded page is handed to the top window as `{ kind: "bmo-link-open", href, title }`, from the console's own
   origin, and opened there, in its side panel or in the window itself (「The side panel」); a link with no target
   to the page's own address stays in the frame.
+- **A live talk in an embedded page is told to the top window** as `{ kind: "bmo-live-talking", lock }`, from the
+  console's own origin, once the page holds the talk's lock (「Live talk」). Any other sender is ignored.
 - **An item link pressed in an embedded page is handed to the framing window** as `{ kind: "bmo-todo-open", item }`,
   and the console there opens the item through `?todo=`. A press with a modifier key stays the browser's.
 
@@ -4621,6 +4623,14 @@ Four bounds keep it from growing forever.
   the microphone's closing report. No line sounds on an audio element, and a sound of another type fails.
 - **A line whose sound breaks off**, or is answered 404 or 5xx or not at all, is asked again from its start every
   second, up to 20 times since it last gave more, and goes on past what was already decoded.
+- **Within one browser a talk's line sounds in the talking page alone** (`app/domain/live-talk-hold.ts`). From the
+  press that opens it until it is off, the talking page holds a Web Lock `bmo-live-talk:<chatId>:<id>`, and once it has
+  the lock says `{ lock }` on the BroadcastChannel `bmo-live-talk`, by which the briefing player of the browser's other
+  tabs leaves that room's lines (bmo-voice's `docs/briefing-player.md`). A talk being opened counts as talking, and the
+  lines told meanwhile are heard once it stands.
+- **A page framing a talking page counts as talking**, told by the frame's window message (「A room embedded」) until
+  the lock is let go, also by the frame's removal.
+- **A second talk of a room in the same browser ends the first.**
 - **The account's other devices play a talk's line with no player** (`app/domain/briefing.ts`). A `speech` briefing of
   a room whose talk the account holds (`live-talk`, asked as the line comes) is left to the tab that talks, and every
   other tab plays it as a briefing, one tab of a browser, silent on a device that muted the briefings and stopped by

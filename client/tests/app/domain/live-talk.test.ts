@@ -81,7 +81,8 @@ const speech = (id: number, messageId: string | null): VoiceBriefing => ({
   finishedAt: null
 });
 
-async function talk() {
+// `opening` runs while the talk opens, before its device stands.
+async function talk(opening?: (one: LiveTalk) => void) {
   let ears!: EarHandlers;
   let clock = 1_000_000;
   const states: LiveState[] = [];
@@ -105,6 +106,7 @@ async function talk() {
   const one = new LiveTalk({
     async open(handlers) {
       ears = handlers;
+      opening?.(one);
 
       return {
         ears: { speaking: () => {}, close: () => {} },
@@ -161,7 +163,7 @@ async function talk() {
   });
 
   await one.start();
-  sockets[0]!.onopen!();
+  sockets[0]?.onopen?.();
 
   // The samples the microphone handed over.
   let mic = 0;
@@ -320,6 +322,44 @@ describe("what is said", () => {
     expect(waits.reduce((all, one) => all + one, 0)).toBeGreaterThan(59_000);
     expect(t.failures).toEqual(["turn"]);
     expect(t.one.state).toBe("off");
+  });
+
+  test("plays once a line told sounding, then ended, while it opened", async () => {
+    const t = await talk((one) => {
+      one.speech("sounding", speech(1, "20"));
+      one.speech("ended", { ...speech(1, "20"), state: "done" });
+    });
+
+    t.sounds();
+    t.ends();
+
+    expect(t.played).toEqual(["/sound/1"]);
+  });
+
+  test("keeps silent a line held while it opened", async () => {
+    const t = await talk((one) => {
+      one.speech("sounding", speech(1, "20"));
+      one.speechHeld(1, "20", true);
+    });
+
+    t.sounds();
+
+    expect([t.speaker, t.own]).toEqual([["stop"], []]);
+  });
+
+  test("lets go of the lines told while it opened where it is turned off meanwhile", async () => {
+    let off = true;
+    const t = await talk((one) => {
+      if (!off) return;
+
+      off = false;
+      one.speech("sounding", speech(1, "20"));
+      one.stop();
+    });
+
+    await t.one.start();
+
+    expect(t.played).toEqual([]);
   });
 
   test("that broke takes up the lines made meanwhile, each played once", async () => {

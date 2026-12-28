@@ -16,7 +16,7 @@ export interface BriefingShown {
 
 export const BRIEFING_TRIAL_KEY = "trial";
 
-/** Whether a live talk is on, over which no briefing sounds by itself. */
+/** Whether this page, or one it frames, holds a live talk, opening included; no briefing sounds by itself over it. */
 export function liveTalkingState(): Ref<boolean> {
   return useState("bmo-live-talking", () => false);
 }

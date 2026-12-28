@@ -1,10 +1,10 @@
 import { useIsland } from "bmo-ui/app/domain/island";
 import { exactMessageIdOf } from "#shared/message-ids";
 
-import { liveTalkingState } from "./briefing";
 import { useBotEvents, useLivePicture } from "./events";
 import { speakerChoosable, useAudioChoice } from "./audio-devices";
 import { talkSocket } from "./live-link";
+import { useLiveTalks } from "./live-talk-hold";
 import { faultOf } from "./live-microphone";
 import { lineFollower, LiveTalk, serviceFailureText, voiceFailureText } from "./live-talk";
 import { openTalkDevice, talkRoad } from "./live-talk-device";
@@ -27,7 +27,6 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
   const voices = shallowRef<TalkVoices>({ voices: new Map(), lines: new Map() });
   const taps = shallowRef<TalkTaps | null>(null);
   const island = useIsland(t);
-  const talking = liveTalkingState();
   const { choice, keep } = useAudioChoice();
   const choosable = ref(false);
 
@@ -76,7 +75,6 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
     },
     changed: (next) => {
       state.value = next;
-      talking.value = next !== "off";
 
       if (next === "off") {
         times.value = null;
@@ -133,10 +131,19 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
     if (state.value === "off" && !opening.value) {
       void start();
     } else {
-      talk.stop();
-      opening.value = false;
+      end();
     }
   }
+
+  function end(): void {
+    talk.stop();
+    opening.value = false;
+  }
+
+  // Held from the press that opens the talk; a speaker switch closes and opens it in one tick, so the hold stays.
+  const hold = import.meta.client ? useLiveTalks().hold(chatId, end) : null;
+
+  watch(() => opening.value || state.value !== "off", (on) => (on ? hold?.on() : hold?.off()));
 
   // Opening the microphone fixes its echo cancellation, so a change while talking opens the talk again.
   function toggleSpeaker(): void {
@@ -144,8 +151,7 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
 
     if (state.value === "off" && !opening.value) return;
 
-    talk.stop();
-    opening.value = false;
+    end();
     void start();
   }
 
@@ -166,11 +172,13 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
 
   onMounted(() => (choosable.value = speakerChoosable()));
   onScopeDispose(() => {
-    talk.stop();
+    end();
+    // The watcher may be gone by now.
+    hold?.off();
     island.settle(notice);
   });
 
   const speaker = computed(() => (choosable.value ? choice.value.speaker : null));
 
-  return { state, opening, speaker, toggleSpeaker, times, captions, voices, taps, toggle, stop: () => talk.stop(), heard: (messages: SaidMessage[]) => talk.heard(messages) };
+  return { state, opening, speaker, toggleSpeaker, times, captions, voices, taps, toggle, stop: end, heard: (messages: SaidMessage[]) => talk.heard(messages) };
 }

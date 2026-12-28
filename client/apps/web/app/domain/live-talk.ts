@@ -264,6 +264,8 @@ export class LiveTalk {
   state: LiveState = "off";
   private on: Open | null = null;
   private opening = false;
+  // What was told of lines while the talk opened, in order, heard once it has.
+  private early: (() => void)[] = [];
   // Something is being said that the engine has not told the end of, over which nothing is spoken.
   private holding = false;
   private hushed = false;
@@ -377,9 +379,15 @@ export class LiveTalk {
       const waiting = new WaitingSounds({ player: opened.waiting, feed, ears: opened.ears, after: this.deps.after, random: this.deps.random });
 
       this.on = { ears: opened.ears, speaker: opened.speaker, link, feed, waiting, since };
+
+      for (const told of this.early.splice(0)) told();
+
       this.show();
     } catch (error) {
-      if (run === this.run) this.deps.failed("open", error);
+      if (run !== this.run) return;
+
+      this.early = [];
+      this.deps.failed("open", error);
     } finally {
       if (run === this.run) this.opening = false;
     }
@@ -390,6 +398,7 @@ export class LiveTalk {
 
     this.run++;
     this.opening = false;
+    this.early = [];
     this.on = null;
 
     if (on !== null) {
@@ -476,7 +485,7 @@ export class LiveTalk {
 
   /** Words of this room's were not said aloud (`speech-unsaid`): a line of that message not heard yet is let go. */
   unsaid(messageId: ExactMessageId | null, code: string): void {
-    if (this.on === null) return;
+    if (this.on === null) return this.keep(() => this.unsaid(messageId, code));
 
     this.deps.failed("voice", code, code);
 
@@ -489,7 +498,7 @@ export class LiveTalk {
 
   /** A spoken line of this room's is held unsounded, or held no more (`speech-held`); one already sounding goes on. */
   speechHeld(briefingId: number, messageId: ExactMessageId | null, held: boolean): void {
-    if (this.on === null) return;
+    if (this.on === null) return this.keep(() => this.speechHeld(briefingId, messageId, held));
     if (messageId !== null) this.named.set(briefingId, messageId);
 
     this.hold(() => {
@@ -511,7 +520,8 @@ export class LiveTalk {
   speech(phase: SpeechPhase, voice: VoiceBriefing): void {
     const on = this.on;
 
-    if (on === null || voice.kind !== "speech" || !voice.plays) return;
+    if (voice.kind !== "speech" || !voice.plays) return;
+    if (on === null) return this.keep(() => this.speech(phase, voice));
 
     if (phase === "sounding" || phase === "ended") this.forget((id) => id === voice.id);
     else if (phase === "created" && voice.state === "waiting" && !this.told.has(voice.id)) this.awaitMade(voice.id);
@@ -535,6 +545,10 @@ export class LiveTalk {
     this.discard(this.taken);
     this.next();
     this.show();
+  }
+
+  private keep(told: () => void): void {
+    if (this.opening) this.early.push(told);
   }
 
   private withdraw(messageIds: readonly ExactMessageId[]): void {

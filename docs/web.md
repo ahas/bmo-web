@@ -8510,9 +8510,10 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
     kinds parts them into tabs: 인증 into 로그인 보호 and 로그인한 기기, 음성 into 오디오 장치 and 저장한 목소리, 메신저 계정 into 계정
     and 대화 기록, 알림 into 이 기기 and 다른 기기. Records stand in the settings list (「Settings screens」).
   - A member is shown 계정, 인증, 로그인 기록, 메신저 계정, 조직에 공유한 내 정보,
-    기기, 내 개인 앱, 음성, 내 스킬, 테마, 대화방 and 사이드바; 데스크탑 stands for any reader, but only in the desktop
-    app's window (「데스크탑」); 알림 and 보이스브리핑 are the administrator's, since the console's notifications and its own
-    briefing player are the administrator's alone (an app playing the briefings is every account's, 「Access」). 음성 and 보이스브리핑 stand only where something speaks and hears (「What fills a slot」). A login with no
+    기기, 내 개인 앱, 음성, 내 스킬, 테마, 대화방, 사이드바 and 보이스브리핑, the last with the reading row alone
+    (「보이스브리핑」); 데스크탑 stands for any reader, but only in the desktop app's window (「데스크탑」); 알림 is the
+    administrator's, as are the briefing's switch and the console's own player (an app playing the briefings is every
+    account's, 「Access」). 음성 and 보이스브리핑 stand only where something speaks and hears (「What fills a slot」). A login with no
     user of the account service, which holds no machine and made
     nothing of its own, is not shown 인증, 로그인 기록, 조직에 공유한 내 정보, 기기, 내 개인 앱, 음성 or 내 스킬, what they set
     standing against that user. A sign-in that asks the reader to enrol a second factor opens the dialog at 인증.

@@ -6,7 +6,7 @@ import type { Component, Ref } from "vue";
 import type { LocationQuery, RouteLocationRaw } from "vue-router";
 
 // The settings dialog (docs/web.md, 「Settings」): one dialog over whatever screen is open, a list of sections beside
-// the open one, each what a person sets for themselves alone, the voice briefing spoken to the administrator and the
+// the open one, each what a person sets for themselves alone, how the voice briefing reads their messages and the
 // hearing corrections the administrator keeps among them. Each section is a component of its own; this is only the
 // order they are listed in and what the list shows of each. What is set for the whole deployment, for other people, or for the reader's own link of the delegation chain,
 // their agents, secrets, supply and apps among them, is the organisation screen's (domain/organization).

@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
+import { manifestOf } from "../../support/console-manifest";
 import { globalsRestoredAfter } from "../../support/globals";
 import { asked, routeOf } from "../../support/nitro";
 import { answer, standIn } from "../../support/units";
 
+import { attachBundles, standAppsOff } from "../../../apps/web/server/utils/console-manifests";
 import { wording } from "../../../apps/web/shared/wording";
 import type { PlatformItems } from "../../../apps/web/shared/platform-items";
 
@@ -138,6 +140,9 @@ globals.requireUserSession = async () => ({ user: { id: 2, name: "tester" }, sid
 const own = await routeOf(import("../../../apps/web/server/api/account/platform-items.get"));
 const unitRead = await routeOf(import("../../../apps/web/server/api/organization/units/[unit]/platform-items.get"));
 const platform = await routeOf(import("../../../apps/web/server/api/organization/platform/platform-items.get"));
+const ownSwitches = await routeOf(import("../../../apps/web/server/api/account/apps.get"));
+const unitSwitches = await routeOf(import("../../../apps/web/server/api/organization/units/[unit]/apps.get"));
+const catalogue = await routeOf(import("../../../apps/web/server/api/account/app-catalogue.get"));
 
 const names = (read: PlatformItems, kindOf: string) => read.items.filter((one) => one.kind === kindOf).map((one) => one.name);
 
@@ -215,6 +220,54 @@ describe("a node's apps, tools and skills", () => {
 
     expect(agency.asked[0]!.path).toBe("/platform-items?unit=3&unitSubtree=true");
     expect(names(read, "tool")).toEqual(["plain", "on", "withheld", "ours", "mine"]);
+  });
+
+  test("leave an app switched off for the deployment to the platform's node, its tools staying", async () => {
+    const administrator = { ...member, administrator: true };
+    const screen = { manifest: manifestOf("app-on"), unit: { address: "http://unit.invalid", token: null }, words: { ko: { "app-on": { title: "screen name" } } } };
+    const answered = async <T>(handler: typeof own, params: Record<string, string> = {}) => {
+      const said = await asked(handler, { params });
+
+      expect([said.status, said.message]).toEqual([200, ""]);
+
+      return said.answer as T;
+    };
+    const readers = [[member, own, ownSwitches, {}], [administrator, unitRead, unitSwitches, { unit: "3" }]] as const;
+
+    attachBundles([screen]);
+
+    try {
+      for (const off of [false, true]) {
+        standAppsOff(off ? ["app-on", "loose"] : []);
+
+        for (const [signed, items, switches, params] of readers) {
+          globals.signedInUser = async () => signed;
+
+          const read = await answered<PlatformItems>(items, params);
+          const apps = (await answered<{ app: string }[]>(switches, params)).map((one) => one.app);
+
+          expect([names(read, "app").includes("app-on"), names(read, "app").includes("loose"), apps.includes("app-on")]).toEqual([!off, !off, !off]);
+          expect(names(read, "tool")).toContain("on");
+        }
+
+        globals.signedInUser = async () => member;
+
+        const built = (await answered<{ apps: { name: string }[] }>(catalogue)).apps.map((one) => one.name);
+
+        expect(built.includes("loose")).toBe(!off);
+      }
+
+      globals.requireAdministrator = async () => administrator;
+      globals.signedInUser = async () => administrator;
+
+      const all = await answered<PlatformItems>(platform);
+
+      expect(all.items.find((one) => one.kind === "app" && one.name === "app-on")?.title).toBe("screen name");
+    } finally {
+      standAppsOff([]);
+      attachBundles([]);
+      globals.signedInUser = async () => member;
+    }
   });
 
   test("are not answered short where the agency cannot read a source", async () => {

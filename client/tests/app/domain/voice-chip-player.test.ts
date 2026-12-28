@@ -26,14 +26,18 @@ function chip(unsaid: Record<string, null> = {}, lines: LiveTalkLine[] = spoken)
   const failures: (string | undefined)[] = [];
   let endRecording: (() => void) | null = null;
   let endSaid: (() => void) | null = null;
+  // The context's clock, and when the next said piece would start: each piece lasts a second.
+  const clock = { now: 10, next: 10 };
+  let element: ((on: boolean) => void) | null = null;
 
   const open = (): ChipDevice => {
     log.push("open");
 
     return {
-      recording: (url, signal, started) => {
+      recording: (url, signal, playing) => {
         log.push(`recording ${url}`);
-        started();
+        element = playing;
+        playing(true);
 
         return new Promise<void>((done) => {
           endRecording = done;
@@ -41,10 +45,21 @@ function chip(unsaid: Record<string, null> = {}, lines: LiveTalkLine[] = spoken)
         });
       },
       player: {
-        play: () => void log.push("said"),
+        play: () => {
+          const at = Math.max(clock.now, clock.next);
+
+          clock.next = at + 1;
+          log.push("said");
+
+          return { at, seconds: 1 };
+        },
         drained: () => new Promise<void>((done) => (endSaid = done)),
         close: () => {}
       },
+      recorded: () => ({ position: 2, length: 8 }),
+      heard: () => clock.now,
+      pause: () => void log.push("pause"),
+      resume: async () => void log.push("resume"),
       close: () => (endSaid?.(), log.push("close"))
     };
   };
@@ -61,7 +76,7 @@ function chip(unsaid: Record<string, null> = {}, lines: LiveTalkLine[] = spoken)
     failed: (reason) => failures.push(reason)
   });
 
-  return { player, log, failures: () => failures, endRecording: () => endRecording!(), endSaid: () => endSaid!() };
+  return { player, log, clock, heldByElement: (on: boolean) => element!(on), failures: () => failures, endRecording: () => endRecording!(), endSaid: () => endSaid!() };
 }
 
 describe("the chip a row stands", () => {
@@ -117,16 +132,65 @@ describe("a voice chip's player", () => {
     expect(player.current).toBeNull();
   });
 
-  test("stops at a second press of the line", async () => {
-    const { player, log, failures } = chip();
+  test("holds a line at a second press and carries it on at a third", async () => {
+    const { player, log, endRecording } = chip();
 
-    player.toggle(recorded("1"));
     player.toggle(recorded("1"));
     await settle();
+    player.toggle(recorded("1"));
+    expect([player.current, player.state]).toEqual(["m1", "paused"]);
+    expect(player.place()).toEqual({ key: "m1", playing: false, position: 2, length: 8, sentences: null });
+    player.toggle(recorded("1"));
+    expect([player.current, player.state]).toEqual(["m1", "playing"]);
+    endRecording();
+    await settle();
 
-    expect(log).toEqual(["open", "recording 1/7", "close"]);
-    expect(player.current).toBeNull();
-    expect(failures()).toEqual([]);
+    expect(log).toEqual(["open", "recording 1/7", "pause", "resume", "close"]);
+    expect(player.place()).toBeNull();
+  });
+
+  test("follows a recording held by something other than the chip", async () => {
+    const { player, heldByElement } = chip();
+
+    player.toggle(recorded("1"));
+    await settle();
+    heldByElement(false);
+    expect(player.state).toBe("paused");
+    heldByElement(true);
+    expect(player.state).toBe("playing");
+  });
+
+  test("keeps a said-again line held while its sound still arrives", async () => {
+    const { player, clock, endSaid } = chip({}, [
+      { type: "sentence", index: 0, text: "One." },
+      { type: "sound", index: 0, data: btoa("\u0001\u0000") },
+      { type: "sound", index: 0, data: btoa("\u0001\u0000") },
+      { type: "sentence", index: 1, text: "Two." },
+      { type: "sound", index: 1, data: btoa("\u0001\u0000") },
+      { type: "ended", answerId: null, handed: false }
+    ]);
+
+    player.toggle(written("2"));
+    player.toggle(written("2"));
+    await settle();
+
+    expect(player.state).toBe("paused");
+    player.toggle(written("2"));
+    clock.now = 12.5;
+    expect(player.place()).toEqual({
+      key: "m2",
+      playing: true,
+      position: 2.5,
+      length: 3,
+      sentences: [
+        { text: "One.", start: 0, seconds: 2, whole: true },
+        { text: "Two.", start: 2, seconds: 1, whole: true }
+      ]
+    });
+    player.toggle(written("2"));
+    clock.now = 20;
+    expect(player.place()?.position).toBe(2.5);
+    endSaid();
   });
 
   test("lets another line take over", async () => {

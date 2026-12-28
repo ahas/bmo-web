@@ -170,9 +170,15 @@ export interface TalkRoad {
   speech: (messageId: ExactMessageId, signal: AbortSignal) => Promise<AsyncIterable<LiveTalkLine> | null>;
 }
 
+/** Where a piece landed on the output's clock, in seconds. */
+export interface PlacedSound {
+  at: number;
+  seconds: number;
+}
+
 export interface TalkPlayer {
   // A piece of a sentence's sound, played after what stands before it.
-  play: (sound: Uint8Array) => void;
+  play: (sound: Uint8Array) => PlacedSound;
   drained: () => Promise<void>;
   close: () => void;
 }

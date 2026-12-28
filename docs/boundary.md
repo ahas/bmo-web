@@ -988,6 +988,9 @@ for it, and no file or table of that unit is read meanwhile.
   `liveAnswer`, `liveRoad`, `liveExchange`, `liveHearing`, `liveVoice`, `liveSilenceMs`, `livePatienceMs` and `liveReview` on the agency's address the same way.
 - **How the voice briefing reads to an account.** The vendored receiver client does not name
   `/accounts/{account}/voice-briefing`, so the console asks it on the receiver's address as every unit call is made.
+- **A spoken message's word times.** The receiver's published client carries no
+  `GET /rooms/{roomId}/messages/{messageId}/word-times`, so the console asks it on the receiver's address; a route
+  that fails or does not stand answers as no times.
 - **A supervisor's output languages.** The agency's published client names no `messageLanguage`, `voiceLanguage` or
   `briefingLanguage`, so the console saves them on the agency's address as above and reads them, with the
   `outputLanguages` offered for each, field by field from the settings answer.

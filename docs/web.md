@@ -6821,8 +6821,11 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
 #### 소리 듣기
 
 - **A message said aloud stands a play chip just before its time, in place of the player**
-  (`app/domain/voice-chip-player.ts`): a voice note, a live talk's line, a line marked as voice. A press plays it from its start, a second press stops it, and
-  another line's press takes over; it has no slider. The chip is off while a live talk is on, and a
+  (`app/domain/voice-chip-player.ts`): a voice note, a live talk's line, a line marked as voice. A press plays it from its start, a second press holds it where it
+  is, a third carries on from there, and another line's press ends it and takes over; it has no slider. The player
+  tells where the sound is: a recording's own place and length, and for a line said again each sentence's start and
+  length, from which `app/domain/word-fill.ts` reads how far into the words the sound has come, by the words' times
+  (`GET /api/rooms/{chatId}/messages/{messageId}/word-times`) or else evenly over the sound. The chip is off while a live talk is on, and a
   talk turning on stops what plays.
 - **A recording not yet standing stands the chip, never a file line.** While it is being made or gathered the chip
   turns and takes no press, in the place and size the play button takes once it stands. Where an agent's words get

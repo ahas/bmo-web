@@ -366,6 +366,8 @@ export function talkPlayer(output: Pick<SoundOutput, "now" | "piece">): TalkPlay
       });
       playing.add(piece);
       next = at + piece.duration;
+
+      return { at, seconds: piece.duration };
     },
     async drained() {
       if (playing.size > 0) await new Promise<void>((done) => waiting.push(done));

@@ -739,9 +739,10 @@ room:
     select: Select
     show_in_message: Show in message
     voice_play: "Play voice message"
-    voice_stop: "Stop voice message"
     sound_play: "Play {name}"
     sound_stop: "Stop {name}"
+    voice_pause: "Pause voice message"
+    voice_resume: "Resume voice message"
     spoiler_show: Show spoiler
     quote_expand: Expand quote
     quote_collapse: Collapse quote

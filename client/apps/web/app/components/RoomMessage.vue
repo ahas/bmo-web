@@ -445,7 +445,7 @@
                             type="button"
                             class="relative flex h-(--chat-meta-line) items-center gap-1 rounded-sm text-sm leading-(--chat-meta-line) tabular-nums transition-colors before:absolute before:-inset-y-2 before:-start-1 before:-end-5 before:content-[''] disabled:opacity-50"
                             :class="[chipLook(true, overPicture || bare), props.selecting ? 'pointer-events-none' : 'pointer-events-auto']"
-                            :aria-label="making ? $t('room.label.voice_making') : props.chip === null ? $t('room.action.voice_play') : $t('room.action.voice_stop')"
+                            :aria-label="chipLabel"
                             :disabled="making || props.talking"
                             @click.stop="emit('voice', props.item)"
                           >
@@ -653,7 +653,15 @@ const chipIcon = computed<string>(() => {
   if (making.value) return "i-material-symbols-progress-activity";
   if (props.chip === null) return "i-material-symbols-play-arrow";
 
-  return props.chip === "starting" ? "i-material-symbols-progress-activity" : "i-material-symbols-stop";
+  if (props.chip === "paused") return "i-material-symbols-play-arrow";
+
+  return props.chip === "starting" ? "i-material-symbols-progress-activity" : "i-material-symbols-pause";
+});
+const chipLabel = computed<string>(() => {
+  if (making.value) return t("room.label.voice_making");
+  if (props.chip === null) return t("room.action.voice_play");
+
+  return props.chip === "paused" ? t("room.action.voice_resume") : t("room.action.voice_pause");
 });
 
 const empty = computed<boolean>(
@@ -968,7 +976,7 @@ const emit = defineEmits<{
   select: [key: string];
   pick: [key: string, range: boolean];
   reply: [key: string];
-  // The row's chip was pressed, to play its voice or to stop it.
+  // The row's chip was pressed, to play its voice, hold it or carry it on.
   voice: [item: FeedItem];
   // The reader asked to quote a part of this message: its words are opened to selection.
   quote: [key: string];

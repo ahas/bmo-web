@@ -26,7 +26,7 @@ import { BASE, TOKEN, type HarnessState } from "./browser-console/state";
 import { UNITS } from "./browser-console/units";
 import { WatchedChildren } from "./children";
 import { inMemoryScope } from "./dev-scope";
-import { HARNESS_SCREEN_UNITS } from "./harness-screens";
+import { HARNESS_NAMED_UNIT, HARNESS_SCREEN_UNITS } from "./harness-screens";
 import { addressOf, BROWSER_CONSOLE_PREFIX, dropScratchDatabase, ScratchDatabase, sweepScratchDatabases } from "./web-database";
 
 const started = performance.now();
@@ -482,6 +482,24 @@ try {
   // stand as that account's.
   if (moveAdministrator !== null) await linkSender(moveAdministrator, 1, moveAdministrator, serviceOptions);
 
+  // The units filling the console's slots and those bringing screens are attached before the console reads the list.
+  for (const [namespace, address, fills] of [
+    ["node", units.NODE_ADDRESS, [{ slot: "agency/machines", settings: {} }]],
+    ["telegram", units.TELEGRAM_ADDRESS, [{ slot: "receiver/road", settings: { key: "telegram" } }]],
+    ["mail", mailAddress, [{ slot: "web/mail", settings: {} }]],
+    ...[...HARNESS_SCREEN_UNITS, HARNESS_NAMED_UNIT].map((name) => [name, units[`${name.toUpperCase().replaceAll("-", "_")}_ADDRESS`], []] as const)
+  ] as const) {
+    writeFileSync(join(unitKeys, `${namespace}.token`), `${namespace}-key`);
+
+    const attached = await fetch(`http://127.0.0.1:${serverPort}/attachments`, {
+      method: "PUT",
+      headers: { authorization: `Bearer ${TOKEN}`, "caller-key": `${namespace}-key`, "content-type": "application/json" },
+      body: JSON.stringify({ address, name: { en: namespace }, icon: "i-material-symbols-dns-outline", fills })
+    });
+
+    if (!attached.ok) throw new Error(`the attachment of ${namespace} was refused: ${attached.status} ${await attached.text()}`);
+  }
+
   const userSets = [
     ...ACCOUNTS.map(([name, password]) => [name, password, "--administrator"]),
     ...MEMBERS.map(({ name, password }) => [name, password])
@@ -658,24 +676,6 @@ try {
     });
 
     if (!declared.ok) throw new Error(`the brain's kind ${key} was refused: ${declared.status} ${await declared.text()}`);
-  }
-
-  // The units filling the console's slots, each stating its own under its key (docs/web.md, 「What fills a slot」).
-  for (const [namespace, address, slot, settings] of [
-    ["node", units.NODE_ADDRESS, "agency/machines", {}],
-    ["telegram", units.TELEGRAM_ADDRESS, "receiver/road", { key: "telegram" }],
-    ["mail", mailAddress, "web/mail", {}]
-  ] as const) {
-
-    writeFileSync(join(unitKeys, `${namespace}.token`), `${namespace}-key`);
-
-    const attached = await service("/attachments", {
-      method: "PUT",
-      headers: { authorization: `Bearer ${TOKEN}`, "caller-key": `${namespace}-key`, "content-type": "application/json" },
-      body: JSON.stringify({ address, name: { en: namespace }, icon: "i-material-symbols-dns-outline", fills: [{ slot, settings }] })
-    });
-
-    if (!attached.ok) throw new Error(`the attachment of ${namespace} was refused: ${attached.status} ${await attached.text()}`);
   }
 
   // The media room's reader and the session test's each have a sender of their own, linked as the administrator links

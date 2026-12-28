@@ -112,7 +112,8 @@ its interrupt, which alone takes its own folder and scratch database away, leave
   - a stand-in for each unit the console reads, answering what the screens ask of it, and for the tool host's
     control socket, so no unit and no outside site is asked. These run as a process of their own
     (`browser-console/stand-ins.ts`), told what the harness knows through a file in the scratch folder it reads on
-    each request, and what it says goes to the harness's error stream besides its log;
+    each request, and what it says goes to the harness's error stream besides its log. The stand-ins that fill a
+    slot or bring a screen are attached to the account service before the console starts;
   - the fixture accounts the browser files sign in with, made by the console's own `user` script: those made with
     the administrator flag are platform administrators, and the members have their console sections written as the
     플랫폼's 권한 tab writes them. The first account is the one the data move made, and the harness links the

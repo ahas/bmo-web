@@ -193,6 +193,7 @@ import { useReadScreenNames } from "~/domain/own-screen-readings";
 import { SIDEBAR_GROUP, SIDEBAR_WIDTH } from "~/domain/sidebar-width";
 import { useListedScreens } from "~/domain/listed-screens";
 import { useLiveSidebarLayout, useSidebarLayout } from "~/domain/sidebar-layout";
+import { useLiveConsoleScreens } from "~/domain/live-screens";
 import { useSidebarUnread } from "~/domain/sidebar-unread";
 import { sameKept, sameRowsKept } from "~/domain/same-kept";
 import { useAskedTodo, useFramedTodos } from "~/domain/todo-address";
@@ -310,6 +311,7 @@ const readNames = useReadScreenNames(() => bundles.value);
 const arrangement = useSidebarLayout();
 
 useLiveSidebarLayout(arrangement);
+useLiveConsoleScreens();
 
 const appMenus = computed<AppMenus>((before) =>
   sameKept(before, withReadNames(folderMenus(namedBy(t, readNames.value), route.path, arrangement.value.value, undefined, screens.value, unread.value), readNames.value))

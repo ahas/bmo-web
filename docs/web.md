@@ -11995,9 +11995,9 @@ title bar」), its people directory and the members of the reader's company.
   page drawn on the server reads the same list, so the sidebar names every screen on its first frame, and the words
   are merged into the console's pack under the bundle's namespace as the list is read. The list is read again as
   somebody signs in or out or one login hands over to another, since a login reaches the console's screens with no
-  new page to read it on; the last read asked stands, an earlier one answering after it being dropped, and the
-  sidebar, drawn from the list as it stands rather than as it stood when the shell first drew, stands whole from
-  the first screen after it (「Access」).
+  new page to read it on; an answer is dropped where a read asked later has already answered or the login it was
+  asked for has changed, and the sidebar, drawn from the list as it stands rather than as it stood when the shell
+  first drew, stands whole from the first screen after it (「Access」).
 - **The console's server says when the list may have changed.** It tells every open tab `console-bundles`, at
   most once a second, when a reading of the manifests moves the bundles attached, their words, the units gone
   silent or whether every unit has answered, and at once when an app is switched or recalled through the console.
@@ -12007,6 +12007,12 @@ title bar」), its people directory and the members of the reader's company.
   setting, each only for a screen the reader's role opens and no setting turns off; `*` while some unit has not
   answered (its first ask still out, or no response yet from a unit that has brought no bundle) or the attachments
   are not read; and `my-` where the reader's own screens could not be read.
+- **An open page follows that word.** While a shell stands, the browser reads the list again on `console-bundles`
+  and each time the tab's stream opens, a failed read being tried again a few times, and merges what it reads over
+  what the same login read: a screen the answer does not name stays while the header says it may lack it, and the
+  screen the reader stands on stays until they leave it; a screen whose bundle is loaded keeps the module and
+  stylesheet it was loaded from. A member's section permissions are read again where the list names a section they
+  do not hold.
 - **A screen that is an app is handed only to a reader it stands on for,** the console's own policy over the
   contract's offer (bmo-ui's `docs/console-bundles.md`, 「Roles and the owner key」). A bundle's screen is an app where
   its service name is the key of an app whose kinds stand on the delegation chain (`docs/accounts.md`, 「An app's two

@@ -46,3 +46,9 @@ export interface ConsolePanel {
   title: string;
   icon: string;
 }
+
+// What a signed-in reader's list may lack for want of an answer, named in this header of the list's answer,
+// comma-separated: a screen's name, `ANY_UNANSWERED` for any screen, `OWN_UNANSWERED` for the reader's own.
+export const UNANSWERED_HEADER = "Screens-Unanswered";
+export const ANY_UNANSWERED = "*";
+export const OWN_UNANSWERED = "my-";

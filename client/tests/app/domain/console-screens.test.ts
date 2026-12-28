@@ -1,0 +1,113 @@
+import { beforeAll, expect, mock, test } from "bun:test";
+import { computed, ref } from "vue";
+
+import { globalsRestoredAfter } from "../../support/globals";
+
+import type { ConsoleScreen } from "../../../apps/web/shared/console-bundles";
+
+// The list of screens read again over the one a page holds (docs/web.md, 「Screens a unit brings」): what the console
+// could not hear from and what the reader stands on stay, and nothing of another login's does.
+
+mock.module("#console-shared", () => ({ shared: { vue: async () => ({ ref: 1 }) } }));
+
+const { mergedScreens, useScreensReader } = await import("../../../apps/web/app/domain/console-screens");
+
+globalsRestoredAfter(["computed", "useState", "useRequestFetch", "useRouter", "useUserSession", "useNuxtApp"]);
+
+const screen = (name: string, over: Partial<ConsoleScreen> = {}) =>
+  ({ name, screenPath: `/${name}`, module: `/${name}.js`, stylesheet: null, words: {}, ...over }) as ConsoleScreen;
+const names = (screens: readonly ConsoleScreen[]) => screens.map((one) => one.name);
+const nothing = { unanswered: [], standing: null, loaded: () => false };
+
+test("a late app joins, and one the reading no longer names leaves", () => {
+  expect(names(mergedScreens([screen("a"), screen("gone")], [screen("a"), screen("late")], nothing).screens)).toEqual(["a", "late"]);
+});
+
+test("an app that did not answer stays where it stood", () => {
+  const held = [screen("a"), screen("quiet"), screen("my-own", { personal: { reached: true } }), screen("b")];
+  const read = [screen("a"), screen("b")];
+
+  expect(names(mergedScreens(held, read, { ...nothing, unanswered: ["quiet", "my-"] }).screens)).toEqual(["a", "quiet", "my-own", "b"]);
+  expect(names(mergedScreens(held, read, { ...nothing, unanswered: ["*"] }).screens)).toEqual(["a", "quiet", "my-own", "b"]);
+});
+
+test("the screen the reader stands on stays and is marked as staying for that alone", () => {
+  const stood = mergedScreens([screen("a"), screen("open")], [screen("a")], { ...nothing, standing: "open" });
+
+  expect([names(stood.screens), stood.lingering]).toEqual([["a", "open"], "open"]);
+  expect(mergedScreens([screen("open")], [], { ...nothing, standing: "open", unanswered: ["*"] }).lingering).toBeNull();
+});
+
+test("a loaded app keeps the files it was loaded from, and one not loaded takes the new ones", () => {
+  const held = [screen("loaded"), screen("unopened")];
+  const read = [screen("loaded", { module: "/new-1.js", stylesheet: "/new.css" }), screen("unopened", { module: "/new-2.js" })];
+  const merged = mergedScreens(held, read, { ...nothing, loaded: (one) => one.name === "loaded" }).screens;
+
+  expect(merged.map((one) => [one.module, one.stylesheet])).toEqual([["/loaded.js", null], ["/new-2.js", null]]);
+});
+
+// The reader over stand-ins for the app's state and its one request, each request answered when the test says.
+const state = new Map<string, { value: unknown }>();
+const user = ref({ id: 1 });
+const asked: ((screens: ConsoleScreen[]) => void)[] = [];
+
+beforeAll(() => {
+  const globals = globalThis as Record<string, unknown>;
+
+  globals.computed = computed;
+  globals.useState = (key: string, first: () => unknown) => {
+    if (!state.has(key)) state.set(key, { value: first() });
+
+    return state.get(key);
+  };
+  globals.useRequestFetch = () => (_: string, options: { onResponse: (got: { response: Response }) => void }) =>
+    new Promise<ConsoleScreen[]>((resolve) =>
+      asked.push((screens) => {
+        // The server could not hear from every unit, so an app missing from a reading stays for the same login.
+        options.onResponse({ response: new Response(null, { headers: { "Screens-Unanswered": "*" } }) });
+        resolve(screens);
+      })
+    );
+  globals.useRouter = () => ({ currentRoute: { value: { path: "/" } } });
+  globals.useUserSession = () => ({ loggedIn: { value: true }, user });
+  globals.useNuxtApp = () => ({ $i18n: { mergeLocaleMessage: () => undefined } });
+});
+
+test("after the login changes, no screen of the login before stays", async () => {
+  const read = useScreensReader();
+  const first = read("/");
+
+  asked.shift()!([screen("theirs")]);
+  await first;
+  user.value = { id: 2 };
+
+  const second = read("/");
+
+  asked.shift()!([screen("mine")]);
+  expect(names((await second)!)).toEqual(["mine"]);
+});
+
+test("a read answering while a later one is still out stands as its own answer", async () => {
+  const read = useScreensReader();
+  const earlier = read("/");
+  const later = read("/");
+
+  asked[0]!([screen("earlier")]);
+  expect(names((await earlier)!)).toContain("earlier");
+
+  asked[1]!([screen("later")]);
+  expect(names((await later)!)).toContain("later");
+  asked.length = 0;
+});
+
+test("a read answering after a later one is dropped", async () => {
+  const read = useScreensReader();
+  const earlier = read("/");
+  const later = read("/");
+
+  asked[1]!([screen("newest")]);
+  await later;
+  asked[0]!([screen("stale")]);
+  expect(names((await earlier)!)).not.toContain("stale");
+  asked.length = 0;
+});

@@ -128,6 +128,14 @@ function standPage(): void {
 
 const stylesheets = new Set<string>();
 
+// The module addresses this tab has loaded a bundle from.
+const loaded = new Set<string>();
+
+/** Whether this tab has loaded a screen's bundle from the module the screen names, for its screen or a panel. */
+export function bundleLoaded(screen: ConsoleScreen): boolean {
+  return loaded.has(screen.module);
+}
+
 // The cascade layer every bundle's stylesheet stands in: above the console's base, so a bundle's own styles reach
 // its elements, and below the console's components and utilities, so a class both style reads as the console's
 // and a bundle's copy of a utility never undoes the console's frame around it. Its variant rules stand once more in
@@ -208,6 +216,8 @@ async function moduleOfScreen(screen: ConsoleScreen): Promise<ConsoleBundleModul
   const module = (await import(/* @vite-ignore */ address)) as { default?: ConsoleBundleModule };
 
   if (!Array.isArray(module.default?.routes)) throw new BundleUnloaded(`the bundle ${screen.name} exports no routes`);
+
+  loaded.add(screen.module);
 
   return module.default;
 }

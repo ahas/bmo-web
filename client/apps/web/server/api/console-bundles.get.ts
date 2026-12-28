@@ -1,6 +1,8 @@
 import { appGateOf } from "../utils/app-gate";
 import { attachedBundles, everyUnitAnswered, readerMay, readerOf, screenOf, sharePage, silentBundles } from "../utils/console-manifests";
-import { PERSONAL_PREFIX, readScreens } from "../utils/personal-screens";
+import { readScreens } from "../utils/personal-screens";
+
+import { ANY_UNANSWERED, OWN_UNANSWERED, UNANSWERED_HEADER } from "#shared/console-bundles";
 
 import type { ConsoleScreen } from "#shared/console-bundles";
 
@@ -34,7 +36,7 @@ export default defineEventHandler(async (event): Promise<ConsoleScreen[]> => {
   // The three are read at once, before anything is awaited, so the header speaks of the list it goes with.
   const allowed = attachedBundles().filter((bundle) => readerMay(reader, bundle.manifest));
   const silent = silentBundles().filter((bundle) => readerMay(reader, bundle.manifest));
-  const unanswered = everyUnitAnswered() ? [] : ["*"];
+  const unanswered = everyUnitAnswered() ? [] : [ANY_UNANSWERED];
   const gate = appGateOf(event, signed);
 
   const units = (await gate.openBundles(allowed)).map((bundle) => screenOf(bundle, baseURL, reader.role));
@@ -49,8 +51,8 @@ export default defineEventHandler(async (event): Promise<ConsoleScreen[]> => {
   }));
 
   unanswered.push(...new Set(kept.map((bundle) => bundle.manifest.name)));
-  if (read === null) unanswered.push(PERSONAL_PREFIX);
-  if (unanswered.length > 0) setResponseHeader(event, "Screens-Unanswered", unanswered.join(","));
+  if (read === null) unanswered.push(OWN_UNANSWERED);
+  if (unanswered.length > 0) setResponseHeader(event, UNANSWERED_HEADER, unanswered.join(","));
 
   return [...units, ...own];
 });

@@ -4,7 +4,7 @@ import { mergeWords, openScreen, screenAt, useConsoleScreens, useScreensReader }
 import { standUnavailable } from "~/domain/screen-unavailable";
 import { useSignedLogin } from "~/domain/signed-login";
 
-// The screens units bring (docs/web.md, 「Screens a unit brings」): the list the reader may open is read once per
+// The screens units bring (docs/web.md, 「Screens a unit brings」): the list the reader may open is read with the
 // page, on the server where the page is drawn there, and handed on with it, and again as the login changes — a sign-in,
 // a sign-out or one login handing over to another (docs/web.md, 「Access」); its words are merged into the pack on both
 // sides. A page opened at a bundle's screen path loads that bundle before the app first resolves its address,

@@ -93,6 +93,7 @@ import { useConsoleFeatures } from "~/domain/console-features";
 import { SIDEBAR_GROUP, SIDEBAR_WIDTH } from "~/domain/sidebar-width";
 import { useListedScreens } from "~/domain/listed-screens";
 import { useLiveSidebarLayout, useSidebarLayout } from "~/domain/sidebar-layout";
+import { useLiveConsoleScreens } from "~/domain/live-screens";
 import { sameKept } from "~/domain/same-kept";
 import { useSidebarUnread } from "~/domain/sidebar-unread";
 import { useAgentAvatars } from "~/domain/agent-face";
@@ -211,6 +212,7 @@ const readNames = useReadScreenNames(() => bundles.value);
 const arrangement = useSidebarLayout();
 
 useLiveSidebarLayout(arrangement);
+useLiveConsoleScreens();
 
 const appMenus = computed<AppMenus>((before) =>
   sameKept(before, withReadNames(folderMenus(namedBy(t, readNames.value), route.path, arrangement.value.value, undefined, screens.value, unread.value), readNames.value))

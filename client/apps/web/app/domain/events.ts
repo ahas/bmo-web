@@ -146,8 +146,8 @@ const listeners = new Set<(event: BotEvent) => void>();
 // The console's own words that carry nothing but that something moved: the deployment, the testbed's queue, a
 // sidebar count, the reader's own rooms, which the server says to that account's tabs alone, the accounts
 // behind people's numbers, which every tab hears because every face may have moved with them, and remaining usage,
-// which every tab hears and reads for its own reader.
-const CONSOLE_WORDS = ["deploy", "testbed", "sidebar-counts", "rooms", "senders", "usage"] as const;
+// which every tab hears and reads for its own reader, and the screens attached, which every tab hears likewise.
+const CONSOLE_WORDS = ["deploy", "testbed", "sidebar-counts", "rooms", "senders", "usage", "console-bundles"] as const;
 
 type ConsoleWord = (typeof CONSOLE_WORDS)[number];
 
@@ -1681,4 +1681,14 @@ export function useSenderLinkEvents(onChange: () => void): void {
 // The console's word that a reading of remaining usage was stored (docs/web.md, 「Usage in the title bar」).
 export function useUsageEvents(onChange: () => void): void {
   useConsoleWord("usage", onChange);
+}
+
+// The console's word that the screens attached may have changed (docs/web.md, 「Screens a unit brings」), heard at
+// once as well where the stream already stands open, since what moved before this listener stood was said to no one.
+export function useConsoleBundlesEvents(onChange: () => void): void {
+  useConsoleWord("console-bundles", onChange);
+
+  onMounted(() => {
+    if (source?.readyState === 1) onChange();
+  });
 }

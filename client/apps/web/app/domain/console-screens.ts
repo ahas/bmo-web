@@ -1,13 +1,17 @@
 import { shallowReactive } from "vue";
 
-import { BUNDLE_AREA, BundleUnanswered, loadBundle } from "./bundle-loader";
+import { BUNDLE_AREA, BundleUnanswered, bundleLoaded, loadBundle } from "./bundle-loader";
 import { screenWords } from "./own-screen-names";
+import { sameKept } from "./same-kept";
+import { useSignedLogin } from "./signed-login";
+
+import { ANY_UNANSWERED, OWN_UNANSWERED, UNANSWERED_HEADER } from "#shared/console-bundles";
 
 import type { ConsoleScreen } from "#shared/console-bundles";
 import type { RouteLocationNormalizedLoaded, Router } from "vue-router";
 
-// The screens units bring that the reader may open (docs/web.md, 「Screens a unit brings」): read once per page from
-// the console's own list, their words merged into the pack, and each bundle's module loaded the first time its
+// The screens units bring that the reader may open (docs/web.md, 「Screens a unit brings」): read from the console's
+// own list with the page and again as the list moves, their words merged into the pack, and each bundle's module loaded the first time its
 // screen path is opened, its routes then standing under the console's frame in place of a console page at the
 // same address. A screen that does not load has the list read again, and is loaded once more where the list now
 // names it at other files.
@@ -17,34 +21,108 @@ export function useConsoleScreens() {
   return useState<ConsoleScreen[]>("console-screens", () => []);
 }
 
+/** The screen kept in the list for no other reason than that the reader stands on it, by name. */
+export function useLingeringScreen() {
+  return useState<string | null>("console-screens-lingering", () => null);
+}
+
+/** What a list read again is merged by: what the answer says it may lack, the name of the screen the reader stands
+ * on, and which screens' bundles the tab has loaded. */
+export interface ScreensMerge {
+  unanswered: readonly string[];
+  standing: string | null;
+  loaded: (screen: ConsoleScreen) => boolean;
+}
+
+/**
+ * The list read again merged over the list held for the same login. A screen whose bundle is loaded keeps the files
+ * it was loaded from, since another address would open it anew. A screen the reading does not name stays, where it
+ * stood, while the reading may lack it for want of an answer or the reader stands on it; `lingering` names the one
+ * that stays for the latter alone.
+ */
+export function mergedScreens(held: readonly ConsoleScreen[], read: readonly ConsoleScreen[], { unanswered, standing, loaded }: ScreensMerge): { screens: ConsoleScreen[]; lingering: string | null } {
+  const before = new Map(held.map((screen) => [screen.name, screen]));
+  const screens = read.map((screen) => {
+    const had = before.get(screen.name);
+
+    return had !== undefined && loaded(had) ? { ...screen, module: had.module, stylesheet: had.stylesheet } : screen;
+  });
+  let lingering: string | null = null;
+  // Where the next screen kept goes: after the last held screen that stands in the merged list.
+  let at = 0;
+
+  for (const screen of held) {
+    const found = screens.findIndex((one) => one.name === screen.name);
+
+    if (found >= 0) {
+      at = found + 1;
+      continue;
+    }
+
+    const owed = unanswered.includes(ANY_UNANSWERED) || unanswered.includes(screen.name) || (screen.personal !== undefined && unanswered.includes(OWN_UNANSWERED));
+
+    if (!owed && screen.name !== standing) continue;
+
+    if (!owed) lingering = screen.name;
+
+    screens.splice(at, 0, screen);
+    at += 1;
+  }
+
+  return { screens, lingering };
+}
+
 /** Reads the list of screens the reader may open, at the address a page stands at. */
 export type ScreensReader = (path: string) => Promise<ConsoleScreen[] | null>;
 
-/** What reads the list again: the list it reads stands as the page's and its words are merged into the pack; a list
- * that cannot be read leaves the page's as it was and reads as null. With no session the list is asked for the
- * address the page stands at, since only a share page's own bundle is answered then, and only there. The last read
- * asked is the one that stands: one answering after a later read was asked, as one asked for a login that has since
- * changed does, is dropped, and reads as the list standing then (docs/web.md, 「Access」). */
+/** What reads the list again: what it reads is merged over the list the same login read, or replaces another
+ * login's, and its words are merged into the pack; a list that cannot be read leaves the page's as it was and reads
+ * as null. With no session the list is asked for the address the page stands at, since only a share page's own bundle
+ * is answered then, and only there. An answer is dropped, and reads as the list standing then, where a read asked
+ * later has already answered or the login it was asked for has changed (docs/web.md, 「Access」). */
 export function useScreensReader(): ScreensReader {
   const screens = useConsoleScreens();
+  const lingering = useLingeringScreen();
   const asked = useState<number>("console-screens-asked", () => 0);
+  const answered = useState<number>("console-screens-answered", () => 0);
+  const listedFor = useState<string | null>("console-screens-login", () => null);
   const fetching = useRequestFetch();
+  const router = useRouter();
+  const login = useSignedLogin();
   const { loggedIn } = useUserSession();
   const i18n = useNuxtApp().$i18n as { mergeLocaleMessage: (locale: string, words: Record<string, unknown>) => void };
 
   return async (path) => {
     const query = loggedIn.value ? {} : { path };
     const ask = ++asked.value;
-    const read = await fetching<ConsoleScreen[]>("/api/console-bundles", { query }).catch(() => null);
+    const askedFor = login.value;
+    let unanswered: string[] = [];
+    const read = await fetching<ConsoleScreen[]>("/api/console-bundles", {
+      query,
+      onResponse: ({ response }) => {
+        unanswered = response.headers.get(UNANSWERED_HEADER)?.split(",") ?? [];
+      }
+    }).catch(() => null);
 
-    if (ask !== asked.value) return screens.value;
+    if (ask < answered.value || askedFor !== login.value) return screens.value;
 
-    if (read !== null) {
-      screens.value = read;
-      mergeWords((locale, words) => i18n.mergeLocaleMessage(locale, words), read);
+    if (read === null) return null;
+
+    const held = listedFor.value === askedFor ? screens.value : [];
+    const standing = screenAt(held, router.currentRoute.value.path)?.name ?? null;
+    const merged = mergedScreens(held, read, { unanswered, standing, loaded: bundleLoaded });
+    const next = sameKept(screens.value, merged.screens);
+
+    answered.value = ask;
+    listedFor.value = askedFor;
+    lingering.value = merged.lingering;
+
+    if (next !== screens.value) {
+      screens.value = next;
+      mergeWords((locale, words) => i18n.mergeLocaleMessage(locale, words), next);
     }
 
-    return read;
+    return screens.value;
   };
 }
 

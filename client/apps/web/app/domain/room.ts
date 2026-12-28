@@ -4,6 +4,7 @@ import { chatAgent } from "#shared/agent-names";
 import { agentNameLabel, agentRowName, bmoLabel, otherAnswererOf, defaultAnswererName } from "./agents";
 import { agentKey, avatarFor, hueOf, pictureMark } from "./avatars";
 import { failureText } from "bmo-ui/app/domain/errors";
+import { soundName } from "./live-stage";
 import { whoKey } from "./presence";
 import { dayKey, formatDay } from "bmo-ui/app/domain/time";
 import { roomMissing } from "./room-move";
@@ -202,7 +203,10 @@ export interface SenderRun {
   senderName: string;
   avatar: AvatarProps | undefined;
   notice: boolean;
+  // What was said; a sound that is no speech is none of these.
   rows: FeedItem[];
+  // The sounds heard after a row and before the next, by that row's key.
+  sounds: Map<string, FeedItem[]>;
 }
 
 // How long after one message the next of the same sender still joins its run.
@@ -224,13 +228,28 @@ function sameSender(before: FeedItem, next: FeedItem): boolean {
   return senderIdentity(before) === senderIdentity(next);
 }
 
-// One day's rows as runs. `opening` names the place the day's first run follows.
+// The sounds heard before the day's first spoken row, which no run holds.
+export function leadingSounds(rows: readonly FeedItem[]): FeedItem[] {
+  const spoken = rows.findIndex((row) => row.sounds === undefined);
+
+  return rows.slice(0, spoken === -1 ? rows.length : spoken);
+}
+
+// One day's rows as runs. `opening` names the place the day's first run follows. A sound neither joins nor parts a run.
 export function senderRuns(rows: readonly FeedItem[], opening: string): SenderRun[] {
   const runs: SenderRun[] = [];
   let previous: FeedItem | null = null;
 
   for (const row of rows) {
     const current = runs.at(-1);
+
+    if (row.sounds !== undefined) {
+      if (current !== undefined && previous !== null) {
+        current.sounds.set(previous.key, [...(current.sounds.get(previous.key) ?? []), row]);
+      }
+
+      continue;
+    }
 
     if (current !== undefined && previous !== null && sameSender(previous, row)) {
       current.rows.push(row);
@@ -241,7 +260,8 @@ export function senderRuns(rows: readonly FeedItem[], opening: string): SenderRu
         senderName: row.senderName,
         avatar: row.look.avatar,
         notice: row.notice,
-        rows: [row]
+        rows: [row],
+        sounds: new Map()
       });
     }
 
@@ -412,6 +432,8 @@ export interface FeedItem {
   heardUnknown?: number;
   // A sound of a live talk that is no speech, whose row stands under what was heard in place of words.
   sounds?: HeardSound[];
+  // The sounds heard between the sentences of this row's words, in the order of their places.
+  innerSounds?: InnerSound[];
   // Whether the bot sent this message as the service rather than as the chat agent, as the server says: the row
   // stands as a system line rather than an answer.
   notice: boolean;
@@ -421,6 +443,12 @@ export interface FeedItem {
   // On an agent's answer that went out in the owner's own account, the name of that account, which the row names
   // beside the agent's own; absent on every other row.
   voice?: string;
+}
+
+// A sound heard inside a row's words: its place in the transcript, in UTF-16 code units, and its own row.
+export interface InnerSound {
+  at: number;
+  item: FeedItem;
 }
 
 // A row standing for an archived message, which always names it.
@@ -593,6 +621,10 @@ function carriedWords(t: Translate, media: QuoteMedia, text: string): string {
 export function quoteText(t: Translate, quote: Quote): QuoteLook {
   if (quote.senderName === null) {
     return { name: t("room.label.unknown_message"), words: "", media: null };
+  }
+
+  if (quote.sounds != null) {
+    return { name: quote.senderName, words: soundName(t, quote.sounds), media: null };
   }
 
   const media = quoteMedia(quote);
@@ -1313,7 +1345,8 @@ export function stickerEmojiOf(
 
 // What a delete question shows of the message it would delete: its words whole, or the emoji it stands as, or the word
 // for its picture, and for a message that carried none of them the mark that says it is empty.
-export function deletedBody(t: Translate, item: Pick<FeedItem, "shownText" | "stickerEmoji" | "imageUrl">): string {
+export function deletedBody(t: Translate, item: Pick<FeedItem, "shownText" | "stickerEmoji" | "imageUrl" | "sounds">): string {
+  if (item.sounds !== undefined) return soundName(t, item.sounds);
   if (item.shownText.trim() !== "") return item.shownText;
   if (item.stickerEmoji !== undefined) return item.stickerEmoji;
   if (item.imageUrl !== null) return t("room.label.quote_picture");
@@ -1557,6 +1590,11 @@ export function archivedRows(
       continue;
     }
 
+    // A deleted sound leaves no line: it held nothing but what was heard.
+    if (message.sounds != null && message.deletedAt != null) {
+      continue;
+    }
+
     const album = message.album ?? null;
     const gathered = album === null ? undefined : albums.get(album);
 
@@ -1587,7 +1625,24 @@ export function archivedRows(
     item.reactions = reactionViews((item.messageId === null ? undefined : reacted.get(item.messageId)) ?? [], names, mine, avatars);
   }
 
-  return items;
+  return withInnerSounds(items, messages);
+}
+
+// A sound heard inside the words of a row standing here goes into that row and stands nowhere else.
+function withInnerSounds(items: FeedItem[], messages: readonly ArchivedMessage[]): FeedItem[] {
+  const spoken = new Map(items.filter((item) => item.transcript !== undefined).map((item) => [item.messageId, item]));
+  const places = new Map(messages.flatMap((message) => (message.within == null ? [] : [[message.messageId, message.within] as const])));
+
+  return items.filter((item) => {
+    const place = item.messageId === null ? undefined : places.get(item.messageId);
+    const host = place === undefined ? undefined : spoken.get(place.messageId);
+
+    if (host === undefined) return true;
+
+    host.innerSounds = [...(host.innerSounds ?? []), { at: place!.at, item }].sort((one, other) => one.at - other.at);
+
+    return false;
+  });
 }
 
 // The archive's rows, each a message the owner sent wearing the key its line stood under while it went.

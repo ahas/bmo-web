@@ -383,3 +383,6 @@ export const DB_MASKED_TEXT = "db.label.masked";
 
 // The most originals one call to the translator carries, the gate's own bound.
 export const READINGS_PER_CALL = 16;
+
+// The query field on a recording's address that keeps the answer out of every cache.
+export const UNCACHED_FIELD = "uncached";

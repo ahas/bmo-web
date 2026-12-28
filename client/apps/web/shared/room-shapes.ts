@@ -194,6 +194,8 @@ export interface Quote {
   // Whether that picture is the sticker the answered message was sent as rather than a photo.
   sticker?: boolean;
   attachment?: MessageAttachment | null;
+  // What was heard, where the answered message is a sound that is no speech; absent on any other.
+  sounds?: HeardSound[];
 }
 
 // The room's situation note as the round that judged a message read it (the receiver's `docs/instruction.md`): the note's
@@ -283,6 +285,9 @@ export interface ArchivedMessage {
   heardUnknown?: number | null;
   // What was heard in a sound of a live talk that is no speech; absent on any other message.
   sounds?: HeardSound[] | null;
+  // On a sound heard inside a part's words, the part's message and the place in its `transcript` in UTF-16 code
+  // units; absent on any other message.
+  within?: { messageId: ExactMessageId; at: number };
   attachments?: MessageAttachment[];
   expressions?: MessageExpression[];
   // The formatting entities its words were sent with, on the same base as the expressions; absent where none

@@ -31,9 +31,11 @@ import {
   sideOf,
   withoutMediaMark,
   atFoot,
-  messageSenderName
+  messageSenderName,
+  leadingSounds
 } from "../../../apps/web/app/domain/room";
 import { typingWords } from "../../../apps/web/app/domain/presence";
+import { soundName } from "../../../apps/web/app/domain/live-stage";
 import { outboxOf, withChecking, withFailed, withSent } from "../../../apps/web/app/domain/outbox";
 
 import type { ArchivedMessage, Judgement } from "../../../apps/web/shared/types";
@@ -1441,5 +1443,53 @@ describe("one account's person in the room's line", () => {
     const apart = rows([bySomeoneElse(3, KO.line_836_3), { ...bySomeoneElse(4, KO.line_836_4), senderId: 4_218_993 }]);
 
     expect(senderRuns(apart, "day:1").map((run) => run.rows.length)).toEqual([1, 1]);
+  });
+});
+
+// A sound of a live talk that is no speech stands in no bubble: beside the rows said, or inside one where it was
+// heard between that part's sentences.
+describe("a sound heard in a live talk", () => {
+  const sound = (id: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => ({ ...archived(id, "sound: Knock"), sounds: [{ code: "knock" }], ...over });
+  const part = (id: number): ArchivedMessage => ({ ...archived(id, "One. Two."), transcript: "One. Two." });
+  const rows = (messages: ArchivedMessage[]) => archivedRows(messages, new Map(), imageUrl, avatars, [owner]);
+  const ids = (items: readonly { messageId: string | null }[]) => items.map((item) => item.messageId);
+
+  test("parts no run, and gathers after the row it follows", () => {
+    const said = rows([sound(1), archived(2, "a"), sound(3), sound(4), archived(5, "b")]);
+    const runs = senderRuns(said, "day:1");
+
+    expect(runs.map((run) => ids(run.rows))).toEqual([["2", "5"]]);
+    expect([...runs[0]!.sounds].map(([key, sounds]) => [key, ids(sounds)])).toEqual([["m2", ["3", "4"]]]);
+    expect(ids(leadingSounds(said))).toEqual(["1"]);
+    expect(ids(leadingSounds(rows([sound(1), sound(3)])))).toEqual(["1", "3"]);
+  });
+
+  test("goes into the part it was heard inside, in the order of its places", () => {
+    const within = (at: number) => ({ within: { messageId: "3973025898369060353", at } });
+    const host = { ...part(1), messageId: "3973025898369060353" };
+    const said = rows([sound(2, within(9)), host, sound(3, within(4))]);
+
+    expect(ids(said)).toEqual(["3973025898369060353"]);
+    expect(said[0]!.innerSounds?.map((inner) => [inner.at, inner.item.messageId])).toEqual([[4, "3"], [9, "2"]]);
+  });
+
+  test("stands on its own where its part is not on the screen or was deleted", () => {
+    const within = { within: { messageId: "1", at: 4 } };
+
+    expect(ids(rows([sound(2, within)]))).toEqual(["2"]);
+    expect(ids(rows([{ ...part(1), deletedAt: 1_788_000_001 }, sound(2, within)]))).toEqual(["1", "2"]);
+  });
+
+  test("leaves no row once deleted", () => {
+    expect(ids(rows([archived(1, "a"), sound(2, { deletedAt: 1_788_000_001 })]))).toEqual(["1"]);
+  });
+
+  test("is named by what was heard where it is quoted or deleted", () => {
+    const heard = [{ code: "knock" }];
+    const quote = quoteText(wording, { messageId: "2", scope: "message", senderName: "owner", text: "sound: Knock", sounds: heard });
+    const name = soundName(wording, heard);
+
+    expect(quote).toEqual({ name: "owner", words: name, media: null });
+    expect(deletedBody(wording, rows([sound(2)])[0]!)).toBe(name);
   });
 });

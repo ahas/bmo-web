@@ -99,6 +99,8 @@ interface ReceivedMessage {
   heardSpeaker: string | null;
   heardUnknown: number | null;
   sounds: HeardSound[] | null;
+  // The part a sound was heard inside, and where in its words.
+  within: ArchivedMessage["within"] | null;
   // What the record keeps done to it, in unix seconds, and its reactions as the record keeps them, unnamed.
   editedAt: number | null;
   deletedAt: number | null;
@@ -123,7 +125,7 @@ export interface PagePeople {
 // A message as the receiver's own document answers it, read into the names the room screen stands on: its
 // every message id in it is exact, and the room it stands in is its own.
 function receivedOf(message: ExactMessage): ReceivedMessage {
-  const sent = message as ExactMessage & { voice?: SentVoice | null; readerAccount?: number | null; undelivered?: NotCarried[]; readCount?: number | null; quotedPassage?: string | null; place?: MessagePlace | null; heardSpeaker?: string | null; heardUnknown?: number | null; sounds?: HeardSound[] | null };
+  const sent = message as ExactMessage & { voice?: SentVoice | null; readerAccount?: number | null; undelivered?: NotCarried[]; readCount?: number | null; quotedPassage?: string | null; place?: MessagePlace | null; heardSpeaker?: string | null; heardUnknown?: number | null; sounds?: HeardSound[] | null; within?: ArchivedMessage["within"] | null };
   const moment = (ms: number | null | undefined): number | null => (ms == null ? null : seconds(ms));
 
   return {
@@ -157,6 +159,7 @@ function receivedOf(message: ExactMessage): ReceivedMessage {
     heardSpeaker: sent.heardSpeaker ?? null,
     heardUnknown: sent.heardUnknown ?? null,
     sounds: sent.sounds ?? null,
+    within: sent.within ?? null,
     editedAt: moment(message.editedAt),
     deletedAt: moment(message.deletedAt),
     pinnedAt: moment(message.pinnedAt),
@@ -400,6 +403,7 @@ async function replyQuoteOf(
         ...(markedOf(answered).literal === true ? { literal: true } : {}),
         pictured: answered.imagePath !== null,
         ...(answered.kind === STICKER ? { sticker: true } : {}),
+        ...(answered.sounds === null ? {} : { sounds: answered.sounds }),
         attachment: (await (held?.media ?? mediaOf(chatId, answered, false))).attachments[0] ?? null
       };
     }
@@ -526,6 +530,7 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
         heardSpeaker: message.heardSpeaker === message.senderName ? (nameFor(message) ?? message.senderName) : message.heardSpeaker,
         heardUnknown: message.heardUnknown,
         ...(message.sounds === null ? {} : { sounds: message.sounds }),
+        ...(message.within === null ? {} : { within: message.within }),
         editedAt: message.editedAt,
         deletedAt: message.deletedAt,
         pinnedAt: message.pinnedAt,

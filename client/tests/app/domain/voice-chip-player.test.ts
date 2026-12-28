@@ -93,6 +93,17 @@ describe("a voice chip's player", () => {
     expect([player.current, player.state]).toEqual([null, null]);
   });
 
+  test("asks for a sound's recording as one no cache keeps", async () => {
+    const { player, log } = chip();
+
+    player.toggle({ ...recorded("1"), sounds: [{ code: "knock" }] });
+    await settle();
+    player.toggle(recorded("2"));
+    await settle();
+
+    expect(log.filter((line) => line.startsWith("recording"))).toEqual(["recording 1/7&uncached=1", "recording 2/7"]);
+  });
+
   test("says again a line without a recording", async () => {
     const { player, log, endSaid } = chip();
 

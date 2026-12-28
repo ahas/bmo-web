@@ -1,3 +1,4 @@
+import { UNCACHED_FIELD } from "#shared/config";
 import { framesAsked, FRAMES_FIELD } from "#shared/sticker-frames";
 import { wording } from "#shared/wording";
 
@@ -33,7 +34,11 @@ export default defineEventHandler(async (event) => {
     codes: { "not-found": "room.error.file_not_found" }
   });
 
-  return sendWebResponse(event, frames === null ? servedFile(answer, out) : await framedPicture(servedFile(answer, out), frames));
+  const served = servedFile(answer, out);
+
+  if (served.ok && query[UNCACHED_FIELD] !== undefined) served.headers.set("cache-control", "private, no-store");
+
+  return sendWebResponse(event, frames === null ? served : await framedPicture(served, frames));
 });
 
 // A whole number an address names, or nothing where it names none.

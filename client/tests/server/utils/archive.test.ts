@@ -78,6 +78,13 @@ const page = [
 // A room whose chat service numbers its messages past 2^53: two neighbours a JavaScript number reads as one.
 const numberedHigh = ["3973025898369060353", "3973025898369060354"];
 
+// A part of a live talk numbered past 2^53, a sound heard inside it, and a reply to that sound.
+const soundRoom = [
+  message(1, { room: -41, id: rawNumber(numberedHigh[0]!), kind: "live" }),
+  message(2, { room: -41, kind: "live-sound", sounds: [{ name: "Knock", code: "knock", score: 0.5 }], within: { messageId: rawNumber(numberedHigh[0]!), at: 4 } }),
+  message(3, { room: -41, replyToMessageId: 2 })
+];
+
 // A room whose messages carry a custom emoji, a sticker and a video, and one whose files cannot be listed.
 const EMOJI = "\u{1F600}";
 const drawn = [
@@ -304,6 +311,7 @@ const receiver = standIn("RECEIVER", (one) => {
   if (path === "/rooms/-9/own-number") return answer({ number: 33 });
   if (path === "/rooms/-9/messages") return answer({ items: voiced, more: false });
   if (path === "/rooms/-12/messages") return answer({ items: numberedHigh.map((id) => message(0, { id: rawNumber(id), room: -12, text: "" })), more: false });
+  if (path === "/rooms/-41/messages") return answer({ items: soundRoom, more: false });
   if (path === "/rooms/-13/answerers") return answer({ default: "", voice: "", items: [], more: false });
   if (path === "/rooms/-13/messages") return answer({ items: labelled, more: false });
   if (path === "/rooms/-14/messages") return answer({ items: membership, more: false });
@@ -886,6 +894,13 @@ describe("a page of a room", () => {
     const read = (await readMessagePage(-12, null, 50)).messages;
 
     expect(read.map((one) => one.messageId)).toEqual(numberedHigh);
+  });
+
+  test("a sound carries the exact id of the part it was heard in, and a reply to it what was heard", async () => {
+    const [, sound, reply] = (await readMessagePage(-41, null, 100)).messages;
+
+    expect(sound?.within).toEqual({ messageId: numberedHigh[0]!, at: 4 });
+    expect(reply?.replyQuote?.sounds?.map((heard) => heard.code)).toEqual(["knock"]);
   });
 
   test("past a message, and where a day begins", async () => {

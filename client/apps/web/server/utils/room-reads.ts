@@ -110,7 +110,9 @@ async function unreadAfter(chatId: number, mark: Mark, own: ReadonlySet<number>)
   // is what stands past it.
   const query = mark.messageId === null ? { limit: COUNTED } : { after: mark.messageId, limit: COUNTED };
   const { items } = await exactMessages(chatId, query);
+  // A sound that is no speech is nobody's word: it is neither unread nor the account's own last message.
   const messages: Received[] = items
+    .filter((message) => message.kind !== "live-sound")
     .map((message) => ({ messageId: message.id, senderId: message.senderId, sentAt: message.sentAt }))
     .filter((message) => mark.messageId !== null || message.sentAt > mark.sentAt);
   const lastOwn = messages.findLastIndex((message) => message.senderId !== null && own.has(message.senderId));

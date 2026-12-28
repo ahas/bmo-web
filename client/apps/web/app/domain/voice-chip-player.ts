@@ -1,5 +1,6 @@
 import { ref } from "vue";
 
+import { UNCACHED_FIELD } from "#shared/config";
 import { bytesOf } from "./live-talk";
 import { soundOutput, talkPlayer, talkRoad } from "./live-talk-device";
 import { mediaUrl, playAlone } from "./player";
@@ -90,7 +91,11 @@ export class VoiceChipPlayer {
 
     try {
       if (row.voiceNote !== undefined) {
-        await device.recording(this.deps.recordingUrl(messageId, row.voiceNote.id), signal, started);
+        const url = this.deps.recordingUrl(messageId, row.voiceNote.id);
+        // A sound's recording goes when its message is deleted, so the browser keeps no copy of it.
+        const asked = row.sounds === undefined ? url : `${url}&${UNCACHED_FIELD}=1`;
+
+        await device.recording(asked, signal, started);
       } else {
         failed = await this.say(messageId, device, signal, started);
       }

@@ -19,7 +19,7 @@ const BASE = 3_973_025_898_369_060_100n;
 // The exact id of the line's nth message.
 const id = (nth: number): string => String(BASE + BigInt(nth));
 
-type Said = { messageId: string; senderId: number | null; sentAt: number };
+type Said = { messageId: string; senderId: number | null; sentAt: number; kind?: string };
 
 let line: Said[] = [{ messageId: id(1), senderId: 7, sentAt: 100_000 }];
 
@@ -36,6 +36,7 @@ const received = (one: Said) => ({
   round: null,
   album: null,
   via: null,
+  kind: one.kind ?? null,
   files: []
 });
 
@@ -120,5 +121,22 @@ describe("the administrator's read of a room that is not his own", () => {
 
     expect((await otherCount())?.count).toBe(1);
     expect(receiver.asked.filter((one) => one.method !== "GET")).toEqual([]);
+  });
+});
+
+describe("a sound heard in a live talk", () => {
+  const sound = (nth: number, senderId: number, sentAt: number): Said => ({ messageId: id(nth), senderId, sentAt, kind: "live-sound" });
+
+  test("is neither counted unread nor the first unread", async () => {
+    await markRead(signed, [OWN], -7, id(7), 3_000);
+    line = [...line, sound(8, 7, 160_000), { messageId: id(9), senderId: 7, sentAt: 170_000 }, sound(10, 7, 180_000)];
+
+    expect(await counted()).toEqual({ count: 1, first: id(9), from: { sentAt: 150_000, order: 0 } });
+  });
+
+  test("under the account's own number reads nothing before it", async () => {
+    line = [...line, sound(11, OWN, 190_000)];
+
+    expect(await counted()).toEqual({ count: 1, first: id(9), from: { sentAt: 150_000, order: 0 } });
   });
 });

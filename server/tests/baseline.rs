@@ -396,6 +396,63 @@ async fn keeping_the_binding_alone_moves_every_row_into_the_kept_rows_and_back_o
 }
 
 #[tokio::test]
+async fn the_requests_taken_down_take_their_lines_and_what_those_gave() {
+  let blank = Blank::new().await;
+
+  installed_with(&blank, &[BASELINE]).await;
+  let requests = LATER.iter().position(|step| step.name == "m20261224_000024_designed_requests").unwrap();
+  Migrator::up(&blank.db, Some(requests as u32 + 1)).await.unwrap();
+  blank
+    .db
+    .execute_unprepared(
+      r#"INSERT INTO "designed_relations" ("service", "subject", "relation", "object", "why") VALUES
+           ('service-a', 'service:?', 'viewer', 'service-a/open:?', 'w'),
+           ('service-a', 'approved:common/shared:use', 'viewer', 'service-a/approved:x', 'w'),
+           ('service-a', 'common/shared:use', 'viewer', 'service-a/common:x', 'w'),
+           ('service-a', 'web/raster:use', 'viewer', 'service-a/slot:x', 'w'),
+           ('service-b', 'service:service-b', 'viewer', 'service-a/open:service-b', 'w'),
+           ('service-a', 'service:service-b', 'viewer', 'service-a/own:x', 'w'),
+           ('service-a', 'service:*', 'viewer', 'service-a/all:x', 'w'),
+           ('service-a', 'service-a/group:x', 'viewer', 'service-a/object:x', 'w');
+         INSERT INTO "relation_definitions" ("resource_type", "relation", "kind", "subject_types") VALUES
+           ('bmo_object', 'viewer', 'stored', '{}'), ('bmo_object', 'editor', 'stored', '{}');
+         INSERT INTO "relation_tuples"
+           ("resource_type", "resource_id", "relation", "subject_type", "subject_id", "subject_relation",
+            "created_by")
+         VALUES
+           ('bmo_object', 'service-a/open:service-b', 'viewer', 'bmo_service', 'service-b', '', 'designed'),
+           ('bmo_object', 'service-a/given:x', 'viewer', 'bmo_service', 'service-b', '', 'designed'),
+           ('bmo_object', 'service-a/open:service-b', 'editor', 'bmo_service', 'service-b', '', 'tester'),
+           ('bmo_object', 'service-a/own:x', 'viewer', 'bmo_service', 'service-b', '', 'designed'),
+           ('bmo_object', 'service-a/all:x', 'viewer', 'bmo_any_service', 'any', '', 'designed'),
+           ('bmo_object', 'service-a/object:x', 'viewer', 'bmo_object', 'service-a/group:x', '', 'designed')"#,
+    )
+    .await
+    .unwrap();
+
+  Migrator::down(&blank.db, Some(1)).await.unwrap();
+
+  assert_eq!(
+    texts(&blank.db, r#"SELECT "object" FROM "designed_relations" ORDER BY "object""#).await,
+    ["service-a/all:x", "service-a/object:x", "service-a/own:x"]
+  );
+  assert_eq!(
+    texts(
+      &blank.db,
+      r#"SELECT "resource_id" || ' ' || "relation" FROM "relation_tuples"
+         WHERE "resource_type" = 'bmo_object' ORDER BY "resource_id", "relation""#
+    )
+    .await,
+    [
+      "service-a/all:x viewer",
+      "service-a/object:x viewer",
+      "service-a/open:service-b editor",
+      "service-a/own:x viewer"
+    ]
+  );
+}
+
+#[tokio::test]
 async fn an_install_short_of_the_last_release_before_the_baseline_is_refused() {
   let blank = Blank::new().await;
 

@@ -402,6 +402,32 @@ async fn enforce_off_refuses_nothing_while_every_cost_still_stands() {
 }
 
 #[tokio::test]
+async fn a_reservation_on_a_source_no_longer_known_is_refused() {
+  ready();
+  let scratch = fresh().await;
+  let app = app(&scratch).await;
+  let company = org(&scratch, "company-a", None).await;
+  let tester = person(&scratch, "tester", company).await;
+  scratch
+    .run(
+      r#"INSERT INTO "supply_reservations"
+           ("id", "run", "step", "user_id", "source", "amount_credits", "expires_at", "state", "key",
+            "created_at", "updated_at")
+         VALUES ('res_old', 'job-2-1', 1, $1, 'retired', 200, 1, 'open', 'job-2-1:1:reserve', 1, 1)"#,
+      vec![tester.into()],
+    )
+    .await;
+
+  let (status, said) = hook(
+    &app,
+    json!({ "op": "capture", "run": "job-2-1", "step": 2, "account": tester, "reservation": "res_old", "costUsd": 0.1, "key": "job-2-1:2:capture" }),
+  )
+  .await;
+
+  assert_eq!(status, StatusCode::CONFLICT, "{said}");
+}
+
+#[tokio::test]
 async fn the_same_key_twice_moves_nothing() {
   ready();
   let scratch = fresh().await;

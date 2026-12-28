@@ -163,7 +163,12 @@ async fn standing<C: ConnectionTrait>(db: &C, id_or_key: &str) -> Result<Option<
     id: row.try_get("", "id")?,
     step: row.try_get::<i32>("", "step")? as i64,
     user: row.try_get("", "user_id")?,
-    source: Source::parse(&row.try_get::<String>("", "source")?).expect("a stored source is a key"),
+    source: Source::parse(&row.try_get::<String>("", "source")?).ok_or_else(|| {
+      Refusal::new(
+        axum::http::StatusCode::CONFLICT,
+        "the reservation was opened on a supply source that is no longer supported",
+      )
+    })?,
     amount: row.try_get("", "amount_credits")?,
     expires_at: row.try_get("", "expires_at")?,
     state: row.try_get("", "state")?,

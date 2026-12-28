@@ -336,8 +336,9 @@ export class LiveSocket {
   private soundedFirst: number | null = null;
   private soundedLast: number | null = null;
   private beaten: LiveBeat | null = null;
-  // A part of a backlog, and the samples received as it was told.
-  private backlog: { part: number; received: number } | null = null;
+  // The samples received as the latest part of a backlog was told, and the kept part of it still to be answered.
+  private backlogTo: number | null = null;
+  private owed: number | null = null;
   // The part last kept, by the hearing stream's number for it.
   private lastKept: { part: number; messageId: ExactMessageId } | null = null;
   // Whether the receiver was told that words are being heard, and how often it was told so.
@@ -653,13 +654,18 @@ export class LiveSocket {
         break;
       case "quiet": {
         const { to } = event;
-        const caughtUp = this.backlog !== null && to >= this.backlog.received ? this.backlog.part : null;
+        const caughtUp = this.backlogTo !== null && to >= this.backlogTo;
 
         this.sound.drop(to);
-        if (caughtUp !== null) this.backlog = null;
+        if (caughtUp) this.backlogTo = null;
         this.queue(async () => {
           this.tell({ type: "quiet", to });
-          if (caughtUp !== null) await this.rest(caughtUp);
+          if (!caughtUp || this.owed === null) return;
+
+          const part = this.owed;
+
+          this.owed = null;
+          await this.rest(part);
         });
         break;
       }
@@ -711,7 +717,7 @@ export class LiveSocket {
     const behind = (part.timings?.behindMs ?? 0) >= BEHIND_MS && part.more !== true && part.id !== undefined;
     const heard = behind ? JSON.stringify({ ...(JSON.parse(raw) as object), more: true }) : raw;
 
-    this.backlog = behind ? { part: part.id!, received: this.sound.samples } : null;
+    if (behind) this.backlogTo = this.sound.samples;
 
     const over = taken.some((note) => note.over === true);
     const cut = taken.findLast((note) => note.cut !== undefined)?.cut;
@@ -720,7 +726,11 @@ export class LiveSocket {
       try {
         const kept = await this.keepPart(talk, this.placed(heard, { end: part.to }), part, told, sound, over, cut);
 
-        if (kept.messageId !== null && part.id !== undefined) this.lastKept = { part: part.id, messageId: kept.messageId };
+        // A part that left nothing answers nothing, so an earlier one is still owed its answer.
+        if (kept.messageId !== null && part.id !== undefined) {
+          this.lastKept = { part: part.id, messageId: kept.messageId };
+          this.owed = behind ? part.id : null;
+        }
         // The kept part ended the hearing told before it, and no other is told while the speaker goes on.
         // Begun where this part ended, so that the next part's end is past it.
         if (part.speaksOn === true) void this.hearingIs(talk, true, () => Date.now() - told + (part.quietMs ?? 0));

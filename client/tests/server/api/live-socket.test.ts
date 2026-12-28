@@ -53,6 +53,8 @@ const refusedParts: number[] = [];
 let keptTo = 0;
 let holding: Promise<void> | null = null;
 let nextMessage = 40;
+// The hearing stream's numbers of the parts that leave nothing in the room.
+const emptyParts = new Set<number>();
 // What the receiver was told, in the order it arrived.
 const told: string[][] = [];
 let slow = false;
@@ -121,7 +123,9 @@ const receiver = Bun.serve({
       // The first is answered late, so the order kept is the socket's own.
       if (parts.length === 1 || slow) await Bun.sleep(30);
 
-      return answer({ messageId: nextMessage++, speaker: parts.length === 1 ? "tester" : "guest", unknown: null, lines, ...(parts.length === 2 && { held: [{ messageId: 39 }] }) });
+      const empty = emptyParts.has((JSON.parse(String(form.get("part"))) as { id: number }).id);
+
+      return answer({ messageId: empty ? null : nextMessage++, speaker: parts.length === 1 ? "tester" : "guest", unknown: null, lines, ...(parts.length === 2 && { held: [{ messageId: 39 }] }) });
     }
 
     return answer({ code: "not-found", error: "Not served here." }, 404);
@@ -557,9 +561,25 @@ describe("a live talk's socket", () => {
     expect(parts.map((form) => (JSON.parse(String(form.get("part"))) as { more: boolean }).more)).toEqual([true, true, false]);
     expect(parts[2]!.get("part")).toBe(live);
 
-    const rests = told.filter(([, path]) => path === "live-rests").map(([, , body]) => (JSON.parse(body!) as { messageId: number }).messageId);
+    // A part that leaves nothing, behind or not, takes no answer from the one before it.
+    emptyParts.add(34).add(36);
+    socket.send(samples(11, 12, 13, 14));
+    await until(() => hearing.frames.length > frames + 2);
+    hearing.socket!.send(late(33, 10, 11, 3000));
+    hearing.socket!.send(late(34, 11, 12, 3000));
+    await quiet(14, 5);
+    socket.send(samples(15, 16));
+    await until(() => hearing.frames.length > frames + 3);
+    hearing.socket!.send(late(35, 14, 15, 3000));
+    hearing.socket!.send(late(36, 15, 16, 100));
+    await quiet(16, 6);
 
-    expect(rests).toEqual([nextMessage - 2]);
+    const idOf = (text: string): number => Number(heard.find((event) => event.text === text)!.messageId);
+    const rests = (): number[] => told.filter(([, path]) => path === "live-rests").map(([, , body]) => (JSON.parse(body!) as { messageId: number }).messageId);
+
+    await until(() => rests().length === 3);
+    expect(rests()).toEqual([idOf("part 31"), idOf("part 33"), idOf("part 35")]);
+    emptyParts.clear();
     socket.close();
   });
 

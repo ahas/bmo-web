@@ -700,7 +700,7 @@ nothing.
 - **A member's console stands in a shell of its own.** Its sidebar is the console's mark, the console's own
   sections they may read, the 조직 and 마켓플레이스 entries under 시스템 서비스 where they hold a user of the account service, and the
   screens units bring that they may open, in the sidebar's sections (「Sidebar」), their rooms and the user menu: no agents
-  block, nodes or search, no queue panel, question bar or briefing player, and nothing in it reports which room
+  block, nodes or search (its sidebar's top row holds the arrange button alone), no queue panel, question bar or briefing player, and nothing in it reports which room
   the tab shows. Its sidebar hears the bot's stream for
   one thing, a message landing in one of their rooms, which moves the room's unread count and place
   (「Sidebar」).
@@ -1884,7 +1884,9 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
 - **Search stands at the top of the sidebar, under the console's mark** — Nuxt UI's `ContentSearchButton`, opening
   `ContentSearch` as a command palette. Ctrl+K (⌘K on a Mac) opens and closes it from anywhere, in a text box
   too; nothing else in the console takes that key. Folded to icons, the button is the search icon alone with
-  its name as a tooltip; in the phone drawer it is the full-width button. The console has no `@nuxt/content`:
+  its name as a tooltip; in the phone drawer it takes the row's width. At the right end of that row stands an icon
+  button opening the settings' 사이드바 section (「Settings」), under the search icon where the sidebar is folded, and
+  in a shell with no search it stands in the row alone. The console has no `@nuxt/content`:
   the module's `content` switch registers the two components, and the palette is handed its groups directly.
   - It finds what the sidebar lists: the screens, each tab a screen keeps in its address as an entry under
     that screen, the rooms and every agent in its branch — so a worker the owner adds is found the moment it
@@ -1962,7 +1964,10 @@ Four groups.
   - **A folder's head** carries the press that folds it, a mark in its colour, its name, the sum of the counts of
     the screens it shows whether it stands open or folded, and a menu: its name and colour, how it orders its
     screens, and for a folder of the reader's own its deletion, asked first, which returns its screens to their
-    folders of section. Which folders are folded is remembered by that browser.
+    folders of section. A folder may have no colour, its mark then drawn muted. Which folders are folded is
+    remembered by that browser. Folding or opening a folder or a room group covers or uncovers its rows from the
+    foot as one piece, each row keeping its place and size, and what stands below follows (bmo-ui's
+    `docs/components.md`, 「Sortable lists」).
   - **A folder orders its screens by the name the reader sees** until the reader moves one in it, from when it keeps
     their order; its menu chooses either. Names are compared as English collation compares them: Latin letters
     first, a to z with case set aside, then Hangul, ㄱ to ㅎ.
@@ -1972,8 +1977,8 @@ Four groups.
     a folded head going into it; or by a right press or a held finger on it, whose menu hides it or moves it to
     another folder or a new one.
   - **Hidden screens stand under 숨긴 앱 보기** at the foot of the folders, which carries the sum of their counts and
-    shows them dimmed. The search still finds them, and their counts and notices are unchanged. Beside it an icon
-    button opens the settings' 사이드바 section (「Settings」).
+    shows them dimmed. The search still finds them, and their counts and notices are unchanged. With nothing
+    hidden, no row stands there.
   - **Folded to icons,** an open folder stands its screens' marks and a folded one a single folder mark, dotted while
     something in it is new, whose screens open beside it.
   - DB, document viewer, agent management, monitor and 플랫폼 are the console's own and

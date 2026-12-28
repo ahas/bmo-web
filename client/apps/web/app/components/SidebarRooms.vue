@@ -68,6 +68,7 @@
         tag="div"
         item-tag="div"
         filling="unfolds"
+        folding="together"
         list-class="flex flex-col"
         @carry="hold"
         @move="carried"

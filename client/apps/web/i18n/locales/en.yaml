@@ -1186,6 +1186,7 @@ screens:
     sorting: "Sorting"
     sort_name: "By name"
     sort_own: "My order"
+    folder_colour_none: "No colour"
     folder_colour_red: "Red"
     folder_colour_orange: "Orange"
     folder_colour_amber: "Amber"

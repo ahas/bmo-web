@@ -1186,6 +1186,7 @@ screens:
     sorting: "排序"
     sort_name: "按名称"
     sort_own: "手动排序"
+    folder_colour_none: "无颜色"
     folder_colour_red: "红色"
     folder_colour_orange: "橙色"
     folder_colour_amber: "琥珀色"

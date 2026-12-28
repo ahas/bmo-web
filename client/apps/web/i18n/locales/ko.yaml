@@ -1196,6 +1196,7 @@ screens:
     sorting: "정렬"
     sort_name: "이름순"
     sort_own: "직접 정렬"
+    folder_colour_none: "색 없음"
     folder_colour_red: "빨강"
     folder_colour_orange: "주황"
     folder_colour_amber: "호박색"

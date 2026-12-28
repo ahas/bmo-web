@@ -1186,6 +1186,7 @@ screens:
     sorting: "並び順"
     sort_name: "名前順"
     sort_own: "手動で並べ替え"
+    folder_colour_none: "色なし"
     folder_colour_red: "赤"
     folder_colour_orange: "オレンジ"
     folder_colour_amber: "アンバー"

@@ -20,7 +20,9 @@
       </template>
 
       <template #default="{ collapsed }">
-        <UContentSearchButton :collapsed="collapsed" :tooltip="collapsed" class="shrink-0" />
+        <SidebarTopRow :collapsed="collapsed">
+          <UContentSearchButton :collapsed="collapsed" :tooltip="collapsed" :class="collapsed ? 'shrink-0' : 'min-w-0 flex-1'" />
+        </SidebarTopRow>
         <!-- The rest is built a frame after the drawer starts to slide on a phone (「The side panel」). -->
         <AfterFirstFrame>
           <!-- A folded row is its icon alone, and its mark is drawn over that icon rather than given a

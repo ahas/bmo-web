@@ -40,6 +40,13 @@ const listed = (layout: SidebarLayout, id: string) => layout.appFolders.find((fo
 const folder: SidebarChange = { kind: "add-folder", id: "own", name: "Work", colour: "teal", apps: [] };
 
 describe("app folders", () => {
+  test("a coloured folder is saved back to no colour", () => {
+    const restyle = readSidebarChange({ kind: "restyle", list: "appFolders", id: "own", name: "Work", colour: null });
+
+    expect(restyle).not.toBeNull();
+    expect(after(folder, restyle!).appFolders.find((one) => one.id === "own")!.colour).toBeNull();
+  });
+
   test("an app no folder lists stands in its section's default folder", () => {
     expect(standing(initialLayout())).toEqual({ administration: ["/beta"], application: ["/alpha", "/delta", "/gamma"], mine: [] });
   });

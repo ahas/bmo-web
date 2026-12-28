@@ -37,6 +37,7 @@
         tag="div"
         item-tag="div"
         filling="unfolds"
+        folding="together"
         list-class="flex flex-col"
         @carry="hold"
         @move="carried"
@@ -67,31 +68,27 @@
         </template>
       </SortableList>
 
-      <div class="flex min-w-0" :class="collapsed ? 'flex-col items-center' : 'mt-2 items-center gap-1'">
-        <template v-if="stood.menus.hidden.items.length > 0">
-          <UChip v-if="collapsed" :show="stood.menus.hidden.count > 0" inset>
-            <IconButton
-              size="sm"
-              :icon="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'"
-              :label="hiddenNamed"
-              :aria-expanded="hiddenOpen"
-              @click="hiddenOpen = !hiddenOpen"
-            />
-          </UChip>
-          <button
-            v-else
-            type="button"
-            class="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 text-start text-sm text-muted hover:bg-elevated hover:text-highlighted active:bg-accented focus-inset"
+      <div v-if="stood.menus.hidden.items.length > 0" class="flex min-w-0" :class="collapsed ? 'flex-col items-center' : 'mt-2 items-center'">
+        <UChip v-if="collapsed" :show="stood.menus.hidden.count > 0" inset>
+          <IconButton
+            size="sm"
+            :icon="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'"
+            :label="hiddenNamed"
             :aria-expanded="hiddenOpen"
             @click="hiddenOpen = !hiddenOpen"
-          >
-            <UIcon :name="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'" class="size-5 shrink-0" />
-            <span class="min-w-0 flex-1 truncate">{{ hiddenLabel }}</span>
-            <UBadge v-if="stood.menus.hidden.count > 0" v-bind="COUNT_BADGE" color="primary" :label="unreadLabel(stood.menus.hidden.count) ?? String(stood.menus.hidden.count)" />
-          </button>
-        </template>
-        <span v-if="!collapsed && stood.menus.hidden.items.length === 0" class="flex-1" />
-        <IconButton size="sm" icon="i-material-symbols-tune" :label="$t('screens.action.arrange_sidebar')" @click="arrange" />
+          />
+        </UChip>
+        <button
+          v-else
+          type="button"
+          class="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 text-start text-sm text-muted hover:bg-elevated hover:text-highlighted active:bg-accented focus-inset"
+          :aria-expanded="hiddenOpen"
+          @click="hiddenOpen = !hiddenOpen"
+        >
+          <UIcon :name="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'" class="size-5 shrink-0" />
+          <span class="min-w-0 flex-1 truncate">{{ hiddenLabel }}</span>
+          <UBadge v-if="stood.menus.hidden.count > 0" v-bind="COUNT_BADGE" color="primary" :label="unreadLabel(stood.menus.hidden.count) ?? String(stood.menus.hidden.count)" />
+        </button>
       </div>
       <UNavigationMenu
         v-if="hiddenOpen && stood.menus.hidden.items.length > 0"
@@ -125,7 +122,6 @@ import { newFolderId } from "~/domain/folder-dialog";
 import { useHeldMenuLift } from "~/domain/held-menu";
 import { COUNT_BADGE, countText } from "~/domain/numbers";
 import { unreadLabel } from "~/domain/room-list";
-import { openSettings, useSettings } from "~/domain/settings-dialog";
 import { folderName, namedWhenFolded } from "~/domain/screens";
 import { foldedFolder } from "~/domain/folded-folder";
 
@@ -141,8 +137,6 @@ const props = defineProps<{ menus: AppMenus; layout: SidebarLayoutBook; collapse
 const { t } = useI18n();
 const askFirst = useConfirm();
 const { folds, setFold } = useAppFolds();
-const settings = useSettings();
-const arrange = () => openSettings(settings, "sidebar");
 
 // What is drawn stands still while a row is in the reader's hand, whatever is read meanwhile.
 const { value: stood, hold } = useCarryHold(() => ({ menus: props.menus, folds: folds.value }));

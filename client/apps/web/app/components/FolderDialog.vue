@@ -9,18 +9,19 @@
       <UFormField :label="$t('screens.label.folder_colour')" name="colour">
         <div role="radiogroup" :aria-label="$t('screens.label.folder_colour')" class="flex flex-wrap gap-2">
           <button
-            v-for="one in FOLDER_COLOURS"
-            :key="one"
+            v-for="one in CHOICES"
+            :key="one ?? 'none'"
             type="button"
             role="radio"
             :aria-checked="colour === one"
-            :aria-label="$t(FOLDER_COLOUR_NAMES[one])"
-            :data-tooltip="$t(FOLDER_COLOUR_NAMES[one])"
+            :aria-label="colourName(one)"
+            :data-tooltip="colourName(one)"
             class="flex size-8 items-center justify-center rounded-full hover:bg-elevated active:bg-accented focus-inset"
             :class="colour === one ? 'ring-2 ring-primary' : ''"
             @click="colour = one"
           >
-            <span class="size-5 rounded-full" :class="FOLDER_SWATCHES[one]" />
+            <UIcon v-if="one === null" name="i-material-symbols-block" class="size-5 text-muted" />
+            <span v-else class="size-5 rounded-full" :class="FOLDER_SWATCHES[one]" />
           </button>
         </div>
       </UFormField>
@@ -43,6 +44,11 @@ import { FOLDER_COLOUR_NAMES, FOLDER_SWATCHES } from "~/domain/folder-colours";
 
 import type { FolderColour } from "#shared/sidebar-layout";
 import type { AskedFolder } from "~/domain/folder-dialog";
+
+const CHOICES = [null, ...FOLDER_COLOURS];
+
+const { t } = useI18n();
+const colourName = (one: FolderColour | null) => t(one === null ? "screens.label.folder_colour_none" : FOLDER_COLOUR_NAMES[one]);
 
 // What is asked for; the dialog is closed while nothing is.
 const asked = defineModel<AskedFolder | null>("asked", { required: true });

@@ -20,6 +20,7 @@
       </template>
 
       <template #default="{ collapsed }">
+        <SidebarTopRow :collapsed="collapsed" />
         <!-- Built a frame after the drawer starts to slide on a phone (docs/web.md, 「The side panel」). -->
         <AfterFirstFrame>
           <!-- The screens in the reader's folders (docs/web.md, 「Sidebar」). -->

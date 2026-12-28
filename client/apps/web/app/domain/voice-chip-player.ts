@@ -1,3 +1,5 @@
+import { ref } from "vue";
+
 import { bytesOf } from "./live-talk";
 import { soundOutput, talkPlayer, talkRoad } from "./live-talk-device";
 import { mediaUrl, playAlone } from "./player";

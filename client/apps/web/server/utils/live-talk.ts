@@ -188,8 +188,9 @@ async function* chunks(body: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Ar
   }
 }
 
-// Sentences said one after another, each one's samples written as they come; `sounding` is told before the first.
-function speaking({ voice, speech, account }: AnswerVoice, write: (line: LiveTalkLine) => void, signal: AbortSignal, sounding: (speech: unknown) => void) {
+// Sentences said one after another, each one's samples written as they come; `sounding` is told before the first. A
+// null `language` leaves the engine to tell it from the words.
+function speaking({ voice, speech, account }: AnswerVoice, write: (line: LiveTalkLine) => void, signal: AbortSignal, sounding: (speech: unknown) => void, language: string | null) {
   let queue: Promise<void> = Promise.resolve();
   let count = 0;
   let sounded = false;
@@ -208,7 +209,7 @@ function speaking({ voice, speech, account }: AnswerVoice, write: (line: LiveTal
     const answer = await roadFetch(`${unit.address}/speech-streams`, {
       method: "POST",
       headers: { ...unitHeaders(unit), ...(speech === null ? {} : { "owner-key": String(account) }), "content-type": "application/json" },
-      body: JSON.stringify({ ...(voice === "" ? {} : { voiceName: voice }), text, passage, ...(speech === null ? {} : { service: speech }) }),
+      body: JSON.stringify({ ...(voice === "" ? {} : { voiceName: voice }), text, passage, ...(language === null ? {} : { language }), ...(speech === null ? {} : { service: speech }) }),
       signal
     }).catch((error: unknown) => {
       throw unreachable(`the voice engine was not reached: ${String(error)}`);
@@ -292,9 +293,9 @@ function speechTiming(said: string | null): unknown {
 }
 
 /** A message already in the room, said in the agent's voice sentence by sentence. */
-export function spokenMessage(speaker: AnswerVoice, text: string, aborted: AbortController): Response {
+export function spokenMessage(speaker: AnswerVoice, text: string, aborted: AbortController, language: string | null): Response {
   return talkLines(aborted, async (write) => {
-    const voiced = speaking(speaker, write, aborted.signal, () => {});
+    const voiced = speaking(speaker, write, aborted.signal, () => {}, language);
 
     const sentences = new Sentences();
 

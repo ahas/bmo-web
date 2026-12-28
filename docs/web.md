@@ -4563,9 +4563,11 @@ Four bounds keep it from growing forever.
 - **`GET /api/rooms/{chatId}/live?since=<ms>&at=<sample>`** is the talk's socket (「The live talk's
   socket」). `since` is when the talk was switched on and `at` where its sound starts in all the talk's.
 - **`POST /api/rooms/{chatId}/live-speech`** says one message of that agent's in the talk's voice, a sentence a
-  request, all under one `passage` of that playback. A sentence with no letter or digit is not asked for, one the
-  engine answers 400 or `spoken-needed` is left out, and where nothing sounded the `failed` carries that refusal's
-  code.
+  request, all under one `passage` of that playback. The words and their language are the receiver's
+  (`POST /rooms/{roomId}/messages/{messageId}/spoken-words`, waited for up to 40 seconds); where it refuses or
+  answers none, the message's own words are read, and the console holds no reading rule of its own. A sentence
+  with no letter or digit is not asked for, one the engine answers 400 or `spoken-needed` is left out, and where
+  nothing sounded the `failed` carries that refusal's code.
 - **A line that was not said aloud is told with its reason** (`voiceFailureText`, `app/domain/live-talk.ts`), by the
   voice chip from its `failed` line and by a talk that is on from the receiver's `speech-unsaid`, which also lets go
   of that message's lines not heard yet.
@@ -6871,7 +6873,8 @@ five seconds.
   turns and takes no press, in the place and size the play button takes once it stands. Where an agent's words get
   no recording, the chip goes and the words stand alone; a person's recording that cannot be received keeps its
   unavailable file line. An agent's live line marked as voice that has no recording stands the chip where the room
-  has a live talk, and is said again by `live-speech`.
+  has a live talk, and is said again by `live-speech`, whose words may differ from the shown ones: a sentence
+  the shown words do not hold moves no colour, and the whole stands filled once the sound ends.
 - **Any other kept sound stands as its player.** the chat agent's voice briefings sent to a room that speak no line of it, an audio file somebody sent, and a file line whose name is a sound — MP3, WAV, OGG, OGA, OPUS, M4A, AAC,
   FLAC — whatever kind of row holds it, so a recording the chat agent sent as a file plays too. It stands in place of its file
   line as the console's own audio player, and nothing of the browser's own player shows.

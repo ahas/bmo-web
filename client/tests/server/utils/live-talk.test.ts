@@ -16,6 +16,8 @@ const OWNER = 7;
 let supervisor: Record<string, unknown> = { name: "agent-a", ownerAccount: OWNER, voice: "voice-a", liveOn: true, liveSilenceMs: 300, livePatienceMs: 1200 };
 // Set, a speech stream is refused with this code.
 let unsaid: string | null = null;
+// What the receiver answers when asked the words of a message; where it is null, it refuses.
+let worded: { text: string; language: string | null } | null = null;
 // The sound each sentence is answered with, by its words.
 const sounds: Record<string, number[]> = {};
 
@@ -24,6 +26,7 @@ const receiver = standIn("RECEIVER", (one) => {
 
   if (path === `/rooms/${ROOM}`) return answer({ id: ROOM, title: null, privateOf: OWNER, sealed: false });
   if (path === `/rooms/${ROOM}/own-room`) return answer({ supervisor: null });
+  if (path === `/rooms/${ROOM}/messages/51/spoken-words` && worded !== null) return answer(worded);
   if (path === `/rooms/${ROOM}/answerers`) return answer({ default: "agent-a", items: [], more: false, voice: "agent-a" });
   if (path === `/rooms/${ROOM}/messages/51`) return answer({ id: 51, agentName: "agent-a", files: [], text: "The first one. The second one." });
   if (path === `/rooms/${ROOM}/messages/53`) return answer({ id: 53, agentName: "agent-a", files: [], text: "[voice]", transcript: "The first one." });
@@ -237,6 +240,59 @@ describe("a handed turn's answer said", () => {
     expect((await asked(speechRoute, message("51"))).status).toBe(409);
     supervisor = { ...supervisor, liveOn: true };
     expect(voice.asked).toEqual([]);
+  });
+});
+
+describe("a message's words as the receiver says them", () => {
+  const said = async (words: typeof worded, messageId = "51") => {
+    worded = words;
+    voice.asked.length = 0;
+    receiver.asked.length = 0;
+
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      const { status, answer: response } = await asked(speechRoute, { ...room, body: { messageId } });
+
+      if (status === 200) await lines(response);
+
+      return { status, warned: warn.mock.calls.length, texts: voice.asked.map((one) => one.body?.text), languages: voice.asked.map((one) => one.body?.language) };
+    } finally {
+      worded = null;
+      warn.mockRestore();
+    }
+  };
+  const wordsAsked = () => receiver.asked.filter((one) => one.path.includes("/spoken-words"));
+
+  test("are read in place of the message's, in the language named for them", async () => {
+    sounds["A first line."] = [1, 0];
+    sounds["A second line."] = [2, 0];
+
+    const found = await said({ text: "A first line. A second line.", language: "en" });
+
+    expect(found).toMatchObject({ texts: ["A first line.", "A second line."], languages: ["en", "en"], warned: 0 });
+    expect(wordsAsked().map((one) => [one.method, one.path, one.body])).toEqual([["POST", `/rooms/${ROOM}/messages/51/spoken-words`, { account: OWNER }]]);
+  });
+
+  test("name no language to the engine where the receiver names none", async () => {
+    await said({ text: "A first line.", language: null });
+
+    expect(voice.asked[0]!.body).not.toHaveProperty("language");
+  });
+
+  test("give way to the message's own where the receiver refuses or answers none", async () => {
+    sounds["The first one."] = [1, 0];
+    sounds["The second one."] = [2, 0];
+
+    for (const words of [null, { text: " ", language: "en" }])
+      expect(await said(words)).toMatchObject({ texts: ["The first one.", "The second one."], languages: [undefined, undefined], warned: 1 });
+  });
+
+  test("are never asked for a line the route refuses", async () => {
+    for (const messageId of ["52", "58"]) {
+      expect((await said(null, messageId)).status).toBe(404);
+      expect(wordsAsked()).toEqual([]);
+    }
   });
 });
 

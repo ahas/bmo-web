@@ -237,6 +237,7 @@ common:
     bmo_answering: チャットエージェントが返信を書いています…
     brightness: "明るさ {n}%"
     copied: コピーしました
+    item_joined: "{name}を{onto}に重ねて置きました"
     item_moved: "{name}、{count}件中{place}番目"
     item_picked: "{name}を持ち上げました"
     item_put_back: "{name}を元の位置に戻しました"

@@ -237,6 +237,7 @@ common:
     bmo_answering: 聊天智能体正在撰写回复…
     brightness: "亮度 {n}%"
     copied: 已复制
+    item_joined: "{name} 已放到 {onto} 上"
     item_moved: "{name}，第 {place} 个，共 {count} 个"
     item_picked: "已拿起 {name}"
     item_put_back: "{name} 已放回原处"

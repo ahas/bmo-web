@@ -238,6 +238,7 @@ common:
     bmo_answering: 채팅 에이전트가 답변을 작성하는 중…
     brightness: "밝기 {n}%"
     copied: 복사됨
+    item_joined: "{name}, {onto}에 겹쳐 놓음"
     item_moved: "{name}, {count}개 중 {place}번째"
     item_picked: "{name} 선택됨"
     item_put_back: "{name} 이동 취소됨"

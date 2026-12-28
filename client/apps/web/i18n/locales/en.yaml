@@ -237,6 +237,7 @@ common:
     bmo_answering: The chat agent is writing a reply…
     brightness: "Brightness {n}%"
     copied: Copied
+    item_joined: "{name} set down on {onto}"
     item_moved: "{name}, place {place} of {count}"
     item_picked: "{name} picked up"
     item_put_back: "{name} put back"

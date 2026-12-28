@@ -85,7 +85,7 @@ pub const LATER: [Step; 24] = [
   step!("m20261224_000024_designed_requests", "designed_requests"),
   step!("m20261224_000025_pinned_rooms", "pinned_rooms"),
   step!("m20261228_000026_sidebar_layouts", "sidebar_layouts"),
-  step!("m20261228_000026_push_voice", "push_voice"),
+  step!("m20261228_000027_push_voice", "push_voice"),
 ];
 
 /// What the baseline no longer makes, taken from an install that still holds it.

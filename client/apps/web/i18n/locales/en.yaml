@@ -1200,7 +1200,7 @@ screens:
     pc_off: "Your PC is off, so this app can't be opened."
     sidebar_layout_failed: "Could not save the sidebar arrangement."
     sidebar_layout_shape: "The sidebar change is not a valid request."
-    sidebar_layout_too_large: "Up to {folders} folders and {folders} groups, {entries} entries in one list and {name} characters in a name."
+    sidebar_layout_too_large: "Up to {folders} folders and as many groups, {entries} entries in one list and {name} characters in a name."
     tab_state_too_large: The tab state is too large.
   aria:
     room_typing: Typing

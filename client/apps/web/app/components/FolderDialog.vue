@@ -14,8 +14,8 @@
             type="button"
             role="radio"
             :aria-checked="colour === one"
-            :aria-label="$t(`screens.label.folder_colour_${one}`)"
-            :data-tooltip="$t(`screens.label.folder_colour_${one}`)"
+            :aria-label="$t(FOLDER_COLOUR_NAMES[one])"
+            :data-tooltip="$t(FOLDER_COLOUR_NAMES[one])"
             class="flex size-8 items-center justify-center rounded-full hover:bg-elevated active:bg-accented focus-inset"
             :class="colour === one ? 'ring-2 ring-primary' : ''"
             @click="colour = one"
@@ -39,7 +39,7 @@ import { useOpenings } from "bmo-ui/app/domain/openings";
 
 import { FOLDER_COLOURS, NAME_MOST } from "#shared/sidebar-layout";
 
-import { FOLDER_SWATCHES } from "~/domain/folder-colours";
+import { FOLDER_COLOUR_NAMES, FOLDER_SWATCHES } from "~/domain/folder-colours";
 
 import type { FolderColour } from "#shared/sidebar-layout";
 import type { AskedFolder } from "~/domain/folder-dialog";

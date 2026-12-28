@@ -29,3 +29,15 @@ export const FOLDER_SWATCHES: Readonly<Record<FolderColour, string>> = {
   violet: "bg-violet-700 dark:bg-violet-400",
   pink: "bg-pink-700 dark:bg-pink-400"
 };
+
+// Each colour's name in the pack.
+export const FOLDER_COLOUR_NAMES: Readonly<Record<FolderColour, string>> = {
+  red: "screens.label.folder_colour_red",
+  orange: "screens.label.folder_colour_orange",
+  amber: "screens.label.folder_colour_amber",
+  emerald: "screens.label.folder_colour_emerald",
+  teal: "screens.label.folder_colour_teal",
+  sky: "screens.label.folder_colour_sky",
+  violet: "screens.label.folder_colour_violet",
+  pink: "screens.label.folder_colour_pink"
+};

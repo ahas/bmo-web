@@ -57,11 +57,17 @@ const accounts = Bun.serve({
 const address = `http://127.0.0.1:${accounts.port}`;
 const environment = { WEB_SERVER_ADDRESS: address };
 
+// Another file's tool host would otherwise be asked for the reader's own screens.
+const socket = process.env.BMO_MCP_HOST_SOCKET;
+
+delete process.env.BMO_MCP_HOST_SOCKET;
+
 afterAll(async () => {
   attached = [];
   await readManifests(environment);
   await readManifests({});
   await Promise.all([accounts, ...units.map(({ served }) => served)].map((server) => server.stop(true)));
+  if (socket !== undefined) process.env.BMO_MCP_HOST_SOCKET = socket;
 });
 
 // The reader's list, their apps resolved as `off` and `unanswered` say and every other on.
@@ -90,9 +96,12 @@ async function listed(off: string[] = [], unanswered: string[] = []) {
 }
 
 test("the header names the screens whose unit or app setting did not answer, any screen while a unit has not answered, and no app turned off", async () => {
-  // Never read: no unit can be said to have answered.
-  expect((await listed()).unanswered).toEqual(["*"]);
+  // A unit down at its first ask has not answered, and its screen's name is not known.
+  down.add("unit-e");
+  await readManifests(environment);
+  expect(await listed()).toEqual({ names: ["unit-f"], unanswered: ["*"] });
 
+  down.clear();
   await readManifests(environment);
   expect(await listed()).toEqual({ names: ["unit-e", "unit-f"], unanswered: undefined });
   expect(await listed([], ["unit-f"])).toEqual({ names: ["unit-e"], unanswered: ["unit-f"] });
@@ -104,7 +113,7 @@ test("the header names the screens whose unit or app setting did not answer, any
 });
 
 test("the header says `my-` where the reader's own screens could not be read", async () => {
-  const held = { agency: process.env.AGENCY_ADDRESS, socket: process.env.BMO_MCP_HOST_SOCKET };
+  const agency = process.env.AGENCY_ADDRESS;
 
   process.env.AGENCY_ADDRESS = "http://127.0.0.1:1";
   process.env.BMO_MCP_HOST_SOCKET = "/nonexistent/host.sock";
@@ -112,9 +121,8 @@ test("the header says `my-` where the reader's own screens could not be read", a
   try {
     expect((await listed()).unanswered).toContain("my-");
   } finally {
-    if (held.agency === undefined) delete process.env.AGENCY_ADDRESS;
-    else process.env.AGENCY_ADDRESS = held.agency;
-    if (held.socket === undefined) delete process.env.BMO_MCP_HOST_SOCKET;
-    else process.env.BMO_MCP_HOST_SOCKET = held.socket;
+    if (agency === undefined) delete process.env.AGENCY_ADDRESS;
+    else process.env.AGENCY_ADDRESS = agency;
+    delete process.env.BMO_MCP_HOST_SOCKET;
   }
 });

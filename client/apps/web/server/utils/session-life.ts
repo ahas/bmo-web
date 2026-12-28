@@ -80,10 +80,15 @@ export function cookieSecure(address: string): boolean {
   return !address.trim().toLowerCase().startsWith("http:");
 }
 
+/** The mark for the cookie this request is answered with, a write of it and its clearing alike. */
+export function requestCookieSecure(event: H3Event): boolean {
+  return cookieSecure(getRequestURL(event, { xForwardedProto: true }).origin);
+}
+
 // What every write of the session hands the session layer: its life, and the secure mark the request's own scheme
 // asks for. The session layer reads its own settings once for the whole process, so the mark goes with each write.
 export function sessionWrite(event: H3Event, remember: boolean, now: number = Date.now()): SessionLife {
   const life = sessionLife(remember, now);
 
-  return { ...life, cookie: { ...life.cookie, secure: cookieSecure(getRequestURL(event, { xForwardedProto: true }).origin) } };
+  return { ...life, cookie: { ...life.cookie, secure: requestCookieSecure(event) } };
 }

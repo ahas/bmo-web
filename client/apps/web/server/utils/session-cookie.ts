@@ -1,3 +1,5 @@
+import { requestCookieSecure } from "./session-life";
+
 import type { H3Event } from "h3";
 
 // The session cookie as a request carries it (docs/web.md, 「Access」).
@@ -20,6 +22,11 @@ export function carriesSession(event: H3Event): boolean {
   return (getCookie(event, cookieName(event)) ?? "") !== "";
 }
 
+/** Clears the session cookie under the mark it was written with: a browser on plain http drops a secure one. */
+export async function clearSessionCookie(event: H3Event): Promise<void> {
+  await clearUserSession(event, { cookie: { secure: requestCookieSecure(event) } });
+}
+
 /**
  * Ends a session in the request that found it gone. The seal is cleared in the browser, and the
  * session cookie is taken out of the request itself, since the session layer clears only what it
@@ -30,7 +37,7 @@ export function carriesSession(event: H3Event): boolean {
 export async function endSession(event: H3Event): Promise<void> {
   const name = cookieName(event);
 
-  await clearUserSession(event);
+  await clearSessionCookie(event);
 
   const rest = Object.entries(parseCookies(event)).filter(([key]) => key !== name);
 

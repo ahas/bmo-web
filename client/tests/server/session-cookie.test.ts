@@ -1,6 +1,34 @@
 import { describe, expect, test } from "bun:test";
+import { IncomingMessage, ServerResponse } from "node:http";
+import { Socket } from "node:net";
+
+import { getRequestURL, H3Event } from "h3";
 
 import { cookieSecure } from "../../apps/web/server/utils/session-life";
+
+const globals: Record<string, unknown> = globalThis;
+
+// The server's auto-import, which the console's server gives its utils and a test does not.
+async function withRequestURL(run: () => Promise<void> | void): Promise<void> {
+  const before = globals.getRequestURL;
+
+  globals.getRequestURL = getRequestURL;
+
+  try {
+    await run();
+  } finally {
+    globals.getRequestURL = before;
+  }
+}
+
+const request = (host: string, proto?: string) => {
+  const req = new IncomingMessage(new Socket());
+
+  req.headers = { host, ...(proto === undefined ? {} : { "x-forwarded-proto": proto }) };
+  req.url = "/bmo/api/auth/login";
+
+  return new H3Event(req, new ServerResponse(req));
+};
 
 // The session cookie is marked secure by the console's own address (docs/web.md, 「A login stands for one of two
 // spans」): a plain-http console keeps its login, an https one never sends it in the clear.
@@ -16,25 +44,31 @@ describe("the session cookie's secure mark", () => {
 describe("a write of the session", () => {
   test("carries the secure mark of the request's own scheme beside the session's life", async () => {
     const { sessionWrite } = await import("../../apps/web/server/utils/session-life");
-    const { H3Event, getRequestURL } = await import("h3");
-    const globals: Record<string, unknown> = globalThis;
-    const before = globals.getRequestURL;
+    await withRequestURL(() => {
+      expect(sessionWrite(request("console.lan:3210"), false).cookie?.secure).toBe(false);
+      expect(sessionWrite(request("bmo.example.org", "https"), true).cookie?.secure).toBe(true);
+      expect(sessionWrite(request("bmo.example.org", "https"), true).cookie?.expires).toBeInstanceOf(Date);
+    });
+  });
+});
 
-    globals.getRequestURL = getRequestURL;
-    const { IncomingMessage, ServerResponse } = await import("node:http");
-    const { Socket } = await import("node:net");
-    const request = (host: string, proto?: string) => {
-      const req = new IncomingMessage(new Socket());
+describe("the clearing of the session cookie", () => {
+  test("carries the same mark, so a plain-http browser takes it", async () => {
+    const { clearSessionCookie } = await import("../../apps/web/server/utils/session-cookie");
+    const before = globals.clearUserSession;
+    const cleared: unknown[] = [];
 
-      req.headers = { host, ...(proto === undefined ? {} : { "x-forwarded-proto": proto }) };
-      req.url = "/bmo/api/auth/login";
+    globals.clearUserSession = async (_event: unknown, config: unknown) => cleared.push(config);
 
-      return new H3Event(req, new ServerResponse(req));
-    };
+    try {
+      await withRequestURL(async () => {
+        await clearSessionCookie(request("console.lan:3210"));
+        await clearSessionCookie(request("bmo.example.org", "https"));
+      });
+    } finally {
+      globals.clearUserSession = before;
+    }
 
-    expect(sessionWrite(request("console.lan:3210"), false).cookie?.secure).toBe(false);
-    expect(sessionWrite(request("bmo.example.org", "https"), true).cookie?.secure).toBe(true);
-    expect(sessionWrite(request("bmo.example.org", "https"), true).cookie?.expires).toBeInstanceOf(Date);
-    globals.getRequestURL = before;
+    expect(cleared).toEqual([{ cookie: { secure: false } }, { cookie: { secure: true } }]);
   });
 });

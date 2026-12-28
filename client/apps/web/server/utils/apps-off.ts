@@ -1,10 +1,11 @@
 import { CONSOLE_LANGUAGES } from "#shared/languages";
 
-import { platformAppNames } from "./app-names";
-import { standAppsOff } from "./console-manifests";
+import { bundleWords, platformAppNames } from "./app-names";
+import { attachedBundles, namedTranslator, serviceOff, standAppsOff, standingBundles, standingService } from "./console-manifests";
 import { useWebSql } from "./db";
 
 import type { AttachedBundle } from "./console-manifests";
+import type { ConsoleApp } from "#shared/console-apps";
 import type { ConsoleRole } from "bmo-ui/shared/console-manifest";
 
 // The console apps switched off for the whole deployment (docs/web.md, 「Screens a unit brings」): one row of
@@ -53,6 +54,52 @@ export function readAppsOff(): Promise<readonly OffApp[]> {
   reading = read.catch(() => {});
 
   return read;
+}
+
+// An app can be switched off where its unit brings a screen the menu lists.
+function switchable(service: string): AttachedBundle | null {
+  const bundle = standingService(service);
+
+  return bundle?.manifest.entry === true ? bundle : null;
+}
+
+// The standing bundle speaks for its app; the table's row does where the unit does not answer.
+function consoleApp(service: string): ConsoleApp {
+  const bundle = standingService(service);
+  const row = offApps().find((app) => app.service === service);
+  const callers = attachedBundles().filter(({ manifest }) => manifest.calls.includes(service));
+
+  return {
+    service,
+    names: bundle === null ? (row?.titles ?? {}) : platformAppNames(service, {}),
+    icon: bundle?.manifest.icon ?? row!.icon,
+    on: !serviceOff(service),
+    callers: callers.map(({ manifest }) => ({ service: manifest.serviceName, names: platformAppNames(manifest.serviceName, {}) })),
+    panels: bundle?.manifest.panels.map((panel) => bundleWords(bundle, panel.title)) ?? [],
+    translator: namedTranslator()?.service === service,
+    shares: (bundle?.manifest.shareReads.length ?? 0) > 0
+  };
+}
+
+/** Every app that can be switched off and every one switched off, in the order of their services. */
+export function consoleApps(): ConsoleApp[] {
+  const standingApps = standingBundles().filter(({ manifest }) => manifest.entry).map(({ manifest }) => manifest.serviceName);
+  const services = new Set([...standingApps, ...offApps().map((app) => app.service)]);
+
+  return [...services].toSorted((one, other) => one.localeCompare(other)).map(consoleApp);
+}
+
+/** Switches a service's app as the administrator says, one already so staying so; false where the service has no app
+ * to switch. */
+export async function switchConsoleApp(service: string, on: boolean): Promise<boolean> {
+  const bundle = switchable(service);
+
+  if (bundle === null && !offApps().some((app) => app.service === service)) return false;
+
+  if (on) await switchAppOn(service);
+  else if (bundle !== null) await switchAppOff(bundle);
+
+  return true;
 }
 
 /** Switches a standing bundle's app off; one already off stays as it was. */

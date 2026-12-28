@@ -12072,6 +12072,11 @@ title bar」), its people directory and the members of the reader's company.
   service as one that does not exist, to every reader and share link. The list names the switched-off screens the
   reader's role opens in its `Screens-Off` header. Nothing the app or the console keeps of it changes, so switching it
   on brings it back as it was. No manifest is asked until the table has been read once.
+  The administrator alone lists the apps that can be switched off, those with a screen the menu lists and those
+  already off, and switches them at `/api/organization/platform/console-apps`; each is told with the apps calling it,
+  the panels it draws elsewhere, whether the console translates through it and whether it has share links. A
+  switched-off app has no row among the apps of a person or a unit or among the catalogue's built-ins; the
+  platform's node keeps it by name.
 - **A screen that is an app is handed only to a reader it stands on for,** the console's own policy over the
   contract's offer (bmo-ui's `docs/console-bundles.md`, 「Roles and the owner key」). A bundle's screen is an app where
   its service name is the key of an app whose kinds stand on the delegation chain (`docs/accounts.md`, 「An app's two

@@ -75,6 +75,11 @@ export function attachedService(serviceName: string): AttachedBundle | null {
   return attached.find((bundle) => bundle.manifest.serviceName === serviceName) ?? null;
 }
 
+/** The standing bundle of a service name, whether or not its app is switched off. */
+export function standingService(serviceName: string): AttachedBundle | null {
+  return standing.find((bundle) => bundle.manifest.serviceName === serviceName) ?? null;
+}
+
 /** Stands a list of bundles, those of no app switched off as the attached ones, telling everyone who listens. */
 export function attachBundles(bundles: readonly AttachedBundle[]): void {
   standing = bundles;
@@ -577,11 +582,18 @@ interface NamedTranslator {
  * names no translator has no such ask.
  */
 export function translatorAsk(serviceName: string, method: string, path: string): boolean {
+  const translator = namedTranslator();
+
+  return translator !== null && translator.service === serviceName && translator.path === path && method.toUpperCase() === "POST";
+}
+
+/** The service and route the console's translator setting names, or null where it names no translator. */
+export function namedTranslator(): { service: string; path: string } | null {
   const named = (useRuntimeConfig().public as { bmoUi?: { translator?: NamedTranslator } } | undefined)?.bmoUi?.translator;
   const service = typeof named?.service === "string" ? named.service.trim() : "";
-  const route = typeof named?.path === "string" ? named.path.trim().replace(/\/+$/, "") : "";
+  const path = typeof named?.path === "string" ? named.path.trim().replace(/\/+$/, "") : "";
 
-  return service !== "" && route !== "" && service === serviceName && route === path && method.toUpperCase() === "POST";
+  return service !== "" && path !== "" ? { service, path } : null;
 }
 
 /** Whether a page may ask a unit the console calls directly for a translation: a page of the console's own, whose

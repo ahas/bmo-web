@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 
-import { forgetAppsOff, offApps, readAppsOff, switchAppOff, switchAppOn } from "../../../apps/web/server/utils/apps-off";
+import { consoleApps, forgetAppsOff, offApps, readAppsOff, switchAppOff, switchAppOn } from "../../../apps/web/server/utils/apps-off";
 import { attachBundles, attachedService, onBundlesRead, readManifests, serviceOff, standingBundles } from "../../../apps/web/server/utils/console-manifests";
 import { useWebSql } from "../../../apps/web/server/utils/db";
 import { manifestFields, manifestOf } from "../../support/console-manifest";
@@ -10,7 +10,8 @@ import { scratchWebDatabase } from "../../support/web-database";
 // The apps switched off for the whole deployment (docs/web.md, 「Screens a unit brings」) are kept in the console's
 // table, so they stay off over a restart.
 
-globalsRestoredAfter(["defineNitroPlugin"]);
+globalsRestoredAfter(["defineNitroPlugin", "useRuntimeConfig"]);
+Object.assign(globalThis, { useRuntimeConfig: () => ({ public: { bmoUi: { translator: { service: "kept", path: "/translate" } } } }) });
 await scratchWebDatabase();
 
 const bundle = { manifest: manifestOf("kept", { role: "administrator" }), unit: { address: "http://unit.invalid", token: null }, words: { ko: { kept: { title: "a" } } } };
@@ -35,6 +36,33 @@ test("an app switched off is still off once what the console holds is read anew,
   await switchAppOn("kept");
   expect(attachedService("kept")).not.toBeNull();
   expect(await useWebSql().all("SELECT service FROM web_apps_off")).toEqual([]);
+});
+
+test("each app that can be switched off is told with what goes with it, a switched-off one even where its unit is silent", async () => {
+  const unit = { address: "http://unit.invalid", token: null };
+  const kept = {
+    manifest: manifestOf("kept", { calls: [], shareReads: ["/api/shared/{token}"], panels: [{ place: "a-place", name: "a-panel", title: "kept.panel", icon: "i-material-symbols-circle" }] }),
+    unit,
+    words: { ko: { kept: { title: "a", panel: "b" } } }
+  };
+  const caller = { manifest: manifestOf("caller", { calls: ["kept"] }), unit, words: { ko: { caller: { title: "c" } } } };
+  const unlisted = { manifest: manifestOf("unlisted", { entry: false }), unit, words: {} };
+  const told = () => Object.fromEntries(consoleApps().map((app) => [app.service, app]));
+
+  attachBundles([kept, caller, unlisted]);
+  expect(Object.keys(told())).toEqual(["caller", "kept"]);
+  expect(told().kept).toMatchObject({ on: true, names: { ko: "a" }, callers: [{ service: "caller", names: { ko: "c" } }], panels: [{ ko: "b" }], translator: true, shares: true });
+  expect(told().caller).toMatchObject({ callers: [], panels: [], translator: false, shares: false });
+
+  await switchAppOff(caller);
+  expect(told().kept!.callers).toEqual([]);
+
+  await switchAppOff(kept);
+  attachBundles([]);
+  expect(told().kept).toMatchObject({ on: false, names: { ko: "a" }, icon: kept.manifest.icon, translator: true });
+
+  await switchAppOn("kept");
+  await switchAppOn("caller");
 });
 
 test("no manifest is asked until the table is read, a switched-off app never stands, and a later failed read keeps the list", async () => {

@@ -4,6 +4,7 @@ import { wording } from "#shared/wording";
 import { companyMembers, homeUnit, listUnits, listUsers, unitView } from "./account-service";
 import { agencyRoute } from "./agency";
 import { platformAppNames } from "./app-names";
+import { serviceOff } from "./console-manifests";
 import { readerReach } from "./app-permissions";
 import { fail } from "./fail";
 import { callerOf } from "./organization";
@@ -476,7 +477,8 @@ export async function readCatalogue(signed: SignedIn, asked?: unknown): Promise<
     company: read.company,
     me: accountOf(signed),
     ceiling: read.ceiling,
-    apps: read.apps.map(catalogueAppOf),
+    // A built-in app switched off for the whole deployment is offered to nobody.
+    apps: read.apps.map(catalogueAppOf).filter((app) => !(app.builtIn && serviceOff(app.name))),
     notices: read.notices,
     seenAt: read.seenAt ?? null,
     reach,

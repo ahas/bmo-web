@@ -3,6 +3,7 @@ import { agencyRoute } from "./agency";
 import { readsAgentManagement } from "./agency-guard";
 import { companyPlugins } from "./app-catalogue";
 import { appName, companyApps, declaredAppKinds, ownApps, platformApps, sharedAppCompany, unitApps } from "./apps";
+import { serviceOff } from "./console-manifests";
 import { callerOf } from "./organization";
 import { ownerKeyOf } from "./owner-key";
 import { listedPersonalApps } from "./personal-apps";
@@ -167,6 +168,11 @@ function listed(apps: readonly AppName[], declared: DeclaredApps, items: readonl
   ];
 }
 
+// An app switched off for the whole deployment keeps its row at the platform's node alone; its tools and skills stay.
+function withoutAppsOff(items: PlatformItem[]): PlatformItem[] {
+  return items.filter((item) => item.kind !== "app" || item.source !== "app" || !serviceOff(item.name));
+}
+
 // The names of the people who may have made a plugin: every user's for the administrator, who reads every company,
 // else the reader's company's members'.
 async function peopleNames(signed: SignedIn): Promise<Map<string, string>> {
@@ -231,7 +237,7 @@ export async function ownPlatformItems(signed: SignedIn, event: H3Event): Promis
   const plugins = await sharedPlugins(signed, holdsShared ? [company] : []);
   const items = listed(apps, declared, await toldTo(signed, read), (app) => ofCompany(app, company) && !withheld(app), plugins);
 
-  return { items: [...items, ...ownMade(personal.items, plugins)] };
+  return { items: [...withoutAppsOff(items), ...ownMade(personal.items, plugins)] };
 }
 
 /** A unit's node, the holders of the units under it among the users. */
@@ -244,7 +250,7 @@ export async function unitPlatformItems(unit: number, signed: SignedIn, event: H
   ]);
   const plugins = await sharedPlugins(signed, apps.map((app) => sharedAppCompany(app.app)));
 
-  return { items: listed(apps, declared, await toldTo(signed, read), (app) => ofCompany(app, view.company.id), plugins) };
+  return { items: withoutAppsOff(listed(apps, declared, await toldTo(signed, read), (app) => ofCompany(app, view.company.id), plugins)) };
 }
 
 /** The platform's node, every company's apps among them: the administrator's. */

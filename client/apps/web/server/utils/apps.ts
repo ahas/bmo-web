@@ -5,7 +5,7 @@ import { appKind, appOfKind } from "./app-gate";
 import { unitNamed } from "./chain-names";
 import { recallSharedApp, sharedItems, turnOnSharedApp } from "./app-catalogue";
 import { wordAt } from "./bundle-notices";
-import { attachedService } from "./console-manifests";
+import { standingService } from "./console-manifests";
 import { fail } from "./fail";
 import { callerOf, organizationFailure } from "./organization";
 import { ownerKeyOf } from "./owner-key";
@@ -63,7 +63,7 @@ export function companyApps<T>(apps: ReadonlyMap<string, T>, company: number | n
 /** An app as its screen names it: the title its bundle's words give and its icon, else the name its publisher
  * declared with its settings in the console's language (docs/accounts.md, 「The delegation chain」), or none. */
 export function appName(app: string, kind?: ChainKindView): AppName {
-  const bundle = attachedService(app);
+  const bundle = standingService(app);
   const words = bundle?.words[consoleLocale()] ?? bundle?.words[WORDING_LANGUAGE];
   const title = bundle === null || words === undefined ? undefined : wordAt(words as Record<string, unknown>, bundle.manifest.title.split("."));
   const titles = kind?.titles ?? {};

@@ -122,7 +122,7 @@ describe("the voice engine's briefings", () => {
       chatId: 42,
       messageId: "548",
       phase: "ended",
-      voice: { id: 7, chatId: 42, messageId: "548", kind: "summary", title: "t", state: "done", durationMs: 9000, plays: true, voiceMessageId: null, spoken: true, soundAt: 1_799_999_990_000, finishedAt: 1_799_999_999_000 }
+      voice: { id: 7, chatId: 42, messageId: "548", kind: "summary", title: "t", state: "done", durationMs: 9000, plays: true, voiceMessageId: null, spoken: true, soundAt: 1_799_999_990_000, finishedAt: 1_799_999_999_000, talkAccount: null }
     });
   });
 

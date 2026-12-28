@@ -60,7 +60,7 @@
 
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
-import { BRIEFING_TRIAL_KEY, briefingQueueState, briefingState, useTrialBriefing, useTrialBriefingDrop } from "~/domain/briefing";
+import { BRIEFING_TRIAL_KEY, briefingQueueState, briefingState, briefingSwitchesState, useTrialBriefing, useTrialBriefingDrop } from "~/domain/briefing";
 import { BRIEFING_POSITION_DEFAULT, useBriefingPosition } from "~/domain/briefing-position";
 import { SETTINGS_QUERY } from "~/domain/settings-dialog";
 
@@ -71,6 +71,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const playTrial = useTrialBriefing();
+const setSwitches = briefingSwitchesState();
 const dropTrial = useTrialBriefingDrop();
 
 // Where the player first stands, as the player itself keeps it: each change is kept at once and moves it.
@@ -146,6 +147,7 @@ async function set(change: { on: boolean }): Promise<void> {
 
   try {
     switches.value = await $fetch<BriefingSwitches>("/api/voice-briefing", { method: "PUT", body: change });
+    setSwitches.value = switches.value;
   } catch (error) {
     switches.value = before;
     failure.value = failureText(error, t("briefing.error.settings_write_failed"));

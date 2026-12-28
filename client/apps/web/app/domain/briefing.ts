@@ -1,5 +1,6 @@
 import { appUrl } from "./urls";
 
+import type { BriefingSwitches } from "#shared/types";
 import type { Ref } from "vue";
 
 // What the console shares with the briefing player a service brings (docs/web.md, 「Messages」, the briefing's
@@ -15,6 +16,16 @@ export interface BriefingShown {
 }
 
 export const BRIEFING_TRIAL_KEY = "trial";
+
+/** Whether a phone app plays the briefings, so the player a service brings stands down (docs/phone-app.md). */
+export function briefingHostState(): Ref<boolean> {
+  return useState("bmo-briefing-host", () => false);
+}
+
+/** The switches as the settings last set them, null until they set any. */
+export function briefingSwitchesState(): Ref<BriefingSwitches | null> {
+  return useState<BriefingSwitches | null>("bmo-briefing-switches", () => null);
+}
 
 /** Whether this page, or one it frames, holds a live talk, opening included; no briefing sounds by itself over it. */
 export function liveTalkingState(): Ref<boolean> {

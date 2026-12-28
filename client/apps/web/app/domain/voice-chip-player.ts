@@ -37,6 +37,9 @@ export interface ChipDeps {
   failed: (reason?: string) => void;
 }
 
+/** Whether a voice chip of the page is being heard. */
+export const voiceChipSounding = ref(false);
+
 export class VoiceChipPlayer {
   // The key of the line that sounds or is about to; null where none does.
   current: string | null = null;
@@ -193,6 +196,7 @@ export function useVoiceChipPlayer(chatId: number, failed: (reason?: string) => 
     changed: (row, on) => {
       current.value = row;
       state.value = on;
+      voiceChipSounding.value = on === "playing";
     },
     failed
   });

@@ -178,7 +178,8 @@ export function voiceEvent(data: Fields): BotEvent | null {
     voiceMessageId: exactMessageIdOf(row.voiceMessageId),
     spoken: row.synthesisId !== null && row.synthesisId !== undefined,
     soundAt: finiteNumber(row.soundAt),
-    finishedAt: finiteNumber(row.finishedAt)
+    finishedAt: finiteNumber(row.finishedAt),
+    talkAccount: finiteNumber(row.talkAccount)
   };
 
   return { id: finiteNumber(data.id) ?? 0, at: finiteNumber(data.at) ?? 0, type: "voice-briefing", chatId, messageId, phase, voice };

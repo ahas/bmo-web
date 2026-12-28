@@ -3,6 +3,7 @@ import { LIVE_VOICE_PHASES } from "#shared/live-talk";
 import { ACCOUNT_PRESENCE_EVENT, ROUND_ENDED } from "#shared/types";
 import { otherAnswererOf, defaultAnswererName } from "./agents";
 import { askWhetherLoginEnded } from "./login-end";
+import { hostChannel } from "./briefing-host";
 import { toUnixSeconds } from "bmo-ui/app/domain/time";
 import { forgetPresent, heardAccountPresence, heardPresent } from "./presence";
 import { TAB_OPENED } from "./room-removal";
@@ -410,7 +411,9 @@ function open(): void {
 
   const asked =
     `?after=${lastId}${run === null ? "" : `&run=${encodeURIComponent(run)}`}` +
-    `&jobAfter=${jobLastId}${jobRun === null ? "" : `&jobRun=${encodeURIComponent(jobRun)}`}`;
+    `&jobAfter=${jobLastId}${jobRun === null ? "" : `&jobRun=${encodeURIComponent(jobRun)}`}` +
+    // A phone app plays the briefings, so a member's stream carries the voice engine's events of their rooms too.
+    (hostChannel() === null ? "" : "&briefings=1");
 
   source = new EventSource(`${appUrl("/api/events")}${asked}`);
   heard = false;

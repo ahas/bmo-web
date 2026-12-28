@@ -12,6 +12,10 @@
          its top edge (docs/web.md, 「The desktop app's window」). -->
     <DesktopWindowStrip v-if="desktopApp !== null && route.meta.layout === false" />
     <SettingsModal v-if="loggedIn" />
+    <!-- In a phone app the page hands the voice briefings to the app, one bridge for each account signed in. -->
+    <ClientOnly>
+      <BriefingHost v-if="loggedIn && hosted" :key="user?.id ?? user?.name" />
+    </ClientOnly>
     <SecretRequestHost v-if="loggedIn" />
     <MessageIsland />
     <CutLineTip />
@@ -24,12 +28,14 @@
 import { en, ja, ko, zh_cn } from "@nuxt/ui/locale";
 import { TOOLTIP_PROVIDER } from "bmo-ui/app/domain/tooltip";
 import { consoleName } from "#shared/agent-names";
+import { briefingHostState } from "~/domain/briefing";
 import { useConsoleLinks } from "~/domain/console-links";
 import { useDesktopApp } from "~/domain/desktop-app";
 import { useLanguage } from "~/domain/language";
 
 const { t } = useI18n();
-const { loggedIn } = useUserSession();
+const { loggedIn, user } = useUserSession();
+const hosted = briefingHostState();
 const route = useRoute();
 const desktopApp = useDesktopApp();
 

@@ -392,6 +392,8 @@ export interface VoiceBriefing {
   // When its first sound stood, in epoch milliseconds; null until then.
   soundAt: number | null;
   finishedAt: number | null;
+  // The account whose live talk the line was said in, null where it was said in none.
+  talkAccount: number | null;
 }
 
 // A finished briefing as an app playing it reads it (docs/web.md, 「Access」).

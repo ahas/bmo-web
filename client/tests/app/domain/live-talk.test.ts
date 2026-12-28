@@ -78,7 +78,8 @@ const speech = (id: number, messageId: string | null): VoiceBriefing => ({
   voiceMessageId: null,
   spoken: true,
   soundAt: 1_000_000,
-  finishedAt: null
+  finishedAt: null,
+  talkAccount: null
 });
 
 // `opening` runs while the talk opens, before its device stands.

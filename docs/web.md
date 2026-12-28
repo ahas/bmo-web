@@ -769,8 +769,14 @@ nothing.
   laid in as the administrator's are; what the index leaves out stands as its letter.
 - **On the account, a member changes their name, password, job title and contact details and sees and revokes
   their phones.**
-  The notifications, the app download and the voice briefing are the administrator's, and the
+  The notification settings, the app download and the voice briefing's settings are the administrator's, and the
   screen reads none of them for a member.
+- **An app that plays the voice briefings is open to every account** (`docs/phone-app.md`). Every signed-in login
+  subscribes, reads and removes its own devices and reads the voice briefing's switches, which the administrator
+  alone sets. A reader of the rooms section reads the missed briefings, one briefing and its sound, of the rooms they
+  read alone, another room's answering as one that does not stand. A member's stream carries the voice engine's
+  events of their rooms, and a stop of every room, only where the page asks with `briefings=1`, as it does in such an
+  app.
 
 **A login that ends leads to the login screen, from any screen, and back after the next login.**
 
@@ -8989,7 +8995,8 @@ their own skills alone; whether they may make one is the delegation chain's `per
 #### 보이스브리핑
 
 - **전체 보이스브리핑**, the voice briefing's one switch, the receiver's (its `docs/api.md`, `GET`/`PUT
-  /voice-briefing`): whether anything is spoken at all. It stands first, in a group of its own, and is set as it
+  /voice-briefing`): whether anything is spoken at all. It is set here by the administrator and read by every account
+  for an app playing the briefings (`docs/phone-app.md`). It stands first, in a group of its own, and is set as it
   is pressed. A briefing it speaks comes to the console's player as it ends and plays by itself, so the only other
   switch is the player's own mute, which holds one device alone (「Messages」, the briefing's player). One the receiver refused springs back, and the refusal stands under the switch in
   one line; where the receiver does not answer, the switch's place says so with a button that reads it again, and
@@ -11007,6 +11014,8 @@ address is read with no share offered.
     shrinking back into it, with no fade; a reader who asked for less movement sees it appear and go at once.
   - **Back stops it,** as Back puts away anything floating over the screen (「Floating things」): the press that
     would have left the page ends the briefing playing and every one waiting, as 그만듣기 does.
+  - **In a phone app the app plays instead** (`docs/phone-app.md`): the page hands each briefing to it, and the
+    player shows what the app says it plays.
   - **A briefing plays as it comes.** What comes to the player is what the voice engine's stream says (its
     `docs/boundary-api.md`, 「Events」, 「Briefings」): a `briefing.sounding` of a `summary` or a `speech` whose `plays`
     holds (a line of the account's live talk has no player, 「Live talk」), at its
@@ -11468,6 +11477,9 @@ What a screen or a dialog that keeps settings and records is held to, after the 
 - **A notification comes even when the console is not watched.** An installed app or a browser, even with the tab
   closed — the browser receives a notification not on the screen but in the service worker, so even with the console
   not up the worker wakes and stands the notification.
+- **A phone app that plays the voice briefings is told apart** (`docs/phone-app.md`). A device subscribed with
+  `voice` is sent `{"kind":"voice"}` alone as a briefing a listener plays by itself finishes in a room its account
+  reads, but for the account whose live talk it was said in. It is none of the kinds below.
 - **Four things are notified.** What a job asked, what an agent said in a room, new mail in one of the
   console's mail accounts (the mail unit's documents), and the system's news, a Claude login or its node token that
   needs signing in or a unit's screen the console cannot open (「Screens a unit brings」). Split because the owner acts differently on each — a question stands a job

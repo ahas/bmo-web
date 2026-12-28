@@ -1,3 +1,5 @@
+import { ref } from "vue";
+
 import { keptAudioChoice } from "./audio-devices";
 import { microphoneAsked } from "./live-talk-device";
 
@@ -12,9 +14,13 @@ export interface SpeechRecording {
   cancel: () => void;
 }
 
+/** Whether a person is being recorded here. */
+export const speechRecording = ref(false);
+
 export async function startSpeechRecording(): Promise<SpeechRecording> {
   const stream = await navigator.mediaDevices.getUserMedia(microphoneAsked(keptAudioChoice().input));
   const release = (): void => {
+    speechRecording.value = false;
     for (const track of stream.getTracks()) track.stop();
   };
   let recorder: MediaRecorder;
@@ -24,6 +30,7 @@ export async function startSpeechRecording(): Promise<SpeechRecording> {
     recorder = new MediaRecorder(stream);
     recorder.ondataavailable = (event) => parts.push(event.data);
     recorder.start();
+    speechRecording.value = true;
   } catch (error) {
     release();
     throw error;

@@ -540,8 +540,8 @@ describe("where an item stands is the code the agency answers", () => {
 
     expect(stateLabel(wording, draft)).toBe(wording("todo.label.state_awaiting_approval"));
     expect(stateLabel(wording, item(4, { done: true }))).toBe(wording("todo.label.state_done"));
-    expect(rowVerbs(draft, [])).toContain("approve");
-    expect(rowVerbs(draft, [])).not.toContain("hold");
+    expect(rowVerbs(draft, [], true)).toContain("approve");
+    expect(rowVerbs(draft, [], true)).not.toContain("hold");
   });
 
   test("a held row says who set it aside, and one winding down into a hold says that it is", () => {
@@ -558,7 +558,7 @@ describe("where an item stands is the code the agency answers", () => {
     expect(shownUnder("running", winding)).toBe(true);
     expect(shownUnder("held", winding)).toBe(false);
     expect([held, winding].every((row) => canDrag(row))).toBe(false);
-    expect(rowVerbs(winding, [])).toContain("release");
+    expect(rowVerbs(winding, [], true)).toContain("release");
   });
 
   test("a row waiting only for its close is said, coloured and marked as that and still stands under waiting", () => {
@@ -631,7 +631,7 @@ describe("where an item stands is the code the agency answers", () => {
       expect(shownUnder("held", row)).toBe(false);
       expect(shownUnder("running", row)).toBe(false);
       expect(canDrag(row)).toBe(false);
-      expect(rowVerbs(row, [])).toContain("release");
+      expect(rowVerbs(row, [], true)).toContain("release");
       expect(heldLine(wording, row, () => "yesterday")).toBe(
         wording("todo.label.held_since", { since: "yesterday", kind: stateLabel(wording, row) })
       );
@@ -1030,57 +1030,64 @@ describe("what a row's menu offers", () => {
   const queue = [item(1), item(2), item(3)];
 
   test("a request waiting on him is approved or thrown out, never set aside: bmo-job holds no draft", () => {
-    expect(rowVerbs(item(9, { approved: false, awaitingApproval: true, status: "draft" }), queue)).toEqual(["approve", "append", "drop"]);
+    expect(rowVerbs(item(9, { approved: false, awaitingApproval: true, status: "draft" }), queue, true)).toEqual(["approve", "append", "drop"]);
   });
 
   test("an approved row behind another is set aside, sent to the front or thrown out", () => {
-    expect(rowVerbs(item(2), queue)).toEqual(["hold", "top", "append", "drop"]);
-    expect(rowVerbs(item(1), queue)).not.toContain("top");
+    expect(rowVerbs(item(2), queue, true)).toEqual(["hold", "top", "append", "drop"]);
+    expect(rowVerbs(item(1), queue, true)).not.toContain("top");
   });
 
   test("a running row opens its job's log first and can still be set aside", () => {
     // The place names the job under way, and that is the log the row opens.
-    expect(rowVerbs(item(2, { place: place(2, "working", { job: 91 }) }), queue)).toEqual(["log", "hold", "top", "append", "drop"]);
+    expect(rowVerbs(item(2, { place: place(2, "working", { job: 91 }) }), queue, true)).toEqual(["log", "hold", "top", "append", "drop"]);
+  });
+
+  test("a row is offered its job's log by who may read it", () => {
+    const running = item(2, { place: place(2, "working", { job: 91 }) });
+
+    expect(rowVerbs(running, queue, false)).not.toContain("log");
+    expect(rowVerbs(running, queue, true)).toContain("log");
   });
 
   test("a held row whose place could not be read offers its release, not the hold, and says it is held", () => {
     const held = item(2, { status: "held", place: place(2, "unread") });
 
-    expect(rowVerbs(held, queue)).toContain("release");
-    expect(rowVerbs(held, queue)).not.toContain("hold");
+    expect(rowVerbs(held, queue, true)).toContain("release");
+    expect(rowVerbs(held, queue, true)).not.toContain("hold");
     expect(heldLine(wording, held, () => "yesterday")).toBe(wording("todo.label.held_plain"));
   });
 
   test("a row whose job ended with its commit on its way live still opens that job's log", () => {
-    expect(rowVerbs(item(2, { place: place(2, "awaiting-deploy", { waitingCommits: [{ repository: null, commit: "abc" }] }) }), queue).at(0)).toBe("log");
-    expect(rowVerbs(item(2, { place: place(2, "closing", { job: 91 }) }), queue).at(0)).toBe("log");
+    expect(rowVerbs(item(2, { place: place(2, "awaiting-deploy", { waitingCommits: [{ repository: null, commit: "abc" }] }) }), queue, true).at(0)).toBe("log");
+    expect(rowVerbs(item(2, { place: place(2, "closing", { job: 91 }) }), queue, true).at(0)).toBe("log");
     // A row no job ever ran for, and whose close named nothing, has no log to open.
-    expect(rowVerbs(item(2, { place: place(2, "waiting") }), queue).at(0)).toBe("hold");
-    expect(rowVerbs(item(2), queue)).not.toContain("log");
+    expect(rowVerbs(item(2, { place: place(2, "waiting") }), queue, true).at(0)).toBe("hold");
+    expect(rowVerbs(item(2), queue, true)).not.toContain("log");
   });
 
   test("a row set aside offers its release in place of the hold, whether or not a report says why", () => {
     for (const heldAt of [null, 1_756_800_100]) {
       for (const heldKind of ["pause", "stop", "failure"] as const) {
-        expect(rowVerbs(item(2, { status: "held", heldAt, heldKind }), queue)).toEqual(["release", "append", "drop"]);
+        expect(rowVerbs(item(2, { status: "held", heldAt, heldKind }), queue, true)).toEqual(["release", "append", "drop"]);
       }
     }
   });
 
   test("a hold report left on a row no longer held offers the hold, not its release", () => {
-    expect(rowVerbs(item(2, { heldAt: 1_756_800_100, heldReason: "earlier" }), queue)).toEqual(["hold", "top", "append", "drop"]);
+    expect(rowVerbs(item(2, { heldAt: 1_756_800_100, heldReason: "earlier" }), queue, true)).toEqual(["hold", "top", "append", "drop"]);
   });
 
   test("a row its own job holds until its commit goes live offers neither the hold nor its release", () => {
-    const verbs = rowVerbs(item(2, { status: "held", place: place(2, "awaiting-deploy", { waitingCommits: [{ repository: null, commit: "abc" }] }) }), queue);
+    const verbs = rowVerbs(item(2, { status: "held", place: place(2, "awaiting-deploy", { waitingCommits: [{ repository: null, commit: "abc" }] }) }), queue, true);
 
     expect(verbs).not.toContain("hold");
     expect(verbs).not.toContain("release");
   });
 
   test("a finished or merged row offers nothing, so no menu opens over it", () => {
-    expect(rowVerbs(item(2, { done: true, doneAt: 1_756_800_100 }), queue)).toEqual([]);
-    expect(rowVerbs(item(2, { mergedInto: 1 }), queue)).toEqual([]);
+    expect(rowVerbs(item(2, { done: true, doneAt: 1_756_800_100 }), queue, true)).toEqual([]);
+    expect(rowVerbs(item(2, { mergedInto: 1 }), queue, true)).toEqual([]);
   });
 });
 

@@ -65,7 +65,7 @@
             <!-- Where a job of the item stands to be read, its state is pressed for that job's log, as the line's job log
                  entry is (docs/web.md, the TODO panel): a chip like the state it stands for, among the chips beside
                  it. -->
-            <UTooltip v-if="jobLogStands(openedItem.place)" :text="$t('todo.action.job_log')">
+            <UTooltip v-if="administrator && jobLogStands(openedItem.place)" :text="$t('todo.action.job_log')">
               <ChipButton
                 :color="stateColour(openedItem)"
                 :icon="stateIcon(openedItem)"
@@ -1000,6 +1000,7 @@ import { waitingWords } from "#shared/queue-standing";
 import { UDrawer, UModal } from "#components";
 import { jobStuck, jobWaits } from "#shared/job-wait";
 import { jobGoingOn, jobLogStands } from "#shared/item-place";
+import { useAdministrator } from "~/domain/access";
 import { useAgentCatalogue } from "~/domain/catalogue";
 import { useHeldWhileClosing } from "bmo-ui/app/domain/closing";
 import { useCloseGuard } from "bmo-ui/app/domain/form-save";
@@ -1092,6 +1093,7 @@ interface Props {
 
 const props = defineProps<Props>();
 const { t } = useI18n();
+const administrator = useAdministrator();
 // Each agent drawn as every picker of agents draws it (`~/domain/room-choices`).
 const { agentLook } = useChoiceLooks();
 const island = useIsland(t);

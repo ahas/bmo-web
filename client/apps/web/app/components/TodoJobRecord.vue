@@ -1,6 +1,7 @@
 <template>
   <!-- Every job that carried the item, newest first, in whatever state the item stands, each pressed for its own log,
-       over them the stages of the newest one (docs/web.md, the TODO modal's job record). -->
+       over them the stages of the newest one, both for the
+       administrator alone (docs/web.md, the TODO modal's job record). -->
   <section class="min-w-0 rounded-md border border-default p-3" :aria-label="$t('todo.title.job_record')">
     <p class="text-sm font-medium">{{ $t("todo.title.job_record") }}</p>
 
@@ -54,13 +55,10 @@
     <ul v-else class="mt-2 flex flex-col">
       <li v-for="one in props.jobs" :key="one.job">
         <UTooltip :text="`${one.run} · ${one.agent}`">
-          <UButton
-            color="neutral"
-            variant="ghost"
-            block
-            class="justify-start gap-2 text-start font-normal"
-            :aria-label="`${$t('todo.action.job_log')} ${one.run}`"
-            @click="emit('open', one)"
+          <component
+            :is="administrator ? UButton : 'div'"
+            v-bind="administrator ? { color: 'neutral', variant: 'ghost', block: true, 'aria-label': `${$t('todo.action.job_log')} ${one.run}`, onClick: () => emit('open', one) } : {}"
+            class="flex justify-start gap-2 px-2.5 py-1.5 text-start text-sm font-normal"
           >
             <UIcon :name="stateMark(one.state).icon" :class="['size-5 shrink-0', stateMark(one.state).tone]" :aria-label="stateWord(one.state)" />
             <!-- Where the row is too narrow for both, the time stands under the name rather than cutting it. -->
@@ -74,7 +72,7 @@
               </span>
               <span v-if="splitText(one) !== ''" class="text-muted tabular-nums sm:text-end">{{ splitText(one) }}</span>
             </span>
-          </UButton>
+          </component>
         </UTooltip>
       </li>
     </ul>
@@ -82,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import { UButton } from "#components";
 import { formatStamp, spanClock } from "bmo-ui/app/domain/time";
 import { useAdministrator } from "~/domain/access";
 import { readerAgentLabel } from "~/domain/agents";
@@ -99,8 +98,9 @@ const { t } = useI18n();
 const administrator = useAdministrator();
 
 // The stages are the newest job's alone, which says where the item is now; an older job is read through its log.
+// A job's log and stages are the administrator's alone to read (docs/web.md, 「Access」).
 const newest = computed(() => props.jobs?.[0] ?? null);
-const stagesJobId = computed(() => newest.value?.job ?? null);
+const stagesJobId = computed(() => (administrator.value ? (newest.value?.job ?? null) : null));
 const running = computed(() => newest.value?.state === "running");
 const { stages, failed: stagesFailed, answered: stagesAnswered, readAt } = useJobStages(stagesJobId, running);
 const stagesPending = computed(() => stagesJobId.value !== null && !stagesAnswered.value);

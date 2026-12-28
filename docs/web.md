@@ -630,7 +630,7 @@ console page. No answer says which framework drew it. Strict transport is the re
   sections they hold, and a run named by its id is read only where it is that agent's. A supervisor the agency files
   under no account, and a role agent under no account and no unit, is read by nobody, the administrator among them: it is no one's to answer for,
   and it answers as if it did not stand (`docs/accounts.md`, 「Whose BMO a supervisor is」).
-  - Whatever of a job is read by its number — its log, its line, its work order and its spend — is held to one
+  - Whatever of a job is read by its number — its line, its work order and its spend — is held to one
     judge: the reader must see the job at all, which the agency answers for the reader alone, and then may read the
     agent its lines stand under. A job is never reached through the checkout its run ledger names, which is no
     agent's owner and holds none of its lines, nor through the name the screen reading it happens to stand under:
@@ -639,6 +639,8 @@ console page. No answer says which framework drew it. Strict transport is the re
   person's BMO, a shared role agent, a repository's worker — answers them as if it did not stand, its supervisor's
   page, road, rooms and settings among them. What runs for them on the shared engines is read there; what
   runs for another account is not.
+  - The routes under `/api/jobs/`, a job's log and its stages, are opened to the administrator alone: an agent's
+    owner who is not the administrator reads neither, and the to-do screens offer them to the administrator only.
 - **A supervisor is changed and removed by its owner and the administrator alone.** A member whose supervisors
   section writes changes the fields and the settings of their own account's BMO, and removes it, by the
   same judge of whose a supervisor is (`docs/accounts.md`, 「Whose BMO a supervisor is」); every other supervisor
@@ -7282,7 +7284,7 @@ that arrives or changes later is followed by a screen that asks as it draws.
   of hundreds of lines a keystroke or a re-read costs a small part of what drawing every line again would.
 - **A right press, or a held finger, on a line stands that item's menu.** It carries the line's quick acts, so they
   are done without opening it:
-  1. **Job 로그** on a line a job is running for, or one whose job has ended and whose commit is still on its way
+  1. **Job 로그**, for the administrator (「Access」), on a line a job is running for, or one whose job has ended and whose commit is still on its way
      live — both read off the row's place, which names the job under way where a job's place is what was answered,
      and is the close's own place while its commits wait to go live — that job's log and nothing else: the lines that
      job left, all of its sends, opened at once over the panel and followed where the job still goes, in the same log dialog a room's run line opens. It is opened
@@ -7293,7 +7295,7 @@ that arrives or changes later is followed by a screen that asks as it draws.
      are read a page at a time as the reader scrolls up, and its newer ones as they come. Only that job's lines
      stand, never another job's of the same agent. A line no job ever ran for has nothing to show, so the entry is
      not there. A line whose job cannot be found answers with the message pill saying so. In the opened item the
-     state mark at its head, 실행 중 and the stage it names, is the same press: it opens that job's log over the item.
+     state mark at its head, 실행 중 and the stage it names, is for the administrator the same press: it opens that job's log over the item.
      - The job is the one the agency lists as starting, running or reviewing for the item, read off each job's own state, so
        a list that answers more than it was asked for never hands the log a job that has ended; where none is
        running, it is the item's latest job, read with the item's runs.
@@ -7560,10 +7562,10 @@ that arrives or changes later is followed by a screen that asks as it draws.
   the item stands in, done and dropped among them, since a finished item's work is read here and nowhere else. Each
   is one line: how it stands as a mark (실행 중, 끝남 or 중지됨), its run's name (`job-<번호>`), the agent that did the
   work, when it started and how long it ran, the time standing under the name where the row is too narrow for both.
-  Pressing a line opens that job's log at the job (「Where the log comes from」), the same dialog the line's Job 로그
+  For the administrator (「Access」), pressing a line opens that job's log at the job (「Where the log comes from」), the same dialog the line's Job 로그
   opens. An item no job has carried says 아직 실행된 Job 없음, and where the jobs cannot be read the list says 불러오지 못함
   with 새로고침.
-  Over the lines stand the **진행 단계** of the newest job alone, where its answer holds two or more of them, drawn as
+  Over the lines stand, for the administrator, the **진행 단계** of the newest job alone, where its answer holds two or more of them, drawn as
   the work view draws them and re-read while the job runs, with **시간 통계** (「Stage time statistics」) and **전체
   로그** beside their title. Pressing a stage opens the job log held on that stage; 전체 로그 opens it on the job whole.
   A read of the stages that fails says so in their place.

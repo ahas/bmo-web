@@ -390,6 +390,7 @@ import { useChoiceLooks } from "~/domain/room-choices";
 import { APPEND_LIMIT, DONE_PAGE_SIZE, HOLD_REASON_LIMIT, WORKSPACE_OVERLAP_POLL_MS } from "#shared/config";
 import { todoOfQuery } from "#shared/paths";
 import { todoClosed, useAskedTodo } from "~/domain/todo-address";
+import { useAdministrator } from "~/domain/access";
 import { useAgentCatalogue } from "~/domain/catalogue";
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useHoldMenu } from "bmo-ui/app/domain/holdmenu";
@@ -476,6 +477,7 @@ interface Props {
 
 const props = defineProps<Props>();
 const { t } = useI18n();
+const administrator = useAdministrator();
 const lent = computed(() => props.items !== undefined);
 // Each agent drawn as every picker of agents draws it (`~/domain/room-choices`).
 const { agentLook } = useChoiceLooks();
@@ -1142,7 +1144,7 @@ function askRowMenu(event: MouseEvent): void {
 
 // The acts of one row's menu, in their groups.
 function rowActs(item: TodoItem): ContextMenuItem[][] {
-  const verbs = rowVerbs(item, board.value.queue);
+  const verbs = rowVerbs(item, board.value.queue, administrator.value);
   const entry = (verb: RowVerb): ContextMenuItem => ({
     label: t(ROW_VERBS[verb].label),
     icon: ROW_VERBS[verb].icon,

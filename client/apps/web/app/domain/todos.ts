@@ -947,7 +947,7 @@ export function canHold(item: TodoItem): boolean {
 // finished or merged row is acted on by nobody, so it offers nothing and opens no menu.
 export type RowVerb = "log" | "approve" | "hold" | "release" | "top" | "append" | "drop";
 
-export function rowVerbs(item: TodoItem, queue: TodoItem[]): RowVerb[] {
+export function rowVerbs(item: TodoItem, queue: TodoItem[], readsLog: boolean): RowVerb[] {
   const code = item.place.state;
 
   if (code === "done" || code === "reporting" || code === "merged") {
@@ -957,7 +957,7 @@ export function rowVerbs(item: TodoItem, queue: TodoItem[]): RowVerb[] {
   const aside = setAside(item);
   // Its job's log stands while one runs, and once the job ended with its commit still on its way live; a line no
   // job ever ran for has none to open.
-  const verbs: RowVerb[] = jobLogStands(item.place) ? ["log"] : [];
+  const verbs: RowVerb[] = readsLog && jobLogStands(item.place) ? ["log"] : [];
 
   if (code === "awaiting-approval") verbs.push("approve");
   if (aside) verbs.push("release");

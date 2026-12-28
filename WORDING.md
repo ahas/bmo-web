@@ -485,14 +485,13 @@
   Never 허용, 거절, 반려, which stays a job review's word, nor 신청 for a booking that waits.
 - a project, the space one undertaking is carried on in → 프로젝트: 프로젝트, 새 프로젝트, 내 프로젝트, 참여 중, 조직 프로젝트;
   its people → 멤버 (멤버 추가, 멤버 제거), a unit joined whole → 참여 조직; what it links → 항목 (항목 연결, 연결 해제), its
-  groups → 구역; what it is → 맥락; a goal it holds, carrying the queue's Jobs within, gathered on its tab 목표 beside
-  its checklist → 목표: 목표, its states 계획 중, 진행 중, 끝남, how far it has gone → 진척도; a problem it tracks → 이슈
-  (열림, 진행 중, 해결됨, 닫힘; 심각도 낮음, 보통, 높음, 긴급); its queue's items → Job (above), raised with Job 추가; a line
-  of its checklist → 할 일, added with 할 일 추가, and never the word for a queue item; the agents
+  groups → 구역; what it is → 맥락; a goal it holds → 목표: 목표, its states 계획 중, 진행 중, 완료, a heading over its Jobs in
+  the project's TODO tab, those under no goal standing under 미분류; its state changed from the heading's menu →
+  `상태 변경: {state}`; how far it has gone → 진척도; its queue's items → Job (above), raised with Job 추가; the agents
   a member keeps for it alone → 에이전트, set by 지정 and taken back by 지정 해제; a role the reader keeps none of there,
   worked by their global agents → 전역, one they keep their own for → 전용. Retiring one → 보관, bringing it back →
   복원. Never 프로젝트 목표 or 단기목표 for its goal, nor 진행률 for 진척도, nor 워커 for its agents, 초대 for adding a
-  member, 빼기 for taking one out, 과제 or 태스크 for a 할 일.
+  member, 빼기 for taking one out.
 - another room a project's session also answers in → 연결한 방: 연결한 방, 연결한 방 없음; linked and unlinked by
   연결 and 연결 해제. Never 링크된 방, 참여 방. Seen from that other room, the link itself → 세션 연결: 세션 연결,
   `{room}`의 세션에 연결됨, 다른 방의 세션에 연결됨, the last where the reader does not read the room.

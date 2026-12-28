@@ -90,11 +90,12 @@ export class VoiceChipPlayer {
 
   constructor(private readonly deps: ChipDeps) {}
 
-  // The line pressed again is held where it is or carries on, and another takes over.
+  // The line pressed again is held where it is or carries on, and another takes over. A line said again with no sound
+  // yet is let go, and what was asked for it with it.
   toggle(row: FeedItem): void {
     if (this.sounding !== null && row.key === this.current) {
       // A heard sound's line has no held state: its next press ends it.
-      if (row.sounds !== undefined) this.stop();
+      if (row.sounds !== undefined || (this.sounding.said !== null && this.sounding.said.from === null)) this.stop();
       else if (this.state === "paused") this.resume(this.sounding);
       else this.pause(this.sounding);
 

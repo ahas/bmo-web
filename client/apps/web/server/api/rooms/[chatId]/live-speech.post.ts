@@ -9,8 +9,8 @@ import { liveAgent, ownRoomSupervisor, spokenMessage } from "../../../utils/live
 import { exactMessage, receiverRoute } from "../../../utils/receiver";
 import { requireWritableRoom } from "../../../utils/room-reach";
 
-// Longer than the receiver takes to word a line (its `aloud_within_ms`, 30 s).
-const WORDS_WAIT_MS = 40_000;
+// A person who pressed the button is waiting.
+const WORDS_WAIT_MS = 10_000;
 
 // The answer the supervisor's own round gave to a handed turn, said in the talk's voice (docs/web.md, 「Live talk」): one
 // message of the room, and only one of the agent the talk is held with, never a line it took back.

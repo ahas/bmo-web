@@ -171,8 +171,8 @@ describe("a voice chip's player", () => {
     ]);
 
     player.toggle(written("2"));
-    player.toggle(written("2"));
     await settle();
+    player.toggle(written("2"));
 
     expect(player.state).toBe("paused");
     player.toggle(written("2"));
@@ -191,6 +191,18 @@ describe("a voice chip's player", () => {
     clock.now = 20;
     expect(player.place()?.position).toBe(2.5);
     endSaid();
+  });
+
+  test("lets go of a said-again line pressed again before its sound comes", async () => {
+    const { player, log, failures } = chip();
+
+    player.toggle(written("2"));
+    player.toggle(written("2"));
+    await settle();
+
+    expect(player.state).toBeNull();
+    expect(log).toEqual(["open", "close"]);
+    expect(failures()).toEqual([]);
   });
 
   test("lets another line take over", async () => {

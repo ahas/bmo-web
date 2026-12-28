@@ -4564,7 +4564,7 @@ Four bounds keep it from growing forever.
   socket」). `since` is when the talk was switched on and `at` where its sound starts in all the talk's.
 - **`POST /api/rooms/{chatId}/live-speech`** says one message of that agent's in the talk's voice, a sentence a
   request, all under one `passage` of that playback. The words and their language are the receiver's
-  (`POST /rooms/{roomId}/messages/{messageId}/spoken-words`, waited for up to 40 seconds); where it refuses or
+  (`POST /rooms/{roomId}/messages/{messageId}/spoken-words`, waited for up to 10 seconds); where it refuses or
   answers none, the message's own words are read, and the console holds no reading rule of its own. A sentence
   with no letter or digit is not asked for, one the engine answers 400 or `spoken-needed` is left out, and where
   nothing sounded the `failed` carries that refusal's code.
@@ -6858,7 +6858,7 @@ five seconds.
 
 - **A message said aloud stands a play chip just before its time, in place of the player**
   (`app/domain/voice-chip-player.ts`): a voice note, a live talk's line, a line marked as voice. A press plays it from its start, a second press holds it where it
-  is, a third carries on from there, and another line's press ends it and takes over; it has no slider. The player
+  is (and ends it where the line is said again and no sound has come), a third carries on from there, and another line's press ends it and takes over; it has no slider. The player
   tells where the sound is: a recording's own place and length, and for a line said again each sentence's start and
   length, from which `app/domain/word-fill.ts` reads how far into the words the sound has come, by the words' times
   (`GET /api/rooms/{chatId}/messages/{messageId}/word-times`) or else evenly over the sound.

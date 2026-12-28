@@ -4573,7 +4573,8 @@ Four bounds keep it from growing forever.
     focus, with echo cancellation on too.
   - Android Chrome, another app's sound over a line, such as navigation guidance: the line is lowered as far as the
     phone lowers that element, or held while the phone pauses it, and goes on afterwards, by itself after 15 s where
-    the phone never says to. A sound that asks for no audio focus is not noticed.
+    the phone never says to. A sound that asks for no audio focus is not noticed. On a hidden page, where Android
+    refuses a new request, the one held is kept, so music the phone had paused stays paused until the line ends.
   - What the phone does in call mode is not measured.
   - Android 17 and later with the screen off: the system mutes the agent's voice, since it lets a page without a media
     service sound only for a few seconds there, and Chrome starts none for a sound context.

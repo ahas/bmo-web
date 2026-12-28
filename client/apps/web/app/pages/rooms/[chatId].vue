@@ -556,7 +556,7 @@ import {
   heldMessages,
   standingKeys
 } from "~/domain/outbox";
-import { outboxStore } from "~/domain/outbox-store";
+import { outboxStore, reportUnkept } from "~/domain/outbox-store";
 import { keptPage, useKeptRooms } from "~/domain/room-kept";
 import { useSignedLogin } from "~/domain/signed-login";
 import { useQuoteSources } from "~/domain/quote-sources";
@@ -694,7 +694,7 @@ const outbox = ref<OutboxItem[]>([]);
 // The same lines kept in this browser, so a reload or a closed tab loses none of them (docs/web.md,
 // the room screen's section on what the browser keeps). Every change of the lines is written there by a
 // reader who writes here; nothing is kept for a member who only reads.
-const keptOutbox = outboxStore();
+const keptOutbox = outboxStore(reportUnkept(chatId));
 
 // Whether the room was given another number and this screen is on its way there (followMove): the box takes nothing
 // more, and what the lines come to is the next screen's to keep.

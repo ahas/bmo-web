@@ -49,7 +49,6 @@ function asked<T>(request: IDBRequest<T>): Promise<T> {
 function done(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error);
   });
 }
@@ -70,7 +69,8 @@ function open(): Promise<IDBDatabase> {
 function kept(chatId: number, held: OutboxItem, place: number): KeptLine {
   const { file, ...line } = held;
 
-  return { ...line, chatId, place, hasFile: file !== null };
+  // As plain data: a screen holds its lines deeply reactive, and the database cannot clone a proxy.
+  return JSON.parse(JSON.stringify({ ...line, chatId, place, hasFile: file !== null })) as KeptLine;
 }
 
 // The written form of a line's state, compared to tell whether it has to be written again.
@@ -86,7 +86,11 @@ const forgetful: OutboxStore = {
   move: async () => undefined
 };
 
-export function outboxStore(preview: (file: File) => string | null = defaultPreview): OutboxStore {
+// What could not be kept or read back is told to `failed`, which must not throw; the store goes on without it.
+export function outboxStore(
+  failed: (doing: "save" | "load", error: unknown) => void,
+  preview: (file: File) => string | null = defaultPreview
+): OutboxStore {
   if (typeof indexedDB === "undefined") {
     return forgetful;
   }
@@ -148,19 +152,25 @@ export function outboxStore(preview: (file: File) => string | null = defaultPrev
     const handle = await db();
     const writing = handle.transaction([LINES, FILES], "readwrite");
 
-    for (const { held, line } of changed) {
-      if (!written.has(line.key) && held.file !== null) {
-        writing
-          .objectStore(FILES)
-          .put({ key: line.key, pickedKey: held.file.key, file: held.file.file } satisfies KeptFile);
+    try {
+      for (const { held, line } of changed) {
+        if (!written.has(line.key) && held.file !== null) {
+          writing
+            .objectStore(FILES)
+            .put({ key: line.key, pickedKey: held.file.key, file: held.file.file } satisfies KeptFile);
+        }
+
+        writing.objectStore(LINES).put(line);
       }
 
-      writing.objectStore(LINES).put(line);
-    }
-
-    for (const key of gone) {
-      writing.objectStore(LINES).delete(key);
-      writing.objectStore(FILES).delete(key);
+      for (const key of gone) {
+        writing.objectStore(LINES).delete(key);
+        writing.objectStore(FILES).delete(key);
+      }
+    } catch (error) {
+      // A request that throws leaves the transaction to commit what was asked before it.
+      writing.abort();
+      throw error;
     }
 
     await done(writing);
@@ -207,12 +217,39 @@ export function outboxStore(preview: (file: File) => string | null = defaultPrev
 
       await moving;
     },
-    load: (chatId) => load(chatId).catch(() => []),
+    load: (chatId) =>
+      load(chatId).catch((error: unknown) => {
+        failed("load", error);
+
+        return [];
+      }),
     save: (chatId, items) => {
-      queue = queue.then(() => write(chatId, items)).catch(() => undefined);
+      queue = queue.then(() => write(chatId, items)).catch((error: unknown) => failed("save", error));
 
       return queue;
     }
+  };
+}
+
+// The failures already sent to the console's log, each sent once a page.
+const unkept = new Set<string>();
+
+/** What a room's store tells its failures to: the browser's console and the console server's log, which can still be
+ * read after a phone's browser has gone. The error alone is sent, never a line's words or a file's name. */
+export function reportUnkept(chatId: number): (doing: "save" | "load", error: unknown) => void {
+  return (doing, error) => {
+    console.error(`outbox: the lines on their way failed to ${doing}:`, error);
+
+    const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    const told = `${doing} ${reason}`;
+
+    if (unkept.has(told)) return;
+
+    unkept.add(told);
+    void $fetch("/api/client-reports", { method: "POST", body: { kind: "outbox-unkept", doing, chatId, reason } }).catch(() => {
+      // Not sent, so the next such failure tries again.
+      unkept.delete(told);
+    });
   };
 }
 

@@ -8,9 +8,9 @@ import type { ArchivedMessage } from "../../apps/web/shared/types";
 
 // Lines sent from the room screen (docs/web.md, the room screen's section on a message being sent): three sends fired
 // at once stand as three rows in the order sent, each its one row while the archive carries them before their send
-// answers; and the Enter that ends a Korean composition sends nothing. It drives the console
-// tests/support/browser-console.ts stands up, serving the room's page through the page's own routes; the suite stands
-// up no console, so there it skips.
+// answers; lines nothing answered stand again after a reload and go once each; and the Enter that ends a Korean
+// composition sends nothing. It drives the console tests/support/browser-console.ts stands up, serving the room's page
+// through the page's own routes; the suite stands up no console, so there it skips.
 
 const origin = process.env.BMO_CONSOLE_TEST_URL;
 // The owner's account, the harness's first, to which the owner's sender is linked: what is archived under that sender
@@ -98,8 +98,8 @@ describe.skipIf(!origin || !touchReady())("a line being sent", () => {
     try {
       const page = await context.newPage();
 
-      await page.goto(`${origin}/rooms/${ROOM}`, { waitUntil: "load" });
-      await page.locator(`[data-message="m${earlier.messageId}"]`).waitFor({ timeout: 30_000 });
+      await page.goto(`${origin}/rooms/${ROOM}`, { waitUntil: "load", timeout: 60_000 });
+      await page.locator(`[data-message="m${earlier.messageId}"]`).waitFor({ timeout: 60_000 });
 
       // Every frame: the rows after the earlier one, each by the element it is drawn in, so a row drawn again in a
       // new element, gone for a frame or out of its order shows.
@@ -146,6 +146,88 @@ describe.skipIf(!origin || !touchReady())("a line being sent", () => {
       await context.close();
     }
   }, 240_000);
+
+  test("that nothing answered yet stands again after a reload, and goes once each in its order", async () => {
+    const context = await browser!.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce" });
+    const at = cookie.indexOf("=");
+    const archive: ArchivedMessage[] = [earlier];
+    const sent: string[] = [];
+    let blocked = true;
+    let refused = 0;
+
+    function files(text: string, imagePath: string | null): string {
+      const messageId = String(9200 + archive.length);
+
+      archive.push({ chatId: ROOM, messageId, senderId: OWNER_SENDER, senderName: "owner", sentAt: Math.floor(Date.now() / 1000), text, imagePath, replyToMessageId: null });
+
+      return messageId;
+    }
+
+    await context.addCookies([{ name: cookie.slice(0, at), value: cookie.slice(at + 1), url: origin! }]);
+    await context.route(/\/api\/control$/, (route) => route.fulfill({ json: { reachable: true, ownerChatId: OWNER } }));
+    await context.route(new RegExp(`/api/rooms/${ROOM}/messages(\\?|$)`), (route) => {
+      const after = new URL(route.request().url()).searchParams.get("after");
+
+      return route.fulfill({ json: { messages: archive.filter((one) => after === null || Number(one.messageId) > Number(after)), judgements: [], hasMore: false } });
+    });
+    await context.route(new RegExp(`/api/rooms/${ROOM}/say$`), (route) => {
+      if (blocked) {
+        refused += 1;
+
+        return route.abort();
+      }
+
+      const text = String((route.request().postDataJSON() as { text?: unknown }).text ?? "");
+
+      sent.push(text);
+
+      return route.fulfill({ json: { messageId: files(text, null) } });
+    });
+    await context.route(new RegExp(`/api/rooms/${ROOM}/attach$`), (route) => {
+      if (blocked) return route.abort();
+
+      sent.push("picture");
+
+      return route.fulfill({ json: { sent: [{ name: "b.png", messageId: files("", `data/images/${ROOM}/kept.jpg`) }], failed: [], checking: [] } });
+    });
+    await context.route(new RegExp(`/api/images/${ROOM}/\\d+$`), (route) => route.fulfill({ body: PNG, contentType: "image/png" }));
+
+    try {
+      const page = await context.newPage();
+      // The rows after the earlier one: 1 the words, 2 the picture.
+      const rows = () => page.locator("[data-message]").evaluateAll((all) => all.slice(1).map((row) => (row.textContent?.includes("kept over a reload") ? 1 : row.querySelector("img") !== null ? 2 : 0)));
+
+      await page.goto(`${origin}/rooms/${ROOM}`, { waitUntil: "load", timeout: 60_000 });
+      await page.locator(`[data-message="m${earlier.messageId}"]`).waitFor({ timeout: 60_000 });
+
+      const box = page.locator("[data-composer-words]").first();
+
+      await box.fill("kept over a reload");
+      await box.press("Enter");
+      await page.locator('input[type="file"]').first().setInputFiles({ name: "b.png", mimeType: "image/png", buffer: PNG });
+      await page.locator("[data-picked]").first().waitFor();
+      await box.press("Enter");
+      await page.waitForFunction(() => document.querySelectorAll("[data-message]").length === 3, undefined, { timeout: 30_000 });
+
+      // Another try of the words, a rest after the picture's row first stood, so both lines have been written by now.
+      const tried = refused;
+
+      for (let waited = 0; refused === tried && waited < 30_000; waited += 100) await Bun.sleep(100);
+      expect(refused).toBeGreaterThan(tried);
+
+      await page.reload({ waitUntil: "load", timeout: 60_000 });
+      await page.waitForFunction(() => document.querySelectorAll("[data-message]").length === 3, undefined, { timeout: 60_000 });
+      expect(await rows()).toEqual([1, 2]);
+      expect(sent).toEqual([]);
+
+      blocked = false;
+      await page.waitForFunction(() => [...document.querySelectorAll("[data-message]")].every((row) => row.getAttribute("data-message")!.startsWith("m")), undefined, { timeout: 60_000 });
+      expect(sent).toEqual(["kept over a reload", "picture"]);
+      expect(await rows()).toEqual([1, 2]);
+    } finally {
+      await context.close();
+    }
+  }, 300_000);
 
   test("is not sent by the Enter that ends a Korean composition, and is by the Enter after it", async () => {
     const context = await browser!.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce" });

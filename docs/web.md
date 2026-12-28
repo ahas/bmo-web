@@ -5956,6 +5956,7 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
   The room screen is what sends, so lines left waiting in a room the reader moved away from go when that room
   is opened again.
   Files are kept apart from the line's state, so the state changing never writes a file again.
+  A failure to keep or read back the lines is written as one line of the console server's log.
 - **The saved copy** — each room's newest messages, as many as one page holds, are kept in that browser's IndexedDB
   apart from the lines on their way, under the login and the room. A copy is read only by the login and the build
   that wrote it, the rooms saved last are the ones kept, and a sign-in or a sign-out lets go of every other login's

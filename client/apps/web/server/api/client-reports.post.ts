@@ -11,7 +11,8 @@ const hearers = noticeHearers();
 // visible — written as one line of the console's log, so a browser that covers it is measured the next time it does
 // (docs/web.md, 「Layout fundamentals」). Only numbers of a known kind are taken; nothing is stored. A browser also
 // reports a unit's screen it could not open for not fitting this console, by the screen's name alone, which the
-// server judges itself (「Screens a unit brings」).
+// server judges itself (「Screens a unit brings」). A browser that could not keep or read back the lines on their way
+// reports the error, written as one line of the log (「Kept in the browser」).
 const NUMBERS = ["windowHeight", "visualHeight", "visualTop", "visualScale", "dynamicHeight", "footTop", "footBottom", "scrollY"] as const;
 
 export default defineEventHandler(async (event): Promise<{ ok: true }> => {
@@ -32,6 +33,17 @@ export default defineEventHandler(async (event): Promise<{ ok: true }> => {
     return { ok: true };
   }
 
+  const agent = (getRequestHeader(event, "user-agent") ?? "-").slice(0, 160);
+
+  if (body?.kind === "outbox-unkept" && (body.doing === "save" || body.doing === "load")) {
+    const room = typeof body.chatId === "number" && Number.isFinite(body.chatId) ? body.chatId : "-";
+    const reason = typeof body.reason === "string" ? body.reason.replace(/\s+/g, " ").slice(0, 200) : "-";
+
+    console.warn(`client report outbox-unkept by ${session.user?.name ?? "-"}: doing=${body.doing} chatId=${room} reason=${reason} agent=${agent}`);
+
+    return { ok: true };
+  }
+
   if (body?.kind !== "foot-covered") throw fail(400, wording("common.error.bad_action"));
 
   const read = NUMBERS.map((name) => {
@@ -39,7 +51,6 @@ export default defineEventHandler(async (event): Promise<{ ok: true }> => {
 
     return `${name}=${typeof value === "number" && Number.isFinite(value) ? Math.round(value * 100) / 100 : "-"}`;
   });
-  const agent = (getRequestHeader(event, "user-agent") ?? "-").slice(0, 160);
   // The boxes around the bar, each a tag with its top and height, written as they came and cut to a short line.
   const boxes = Array.isArray(body.boxes) ? body.boxes.filter((one): one is string => typeof one === "string").slice(0, 8).map((one) => one.slice(0, 60).replace(/\s/g, "")) : [];
 

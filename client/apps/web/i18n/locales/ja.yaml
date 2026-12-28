@@ -38,6 +38,7 @@ app:
     session_ended: ログインの有効期限が切れました。
   error:
     login_failed: ログインできませんでした。
+    cookie_refused: "ブラウザがログインを保存しませんでした。\nこのアドレスの Cookie 設定を確認してください。"
     wrong_credentials: ユーザー ID またはパスワードが正しくありません。
     machine_gone: "このアカウントのマシンが接続されていません。マシンを再接続するとログインできます。"
     accounts_down: アカウントサービスが応答しないため、現在ログインできません。

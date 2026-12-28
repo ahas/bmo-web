@@ -38,6 +38,7 @@ app:
     session_ended: Your sign-in has expired.
   error:
     login_failed: "Couldn't sign in."
+    cookie_refused: "Your browser didn't save the sign-in.\nCheck the cookie settings for this address."
     wrong_credentials: The username or password is incorrect.
     machine_gone: "This account's machine isn't connected. Reconnect the machine to sign in."
     accounts_down: "The account service isn't responding, so you can't sign in right now."

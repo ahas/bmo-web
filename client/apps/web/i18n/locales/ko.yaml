@@ -38,6 +38,7 @@ app:
     session_ended: 로그인이 만료되었습니다.
   error:
     login_failed: 로그인하지 못했습니다.
+    cookie_refused: "브라우저가 로그인을 저장하지 않았습니다.\n이 주소의 쿠키 설정을 확인해 주세요."
     wrong_credentials: 아이디 또는 비밀번호가 맞지 않습니다.
     machine_gone: "이 계정의 기기가 연결되어 있지 않습니다. 기기를 다시 연결하면 로그인할 수 있습니다."
     accounts_down: 계정 서비스가 응답하지 않습니다.

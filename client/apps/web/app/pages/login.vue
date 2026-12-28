@@ -91,7 +91,7 @@ definePageMeta({ layout: false });
 
 useVisibleShell();
 
-const { fetch: refreshSession, loggedIn } = useUserSession();
+const { fetch: refreshSession, loggedIn, session } = useUserSession();
 const signOut = useSignOut();
 const route = useRoute();
 const enrolAsked = useEnrolAsked();
@@ -147,9 +147,17 @@ interface LoginAnswer {
 }
 
 // Signed in: the session read, and the reader taken where they were going, or to the account's enrolment where their
-// organisation asks a second factor they do not hold yet.
+// organisation asks a second factor they do not hold yet. A session naming no user means the browser kept no cookie of
+// it, so the card stays and says so; one that could not be read says only that the sign-in failed.
 async function signedIn(answer: LoginAnswer): Promise<void> {
   await refreshSession();
+
+  if (!loggedIn.value) {
+    back();
+    failure.value = t(session.value === null ? "app.error.login_failed" : "app.error.cookie_refused");
+
+    return;
+  }
 
   if (answer.enrol === true) {
     enrolAsked.value = true;

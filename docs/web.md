@@ -791,6 +791,8 @@ nothing.
     still reads as the bot not answering and never as a login ended.
 - **The login screen says the login ended** when a tab was sent to it by one, in the warning colour
   above the fields, and says nothing when it was simply opened.
+- **A sign-in the browser kept no cookie of stays on the login screen,** at the password, saying the browser saved no
+  login and asking to check its cookie settings for the address.
 - **In the desktop app's window a sign-in connects this PC** (`docs/accounts.md`, 「Desktop pairing」). The screen
   asks the app for the pairing it holds open and sends its code with the sign-in, `desktopPairing`, and with the second
   factor's code where one is asked; the console's server hands it to the account service's sign-in and approves the

@@ -38,6 +38,7 @@ app:
     session_ended: 登录已过期。
   error:
     login_failed: 登录失败。
+    cookie_refused: "浏览器没有保存登录状态。\n请检查此网址的 Cookie 设置。"
     wrong_credentials: 用户名或密码不正确。
     machine_gone: "此账号的设备未连接。重新连接设备后即可登录。"
     accounts_down: 账号服务无响应，目前无法登录。

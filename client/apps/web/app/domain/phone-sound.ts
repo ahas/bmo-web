@@ -123,6 +123,8 @@ export function phoneSound(events: PhoneEvents, deps: PhoneDeps): PhoneSound {
   let calledOff = (): void => {};
   // Moves at every hold, so that the refusal of an earlier one changes nothing.
   let holds = 0;
+  // Whether the element was read sounding since it was last held, which a refused request leaves it no time for.
+  let sounded = false;
 
   const tell = (next: number): void => {
     level = next;
@@ -131,6 +133,7 @@ export function phoneSound(events: PhoneEvents, deps: PhoneDeps): PhoneSound {
   const read = (): void => {
     const heard = Math.min(1, peak() / KEPT_VALUE);
 
+    sounded ||= heard >= SILENT_BELOW;
     if (heard >= SILENT_BELOW && Math.abs(heard - level) > LEVEL_STEP) tell(heard);
 
     calledOff = deps.after(READ_MS, read);
@@ -149,6 +152,7 @@ export function phoneSound(events: PhoneEvents, deps: PhoneDeps): PhoneSound {
     const turn = ++holds;
 
     state = "held";
+    sounded = false;
     element.src = source;
     element.loop = true;
     // Refused, there is no request and the line sounds as it would without one.
@@ -170,6 +174,14 @@ export function phoneSound(events: PhoneEvents, deps: PhoneDeps): PhoneSound {
   element.addEventListener("pause", () => {
     // Told late, so one of our own finds the element playing again or no longer held.
     if (state !== "held" || !element.paused) return;
+
+    // Refused, as Android refuses a hidden page, so there is no request to answer and nothing to wait for.
+    if (deps.hidden() && !sounded) {
+      state = "idle";
+      drop();
+
+      return;
+    }
 
     state = "paused";
     calledOff();

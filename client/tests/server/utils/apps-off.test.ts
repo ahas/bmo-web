@@ -58,9 +58,9 @@ test("no manifest is asked until the table is read, a switched-off app never sta
   let close = () => {};
   let unheard = () => {};
 
-  // The plugin's one-second and one-minute waits are held for the test to fire.
+  // A stand-in timer takes none of the platform's overloads, hence the casts. The plugin's one-second and one-minute waits are held for the test to fire.
   globalThis.setTimeout = ((run: () => unknown, ms?: number) => (ms === 1_000 ? (retries.push(run), real.timeout(() => {}, 0)) : real.timeout(run, ms))) as typeof setTimeout;
-  globalThis.setInterval = ((run: () => void) => (minutes.push(run), real.timeout(() => {}, 0))) as unknown as typeof setInterval;
+  globalThis.setInterval = ((run: () => void) => (minutes.push(run), real.timeout(() => {}, 0))) as typeof setInterval;
   console.error = (...said: unknown[]) => {
     logged.push(said);
     failed.resolve();
@@ -74,7 +74,7 @@ test("no manifest is asked until the table is read, a switched-off app never sta
   };
 
   try {
-    const plugin = (await import("../../../apps/web/server/plugins/console-manifests")).default as unknown as (nitro: unknown) => void;
+    const plugin = (await import("../../../apps/web/server/plugins/console-manifests")).default as (nitro: object) => void;
     const heard: string[] = [];
     const read = Promise.withResolvers<void>();
 

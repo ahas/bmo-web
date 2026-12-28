@@ -65,7 +65,7 @@ test("switching an app off ends its open stream at once, and switching it on ope
   Object.assign(globalThis, { defineNitroPlugin: (plugin: unknown) => plugin });
 
   try {
-    const plugin = (await import("../../../apps/web/server/plugins/bundle-events")).default as unknown as (nitro: unknown) => void;
+    const plugin = (await import("../../../apps/web/server/plugins/bundle-events")).default as (nitro: object) => void;
 
     attachBundles([]);
     plugin({ hooks: { hook: (_: string, run: () => void) => void (close = run) } });

@@ -10009,7 +10009,8 @@ by the agency for them; the console decides none of it.
   the BMO's settings dialog; every other row's cell is —.
 - **지침** is the page's second tab, the organisation's instructions read only and then **내 지침**: 모든 에이전트, the text every agent of the reader's is given, 지침 없음 where none stands, changed by
   변경; each agent's own text stands in its row's 내 지침 cell and is changed in that row's settings. Each is one text of
-  several lines held to the agency's ceiling, its count shown under it, and its save writes the instructions whole. Withheld, the row and the cells stand
+  several lines held to the agency's ceiling, its count shown under it; its form reads the text again as it opens, and its save changes that text
+  alone, every other staying as it stands then. Withheld, the row and the cells stand
   disabled and a line saying `내 지침: 조직에서 관리 · {unit}`; what the
   reader wrote stays kept and is given to no agent until it is allowed again.
 - **스킬·MCP**, on each of the reader's supervisors and each agent they hold, opens what that agent is given beyond its

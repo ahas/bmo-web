@@ -19,7 +19,7 @@ const PERSONAL_TEXT_KIND = "agency.personal-instructions.text";
 import type { DecidedBy } from "#shared/organisation-agents";
 import type { DeclarationGroup } from "#shared/organisation-supply";
 import type { RoleSessions } from "#shared/axes";
-import type { InstructedAgent, OwnAgentChange, OwnAgentSettings, OwnAgentView, OwnAgentsView, OwnInstructionsView, OwnModel, OwnOrigin, OwnOrigins, OwnPermission, OwnProvider, OwnRoad, OwnRolePreset, OwnRoleView } from "#shared/own-agents";
+import type { InstructedAgent, OwnAgentChange, OwnAgentSettings, OwnAgentView, OwnAgentsView, OwnInstructionsChange, OwnInstructionsView, OwnModel, OwnOrigin, OwnOrigins, OwnPermission, OwnProvider, OwnRoad, OwnRolePreset, OwnRoleView } from "#shared/own-agents";
 
 // The reader's own agents and instructions (docs/web.md, 「System and organisation」, the agents tab at the reader's own node;
 // the agency's `docs/api.md`, 「own-agents」): asked of the agency as `service:web` for the account the
@@ -370,11 +370,14 @@ export async function ownInstructions(signed: SignedIn): Promise<OwnInstructions
   return await instructionsOf(await agencyRoute<AgencyInstructions>("GET", `/own-instructions/${accountOf(signed)}`, undefined, CALL));
 }
 
-/** The reader's own instructions written whole. */
-export async function setOwnInstructions(signed: SignedIn, all: string | null, agents: Record<string, string>): Promise<OwnInstructionsView> {
+/** The reader's own instructions changed: what the change names is laid over what stands now. */
+export async function setOwnInstructions(signed: SignedIn, change: OwnInstructionsChange): Promise<OwnInstructionsView> {
   // The agency judges them against the agents the person may give them to, and the console writes them on the person's
   // own link of its chain, which the agency asks again on its next read.
   const account = accountOf(signed);
+  const held = await ownInstructions(signed);
+  const all = change.all === undefined ? held.all : change.all?.trim() || null;
+  const agents = Object.fromEntries(Object.entries({ ...held.agents, ...change.agents }).flatMap(([agent, text]) => (text?.trim() ? [[agent, text]] : [])));
   const judged = await agencyRoute<{ value: unknown }>("POST", `/own-instructions/${account}/judge`, { all, agents }, CALL);
 
   await setChainValue(PERSONAL_TEXT_KIND, `person:${account}`, judged.value, { key: String(account) }, { judged: true });

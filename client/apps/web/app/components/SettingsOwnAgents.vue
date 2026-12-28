@@ -78,7 +78,7 @@
           <!-- The row's settings button first, then its own presses. -->
           <template #actions-cell="{ row }">
             <span :class="CELL_TEXT" class="flex-row items-center justify-end gap-1 pe-2">
-              <IconButton size="sm" icon="i-material-symbols-settings-outline" :label="$t('agents.aria.settings_of', { name: rowName(row.original) })" :disabled="busy !== ''" @click="openSettings(row.original)" />
+              <IconButton size="sm" icon="i-material-symbols-settings-outline" :label="$t('agents.aria.settings_of', { name: rowName(row.original) })" :loading="opening === rowAgentName(row.original)" :disabled="busy !== '' || opening !== ''" @click="void openSettings(row.original)" />
               <template v-if="row.original.kind === 'supervisor'">
                 <UDropdownMenu :items="supervisorItems(row.original.supervisor)" :content="{ align: 'end' }">
                   <UButton color="neutral" variant="ghost" size="sm" icon="i-material-symbols-more-vert" :aria-label="$t('common.aria.menu_of', { name: row.original.supervisor.label })" />
@@ -322,6 +322,7 @@ const administrator = useAdministrator();
 const sectionAccess = useSectionAccess();
 const readsSupervisors = computed(() => administrator.value || mayRead(sectionAccess.value, "supervisors"));
 const settingsOf = ref("");
+const opening = ref("");
 const ownInstruction = useTemplateRef<{ refused: boolean }>("ownInstruction");
 const settingsOpen = ref(false);
 const sessionAsk = ref<AgentSessionAsk | null>(null);
@@ -518,7 +519,12 @@ const rowAt = ref<string | null>(null);
 const rowFor = computed(() => agentRows.value.find((row) => row.agent.name === rowAt.value) ?? null);
 const rowOpen = ref(false);
 
-function openSettings(row: Row): void {
+// The dialog starts from the instruction as it stands now, which an agent may have changed since the page was read.
+async function openSettings(row: Row): Promise<void> {
+  opening.value = rowAgentName(row);
+  await readInstructions();
+  opening.value = "";
+
   if (row.kind === "supervisor") {
     settingsOf.value = row.supervisor.name;
     settingsOpen.value = true;
@@ -546,18 +552,9 @@ async function saveRow(changed: OwnAgentChange, instruction: string | undefined)
 
 // --- The reader's instruction to one agent ---
 
-// One agent's instruction written into the instructions, sent whole; an empty text leaves it none.
+// One agent's instruction saved alone; an empty text leaves it none.
 async function writeInstruction(agent: string, words: string): Promise<void> {
-  const held = instructions.value;
-
-  if (held === null) return;
-
-  const agents = { ...held.agents };
-
-  if (words === "") delete agents[agent];
-  else agents[agent] = words;
-
-  instructions.value = await $fetch<OwnInstructionsView>("/api/account/own-instructions", { method: "PUT", body: { all: held.all, agents } });
+  instructions.value = await $fetch<OwnInstructionsView>("/api/account/own-instructions", { method: "PUT", body: { agents: { [agent]: words === "" ? null : words } } });
 }
 
 defineExpose({

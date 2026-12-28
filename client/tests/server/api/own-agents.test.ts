@@ -10,13 +10,28 @@ import { wording } from "../../../apps/web/shared/wording";
 
 Object.assign(globalThis, await import("../../../apps/web/server/utils/own-agents"));
 
+// The instructions as they stand, which an agent may change behind the page.
+const stored: { all: string | null; agents: Record<string, string> } = { all: null, agents: {} };
+
+const accounts = standIn("WEB_SERVER", (call) => {
+  if (call.path === "/chain/kinds") return answer({ kinds: [{ key: "agency.personal-instructions.text", declaredBy: "unit-a" }] });
+
+  Object.assign(stored, call.body?.value ?? { all: null, agents: {} });
+
+  return answer({});
+});
+
 // An agent named by a refusal's code is refused with it.
 const agency = standIn("AGENCY", (call) => {
+  if (call.path === "/own-instructions/1") return answer({ allowed: { allowed: true }, ...stored });
+  if (call.path === "/own-instructions/1/judge") return answer({ value: call.body });
+
   const agent = call.path.split("/").pop();
 
   return agent === "worker-u1" ? answer({}) : answer({ code: agent, error: "refused" }, 403);
 });
 
+const saveInstructions = await routeOf<unknown>(import("../../../apps/web/server/api/account/own-instructions.put"));
 const change = await routeOf<unknown>(import("../../../apps/web/server/api/account/own-agents/[name].patch"));
 
 const globals: Record<string, unknown> = globalThis;
@@ -63,5 +78,19 @@ describe("an own agent's change", () => {
     ] as const) {
       expect(await send(code, { prompt: "text" })).toMatchObject({ status: 403, message: wording(key) });
     }
+  });
+});
+
+describe("a save of the reader's own instructions", () => {
+  test("keeps another text changed after the page was read", async () => {
+    Object.assign(stored, { all: "Changed since.", agents: { "agent-a": "Old.", "agent-b": "Also changed since." } });
+    accounts.asked.length = 0;
+
+    expect((await asked(saveInstructions, { body: { agents: { "agent-a": "New." } } })).status).toBe(200);
+    expect(stored).toEqual({ all: "Changed since.", agents: { "agent-a": "New.", "agent-b": "Also changed since." } });
+
+    expect((await asked(saveInstructions, { body: { all: "Mine." } })).status).toBe(200);
+    expect((await asked(saveInstructions, { body: { agents: { "agent-a": null } } })).status).toBe(200);
+    expect(stored).toEqual({ all: "Mine.", agents: { "agent-b": "Also changed since." } });
   });
 });

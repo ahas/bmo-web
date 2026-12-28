@@ -1,19 +1,25 @@
+import { isRecord } from "#shared/answer-values";
 import { wording } from "#shared/wording";
 
 import { setOwnInstructions } from "../../utils/own-agents";
 
-import type { OwnInstructionsView } from "#shared/own-agents";
+import type { OwnInstructionsChange, OwnInstructionsView } from "#shared/own-agents";
 
-// The reader's own instructions written whole: `all`, a text or null, and `agents`, a text by an agent's name
-// (docs/web.md, 「Settings」, the own-agents section).
+const isText = (value: unknown): value is string | null => value === null || typeof value === "string";
+const isTexts = (value: unknown): value is Record<string, string | null> => isRecord(value) && Object.values(value).every(isText);
+
+// A change of the reader's own instructions: `all`, and `agents` by an agent's name, each a text, or null or an empty
+// one to remove it; what the body does not name stays (docs/web.md, 「Settings」, the own-agents section).
 export default defineEventHandler(async (event): Promise<OwnInstructionsView> => {
-  const body = await readBody<{ all?: unknown; agents?: unknown }>(event).catch(() => ({}) as { all?: unknown; agents?: unknown });
-  const all = body?.all === null || body?.all === undefined ? null : body.all;
-  const agents = body?.agents ?? {};
+  const body: unknown = await readBody(event).catch(() => null);
 
-  if ((all !== null && typeof all !== "string") || typeof agents !== "object" || agents === null || Array.isArray(agents)) throw fail(400, wording("organization.error.bad_request"));
+  if (!isRecord(body)) throw fail(400, wording("organization.error.bad_request"));
 
-  const texts = Object.fromEntries(Object.entries(agents).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim() !== ""));
+  const { all, agents = {} } = body;
 
-  return await setOwnInstructions(await signedInUser(event), typeof all === "string" && all.trim() !== "" ? all : null, texts);
+  if (!(all === undefined || isText(all)) || !isTexts(agents)) throw fail(400, wording("organization.error.bad_request"));
+
+  const change: OwnInstructionsChange = { agents, ...(all === undefined ? {} : { all }) };
+
+  return await setOwnInstructions(await signedInUser(event), change);
 });

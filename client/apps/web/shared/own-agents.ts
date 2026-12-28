@@ -167,6 +167,12 @@ export interface InstructedAgent {
 }
 
 /** The reader's own instructions (`GET /api/account/own-instructions`). */
+// A save of the reader's own instructions: a text absent here stays as it is, and null or an empty one removes it.
+export interface OwnInstructionsChange {
+  all?: string | null;
+  agents?: Record<string, string | null>;
+}
+
 export interface OwnInstructionsView {
   allowed: OwnPermission;
   all: string | null;

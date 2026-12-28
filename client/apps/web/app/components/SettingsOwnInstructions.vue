@@ -25,7 +25,7 @@
         <template #description>
           <span class="line-clamp-3 whitespace-pre-wrap text-sm wrap-anywhere" :class="instructions.all === null ? 'text-muted' : 'text-default'">{{ instructions.all ?? $t("org_agents.label.instructions_none") }}</span>
         </template>
-        <UButton color="neutral" variant="outline" :label="$t('account.action.change')" :disabled="!instructions.allowed.allowed || saving" @click="open" />
+        <UButton color="neutral" variant="outline" :label="$t('account.action.change')" :loading="reading" :disabled="!instructions.allowed.allowed || saving || reading" @click="void open()" />
       </SettingsRow>
     </SettingsGroup>
 
@@ -79,24 +79,24 @@ async function read(): Promise<void> {
   }
 }
 
-function open(): void {
+// The form starts from the text as it stands now, which an agent may have changed since the page was read.
+async function open(): Promise<void> {
+  await read();
+  if (instructions.value === null) return;
+
   draft.value = instructions.value?.all ?? "";
   saveFailure.value = "";
   editing.value = true;
 }
 
-// The instructions written whole, every agent's replaced.
+// Every agent's text alone is saved; each agent's own stays as it is.
 async function save(): Promise<void> {
-  const held = instructions.value;
-
-  if (held === null) return;
-
   const text = draft.value.trim();
 
   saving.value = true;
   saveFailure.value = "";
   try {
-    instructions.value = await $fetch<OwnInstructionsView>("/api/account/own-instructions", { method: "PUT", body: { all: text === "" ? null : text, agents: held.agents } });
+    instructions.value = await $fetch<OwnInstructionsView>("/api/account/own-instructions", { method: "PUT", body: { all: text === "" ? null : text } });
     editing.value = false;
   } catch (error) {
     saveFailure.value = failureText(error, t("own_agents.error.failed"));

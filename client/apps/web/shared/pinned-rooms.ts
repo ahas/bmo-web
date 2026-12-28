@@ -172,7 +172,7 @@ function groupUnder(places: readonly RoomPlace[], at: number): string | null {
 
 /**
  * What a carried row changes where it is set down, or null where it changes nothing. It takes the run of the row whose
- * place it takes, save that a row moved up onto a group's head lands above the head, in the run over it. A row landing
+ * place it takes, save that a row moved up onto a group's head, or onto the line under the groups, lands above it, in the run over it. A row landing
  * in the pinned run is pinned in front of the row it lands above; one carried out of that run is let go, and leaves its
  * group too where it lands among the rooms in none. The rooms of a group or of none keep no order of the reader's own.
  * A group's head carried moves the group.
@@ -189,7 +189,8 @@ export function carriedChange(places: readonly RoomPlace[], from: number, to: nu
     return before === groupUnder(places, from) ? null : { layout: { kind: "reorder", list: "roomGroups", id: row.group, before } };
   }
 
-  const target = runOf(onto.kind === "group" && from > to ? (places[to - 1] ?? onto) : onto);
+  const head = onto.kind === "group" || (onto.kind === "none" && onto.run === "rest");
+  const target = runOf(head && from > to ? (places[to - 1] ?? onto) : onto);
   const { room } = row;
 
   if (target.pinned) {

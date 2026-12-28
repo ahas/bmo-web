@@ -191,6 +191,7 @@ import { featuredScreens, namedWhenFolded, roomItems, SCREENS, folderMenus, scre
 import { namedBy, withReadNames } from "~/domain/own-screen-names";
 import { useReadScreenNames } from "~/domain/own-screen-readings";
 import { SIDEBAR_GROUP, SIDEBAR_WIDTH } from "~/domain/sidebar-width";
+import { useListedScreens } from "~/domain/listed-screens";
 import { useLiveSidebarLayout, useSidebarLayout } from "~/domain/sidebar-layout";
 import { useSidebarUnread } from "~/domain/sidebar-unread";
 import { sameKept, sameRowsKept } from "~/domain/same-kept";
@@ -292,13 +293,11 @@ onMounted(() => nextTick(openAskedTodo));
 // Whether the sidebar stands folded. The menu's rows are built from it: a folded row is its icon
 // alone, and a mark it carries is drawn over that icon rather than given a cell of its own.
 const sidebarFolded = ref(false);
-// The console's own screens stand as the deployment's features leave them (docs/web.md, 「The console's features」).
 // The list is followed as it stands, so a login's screens, read as it signs in while this shell already stands,
 // stand in the sidebar, the search and the user menu at once (docs/web.md, 「Access」).
-const features = useConsoleFeatures();
 // This shell stands for the platform administrator, whose member layouts never serve: a deployment's feature leaves
 // no screen out of it that the administrator keeps (docs/web.md, 「The console's features」).
-const screens = computed(() => screensWithBundles(bundles.value, featuredScreens(features.value, SCREENS, true)));
+const screens = useListedScreens(bundles, true);
 // The rooms, each with how many of its messages the reader has not read, read again whenever a message lands in one
 // of them (docs/web.md, 「Sidebar」). A room's session is titled and ranked by the same list.
 const { data: rooms, status: roomsStatus, error: roomsError } = useRoomList();

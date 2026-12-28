@@ -45,9 +45,9 @@ import { ORGANIZATION_PATH, PLATFORM_NODE } from "../../../apps/web/shared/paths
 // 「System and organisation」).
 
 describe("the settings dialog", () => {
-  test("shows a member their account, authentication, sign-in record, shared information, machine, own apps, messengers, voice, skills, theme and palette, and the administrator the notifications and the player too", () => {
-    expect(sectionsFor(false, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "personal-apps", "voice", "skills", "theme", "palette"]);
-    expect(sectionsFor(true, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "personal-apps", "voice", "skills", "theme", "palette", "notifications", "briefing"]);
+  test("shows a member their account, authentication, sign-in record, shared information, machine, own apps, messengers, voice, skills, theme, palette and sidebar, and the administrator the notifications and the player too", () => {
+    expect(sectionsFor(false, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "personal-apps", "voice", "skills", "theme", "palette", "sidebar"]);
+    expect(sectionsFor(true, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "personal-apps", "voice", "skills", "theme", "palette", "sidebar", "notifications", "briefing"]);
   });
 
   test("shows the desktop app's section only in the app's window, to every reader", () => {
@@ -55,7 +55,7 @@ describe("the settings dialog", () => {
       expect(sectionsFor(administrator, user).map((section) => section.key)).not.toContain("desktop");
       expect(sectionsFor(administrator, user, true).map((section) => section.key)).toContain("desktop");
     }
-    expect(sectionsFor(false, true, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "desktop", "personal-apps", "voice", "skills", "theme", "palette"]);
+    expect(sectionsFor(false, true, true).map((section) => section.key)).toEqual(["account", "authentication", "sign-ins", "messengers", "shared-info", "machine", "desktop", "personal-apps", "voice", "skills", "theme", "palette", "sidebar"]);
   });
 
   test("shows no machine and no own apps to a login with no user, which holds no machine and made nothing", () => {

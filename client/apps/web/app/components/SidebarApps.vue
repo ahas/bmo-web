@@ -67,41 +67,45 @@
         </template>
       </SortableList>
 
-      <template v-if="stood.menus.hidden.items.length > 0">
-        <UChip v-if="collapsed" class="self-center" :show="stood.menus.hidden.count > 0" inset>
-          <IconButton
-            size="sm"
-            :icon="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'"
-            :label="hiddenNamed"
+      <div class="flex min-w-0" :class="collapsed ? 'flex-col items-center' : 'mt-2 items-center gap-1'">
+        <template v-if="stood.menus.hidden.items.length > 0">
+          <UChip v-if="collapsed" :show="stood.menus.hidden.count > 0" inset>
+            <IconButton
+              size="sm"
+              :icon="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'"
+              :label="hiddenNamed"
+              :aria-expanded="hiddenOpen"
+              @click="hiddenOpen = !hiddenOpen"
+            />
+          </UChip>
+          <button
+            v-else
+            type="button"
+            class="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 text-start text-sm text-muted hover:bg-elevated hover:text-highlighted active:bg-accented focus-inset"
             :aria-expanded="hiddenOpen"
             @click="hiddenOpen = !hiddenOpen"
-          />
-        </UChip>
-        <button
-          v-else
-          type="button"
-          class="mt-2 flex h-8 min-w-0 items-center gap-1.5 rounded-md px-2.5 text-start text-sm text-muted hover:bg-elevated hover:text-highlighted active:bg-accented focus-inset"
-          :aria-expanded="hiddenOpen"
-          @click="hiddenOpen = !hiddenOpen"
-        >
-          <UIcon :name="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'" class="size-5 shrink-0" />
-          <span class="min-w-0 flex-1 truncate">{{ hiddenLabel }}</span>
-          <UBadge v-if="stood.menus.hidden.count > 0" v-bind="COUNT_BADGE" color="primary" :label="unreadLabel(stood.menus.hidden.count) ?? String(stood.menus.hidden.count)" />
-        </button>
-        <UNavigationMenu
-          v-if="hiddenOpen"
-          class="opacity-60"
-          :aria-label="$t('screens.label.hidden_apps')"
-          :items="appRows(collapsed ? namedWhenFolded(stood.menus.hidden.folded, true) : stood.menus.hidden.items)"
-          :collapsed="collapsed"
-          tooltip
-          orientation="vertical"
-        >
-          <template #read-name-label="{ item }">
-            <SidebarReadName :name="String(item.label)" :original="item.original" />
-          </template>
-        </UNavigationMenu>
-      </template>
+          >
+            <UIcon :name="hiddenOpen ? 'i-material-symbols-visibility-off-outline' : 'i-material-symbols-visibility-outline'" class="size-5 shrink-0" />
+            <span class="min-w-0 flex-1 truncate">{{ hiddenLabel }}</span>
+            <UBadge v-if="stood.menus.hidden.count > 0" v-bind="COUNT_BADGE" color="primary" :label="unreadLabel(stood.menus.hidden.count) ?? String(stood.menus.hidden.count)" />
+          </button>
+        </template>
+        <span v-if="!collapsed && stood.menus.hidden.items.length === 0" class="flex-1" />
+        <IconButton size="sm" icon="i-material-symbols-tune" :label="$t('screens.action.arrange_sidebar')" @click="arrange" />
+      </div>
+      <UNavigationMenu
+        v-if="hiddenOpen && stood.menus.hidden.items.length > 0"
+        class="opacity-60"
+        :aria-label="$t('screens.label.hidden_apps')"
+        :items="appRows(collapsed ? namedWhenFolded(stood.menus.hidden.folded, true) : stood.menus.hidden.items)"
+        :collapsed="collapsed"
+        tooltip
+        orientation="vertical"
+      >
+        <template #read-name-label="{ item }">
+          <SidebarReadName :name="String(item.label)" :original="item.original" />
+        </template>
+      </UNavigationMenu>
     </div>
     <PointMenu ref="menu" @update:open="lift.menuOpened" />
     <FolderDialog v-model:asked="asked" />
@@ -121,6 +125,7 @@ import { newFolderId } from "~/domain/folder-dialog";
 import { useHeldMenuLift } from "~/domain/held-menu";
 import { COUNT_BADGE, countText } from "~/domain/numbers";
 import { unreadLabel } from "~/domain/room-list";
+import { openSettings, useSettings } from "~/domain/settings-dialog";
 import { folderName, namedWhenFolded } from "~/domain/screens";
 import { foldedFolder } from "~/domain/folded-folder";
 
@@ -136,6 +141,8 @@ const props = defineProps<{ menus: AppMenus; layout: SidebarLayoutBook; collapse
 const { t } = useI18n();
 const askFirst = useConfirm();
 const { folds, setFold } = useAppFolds();
+const settings = useSettings();
+const arrange = () => openSettings(settings, "sidebar");
 
 // What is drawn stands still while a row is in the reader's hand, whatever is read meanwhile.
 const { value: stood, hold } = useCarryHold(() => ({ menus: props.menus, folds: folds.value }));

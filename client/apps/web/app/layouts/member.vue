@@ -91,6 +91,7 @@ import { namedBy, withReadNames } from "~/domain/own-screen-names";
 import { useReadScreenNames } from "~/domain/own-screen-readings";
 import { useConsoleFeatures } from "~/domain/console-features";
 import { SIDEBAR_GROUP, SIDEBAR_WIDTH } from "~/domain/sidebar-width";
+import { useListedScreens } from "~/domain/listed-screens";
 import { useLiveSidebarLayout, useSidebarLayout } from "~/domain/sidebar-layout";
 import { sameKept } from "~/domain/same-kept";
 import { useSidebarUnread } from "~/domain/sidebar-unread";
@@ -202,9 +203,7 @@ async function roomOpened(room: RoomAdded): Promise<void> {
   await navigateTo(`/rooms/${room.chatId}`);
 }
 const signedUser = useSignedUser();
-const screens = computed(() =>
-  screensWithBundles(bundles.value, featuredScreens(features.value)).filter((screen) => memberListsScreen(screen, access.value, accessReady.value, signedUser.value !== null))
-);
+const screens = useListedScreens(bundles, false);
 // The counts the bundles declare, read for this reader while the sidebar stands (docs/web.md, 「Sidebar」).
 const unread = useSidebarUnread(rooms);
 // The reader's own screens whose words carry no name in their language, named by its reading (docs/web.md, 「Sidebar」).

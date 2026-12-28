@@ -1193,8 +1193,11 @@ screens:
     folder_colour_pink: "Pink"
     room_group: "Group"
     ungrouped_rooms_none: "No rooms outside a group"
+    ungrouped: "No group"
+    show_agents: "Show agents"
   placeholder:
     find: "Find a screen, room or agent"
+    find_agent: "Find an agent"
   status:
     agents_loading: Loading agents…
     disconnected: Disconnected
@@ -1205,6 +1208,7 @@ screens:
     rooms_loading: Loading rooms…
     room_grouped: "Put room {name} into group {group}."
     room_ungrouped: "Took room {name} out of its group."
+    sidebar_layout_loading: "Loading the sidebar arrangement…"
   action:
     read_screen_again: Reload
     show_hidden_apps: "Show hidden apps"
@@ -1219,6 +1223,8 @@ screens:
     leave_group: "Remove from group"
     group_edit: "Name and colour"
     group_menu: "Menu of group {name}"
+    arrange_sidebar: "Arrange sidebar"
+    reset_sidebar: "Reset to the start"
   error:
     agents_failed: "Couldn't load agents"
     bad_screen_name: Invalid screen name.
@@ -1233,10 +1239,15 @@ screens:
     sidebar_layout_shape: "The sidebar change is not a valid request."
     sidebar_layout_too_large: "Up to {folders} folders and as many groups, {entries} entries in one list and {name} characters in a name."
     tab_state_too_large: The tab state is too large.
+    sidebar_layout_read: "Couldn't read the sidebar arrangement."
   aria:
     room_typing: Typing
     room_unread: "{count} unread messages"
     screen_unread: "{name}: {count} unread"
+    folder_sorting: "Sorting of folder {name}"
+    app_folder: "Folder of {name}"
+    room_group: "Group of {name}"
+    show_named: "Show {name}"
   title:
     folder_edit: "Folder name and colour"
     folder_new: "New folder"
@@ -1244,9 +1255,11 @@ screens:
     group_edit: "Group name and colour"
     group_new: "New group"
     group_delete: "Delete this group?"
+    sidebar_reset: "Reset the sidebar?"
   message:
     folder_delete: "Its apps go back to their default folders."
     group_delete: "Its rooms go back to the room list."
+    sidebar_reset: "Folders, groups, hidden apps and shown agents go back to the start. Pinned rooms stay."
 todo:
   error:
     workspace_at_work: "A job is at work, so the workspace cannot be cleaned."
@@ -1763,6 +1776,7 @@ settings:
   title:
     settings: Settings
   label:
+    sidebar: "Sidebar"
     tab_agent_voices: "Agent voices"
     supervisor: Supervisor
     col_facts: "Specs"

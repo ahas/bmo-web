@@ -49,6 +49,7 @@ function signedInVisits(company: number): Visit[] {
   return [
     ...[...harnessScreens(), `/rooms/${ROOM}`, `/rooms/${RECORD_ROOM}`, "/agents/agent-a"].map((address) => ({ address, tails: address === "/monitor" })),
     { address: "/?settings=account", ready: '[role="dialog"]' },
+    { address: "/?settings=sidebar", ready: '[role="dialog"]' },
     ...organizationVisits(company)
   ];
 }

@@ -1280,6 +1280,8 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   four shapes — solid, outline, soft and subtle — stays the shape it is: the solid badge's fill darkens
   under its white word, the others' words darken on their own tint. The dark theme's steps already read
   and are left as they are.
+- **A folder or group of the sidebar is marked in one of eight colours or in none,** each drawn at its 700 shade
+  in the light theme and its 400 in the dark one, on its mark alone.
 - A check paints every colour in every shape on each surface a badge is read on — the page, the muted
   one and the elevated one a card or a hovered row lays under it — in both themes, and measures the words
   as the browser drew them. The accented surface is only a press, and no badge is read on it.
@@ -1942,24 +1944,32 @@ Four groups.
     each reader, where their role places it: a platform administrator never meets a member's entry of it. The
     console keeps no list of addresses of its own for a screen a unit brings, so a unit moves its screen by its
     manifest alone.
-  - **Within a section the screens stand by the name the reader sees,** compared as English collation compares
-    them: names in Latin letters first, a to z with case set aside, then names in Hangul, ㄱ to ㅎ. A screen a
-    unit brings is ordered by the name its manifest gives it, so where a unit renames its screen it moves to its
-    new place.
-  - **A section shows only what the reader may open.** The sidebar filters before it groups, so a screen a reader
-    may not open stays hidden as 「Access」 says, and a section left with no screen does not stand, heading and
-    all; a member who opens no screen at all has neither heading. A heading is a row of words alone, as the
-    agents' and the rooms' headings are: it leads nowhere and is skipped by the keyboard.
-  - **Each section is a group of the sidebar's own,** parted from the next by the same space the sidebar leaves
-    between the rooms and the agents, and named by its heading as a navigation landmark. Folded to icons, the
-    headings go as every heading does, and that space alone parts the sections.
+  - **Each section is a folder of the reader's own arrangement** (`docs/accounts.md`, 「A person's sidebar
+    arrangement」). The three folders 시스템 서비스, 애플리케이션 and 내 앱 always stand as the places new screens arrive
+    in; the reader renames and colours them, makes folders of their own, moves screens between folders, orders the
+    folders, and hides screens. A screen no folder lists stands in the folder of its section.
+  - **A folder's head** carries the press that folds it, a mark in its colour, its name, the sum of the counts of
+    the screens it shows whether it stands open or folded, and a menu: its name and colour, how it orders its
+    screens, and for a folder of the reader's own its deletion, asked first, which returns its screens to their
+    folders of section. Which folders are folded is remembered by that browser.
+  - **A folder orders its screens by the name the reader sees** until the reader moves one in it, from when it keeps
+    their order; its menu chooses either. Names are compared as English collation compares them: Latin letters
+    first, a to z with case set aside, then Hangul, ㄱ to ㅎ.
+  - **A folder shows only what the reader may open.** A folder of section with no screen to show does not stand; a
+    folder of the reader's own stands empty.
+  - **A screen is moved by its handle,** a head carrying its folder and a row carrying its screen, an app let go on
+    a folded head going into it; or by a right press or a held finger on it, whose menu hides it or moves it to
+    another folder or a new one.
+  - **Hidden screens stand under 숨긴 앱 보기** at the foot of the folders, which carries the sum of their counts and
+    shows them dimmed. The search still finds them, and their counts and notices are unchanged. Beside it an icon
+    button opens the settings' 사이드바 section (「Settings」).
+  - **Folded to icons,** an open folder stands its screens' marks and a folded one a single folder mark, dotted while
+    something in it is new, whose screens open beside it.
   - DB, document viewer, agent management, monitor and 플랫폼 are the console's own and
     stand unless the deployment's features leave one out (「The console's features」), the 플랫폼 entry standing
     in the administrator's shell whatever the features say; the screens units bring stand only while their unit answers its manifest, under the manifest's
     own name and icon (「Screens a unit brings」). The monitor's second tab is the card board, `/cards` leading
     there; `/live` leads to the reader's own agents at 나 (「내 에이전트」).
-  - This group does not fold — its sections are flat lists of screens with no branch to fold, and the fold the
-    sidebar remembers is only the agent group's below.
   - **A screen a unit brings may carry a count its manifest declares** (bmo-ui's `docs/console-bundles.md`, the
     sidebar count): the console reads it from its own server, as the contract has it read, never as a call from
     whatever bundle's page is open. The sidebar asks the
@@ -2082,8 +2092,14 @@ Four groups.
     (「A room given another number」).
   - **A right press or a held finger on a room opens that room's menu** (「A room's menu in a room list」), the same
     menu the room-list screen and the home screen's rooms open.
-  - **Two pinned orders stand above the rest: the one for everyone first, then the reader's own,** then every other
-    room in the order above, a room standing in one place only.
+  - **The reader's room groups stand under 고정됨, above every other room,** each a head like a folder's with its
+    rooms under it in the order the room list stands them in, and the count of their unread messages. A group is
+    made by letting one room go on another, from a room's menu, or in the settings; a group of one room or none
+    stands until it is deleted, which returns its rooms to the list. A pinned room stands under 고정됨 alone and
+    keeps its group, to which it returns when let go from the menu. A room let go on a group's head or on a room in
+    it goes into the group, and one carried among the rooms in no group leaves its own.
+  - **Two pinned orders stand above the rest: the one for everyone first, then the reader's own,** then the reader's
+    groups and every other room in the order above, a room standing in one place only.
   - **The rooms pinned for everyone** are one setting the receiver keeps, a list of room numbers (the receiver's
     `docs/store.md`, `console_pinned_rooms`), so a room renamed keeps its place and a number the receiver no longer
     has is passed over. The console reads it through the receiver's room list, each room's `pinned`. The
@@ -2225,6 +2241,8 @@ Four groups.
     item, where the menu would otherwise read its rows' openness once, as the region first stands. The agent
     branches carry it, so the console decides which agent rows stand open.
   - No id stands twice anywhere on a console screen.
+- **The reader chooses which agents the sidebar shows,** each agent and the whole block, in the settings' 사이드바
+  section; a branch with no agent to show does not stand. The search finds every agent all the same.
 - The sidebar lists no nodes.
 - Folded, only icons and the rooms' own photos remain — a screen is one of a kind and stands as its
   icon, a room is an identity and stands as its own picture or letter, and an agent branch stands as
@@ -2449,7 +2467,7 @@ Four groups.
 - **Where a list stands an order the reader changes, it is the layer's sortable list** (`SortableList`, bmo-ui's
   `docs/components.md`, 「Sortable lists」), carried by the drag handle at each row's left (`SortableHandle`): the
   keys of one provider in an API key's settings, a repository's **먼저 읽을 문서**, an organisation's
-  catalogue, a row's **경로**, the queue lines of the TODO panel, and the sidebar's rooms (「Sidebar」). What a row is
+  catalogue, a row's **경로**, the queue lines of the TODO panel, and the sidebar's folders, apps and rooms (「Sidebar」). What a row is
   stays at the row's end: its switch, its menu, its own controls. The reader's gateway keys are ordered within their
   provider alone, and a key is carried no other provider's place. The handle stands compact, its 16px mark in a 24px
   box, the least a finger presses, so a row keeps the density it has without one.
@@ -2469,7 +2487,9 @@ Four groups.
   accounts, the logins and keys a person brings and a row's roads, a repository's prefix documents, a supervisor's stage chain and
   an organisation's catalogue, the bot for a queue line of the TODO panel. The rooms a reader pins for themselves send
   the one row's change instead, so what another tab changed stands (`docs/accounts.md`, 「A person's own pinned
-  rooms」). The rows stand in the new order while the
+  rooms」), as the sidebar's folders and groups send theirs (「A person's sidebar arrangement」). Where a row may be let
+  go on another, a room on a room or a group, an app on a folded folder, the target is ringed and does not slide
+  aside; the keyboard moves a row and never joins it, the row's menu doing that. The rows stand in the new order while the
   write is on its way; a write the service refuses puts them back where they stood.
 
 ### The progress stepper
@@ -6682,6 +6702,8 @@ While the browser's sound comes, the talk is renewed at the receiver (`PUT` of t
   - 내 고정 or 내 고정 해제 after it, for every reader, setting the reader's own order alone (「Sidebar」): a room pinned
     so stands last under 고정됨. A room pinned for everyone stands above those already, so there only 내 고정 해제 is
     offered.
+  - 그룹으로 이동, holding the reader's groups and 새 그룹, and 그룹에서 빼기 where the room is in one, for every
+    room not pinned for everyone. A room the reader pinned is let go as it moves into a group.
   - 세션 넘기기 and 세션 초기화, in a default room where a supervisor answering the room offers them, opening the
     one dialog of 「A supervisor's session handed over or reset」; in any other room 대화 기록 초기화, where the
     reader governs the room and may write in it (「대화 기록 초기화」).
@@ -8464,17 +8486,23 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
   and its content scrolls under it.
   - The list stands in three groups: 계정 holds 계정, 인증, 로그인 기록 and 메신저 계정; 내 정보와 앱 holds 조직에 공유한 내
     정보, 기기, 데스크탑, 내 개인 앱, 음성, 내 스킬, and
-     after them the sections services bring (「Panels」); 화면과 알림 holds 테마, 대화방, 알림 and 보이스브리핑. Each
+     after them the sections services bring (「Panels」); 화면과 알림 holds 테마, 대화방, 사이드바, 알림 and 보이스브리핑. Each
     section is keyed (`account`, `authentication`, `sign-ins` and so on) and holds one kind of list; a section of two
     kinds parts them into tabs: 인증 into 로그인 보호 and 로그인한 기기, 음성 into 오디오 장치 and 저장한 목소리, 메신저 계정 into 계정
     and 대화 기록, 알림 into 이 기기 and 다른 기기. Records stand in the settings list (「Settings screens」).
   - A member is shown 계정, 인증, 로그인 기록, 메신저 계정, 조직에 공유한 내 정보,
-    기기, 내 개인 앱, 음성, 내 스킬, 테마 and 대화방; 데스크탑 stands for any reader, but only in the desktop
+    기기, 내 개인 앱, 음성, 내 스킬, 테마, 대화방 and 사이드바; 데스크탑 stands for any reader, but only in the desktop
     app's window (「데스크탑」); 알림 and 보이스브리핑 are the administrator's, since the console rings and plays
     briefings for the administrator alone. 음성 and 보이스브리핑 stand only where something speaks and hears (「What fills a slot」). A login with no
     user of the account service, which holds no machine and made
     nothing of its own, is not shown 인증, 로그인 기록, 조직에 공유한 내 정보, 기기, 내 개인 앱, 음성 or 내 스킬, what they set
     standing against that user. A sign-in that asks the reader to enrol a second factor opens the dialog at 인증.
+  - **사이드바 arranges the reader's own sidebar** (「Sidebar」), every change kept as it is made, in tabs: 앱, each
+    folder with every screen of it, carried or moved, each screen shown or hidden, folders made, named, coloured,
+    ordered and deleted; 방, for a reader who reads rooms, the groups and the group each room is in, pinned rooms
+    marked; and 에이전트, the administrator's alone, the whole block's switch, each agent's and a search. Under them
+    처음 상태로 되돌리기 asks first and restores the first arrangement, pinned rooms left as they are. An arrangement
+    that could not be read says so with a refresh.
   - **음성 sets this browser's audio and lists the reader's saved voices** (keyed `voice`, shown to a
     reader with a user of the account service, between 내 개인 앱 and 내 스킬). 입력 장치, 출력 장치 and 입력 감도 are
     kept in this browser alone, never on the account, and take effect as the next talk opens; 출력 장치 is

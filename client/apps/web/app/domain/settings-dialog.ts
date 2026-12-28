@@ -53,6 +53,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { key: "skills", label: "settings.label.skills", icon: "i-material-symbols-menu-book-outline", group: "mine", administrator: false, user: true, load: () => import("~/components/SettingsSkills.vue") },
   { key: "theme", label: "settings.label.theme", icon: "i-material-symbols-contrast", group: "screen", administrator: false, user: false, load: () => import("~/components/SettingsTheme.vue") },
   { key: "palette", label: "settings.label.palette", icon: "i-material-symbols-chat-bubble-outline", group: "screen", administrator: false, user: false, load: () => import("~/components/SettingsPalette.vue") },
+  { key: "sidebar", label: "settings.label.sidebar", icon: "i-material-symbols-side-navigation", group: "screen", administrator: false, user: false, load: () => import("~/components/SettingsSidebar.vue") },
   { key: "notifications", label: "settings.label.notifications", icon: "i-material-symbols-notifications-outline", group: "screen", administrator: true, user: false, load: () => import("~/components/SettingsNotifications.vue") },
   { key: "briefing", speech: true, label: "settings.label.briefing", icon: "i-material-symbols-record-voice-over-outline", group: "screen", administrator: true, user: false, load: () => import("~/components/SettingsBriefing.vue") }
 ];

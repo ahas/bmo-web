@@ -226,6 +226,30 @@ const liveLines = [
   message(102, { room: -34, kind: "live", heardSpeaker: null, heardUnknown: 2 }),
   message(103, { room: -34, kind: "live-sound", sounds: [{ name: "Dog", code: "dog", score: 0.5 }] })
 ];
+// An agent's line a talk took back, carrying all a line can, a reply quoting a passage of it, and a message a
+// person deleted.
+const TAKEN = "unsaid words";
+const takenRoom = [
+  message(130, {
+    room: -42,
+    senderId: 22,
+    senderName: "agent-a",
+    agentName: "agent-a",
+    kind: "live-taken-back",
+    text: TAKEN,
+    deletedAt: 1_790_000_100_000,
+    imagePath: "/kept/unsaid.jpg",
+    transcript: TAKEN,
+    voiceSeconds: 3,
+    voiceState: "heard",
+    replyToMessageId: 131,
+    forwardedFrom: { room: -5, messageId: 3, senderName: TAKEN },
+    situation: { text: TAKEN },
+    files: [{ kind: "document", source: "unsaid words.pdf", storedPath: null, summary: TAKEN, collectedAt: 1 }]
+  }),
+  message(131, { room: -42, replyToMessageId: 130, quotedPassage: "unsaid" }),
+  message(132, { room: -42, text: "a person's deleted words", deletedAt: 1_790_000_100_000 })
+];
 const sharedPlaces = [
   message(95, { room: -33, text: "[Venue] A venue", place: sharedVenue }),
   message(96, { room: -33, text: "words alone", place: null }),
@@ -340,6 +364,7 @@ const receiver = standIn("RECEIVER", (one) => {
   if (path === "/rooms/-29/messages") return answer({ items: severalPictures, more: false });
   if (path === "/rooms/-33/messages") return answer({ items: sharedPlaces, more: false });
   if (path === "/rooms/-34/messages") return answer({ items: liveLines, more: false });
+  if (path === "/rooms/-42/messages") return answer({ items: takenRoom, more: false });
   if (path === "/rooms/-28/messages/90/sender-is-owner") return answer({ owner: false });
   if (path === "/rooms/-28/messages/90") return answer(consoleOnly[0]);
   if (path === "/rooms/-28/messages/91") return answer(consoleOnly[1]);
@@ -877,6 +902,17 @@ describe("a page of a room", () => {
 
     expect(read.map((one) => [one.place, one.notice])).toEqual([[sharedVenue, false], [undefined, false], [undefined, false]]);
     expect(read[0]!.text).toBe("[Venue] A venue");
+  });
+
+  test("a line taken back hands on none of its words, and no reply quotes it", async () => {
+    const read = (await readMessagePage(-42, null, 50)).messages;
+    const [taken, reply, deleted] = read;
+
+    expect(JSON.stringify(read)).not.toContain("unsaid");
+    expect(taken).toMatchObject({ takenBack: true, text: "", imagePath: null, attachments: [], replyQuote: null, deletedAt: 1_790_000_100 });
+    expect(reply!.replyQuote).toBeNull();
+    expect(deleted).toMatchObject({ text: "a person's deleted words", deletedAt: 1_790_000_100 });
+    expect(deleted!.takenBack).toBeUndefined();
   });
 
   test("marks the lines of a live talk, a handed one among them, and no other", async () => {

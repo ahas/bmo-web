@@ -4516,6 +4516,9 @@ Four bounds keep it from growing forever.
   heard between the sentences of a part (`within`) stands there inside the part's bubble. A sound that kept its
   recording is pressed to play it and again to stop; its own menu holds the delete alone. It joins and parts no run,
   counts as no unread message, is neither chosen, quoted nor marked by the find, and leaves no line once deleted.
+- **A line taken back** (an agent's message of kind `live-taken-back`) reaches the screen as `takenBack` with its
+  sender and times and none of its words or files; no reply quotes it, it counts as no unread message and it rings
+  no notification, being checked once more as the gathered notification goes.
 - **The talk's list of lines names each by its voice** (`lineName`): the name it is known by, else 분석 중 while it is
   still being told apart, else 알 수 없는 사람 with its number; a line with no voice stands under its sender, and a sound
   under its own name. The talk holds each voice by its number in the talk, with its name, unknown number and whether

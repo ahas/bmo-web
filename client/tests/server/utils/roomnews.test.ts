@@ -28,17 +28,23 @@ interface Bench {
   // Moves the clock and runs every wait that has come due.
   pass: (ms: number) => Promise<void>;
   rows: Map<string, RoomLine>;
+  // What the ringer reported as failed.
+  failures: unknown[];
   now: () => number;
 }
 
+// The one failure a ringer is expected to report: a gathered line it could not check.
+const UNCHECKED = new Error("the line could not be read");
+
 // `opened` answers what the round a question's instruction opened settled, once that round has ended.
-function bench(opened: () => Promise<number[]> = async () => [NOTICE]): Bench {
+function bench(opened: () => Promise<number[]> = async () => [NOTICE], takenBack: (messageId: string) => Promise<boolean> = async () => false): Bench {
   let clock = 1_000_000;
   const waits: { at: number; run: () => void }[] = [];
   const sent: Bench["sent"] = [];
   const rows = new Map<string, RoomLine>();
   const watchers = new RoomWatchers(90_000);
   const phone: Bench["phone"] = [];
+  const failures: unknown[] = [];
   // Room messages under TIED_FROM were said in a round a person opened, the others in the one the question's instruction opened.
   const ties = new QuestionTies({
     message: async (_, messageId) => ({ round: Number(messageId) < TIED_FROM ? null : `round:${ROOM}:1:1`, sentAt: clock }),
@@ -57,6 +63,7 @@ function bench(opened: () => Promise<number[]> = async () => [NOTICE]): Bench {
 
       return row === undefined ? null : { ...row, chatId, messageId, whole: true, rounds };
     },
+    takenBack: async (_, messageId) => await takenBack(String(messageId)),
     title: async () => "Alpha Room",
     lookingAt: (chatId) => watchers.lookingAt(chatId, clock),
     lastLooked: (chatId) => watchers.lastLooked(chatId, clock),
@@ -78,7 +85,9 @@ function bench(opened: () => Promise<number[]> = async () => [NOTICE]): Bench {
       return () => waits.splice(waits.indexOf(wait), 1);
     },
     failed: (error) => {
-      throw error;
+      if (error !== UNCHECKED) throw error;
+
+      failures.push(error);
     }
   });
 
@@ -88,6 +97,7 @@ function bench(opened: () => Promise<number[]> = async () => [NOTICE]): Bench {
     ties,
     sent,
     phone,
+    failures,
     rows,
     now: () => clock,
     pass: async (ms) => {
@@ -145,6 +155,33 @@ describe("ringing a room", () => {
     await at.pass(ROOM_GATHER_MS);
 
     expect(at.sent.map((one) => [one.payload.title, one.payload.body])).toEqual([[wording("push.title.room_bundled", { room: "Alpha Room", n: 2 }), wording("push.message.room_line", { sender: "agent-a", line: "second part" })]]);
+  });
+
+  test("a line taken back while it was gathered does not ring, and one that cannot be checked does", async () => {
+    const at = bench(undefined, async (messageId) => {
+      if (messageId === "3") throw UNCHECKED;
+
+      return messageId === "2" || messageId === "4";
+    });
+
+    await said(at, 1, "one");
+    await said(at, 2, "two");
+    await said(at, 3, "three");
+    await said(at, 4, "four");
+    await at.pass(ROOM_GATHER_MS);
+
+    expect(at.sent.map((one) => [one.payload.title, one.payload.body])).toEqual([[wording("push.title.room_bundled", { room: "Alpha Room", n: 2 }), wording("push.message.room_line", { sender: "agent-a", line: "three" })]]);
+    expect(at.failures).toEqual([UNCHECKED]);
+  });
+
+  test("a gathering taken back whole rings nothing", async () => {
+    const at = bench(undefined, async () => true);
+
+    await said(at, 1, "one");
+    await at.pass(ROOM_GATHER_MS);
+
+    expect(at.sent).toHaveLength(0);
+    expect(at.phone).toHaveLength(0);
   });
 
   test("what is not an agent's line, and what was said before listening began, rings nothing", async () => {

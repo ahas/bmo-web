@@ -386,3 +386,6 @@ export const READINGS_PER_CALL = 16;
 
 // The query field on a recording's address that keeps the answer out of every cache.
 export const UNCACHED_FIELD = "uncached";
+
+// The receiver's kind for an agent's line taken back in a live talk before it was heard.
+export const TAKEN_BACK_KIND = "live-taken-back";

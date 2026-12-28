@@ -60,6 +60,8 @@ export interface RoomRingerDeps {
   base: string;
   // The agent's line a message of a room is, or null where it is not one to ring for.
   read: (chatId: number, messageId: ExactMessageId) => Promise<HeardLine | null>;
+  // Whether a line gathered has been taken back since it was read.
+  takenBack: (chatId: number, messageId: ExactMessageId) => Promise<boolean>;
   title: (chatId: number) => Promise<string>;
   // The accounts looking at the room right now, whose devices it does not go to.
   lookingAt: (chatId: number) => ReadonlySet<string>;
@@ -164,9 +166,14 @@ export class RoomRinger {
     }
 
     const looking = this.deps.lookingAt(chatId);
+    const lines = await this.standing(chatId, gathered.lines);
+
+    if (lines.length === 0) {
+      return;
+    }
 
     try {
-      await this.deps.ties.ringLines(gathered.lines, async (leftOut) => {
+      await this.deps.ties.ringLines(lines, async (leftOut) => {
         // An account looking at the room, as the lines were gathered or now, has them in front of it.
         const passedOver = new Set([...looking, ...this.deps.lookingAt(chatId)]);
         const tally = this.tallied(chatId, leftOut, passedOver.size > 0);
@@ -184,6 +191,21 @@ export class RoomRinger {
     } catch (error) {
       this.deps.failed(error);
     }
+  }
+
+  // The lines not taken back while they were gathered; one that cannot be checked rings.
+  private async standing(chatId: number, lines: readonly PlacedLine[]): Promise<PlacedLine[]> {
+    const taken = await Promise.all(lines.map(async (line) => {
+      try {
+        return await this.deps.takenBack(chatId, line.messageId);
+      } catch (error) {
+        this.deps.failed(error);
+
+        return false;
+      }
+    }));
+
+    return lines.filter((_, at) => !taken[at]);
   }
 
   // The room's tally with the lines about to ring counted in. The count runs on from the last notification only while

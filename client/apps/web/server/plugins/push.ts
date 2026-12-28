@@ -1,3 +1,4 @@
+import { TAKEN_BACK_KIND } from "#shared/config";
 import { exactJson } from "../utils/exact-json";
 import { agentOf, markedOf } from "../utils/archive";
 import { EVENT_IDS, exactMessage, receiver, receiverCall } from "../utils/receiver";
@@ -24,7 +25,7 @@ import { VoiceRinger } from "../utils/voice-ringer";
 // bmo-job's events that may put a question to a person.
 const QUESTION_KINDS: readonly string[] = ["question.created", "question.changed"];
 
-// One message of a room where it is an agent's, and null for a person's or one the receiver does not hold: the agent
+// One message of a room where it is an agent's, and null for a person's, one taken back or one the receiver does not hold: the agent
 // the receiver named on the line when it kept it (docs/web.md, 「Whose a line is」), never the number it stands under.
 async function agentMessage(chatId: number, messageId: ExactMessageId): Promise<{ agentName: string; senderName: string; said: Marked } | null> {
   try {
@@ -32,7 +33,7 @@ async function agentMessage(chatId: number, messageId: ExactMessageId): Promise<
 
     const agentName = agentOf({ agentName: message.agentName ?? null });
 
-    return agentName === undefined ? null : { agentName, senderName: message.senderName, said: markedOf(message) };
+    return agentName === undefined || message.kind === TAKEN_BACK_KIND ? null : { agentName, senderName: message.senderName, said: markedOf(message) };
   } catch (error) {
     if ((error as { statusCode?: unknown }).statusCode === 404) return null;
 
@@ -130,6 +131,7 @@ export default defineNitroPlugin((nitro) => {
 
       return { sender: row.senderName, line, chatId, messageId, whole, rounds };
     },
+    takenBack: async (chatId, messageId) => (await exactMessage(chatId, messageId)).kind === TAKEN_BACK_KIND,
     title: roomTitle,
     lookingAt: (chatId) => roomWatchers.lookingAt(chatId, Date.now()),
     lastLooked: (chatId) => roomWatchers.lastLooked(chatId, Date.now()),

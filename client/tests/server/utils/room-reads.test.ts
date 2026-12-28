@@ -140,3 +140,13 @@ describe("a sound heard in a live talk", () => {
     expect(await counted()).toEqual({ count: 1, first: id(9), from: { sentAt: 150_000, order: 0 } });
   });
 });
+
+describe("a line taken back in a live talk", () => {
+  const taken = (nth: number, senderId: number, sentAt: number): Said => ({ messageId: id(nth), senderId, sentAt, kind: "live-taken-back" });
+
+  test("is neither counted unread, the first unread nor the account's own last word", async () => {
+    line = [...line, taken(12, 7, 200_000), taken(13, OWN, 210_000)];
+
+    expect(await counted()).toEqual({ count: 1, first: id(9), from: { sentAt: 150_000, order: 0 } });
+  });
+});

@@ -1,4 +1,4 @@
-import { PAGING, roomLabel } from "#shared/config";
+import { PAGING, roomLabel, TAKEN_BACK_KIND } from "#shared/config";
 import { mediaMark, noticeWords } from "#shared/text-marks";
 import { spokenLanguage, wording } from "#shared/wording";
 
@@ -127,8 +127,7 @@ export interface PagePeople {
 function receivedOf(message: ExactMessage): ReceivedMessage {
   const sent = message as ExactMessage & { voice?: SentVoice | null; readerAccount?: number | null; undelivered?: NotCarried[]; readCount?: number | null; quotedPassage?: string | null; place?: MessagePlace | null; heardSpeaker?: string | null; heardUnknown?: number | null; sounds?: HeardSound[] | null; within?: ArchivedMessage["within"] | null };
   const moment = (ms: number | null | undefined): number | null => (ms == null ? null : seconds(ms));
-
-  return {
+  const read: ReceivedMessage = {
     chatId: message.room,
     messageId: message.id,
     senderId: message.senderId,
@@ -166,6 +165,31 @@ function receivedOf(message: ExactMessage): ReceivedMessage {
     reactions: (message.reactions ?? []).map((one) => ({ emoji: one.emoji, by: one.by })),
     undelivered: notCarriedOf(sent.undelivered),
     readCount: sent.readCount ?? null
+  };
+
+  return read.kind === TAKEN_BACK_KIND ? withheld(read) : read;
+}
+
+// A line taken back keeps its place, its sender and its times, and nothing of what it said or carried: the receiver
+// keeps its words for the talk's own review.
+function withheld(message: ReceivedMessage): ReceivedMessage {
+  return {
+    ...message,
+    text: "",
+    imagePath: null,
+    pictures: 0,
+    files: [],
+    replyToMessageId: null,
+    quotedPassage: null,
+    voice: null,
+    line: null,
+    place: null,
+    forwardedFrom: null,
+    situation: null,
+    transcript: null,
+    voiceSeconds: null,
+    voiceState: null,
+    fileState: null
   };
 }
 
@@ -382,17 +406,20 @@ export async function pagePeople(
 }
 
 // The message a reply answers, as the reply shows it, its words as `wordsOf` reads them and its sender as `nameFor`
-// names them where the page holds their line; one the receiver does not hand over stands with nothing.
+// names them where the page holds their line; one the receiver does not hand over stands with nothing, and a line
+// taken back is quoted by no reply.
 async function replyQuoteOf(
   chatId: number,
   messageId: ExactMessageId,
   wordsOf: (message: ReceivedMessage) => Promise<string>,
   nameFor: (message: ReceivedMessage) => string | undefined,
   held?: { message: ReceivedMessage; media: ReturnType<typeof mediaOf> }
-): Promise<Quote> {
+): Promise<Quote | null> {
   try {
     // A message the page itself holds is quoted from the page, its files from the read the page already made.
     const answered = held?.message ?? receivedOf(await exactMessage(chatId, messageId));
+
+    if (answered?.kind === TAKEN_BACK_KIND) return null;
 
     if (answered !== undefined) {
       return {
@@ -460,8 +487,8 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
     agentOf(message) === undefined ? people.nameOf(keyed(message), message.senderId) : undefined;
 
   // Several replies of a page often answer one message; what it said and carried is read once.
-  const quoted = new Map<ExactMessageId, Promise<Quote>>();
-  const quote = (messageId: ExactMessageId): Promise<Quote> => {
+  const quoted = new Map<ExactMessageId, Promise<Quote | null>>();
+  const quote = (messageId: ExactMessageId): Promise<Quote | null> => {
     let held = quoted.get(messageId);
 
     if (held === undefined) {
@@ -476,10 +503,10 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
 
   // A reply that chose a passage stands as a quote of that passage alone; the cached quote is shared by every reply
   // to the message, so the passage's is a copy.
-  const replyQuote = async (messageId: ExactMessageId, passage: string | null): Promise<Quote> => {
+  const replyQuote = async (messageId: ExactMessageId, passage: string | null): Promise<Quote | null> => {
     const whole = await quote(messageId);
 
-    return passage === null || passage.trim() === "" ? whole : { ...whole, scope: "passage", text: passage, sourceText: whole.text };
+    return whole === null || passage === null || passage.trim() === "" ? whole : { ...whole, scope: "passage", text: passage, sourceText: whole.text };
   };
 
   const built: ArchivedMessage[] = await Promise.all(
@@ -530,6 +557,7 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
         heardSpeaker: message.heardSpeaker === message.senderName ? (nameFor(message) ?? message.senderName) : message.heardSpeaker,
         heardUnknown: message.heardUnknown,
         ...(message.sounds === null ? {} : { sounds: message.sounds }),
+        ...(message.kind === TAKEN_BACK_KIND ? { takenBack: true } : {}),
         ...(message.within === null ? {} : { within: message.within }),
         editedAt: message.editedAt,
         deletedAt: message.deletedAt,

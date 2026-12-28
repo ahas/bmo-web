@@ -18,22 +18,21 @@ import { useIsland } from "bmo-ui/app/domain/island";
 import { roomMayWrite, useAdministrator, useSignedUser } from "~/domain/access";
 import { roomSessionItems } from "~/domain/agent-session";
 import { useConfirm } from "~/domain/confirm";
+import { newFolderId } from "~/domain/folder-dialog";
+import { useHeldMenuLift } from "~/domain/held-menu";
 import { pinOffers, useOwnPinnedRooms } from "~/domain/pinned-rooms";
 import { useRoomClear } from "~/domain/room-clear";
 import { useHeldRoomList } from "~/domain/room-list";
+import { askedNewGroup, groupName } from "~/domain/room-groups";
 import { removalOffered } from "~/domain/room-removal";
 import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access";
-
-import type { ContextMenuItem } from "@nuxt/ui";
-import type { RoomEntry, RoomGovernance, RoomSessionActs } from "#shared/types";
-import type { AgentSessionAsk } from "~/domain/agent-session";
-import { useHeldMenuLift } from "~/domain/held-menu";
-import { newFolderId } from "~/domain/folder-dialog";
-import { askedNewGroup, groupName } from "~/domain/room-groups";
 import { useSidebarLayout } from "~/domain/sidebar-layout";
 
+import type { ContextMenuItem } from "@nuxt/ui";
 import type { SidebarChange } from "#shared/sidebar-layout";
 import type { AskedFolder } from "~/domain/folder-dialog";
+import type { RoomEntry, RoomGovernance, RoomSessionActs } from "#shared/types";
+import type { AgentSessionAsk } from "~/domain/agent-session";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -183,7 +182,7 @@ function grouping(chatId: number): ContextMenuItem[] {
       children: [
         others.map((group) => ({ label: groupName(t, group), icon: "i-material-symbols-folder", onSelect: () => into({ kind: "group-room", room: chatId, group: group.id }) })),
         [{ label: t("screens.action.group_new"), icon: "i-material-symbols-create-new-folder-outline", onSelect: create }]
-      ]
+      ].filter((section) => section.length > 0)
     },
     ...(holding === undefined
       ? []

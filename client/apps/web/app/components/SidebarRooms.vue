@@ -28,7 +28,7 @@
       </div>
     </div>
     <!-- Each row carries its room's number, which a right press or a held finger on it asks the room's menu for. -->
-    <RoomRowMenu v-if="stood.rooms.length > 0 || (listed !== undefined && stood.groups.length > 0)">
+    <RoomRowMenu v-if="stood.rooms.length > 0 || (!listInitial && stood.groups.length > 0)">
       <!-- The rooms the administrator pinned for everyone stand first, in the receiver's own order; no reader carries
            them, so they are a moving list of their own above the reader's runs. -->
       <MovingList v-if="shared.length > 0" tag="div" class="flex flex-col">
@@ -138,6 +138,7 @@ import { askedGroup, askedNewGroup, groupName } from "~/domain/room-groups";
 import { useReadFailure } from "~/domain/events";
 import { useLivePinnedRooms, useOwnPinnedRooms } from "~/domain/pinned-rooms";
 import { unreadLabel, useHeldRoomList } from "~/domain/room-list";
+import { useInitialRead } from "bmo-ui/app/domain/loading";
 
 import type { DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
 import type { RoomCarry, RoomPlace } from "#shared/pinned-rooms";
@@ -217,7 +218,9 @@ const chooserMenu = {
 };
 
 // The rooms the administrator pinned for everyone, as the receiver's room list marks them.
-const { data: listed } = useHeldRoomList();
+const { data: listed, status: listStatus } = useHeldRoomList();
+// A group stands without a room in it, but not before the rooms have first been read.
+const listInitial = useInitialRead(listStatus);
 const sharedNumbers = computed(() => new Set((listed.value ?? []).filter((room) => room.pinned).map((room) => room.chatId)));
 
 // The reader's own pinned rooms, which this group both stands and writes.

@@ -3728,11 +3728,12 @@ agents:
     road_codex_key_unusable: "Unavailable because the Codex key can't be used."
     road_codex_missing: "Unavailable because the Codex executable isn't on this device."
     road_deepseek_key_unusable: "Unavailable because the DeepSeek key file (deepseek.key) is missing or its permissions aren't 0600."
+    road_anthropic_key_unusable: "Unavailable because the Anthropic key file (anthropic-api-key) is missing or its permissions aren't 0600."
+    road_openrouter_key_unusable: "Unavailable because the OpenRouter key file (openrouter.key) is missing or its permissions aren't 0600."
     road_gateway_key_unusable: "Unavailable because the gateway key file (llm-gateway.key) is missing or its permissions aren't 0600."
     road_laya_url_unset: "Unavailable because the Laya server address isn't set."
     road_line_not_carried: "This provider's program doesn't support this work's run line."
     road_no_registration_addressed: Unavailable because no registered model has an address.
-    road_openrouter_key_unset: "OpenRouter is unavailable because BMO_OPENROUTER_KEY isn't set."
     road_unavailable: "This route can't be chosen right now."
     run_gate: Reaching a verdict
     run_runner: Searching

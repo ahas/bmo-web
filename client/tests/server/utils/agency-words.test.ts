@@ -24,9 +24,10 @@ const PACKS: [string, Pack][] = [
 // role is worded by none of them: every screen shows it by its name alone.
 
 test("a road's reason is said by its code, the agency's sentence kept for the tooltip", () => {
-  const english = "OpenRouter cannot be chosen: BMO_OPENROUTER_KEY is not set.";
+  const english = "OpenRouter cannot be chosen: its key file is not usable.";
 
-  expect(roadReasonOf(english, "openrouter-key-unset")).toEqual({ reason: wording("agents.status.road_openrouter_key_unset"), reasonEnglish: english });
+  expect(roadReasonOf(english, "openrouter-key-unusable")).toEqual({ reason: wording("agents.status.road_openrouter_key_unusable"), reasonEnglish: english });
+  expect(roadReasonOf("The key file.", "anthropic-key-unusable")).toEqual({ reason: wording("agents.status.road_anthropic_key_unusable"), reasonEnglish: "The key file." });
   expect(roadReasonOf("Something new.", "brand-new")).toEqual({ reason: wording("agents.status.road_unavailable"), reasonEnglish: "Something new." });
   expect(roadReasonOf("The resolution's own.", null)).toEqual({ reason: wording("agents.status.road_unavailable"), reasonEnglish: "The resolution's own." });
   expect(roadReasonOf(null, null)).toEqual({ reason: null, reasonEnglish: null });

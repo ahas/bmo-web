@@ -7,7 +7,8 @@ import { wording } from "#shared/wording";
 // sort, never by the agency's English.
 
 const ROAD_REASONS: Readonly<Record<string, string>> = {
-  "openrouter-key-unset": "agents.status.road_openrouter_key_unset",
+  "anthropic-key-unusable": "agents.status.road_anthropic_key_unusable",
+  "openrouter-key-unusable": "agents.status.road_openrouter_key_unusable",
   "deepseek-key-unusable": "agents.status.road_deepseek_key_unusable",
   "codex-key-unusable": "agents.status.road_codex_key_unusable",
   "codex-missing": "agents.status.road_codex_missing",

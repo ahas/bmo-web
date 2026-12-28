@@ -3735,11 +3735,12 @@ agents:
     road_codex_key_unusable: Codex 키를 쓸 수 없어 선택할 수 없습니다.
     road_codex_missing: 이 기기에 Codex 실행 파일이 없어 선택할 수 없습니다.
     road_deepseek_key_unusable: DeepSeek 키 파일(deepseek.key)이 없거나 권한이 0600이 아니어서 선택할 수 없습니다.
+    road_anthropic_key_unusable: Anthropic 키 파일(anthropic-api-key)이 없거나 권한이 0600이 아니어서 선택할 수 없습니다.
+    road_openrouter_key_unusable: OpenRouter 키 파일(openrouter.key)이 없거나 권한이 0600이 아니어서 선택할 수 없습니다.
     road_gateway_key_unusable: 게이트웨이 키 파일(llm-gateway.key)이 없거나 권한이 0600이 아니어서 선택할 수 없습니다.
     road_laya_url_unset: Laya 서버 주소가 설정되지 않아 선택할 수 없습니다.
     road_line_not_carried: 이 공급자의 프로그램은 이 작업의 실행 라인을 지원하지 않습니다.
     road_no_registration_addressed: 주소가 있는 등록 모델이 없어 선택할 수 없습니다.
-    road_openrouter_key_unset: BMO_OPENROUTER_KEY가 설정되지 않아 OpenRouter를 선택할 수 없습니다.
     road_unavailable: 지금은 이 경로를 선택할 수 없습니다.
     run_gate: 판정 중
     run_runner: 검색 중

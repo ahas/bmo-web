@@ -63,11 +63,10 @@ import { useOpenings } from "bmo-ui/app/domain/openings";
 import { loadBundle } from "~/domain/bundle-loader";
 import { useConsoleScreens } from "~/domain/console-screens";
 import { consolePanels } from "~/domain/panel-lend";
-import { organizationMovedAway, organizationTabs, pageKeyOf } from "~/domain/organization";
+import { organizationTabs, settingsMovedAway } from "~/domain/organization";
 import { useAttached } from "~/domain/attached";
 import { SETTINGS_GROUPS, openSettings, sectionOf, sectionsFor, settingsAsked, settingsSections, useSettings } from "~/domain/settings-dialog";
 import { useNarrow } from "bmo-ui/app/domain/screen";
-import { ORGANIZATION_PATH } from "#shared/paths";
 
 import type { NavigationMenuItem } from "@nuxt/ui";
 import type { Component } from "vue";
@@ -182,8 +181,7 @@ async function answerAddress(): Promise<void> {
   // A key the dialog holds no section for was made before its section moved away: one a page or tab of the
   // organisation screen holds leads there, and one that moved on from there to where it stands now — the administrator's
   // screen among them — the dialog staying shut (docs/web.md, 「Settings」).
-  const own = everySection.value.some((one) => one.key === asked.key);
-  const moved = own ? null : pageKeyOf(asked.key, organizationTabs(screens.value)) !== undefined ? { path: ORGANIZATION_PATH, query: { tab: asked.key } } : organizationMovedAway(asked.key, asked.rest);
+  const moved = settingsMovedAway(asked.key, settingsSections(screens.value), asked.rest, organizationTabs(screens.value));
 
   if (moved !== null) {
     await router.replace(moved);

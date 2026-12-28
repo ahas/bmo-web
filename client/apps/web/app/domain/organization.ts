@@ -410,6 +410,15 @@ export function organizationMovedAway(key: unknown, query: LocationQuery = {}): 
   return { path, query: { ...carried, ...lands } };
 }
 
+// Where a settings address leads when the settings dialog declares no section of its key: the page or tab of this
+// screen that holds it, or where it moved on to. A declared section not offered now stays the dialog's, so the address
+// is never sent back to it.
+export function settingsMovedAway(key: string, declared: readonly { key: string }[], query: LocationQuery = {}, tabs: readonly OrganizationTab[] = ORGANIZATION_TABS): { path: string; query: LocationQuery } | null {
+  if (declared.some((one) => one.key === key)) return null;
+
+  return pageKeyOf(key, tabs) !== undefined ? { path: ORGANIZATION_PATH, query: { tab: key } } : organizationMovedAway(key, query);
+}
+
 // Whether a section stands at the node chosen: at a company or a unit of one, by the reader's own say; at a link of
 // the chain, only where the section declares its view of that link, which is what the node can show at all. A section
 // holding no view of a link is not offered there, so no page falls back to saying it has nothing to set.

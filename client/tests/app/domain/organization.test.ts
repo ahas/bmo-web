@@ -23,6 +23,7 @@ import {
   organizationRowPages,
   organizationTabNamed,
   pageKeyOf,
+  settingsMovedAway,
   adminLanding,
   agentsLanding,
   platformOnlyTab,
@@ -35,7 +36,7 @@ import { AGENT_SECTIONS } from "../../../apps/web/shared/sections";
 
 import type { OrganizationReader, UnitBranch, UnitPlace, UnitStanding } from "../../../apps/web/app/domain/organization";
 import type { SideNode } from "bmo-ui/app/domain/side-parts";
-import { sectionsFor } from "../../../apps/web/app/domain/settings-dialog";
+import { sectionsFor, settingsSections } from "../../../apps/web/app/domain/settings-dialog";
 import { SCREENS, tabAddress } from "../../../apps/web/app/domain/screens";
 import { ORGANIZATION_PATH, PLATFORM_NODE } from "../../../apps/web/shared/paths";
 
@@ -158,6 +159,11 @@ describe("the organisation screen", () => {
     for (const key of [...ORGANIZATION_TABS.map((tab) => tab.value), "account", "toString", undefined, ["research"]]) {
       expect({ key, moved: organizationMovedAway(key) }).toEqual({ key, moved: null });
     }
+  });
+
+  test("keeps a settings address the dialog declares a section for, offered now or not, and sends a moved key on", () => {
+    expect(settingsMovedAway("briefing", settingsSections([]))).toBeNull();
+    expect(settingsMovedAway("provider-secrets", settingsSections([]), { company: "platform" })).toEqual({ path: ORGANIZATION_PATH, query: { company: "platform", tab: "providers" } });
   });
 
   test("leads the BMO, own-agents and plans keys to the tabs they stand on now, keeping the node", () => {

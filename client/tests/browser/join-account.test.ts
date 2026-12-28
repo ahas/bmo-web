@@ -41,7 +41,7 @@ describe.skipIf(!origin || !touchReady())("an invited person's account", () => {
       const page = await context.newPage();
       const accepted: unknown[] = [];
 
-      await page.route(new RegExp(`/api/join/${TOKEN}$`), (route) => json(route, { unit: UNIT, company: UNIT, head: false, fullName: "Person A", expiresAt: Date.now() + 3_600_000, state: "open" }));
+      await page.route(new RegExp(`/api/join/${TOKEN}$`), (route) => json(route, { unit: UNIT, company: UNIT, head: false, fullName: "Person A", machineWords: {}, expiresAt: Date.now() + 3_600_000, state: "open" }));
       await page.route(new RegExp(`/api/join/${TOKEN}/accept$`), (route) => {
         accepted.push(route.request().postDataJSON());
 

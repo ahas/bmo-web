@@ -777,6 +777,15 @@ export function groupedSections(
     .filter((group) => group.count > 0 || (empties && group.value !== null));
 }
 
+/** Where every line of the board stands, whatever their order: what a lender's progress is counted from. */
+export function boardStanding(board: TodoBoard): string {
+  return [board.queue, board.pending, board.held, board.merged, board.done, board.dropped]
+    .flat()
+    .map((item) => `${item.id}:${item.place.state}:${item.group}`)
+    .sort()
+    .join();
+}
+
 /** What a heading counts: its progress while the whole list stands, else the rows shown under it. */
 export function headingCount(rows: number, progress: { done: number; all: number } | undefined, view: TodoView, searching: boolean): string {
   const whole = view.filter === "all" && conditionCount(view.conditions) === 0 && !searching;

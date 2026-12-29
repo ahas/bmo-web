@@ -7153,7 +7153,7 @@ five seconds.
   band. Its rows stand under the screen's groups, and those under none under one heading the screen names. A group's
   heading is one line that stays at the top while its rows scroll: its name, a small bar of the progress the screen
   handed and a count, `done/all` while the whole list stands and the rows shown on another tab or under a search or a
-  condition. A group
+  condition. The panel tells the screen when a line changes its state or group, so that progress is read again. A group
   folds, the fold and the view kept per queue in the browser, and a search unfolds them all. A drag reorders the
   queue within one group. The screen's own acts stand at the head, in a group's menu and at the end of a row's menu.
   It reads `GET /api/todos?queue=` and `GET /api/todos/rows?queue=`, where an item's group is its `goal` label.

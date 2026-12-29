@@ -33,7 +33,7 @@ export interface LentRow {
 }
 
 /** What the lent panel takes: the queue it stands, the lender's headings and the one for the lines under none, its
- *  acts, and a heading to show with the call that says it stands. */
+ *  acts, a heading to show with the call that says it stands, and the call made as a line changes where it stands. */
 export interface LentTodoPanelProps {
   queue: string;
   groups: LentGroup[];
@@ -42,6 +42,7 @@ export interface LentTodoPanelProps {
   rowMenu?: (item: LentRow) => LentAction[];
   reveal?: string | null;
   onRevealed?: () => void;
+  onChanged?: () => void;
 }
 
 export interface ConsoleTodoPanelOffer {

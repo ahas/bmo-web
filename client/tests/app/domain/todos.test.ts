@@ -15,6 +15,7 @@ import {
   itemModelTip,
   boardAmong,
   boardInOrder,
+  boardStanding,
   groupedSections,
   headingCount,
   sameItemsKept,
@@ -2036,6 +2037,14 @@ describe("a queue's lines under the lender's headings", () => {
     expect(headingCount(3, progress, { ...DEFAULT_VIEW, filter: "waiting" }, false)).toBe("3");
     expect(headingCount(3, progress, DEFAULT_VIEW, true)).toBe("3");
     expect(headingCount(3, progress, { ...DEFAULT_VIEW, conditions: { ...NO_CONDITIONS, requester: "Owner" } }, false)).toBe("3");
+  });
+
+  test("changes where the board stands with a line's state or heading, not with their order", () => {
+    const standing = boardStanding(lines);
+
+    expect(boardStanding({ ...lines, queue: [...lines.queue].reverse() })).toBe(standing);
+    expect(boardStanding({ ...lines, queue: lines.queue.slice(1), done: [...lines.done, item(1, { group: "a", place: place(1, "done") })] })).not.toBe(standing);
+    expect(boardStanding({ ...lines, queue: [item(1, { group: "b" }), ...lines.queue.slice(1)] })).not.toBe(standing);
   });
 
   test("stands an empty heading only on the whole list with nothing narrowing it", () => {

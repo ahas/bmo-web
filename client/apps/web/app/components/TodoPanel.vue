@@ -429,6 +429,7 @@ import { matchFields } from "bmo-ui/shared/search";
 import {
   boardAmong,
   boardInOrder,
+  boardStanding,
   groupedSections,
   headingCount,
   doneTail,
@@ -499,6 +500,7 @@ interface Props {
   // A heading to unfold and scroll to, and what is called once it stands there.
   reveal?: string | null;
   onRevealed?: () => void;
+  onChanged?: () => void;
   // Draws the item window the address asks for and nothing else: no board is read.
   itemOnly?: boolean;
 }
@@ -1558,6 +1560,14 @@ async function openAsked(): Promise<void> {
 // that says which row was just raised: both change the address and nothing else, and this is
 // what turns that into the row opening.
 watch(() => route.query.todo, () => void openAsked());
+
+// The lender counts its headings' progress from its own read, so it is told when a line changes where it stands.
+watch(
+  () => (lent.value && loaded.value ? boardStanding(board.value) : null),
+  (now, before) => {
+    if (now !== null && before !== null) props.onChanged?.();
+  }
+);
 
 // The heading the lender asks for is unfolded and stood at the top, on every state where the tab shown does not
 // hold it. Only the panel being read answers, so the hidden copy does not let go of the address first.

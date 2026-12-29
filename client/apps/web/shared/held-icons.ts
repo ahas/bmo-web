@@ -9,3 +9,6 @@ export function heldIcon(name: string | null, fallback: string): string {
 
   return held ? name : fallback;
 }
+
+// The mark of a unit's screen or panel whose manifest names one no held set carries.
+export const UNIT_ICON = "i-material-symbols-extension-outline";

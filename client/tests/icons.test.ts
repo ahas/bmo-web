@@ -149,6 +149,23 @@ describe("the console's icons", () => {
     expect(Object.fromEntries(faults)).toEqual({});
   });
 
+  test("every mark a Nuxt UI component draws of its own is named by the console", async () => {
+    const library = dirname(Bun.resolveSync("@nuxt/ui/package.json", APP));
+    const drawnByLibrary = new Set<string>();
+
+    for await (const path of new Bun.Glob("dist/runtime/**/*.vue").scan({ cwd: library })) {
+      const source = await Bun.file(join(library, path)).text();
+
+      for (const match of source.matchAll(/\bui\.icons\.(\w+)/g)) drawnByLibrary.add(match[1]!);
+    }
+
+    const config = sources.get("app/app.config.ts")!;
+    const unnamed = [...drawnByLibrary].filter((key) => !new RegExp(`\\b${key}: "i-`).test(config));
+
+    expect(drawnByLibrary.size).toBeGreaterThan(20);
+    expect(unnamed).toEqual([]);
+  });
+
   test("every file and folder mark of the layer is held and seen", async () => {
     const names = await fileMarks();
     const faults = names.map((name) => [name, fault(name)]).filter(([, wrong]) => wrong !== null);

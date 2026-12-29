@@ -1087,9 +1087,10 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   - **Every icon a screen names is one an installed set holds.** A name no set holds draws nothing at all, an
     empty button with no word to say it failed.
   - **A brand's mark comes from Simple Icons,** which draws it in the text's colour.
-  - **No icon is asked of an outside service.** A name that arrives as data, from a listing, an agent or a
-    repository, is drawn only from Material Symbols and Simple Icons, and another set's gives way to the
-    default mark of its place.
+  - **No icon is asked of an outside service.** A name that arrives as data, from a listing, an agent, a
+    repository or a unit's manifest, is drawn only from Material Symbols and Simple Icons, and another set's
+    gives way to the default mark of its place. The marks Nuxt UI draws of its own are each named by the
+    console.
   - **Every mark shows on both screens.** An item's own SVG whose colours would be lost on a background is
     drawn in the text's colour; many-coloured file marks keep their colours.
   - **The work-in-progress mark turns only where the screen drawing it spins it,** for as long as the work it

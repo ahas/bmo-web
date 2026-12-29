@@ -81,6 +81,7 @@ export default defineAppConfig({
       copyCheck: "i-material-symbols-library-add-check-outline",
       dark: "i-material-symbols-dark-mode-outline",
       drag: "i-material-symbols-drag-indicator",
+      edit: "i-material-symbols-edit-outline",
       ellipsis: "i-material-symbols-more-horiz",
       error: "i-material-symbols-cancel-outline",
       external: "i-material-symbols-arrow-outward",
@@ -105,6 +106,7 @@ export default defineAppConfig({
       success: "i-material-symbols-check-circle-outline",
       system: "i-material-symbols-desktop-windows-outline",
       tip: "i-material-symbols-lightbulb-outline",
+      trash: "i-material-symbols-delete-outline",
       upload: "i-material-symbols-upload",
       warning: "i-material-symbols-warning-outline"
     },

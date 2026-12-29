@@ -1,4 +1,5 @@
 import { spokenLanguage, wording, WORDING_LANGUAGE } from "#shared/wording";
+import { heldIcon, UNIT_ICON } from "#shared/held-icons";
 
 import { AccountRefusal, chainEntry, chainKinds, homeUnit, resolveChain, setChainDelegation, setChainRules, setChainValue, unitView } from "./account-service";
 import { appKind, appOfKind } from "./app-gate";
@@ -69,7 +70,7 @@ export function appName(app: string, kind?: ChainKindView): AppName {
   const titles = kind?.titles ?? {};
   const declared = titles[consoleLocale()] ?? titles[WORDING_LANGUAGE] ?? Object.values(titles)[0] ?? null;
 
-  return { app, title: typeof title === "string" && title !== "" ? title : declared, icon: bundle?.manifest.icon ?? null };
+  return { app, title: typeof title === "string" && title !== "" ? title : declared, icon: bundle === null ? null : heldIcon(bundle.manifest.icon, UNIT_ICON) };
 }
 
 /** The apps in the order of the names a reader reads them by. */

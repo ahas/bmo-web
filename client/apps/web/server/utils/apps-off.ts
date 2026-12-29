@@ -1,4 +1,5 @@
 import { CONSOLE_LANGUAGES } from "#shared/languages";
+import { heldIcon, UNIT_ICON } from "#shared/held-icons";
 
 import { bundleWords, platformAppNames } from "./app-names";
 import { attachedBundles, namedTranslator, serviceOff, standAppsOff, standingBundles, standingService } from "./console-manifests";
@@ -72,7 +73,7 @@ function consoleApp(service: string): ConsoleApp {
   return {
     service,
     names: bundle === null ? (row?.titles ?? {}) : platformAppNames(service, {}),
-    icon: bundle?.manifest.icon ?? row!.icon,
+    icon: heldIcon(bundle?.manifest.icon ?? row!.icon, UNIT_ICON),
     on: !serviceOff(service),
     callers: callers.map(({ manifest }) => ({ service: manifest.serviceName, names: platformAppNames(manifest.serviceName, {}) })),
     panels: bundle?.manifest.panels.map((panel) => bundleWords(bundle, panel.title)) ?? [],

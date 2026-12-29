@@ -6,6 +6,7 @@ import { globalsRestoredAfter } from "../support/globals";
 import { consolePanels } from "../../apps/web/app/domain/panel-lend";
 import { pageReaches, screenOf } from "../../apps/web/server/utils/console-manifests";
 import { manifestOf } from "../support/console-manifest";
+import { UNIT_ICON } from "../../apps/web/shared/held-icons";
 
 // A bundle that offers panels has them drawn on other bundles' screens, so its service is reached from those pages;
 // a service that offers none stays closed to a page whose manifest does not name it (docs/web.md, 「Screens a unit
@@ -53,3 +54,11 @@ test("a panel whose bundle does not load is the only one left out", async () => 
   expect(said).toHaveBeenCalledTimes(1);
   said.mockRestore();
 });
+
+test("a unit's mark from a set the console does not hold is drawn as the mark of a unit", () => {
+  const foreign = bundleOf("unit-d", { icon: "i-lucide-box", panels: [{ place: "owner-settings", name: "presets", title: "unit-d.presets", icon: "i-lucide-box" }] });
+  const screen = screenOf(foreign, "/", "member");
+
+  expect([screen.icon, screen.panels?.[0]?.icon]).toEqual([UNIT_ICON, UNIT_ICON]);
+});
+

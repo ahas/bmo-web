@@ -13,6 +13,7 @@ import type { ConsoleScreen } from "#shared/console-bundles";
 import type { ConsoleManifest, ConsoleRole, ConsoleWords } from "bmo-ui/shared/console-manifest";
 import { roadFetch } from "./road";
 import { mayRead, mayWrite } from "#shared/sections";
+import { heldIcon, UNIT_ICON } from "#shared/held-icons";
 import type { components } from "@web/server-client";
 
 // The console bundles the units bring (docs/web.md, 「Screens a unit brings」; bmo-ui's `docs/console-bundles.md`):
@@ -458,12 +459,12 @@ export function relayPath(baseURL: string, manifest: ConsoleManifest, path: stri
 export function screenOf(bundle: AttachedBundle, baseURL: string, role: ConsoleRole | null): ConsoleScreen {
   const { manifest } = bundle;
   // A panel with a role of its own is for a reader that holds it, any other for those of the screen.
-  const panels = role === null ? [] : manifest.panels.filter((panel) => roleAllows(role, panel.role ?? manifest.role)).map((panel) => ({ service: manifest.serviceName, ...panel }));
+  const panels = role === null ? [] : manifest.panels.filter((panel) => roleAllows(role, panel.role ?? manifest.role)).map((panel) => ({ service: manifest.serviceName, ...panel, icon: heldIcon(panel.icon, UNIT_ICON) }));
 
   return {
     name: manifest.name,
     title: role === null ? manifest.title : titleFor(manifest, role),
-    icon: manifest.icon,
+    icon: heldIcon(manifest.icon, UNIT_ICON),
     screenPath: manifest.screenPath,
     role: manifest.role,
     module: relayPath(baseURL, manifest, manifest.bundle),

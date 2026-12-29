@@ -17,7 +17,7 @@
         <SkeletonBar class="h-5 w-1/3" />
         <SkeletonBar class="h-5 w-1/4" />
       </div>
-      <p v-else-if="held.length === 0" class="py-2 text-center text-sm text-muted" :class="PROSE">{{ $t("goal.message.no_repositories") }}</p>
+      <EmptyState v-else-if="held.length === 0" class="py-2" :text="$t('goal.message.no_repositories')" />
       <div v-else class="flex flex-col gap-1 py-2">
         <UCheckbox v-for="repository in held" :key="repository" v-model="chosen" :value="repository" :label="repository" />
       </div>

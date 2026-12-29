@@ -49,7 +49,7 @@ const UNFOLDS =
   "data-[state=open]:animate-[collapsible-down_var(--bmo-motion-unfold)_var(--bmo-ease-enter)] data-[state=closed]:animate-[collapsible-up_var(--bmo-motion-unfold)_var(--bmo-ease-exit)]";
 // The console's one order of layers (main.css, the layers): a sheet's shade and the sheet itself stand over the page
 // and its sidebar whatever an element in the page is given, the briefing playing over the sheets, what drops from a
-// control over all of those, and a notice over everything.
+// control over all of those, a notice over that, and the tip that reads out a cut line over everything.
 const SHEET_LAYER = "z-(--bmo-layer-sheet)";
 const POPPER_LAYER = "z-(--bmo-layer-popper)";
 const NOTICE_LAYER = "z-(--bmo-layer-notice)";

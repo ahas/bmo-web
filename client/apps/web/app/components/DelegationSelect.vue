@@ -1,7 +1,7 @@
 <template>
   <!-- The one select a link's delegation is chosen in (docs/web.md, 「Dropdowns」): the three words a level says of the
        levels below it, the control as wide as the longest of them whatever stands chosen, so no word is cut in the
-       control or in the list that opens at its width. Everything else it is handed rides the button, as the plain
+       control, nor in the list that opens under it. Everything else it is handed rides the button, as the plain
        select hands it. -->
   <ChoiceSelect
     :model-value="props.modelValue"

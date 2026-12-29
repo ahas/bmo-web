@@ -2947,8 +2947,8 @@ inline code, code blocks, lists, headings, quotes, tables, links. The places suc
   the palette's in the settings, is the same select: bmo-ui's list preview hears the item the select highlights,
   so the preview follows the choice a pointer or a key rests on and stands in the chosen one once the list closes.
   What the links below may do with a setting is chosen in the console's `DelegationSelect`, which holds the three
-  words itself and stands as wide as the longest of them whatever stands chosen, so no word is cut in the control
-  or in the list that opens at its width.
+  words itself and stands as wide as the longest of them whatever stands chosen, so no word is cut in the control,
+  nor in the list that opens under it, which is never narrower.
 - **The toolbar** binds the info and buttons for one target — an editor, a document — in one line, attached to
   that target with no gutter. It fills the container end to end, its top and bottom borders continuing the tab
   bar's, view switch's and editor's, and its items have no border each but are split by dividers. Overflow
@@ -11372,9 +11372,9 @@ What a screen or a dialog that keeps settings and records is held to, after the 
   one by standing after it; the briefing's player while it plays, over the sheets, so a briefing tried from a
   settings dialog is seen and pressed over that dialog, and a press on it is outside none of them, so its close
   mark closes it alone and the panel or dialog under it stays; what drops from a control — a menu, a select's list, a
-  popover, a tooltip — over those, since it is opened from them; a notice over all of those; and the tip that reads out a cut
-  line over everything, a notice included, since the line it reads may stand in any of them. With a dialog open
-  the sidebar lies under its shade and nothing of it is pressed.
+  popover, a tooltip — over those, since it is opened from them; a notice over all of those; and the tip that reads
+  out a cut line over everything, a notice included, since the line it reads may stand in any of them. With a dialog
+  open the sidebar lies under its shade and nothing of it is pressed.
 - **A dialog's close stands in its top right corner,** as far from the dialog's top edge as from its right one and
   centred on the title's first line, however many lines the title and its description take; it is never centred on
   the whole head. The title stands the head's padding below the top edge, and takes the rest of the row, so a long

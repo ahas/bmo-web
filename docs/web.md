@@ -7245,8 +7245,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
 - **The panel's rows stand under goals,** on the global queue and on a lent panel alike; an item under none stands
   under 미분류 at the foot. The reader's own goals come first, each group those under way, then the planned, then the
   done ones folded. A goal's heading is one line that stays at the top while its rows scroll: its name, its state and
-  due day, whose it is where not the reader's, a bar of its progress, and a count, `done/all` while the whole list
-  stands and the rows shown under a tab, a search or a condition; unfolded it shows why it stands and its
+  due day, whose it is where not the reader's, a bar of its progress, and that progress as `done/all` on every
+  tab and under any search or condition; unfolded it shows why it stands and its
   repositories. Folds are kept per queue in the browser and a search unfolds them all. Where the reader may change
   goals, the panel's head adds one, a heading's menu edits it, sets its state or deletes it, and a row's menu moves
   its item among the goals of that item's account. A goal set done while items still stand is asked about first, and

@@ -1,5 +1,6 @@
 import { MEDIA_LABELS, mediaMark, withoutMark } from "#shared/text-marks";
 import { NAMED_MESSAGES_AT_ONCE, PAGING } from "#shared/config";
+import { chatAgent } from "#shared/agent-names";
 import { agentNameLabel, agentRowName, bmoLabel, otherAnswererOf, defaultAnswererName } from "./agents";
 import { agentKey, avatarFor, hueOf, pictureMark } from "./avatars";
 import { failureText } from "bmo-ui/app/domain/errors";
@@ -1545,7 +1546,7 @@ export function ownSpeaker(messages: readonly ArchivedMessage[], senderId: numbe
 export function botSpeaker(messages: readonly ArchivedMessage[]): Speaker {
   const said = lastAnswer(messages);
 
-  return { id: said?.senderId ?? null, name: said === undefined ? bmoLabel() : messageSenderName(said) };
+  return { id: said?.senderId ?? null, name: said === undefined ? chatAgent().label : messageSenderName(said) };
 }
 
 function lastAnswer(messages: readonly ArchivedMessage[]): ArchivedMessage | undefined {

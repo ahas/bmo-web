@@ -532,7 +532,7 @@ import { POLL_INTERVAL_MS } from "#shared/config";
 import { controlLine, useControlStatus } from "~/domain/control";
 import { messageOfQuery } from "#shared/paths";
 import { screenKey } from "~/domain/route-key";
-import { agentNameLabel, otherAnswererOf, roomTitle } from "~/domain/agents";
+import { agentNameLabel, bmoLabel, otherAnswererOf, roomTitle } from "~/domain/agents";
 import { useAgentCatalogue } from "~/domain/catalogue";
 import { roomFace, useAgentAvatars } from "~/domain/agent-face";
 import { avatarFor, hueNamed } from "~/domain/avatars";
@@ -1186,7 +1186,10 @@ const speaker = computed<Speaker>(() => ownSpeaker(roomFeed.messages.value, owne
 useBackClose(selecting, () => stopSelecting());
 
 // The chat agent's name as its own answer in this room wears it.
-const liveAgentName = computed(() => botSpeaker(roomFeed.messages.value).name);
+const liveAgentName = computed(() => {
+  const speaker = botSpeaker(roomFeed.messages.value);
+  return speaker.id === null ? bmoLabel() : speaker.name;
+});
 
 // The agents the room's answerer typing marks say are writing, as the typing picture draws them among the people writing.
 const typingHeld = useTyping();

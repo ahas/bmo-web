@@ -45,8 +45,6 @@
       :class="[
         props.selecting ? 'cursor-pointer' : '',
         letters,
-        // The box reaches round the photo standing in the margin, its words staying where they are.
-        marginPhoto ? '-me-[calc(var(--spacing)*3+var(--chat-face-room))] pe-[calc(var(--spacing)*3+var(--chat-face-room))]' : '',
         props.quoting ? 'bg-primary/5' : '',
         props.flashed && !props.selected ? 'bg-primary/10 ring-1 ring-primary/40' : ''
       ]"
@@ -122,9 +120,9 @@
               :parts="props.item.parts"
             >
               <!-- The photo is the run's, standing once beside its last bubble (RoomSenderRun);
-                   every row keeps the photo's room, so the bubbles of a run start on one line. An account
-                   that does not always show its own photo keeps no room on its own rows. -->
-              <template v-if="props.item.look.side !== 'right' || ownPhoto" #leading>
+                   every row keeps the photo's room, so the bubbles of a run start on one line. The reader's own
+                   rows keep none where their photo does not stand. -->
+              <template v-if="props.item.look.side !== 'right' || ownPhotoStands" #leading>
                 <span class="size-(--chat-face) shrink-0" aria-hidden="true" />
               </template>
 
@@ -551,7 +549,7 @@ interface Props {
   chatId: number;
   selecting: boolean;
   // Whether the margin past the conversation column holds the reader's own photo.
-  photoInMargin?: boolean;
+  photoFits?: boolean;
   selected: boolean;
   // Whether this row is the one a quote just brought into view, marked for a moment.
   flashed: boolean;
@@ -587,9 +585,9 @@ interface Props {
   restoring?: ReadonlySet<string>;
 }
 
-const props = withDefaults(defineProps<Props>(), { photoInMargin: false, arriving: false, quoting: false, administrator: false, governs: false, writable: false, chip: null, playing: null, flashedSound: null, talking: false, speaks: false, restoring: undefined });
+const props = withDefaults(defineProps<Props>(), { photoFits: false, arriving: false, quoting: false, administrator: false, governs: false, writable: false, chip: null, playing: null, flashedSound: null, talking: false, speaks: false, restoring: undefined });
 const ownPhoto = useOwnPhoto();
-const marginPhoto = computed(() => props.photoInMargin && !ownPhoto.value && props.item.look.side === "right" && !props.item.notice);
+const ownPhotoStands = computed(() => ownPhoto.value || props.photoFits);
 
 // The archived message the row stands for, which a picture, a file, a sound, a link and the words' expressions are
 // read by; each of them stands only on an archived message's row, and that row always names its message.
@@ -911,7 +909,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => fitting?.stop());
 
-watch([fitted, metaWidth, () => props.item, clock], () => fitting?.fit(), { flush: "post" });
+watch([fitted, metaWidth, ownPhotoStands, () => props.item, clock], () => fitting?.fit(), { flush: "post" });
 
 
 const mark = computed<SendMark | null>(() => sendMark(props.item));

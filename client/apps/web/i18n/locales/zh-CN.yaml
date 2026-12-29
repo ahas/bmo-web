@@ -1730,7 +1730,7 @@ account:
     bmo_name: 主管
     own_bmo_room: "{name}"
     own_photo: 始终显示我的头像
-    own_photo_description: 关闭时，仅在两侧留白足够时显示
+    own_photo_description: 关闭时，仅在房间画面较宽时显示
     room_thinking: “正在思考”提示
     room_thinking_description: 主管工作时显示
     palette: 调色板

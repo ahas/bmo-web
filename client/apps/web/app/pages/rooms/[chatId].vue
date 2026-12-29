@@ -327,7 +327,7 @@
               :sender-name="run.senderName"
               :avatar="run.notice ? undefined : run.avatar"
               :selecting="selecting"
-              :photo-in-margin="photoInMargin"
+              :photo-fits="photoFits"
             >
               <template v-for="(item, at) in run.rows" :key="item.life ?? item.key">
                 <RoomMessage
@@ -337,7 +337,7 @@
                   :arriving="arrivals.has(item.key)"
                   :chat-id="chatId"
                   :selecting="selecting"
-                  :photo-in-margin="photoInMargin"
+                  :photo-fits="photoFits"
                   :selected="selected.has(item.key)"
                   :quoting="quotingKey === item.key"
                   :flashed="flashKey === item.key"
@@ -592,7 +592,7 @@ import { useIsland } from "bmo-ui/app/domain/island";
 import { useConfirm } from "~/domain/confirm";
 import { homedJudgements, judgementsByMessage } from "~/domain/judgements";
 import { CHOOSE_GUTTER } from "bmo-ui/app/domain/chooseall";
-import { STABLE_GUTTER, useNarrow, useScrollGutter, useWidth } from "bmo-ui/app/domain/screen";
+import { NARROW_MAX_PX, STABLE_GUTTER, useNarrow, useScrollGutter, useWidth } from "bmo-ui/app/domain/screen";
 import { useTitleBarShort } from "~/domain/title-bar";
 import { stepsLanded, useBackClose } from "bmo-ui/app/domain/layers";
 import { ROOM_PICTURES } from "~/domain/gallery";
@@ -880,19 +880,10 @@ const ARRIVALS_AT_ONCE = 5;
 // bar's contents stand in is the column the feed's rows stand in and the choosing marks line up.
 const feedGutter = useScrollGutter(scroller);
 
-// Whether the room beside the conversation column, on each side, holds the reader's own photo, the step
-// before it and the side room of the row's box round it (docs/web.md, 「One photo to a run」).
-const ROW_SIDE_ROOM_PX = 12;
+// Whether the conversation area is wider than a phone's, so the reader's own photo stands in the column; the
+// scroller's measured width leaves the scrollbar's room out (docs/web.md, 「One photo to a run」).
 const scrollerWidth = useWidth(scroller, 0);
-const columnWidth = useWidth(() => feedRef.value?.$el, 0);
-const photoInMargin = computed(() => {
-  if (scrollerWidth.value === 0 || columnWidth.value === 0) return false;
-
-  const style = getComputedStyle(document.documentElement);
-  const needed = parseFloat(style.getPropertyValue("--chat-face")) + parseFloat(style.getPropertyValue("--chat-face-gap")) + ROW_SIDE_ROOM_PX;
-
-  return (scrollerWidth.value - columnWidth.value) / 2 >= needed;
-});
+const photoFits = computed(() => scrollerWidth.value + feedGutter.value > NARROW_MAX_PX);
 
 // The bars run over the gutter to the panel's edge, so the scrollbar's track is shortened by each
 // bar's height and runs between them. Only a scrollbar drawn from the WebKit parts has a track to

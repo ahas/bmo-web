@@ -1726,7 +1726,7 @@ account:
     bmo_name: Supervisor
     own_bmo_room: "{name}"
     own_photo: Always show my profile photo
-    own_photo_description: When off, shown only if the side margin has room
+    own_photo_description: When off, shown only if the room is wide
     room_thinking: Thinking line
     room_thinking_description: Shown while a supervisor is working
     palette: Palette

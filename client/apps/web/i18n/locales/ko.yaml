@@ -1736,7 +1736,7 @@ account:
     bmo_name: 감독관
     own_bmo_room: "{name}"
     own_photo: 내 프로필 사진 항상 표시
-    own_photo_description: 끄면 옆 여백이 넉넉할 때만 표시
+    own_photo_description: 끄면 대화방이 넓을 때만 표시
     room_thinking: 생각하는 중 표시
     room_thinking_description: 감독관이 일하는 동안 표시
     palette: 팔레트

@@ -46,6 +46,7 @@ interface RoomEvent {
   movedAt?: number;
   here?: boolean;
   alone?: boolean;
+  window?: boolean;
   tokens?: number;
   work?: LoopWork;
   // The number a room that was given another one is under now.
@@ -305,6 +306,7 @@ function memberLoop(event: RoomEvent): Partial<RoomEvent> {
     since: event.since,
     movedAt: event.movedAt,
     here: event.here,
+    ...(event.window === undefined ? {} : { window: event.window }),
     ...(event.state === undefined ? {} : { state: event.state }),
     ...(event.tokens === undefined ? {} : { tokens: event.tokens }),
     ...(event.alone === true && event.work !== undefined ? { work: memberWork(event.work) } : {})

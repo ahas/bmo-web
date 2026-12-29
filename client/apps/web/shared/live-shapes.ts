@@ -280,8 +280,8 @@ export interface LoopTool {
 
 // A supervisor's loop as the stream tells it in each room the supervisor answers: on from `since` while its program
 // runs, `movedAt` the last time it was seen to move, `here` whether all it does is that room's own work, `alone`
-// whether the room holds only the supervisor and the person it serves, `tokens` what the loop has put out. Like every
-// event of the present it carries no id.
+// whether the room holds only the supervisor and the person it serves, `window` whether the supervisor's window in the
+// room stands open, `tokens` what the loop has put out. Like every event of the present it carries no id.
 export interface LoopEvent {
   id: null;
   type: "loop";
@@ -292,6 +292,7 @@ export interface LoopEvent {
   movedAt: number;
   here: boolean;
   alone?: boolean;
+  window?: boolean;
   state?: LoopState;
   tokens?: number;
   work?: LoopWork;

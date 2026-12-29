@@ -39,6 +39,8 @@ export interface LoopEntry extends TypingEntry {
   since: number;
   movedAt: number;
   here: boolean;
+  /** Whether the supervisor's window in the room stands open, without which its loop is not drawn there. */
+  window: boolean;
   state?: LoopState;
   work?: LoopWork;
   /** The tokens of this loop and of those it followed within the linger. */
@@ -111,7 +113,7 @@ export function stepLoop(rooms: RoomHeld<LoopEntry>, event: LoopEvent, now: numb
   if (!event.on) {
     return standing === undefined
       ? rooms
-      : withEntry(rooms, event.chatId, key, { ...standing, work: undefined, movedAt: event.movedAt, until: now + LOOP_LINGER_MS });
+      : withEntry(rooms, event.chatId, key, { ...standing, window: event.window === true, work: undefined, movedAt: event.movedAt, until: now + LOOP_LINGER_MS });
   }
 
   const tokensBefore = standing === undefined ? 0 : standing.toldSince === event.since ? standing.tokensBefore : standing.tokens;
@@ -122,6 +124,7 @@ export function stepLoop(rooms: RoomHeld<LoopEntry>, event: LoopEvent, now: numb
     since: standing?.since ?? event.since,
     movedAt: event.movedAt,
     here: event.here,
+    window: event.window === true,
     state: event.state,
     work: event.work,
     tokens: tokensBefore + (event.tokens ?? 0),
@@ -129,6 +132,11 @@ export function stepLoop(rooms: RoomHeld<LoopEntry>, event: LoopEvent, now: numb
     tokensBefore,
     until: null
   });
+}
+
+/** A room's loops whose window stands open, the earliest first. */
+export function windowedLoops(rooms: RoomHeld<LoopEntry>, chatId: number): LoopEntry[] {
+  return [...(rooms.get(chatId)?.values() ?? [])].filter((loop) => loop.window).sort((one, other) => one.since - other.since);
 }
 
 /** The rooms' marks without those whose life ended by `now`; the same map where none did. */

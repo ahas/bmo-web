@@ -4,7 +4,7 @@ import { readonly, shallowRef } from "vue";
 import { globalsRestoredAfter } from "../../support/globals";
 
 import { avatarKey } from "../../../apps/web/app/domain/avatars";
-import { accountEntry, expireMarks, forgetPresent, heardPresent, memberPresence, nextExpiry, personChip, presenceChip, presenceWords, roomPresence, stepAccountPresence, stepLoop, stepPresence, stepTyping, typingAnswerers, typingPeople, typingWords, typistsOf, useLoops } from "../../../apps/web/app/domain/presence";
+import { accountEntry, expireMarks, forgetPresent, heardPresent, memberPresence, nextExpiry, personChip, presenceChip, presenceWords, roomPresence, stepAccountPresence, stepLoop, stepPresence, stepTyping, typingAnswerers, typingPeople, typingWords, typistsOf, useLoops, windowedLoops } from "../../../apps/web/app/domain/presence";
 
 import type { LoopEvent, PresenceEvent, RoomMember, TypingEvent } from "../../../apps/web/shared/types";
 
@@ -227,6 +227,20 @@ describe("a supervisor's loop in a room", () => {
     held = stepLoop(stepLoop(held, told(200, 5), 2_000), told(200, 9), 2_500);
     expect(entry(held).tokens).toBe(79);
     expect(entry(stepLoop(stepLoop(held, told(200, 9, false), 3_000), told(300, 3), 9_000)).tokens).toBe(3);
+  });
+
+  test("is drawn only while its window in the room is open, and leaves at once as it closes", () => {
+    const told = (name: string, since: number, window?: boolean, on = true): LoopEvent => ({ ...loop(name, on, since), window });
+    const drawn = (held: ReturnType<typeof stepLoop>) => windowedLoops(held, ROOM).map((entry) => entry.speaker.name);
+    let held = stepLoop(stepLoop(new Map(), told("agent-b", 200, true), 0), told("agent-a", 100), 0);
+
+    expect(drawn(held)).toEqual(["agent-b"]);
+    held = stepLoop(held, told("agent-a", 100, true), 500);
+    expect(drawn(held)).toEqual(["agent-a", "agent-b"]);
+    held = stepLoop(held, told("agent-b", 200, false), 1_000);
+    expect(drawn(held)).toEqual(["agent-a"]);
+    expect(drawn(stepLoop(held, told("agent-a", 100, true, false), 2_000))).toEqual(["agent-a"]);
+    expect(drawn(stepLoop(held, told("agent-a", 100, false, false), 2_000))).toEqual([]);
   });
 
   test("is let go with everything else as the stream opens again", () => {

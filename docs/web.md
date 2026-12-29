@@ -6179,11 +6179,13 @@ five seconds.
   stalls or crashes leaves no mark standing. A room two agents answer at once stands both of them there, each with
   its own name and face, each mark going as its own send ends. The answer arrives and stands as an ordinary
   message in its bubble when it is sent.
-  - **One thinking line stands at the conversation's foot while a supervisor who answers the room works,** whoever
-    spoke to it and whatever room the work is for, under the day's rows and above the passing word. It reads the
-    stream's `loop` events (「Presence and typing」), not the round: it stays while the loop runs, after an answer has
-    gone and while nothing new is said, and goes two seconds after the loop is told off, a loop that follows within
-    them keeping the line, its time and its tokens.
+  - **One thinking line stands at the conversation's foot while a supervisor works with its window in the room open**
+    (the receiver's `docs/wake.md`), under the day's rows and above the passing word. A supervisor whose window in
+    the room is closed is not shown there, whatever it works on. The line reads the stream's `loop` events
+    (「Presence and typing」), not the round: it stays while the loop runs and the window is open, after an answer has
+    gone and while nothing new is said. A window that closes takes its supervisor off the line at once, answered or
+    not. A loop told off while the window is open leaves two seconds later, a loop that follows within them keeping
+    the line, its time and its tokens.
   - **It is Nuxt UI's reasoning block standing as a sender's run:** the supervisor's photo where a message's photo
     stands, and the bubble's inner room, so its words start where an answer's do. Its title is what the supervisor
     is doing now, with a light passing over that word, and faint after it the time since the loop began and the
@@ -9091,7 +9093,7 @@ their own skills alone; whether they may make one is the delegation chain's `per
   (「One photo to a run」), and the preview shows it only while the switch is on. The preview and the room change at once, it is kept against
   the account as it is switched, and a refusal puts the switch back and says why under the preview.
 - **생각하는 중 표시** is a switch, on until the account turns it off, for the line a room's screen shows while a
-  supervisor works. It is kept and refused as 내 프로필 사진 항상 표시 is.
+  supervisor works with its window in that room open. It is kept and refused as 내 프로필 사진 항상 표시 is.
 - **초기화** goes back to 청록.
 
 #### 알림
@@ -11856,10 +11858,12 @@ in a table.
 
 - **The receiver tells it in each room the supervisor answers** as a `loop` event of the present: the room, the
   supervisor, on or off, when it began, when it was last seen to move, whether all it does is that room's work,
-  whether the room holds only the supervisor and the person it serves, what it is doing, the tokens it has put out,
+  whether the room holds only the supervisor and the person it serves, `window` (whether the supervisor's window in
+  the room is open), what it is doing, the tokens it has put out,
   and for a room that may see them the text and the calls of the work. It carries no other room's number. The
   console's server hands it to the readers of that room, a member getting the text and the calls only where the room
-  is that pair's, and a tab holds it by room and supervisor for the thinking line (「지금 하는 일」 in the room screen).
+  is that pair's, and a tab holds it by room and supervisor for the thinking line, which draws only those with
+  `window` true (「지금 하는 일」 in the room screen).
 
 ### What each reader is handed
 

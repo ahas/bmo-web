@@ -632,7 +632,7 @@ import {
   wordsWrap
 } from "~/domain/room";
 import { useNowSeconds } from "bmo-ui/app/domain/time";
-import { presenceWords, roomPresence, TYPING_BAND_PX, typingAnswerers, useLoops, usePresence, useTyping, useTypingTeller } from "~/domain/presence";
+import { presenceWords, roomPresence, TYPING_BAND_PX, typingAnswerers, useLoops, usePresence, useTyping, useTypingTeller, windowedLoops } from "~/domain/presence";
 import { imageUrl } from "~/domain/urls";
 import { loopDoing, outcomeLine } from "~/domain/working";
 import type { ThinkingAgent } from "~/domain/working";
@@ -1329,8 +1329,8 @@ watch(roomFeed.messages, (messages) => {
   if ([...selected.value].some((key) => gone.has(key))) selected.value = new Set([...selected.value].filter((key) => !gone.has(key)));
 });
 
-// The supervisors whose loop runs as the room's one thinking line stands them, the earliest first, for a reader who
-// left the line on. While the stream cannot say its record is current none stands. What each is doing is what its
+// The supervisors whose loop runs with their window in the room open, as the room's one thinking line stands them,
+// the earliest first, for a reader who left the line on. While the stream cannot say its record is current none stands. What each is doing is what its
 // loop's event says.
 const loops = useLoops();
 const roomThinking = useRoomThinking();
@@ -1338,7 +1338,7 @@ const thinkingOpen = useState("room-thinking-open", () => true);
 const thinkingAgents = computed<ThinkingAgent[]>(() => {
   if (!roomThinking.value || !current.value) return [];
 
-  const held = [...(loops.value.get(chatId)?.values() ?? [])].sort((one, other) => one.since - other.since);
+  const held = windowedLoops(loops.value, chatId);
   const typists = answererTypists(held, roomFeed.messages.value, avatars.value, t);
 
   return held.map((loop, at) => {

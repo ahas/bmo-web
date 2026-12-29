@@ -1381,6 +1381,7 @@ todo:
     new_background: 새 항목의 배경
     panel_width: TODO 패널 너비 조절
     resolve_reason: 미결 해소 사유
+    say_to_bmo: 채팅 에이전트에게 메시지 보내기
     strands: 새 항목에서 처리할 미결
     search: TODO 검색
   label:
@@ -1651,7 +1652,7 @@ todo:
     note: 지시 사항
     resolve_reason: 해소 사유
     strands: 미결 전체
-    say_to_bmo: 채팅 에이전트에게 메시지 보내기
+    say_to_bmo: 메시지
     search: 검색
   status:
     no_workspace: "아직 브랜치 없음"

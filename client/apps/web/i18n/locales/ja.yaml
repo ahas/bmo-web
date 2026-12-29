@@ -1370,6 +1370,7 @@ todo:
     new_background: 新しい項目の背景
     panel_width: TODO パネルの幅を調整
     resolve_reason: 未決事項を解消した理由
+    say_to_bmo: チャットエージェントにメッセージを送る
     strands: 新しい項目が引き受ける未決事項
     search: TODO を検索
   label:
@@ -1646,7 +1647,7 @@ todo:
     note: 指示
     resolve_reason: 解消の理由
     strands: すべての未決事項
-    say_to_bmo: チャットエージェントにメッセージを送る
+    say_to_bmo: メッセージ
     search: 検索
   status:
     no_workspace: "まだブランチなし"

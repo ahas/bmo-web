@@ -1370,6 +1370,7 @@ todo:
     new_background: New item background
     panel_width: Resize TODO panel
     resolve_reason: Reason the open issue is resolved
+    say_to_bmo: Message the chat agent
     strands: Open issues the new item takes on
     search: Search TODO
   label:
@@ -1642,7 +1643,7 @@ todo:
     note: Instruction
     resolve_reason: Reason resolved
     strands: All open issues
-    say_to_bmo: Message the chat agent
+    say_to_bmo: Message
     search: Search
   status:
     no_workspace: "No branch yet"

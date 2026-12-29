@@ -1370,6 +1370,7 @@ todo:
     new_background: 新条目背景
     panel_width: 调整 TODO 面板宽度
     resolve_reason: 待决事项解决原因
+    say_to_bmo: 给聊天智能体发消息
     strands: 新条目承接的待决事项
     search: 搜索 TODO
   label:
@@ -1646,7 +1647,7 @@ todo:
     note: 指示事项
     resolve_reason: 解决原因
     strands: 全部待决事项
-    say_to_bmo: 给聊天智能体发消息
+    say_to_bmo: 消息
     search: 搜索
   status:
     no_workspace: "尚无分支"

@@ -705,6 +705,7 @@
                   v-model="talkText"
                   split
                   :placeholder="$t('todo.placeholder.say_to_bmo')"
+                  :label="$t('todo.aria.say_to_bmo')"
                   :maxlength="TALK_LIMIT"
                   :disabled="talkAnswering"
                   :busy="talking"

@@ -1,7 +1,7 @@
 import { MEMBER_HOME, MEMBER_LAYOUT, isAdministrator } from "~/domain/access";
 import { adminLanding, agentsLanding } from "~/domain/organization";
 import { GUIDE_PATH, guideOpens, guideOpensState } from "~/domain/guide";
-import { openScreen, screenAt, screenOpened, sharePath, useConsoleScreens, useScreensReader } from "~/domain/console-screens";
+import { openScreen, renewScreens, screenAt, screenOpened, sharePath, useConsoleScreens, useScreensReader } from "~/domain/console-screens";
 import { standUnavailable, unavailableRoute } from "~/domain/screen-unavailable";
 import { NO_SIGN_IN_PAGES, asksOtherAccount, loginRoute, returnPath } from "~/domain/login-end";
 import { settingsKept } from "~/domain/settings-dialog";
@@ -13,7 +13,7 @@ import { homeFor, inConsoleSections, screenMayRead, statedSections } from "#shar
 // Nothing but the login page is readable without a session; the API refuses on its own side. The
 // login screen carries the address asked for, so the next login returns there, and says the login
 // ended where a page drawn on the server found its session gone (docs/web.md, 「Access」).
-export default defineNuxtRouteMiddleware(async (to) => {
+export default defineNuxtRouteMiddleware(async (to, from) => {
   // The old administrator screen is the merged screen's platform node now: every address under it lands there with
   // the tab its key held, before any page draws (docs/web.md, 「System and organisation」).
   if (to.path === "/admin") return navigateTo(adminLanding(to.query), { replace: true });
@@ -22,6 +22,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // lands on its tab at the platform's node, and an agent's own page stands where it stands
   // (docs/web.md, 「System and organisation」, 「Agent screen」).
   if (to.path === "/agents") return navigateTo(agentsLanding(to.query), { replace: true });
+
+  // A loaded screen whose unit serves newer files takes them as the reader moves, ahead of the list being read here.
+  if (import.meta.client) await renewScreens(useRouter(), to, from);
 
   const screens = useConsoleScreens().value;
   // The screen a unit brings that the address stands under, among those the reader may open; its bundle is loaded

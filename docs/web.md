@@ -12132,7 +12132,7 @@ title bar」), its people directory and the members of the reader's company.
   it, and the screen the reader stands on stays until they leave it, unless it is switched off for the whole deployment: a
   screen the `Screens-Off` header names leaves the list at once, its routes with it, and the tab standing on it goes to
   `/`; a screen whose bundle is loaded keeps the module
-  and stylesheet it was loaded from. A member's section permissions are read again where the list names a section they
+  and stylesheet it was loaded from until a move renews it. A member's section permissions are read again where the list names a section they
   do not hold.
 - **An app can be switched off for the whole deployment,** kept in the console's table `web_apps_off` by its service.
   No list, sidebar count, notice or event stream of it stands, its pages are no screen's, and the relay answers its
@@ -12169,8 +12169,14 @@ title bar」), its people directory and the members of the reader's company.
   reached. The module's routes then stand under the console's frame — in place of a console page that stood at
   the same address, a placeholder — and its stylesheet is linked once, in a cascade layer of its own above the
   console's base and below its components and utilities, so a class both style reads as the console's and a
-  bundle's copy of a utility never undoes the frame around it. A loaded module stays for the life of the tab; a
-  manifest naming a new one reaches the next tab.
+  bundle's copy of a utility never undoes the frame around it.
+  - **A loaded screen is renewed only as the reader moves to another path,** where the list names it at another
+    module or stylesheet; a change of the query or hash alone renews nothing. The screen gone to is loaded from the
+    new files first, and stays as it is where they do not load, or where it stays across the move (both routes carry
+    one page key) while a live talk is on, a field typed into still holds words, or its area has video or audio.
+    Every other loaded screen loses its routes and loads anew when next opened, but one drawing a panel on a move
+    the page stays across, or a settings section while the settings are open. A screen with a panel in the frame is
+    renewed by a reload alone.
   - **A screen whose module cannot be read says so in the console's frame.** Where the list names a screen but its
     module or a file it imports is not answered — its unit down, or restarting between two reads of the list —
     the screen's addresses open onto the console's own page under the screen's title, saying its service is not

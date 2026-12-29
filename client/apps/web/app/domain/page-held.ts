@@ -45,7 +45,12 @@ function remember(event: Event): void {
   typed.add(field);
 }
 
-if (typeof document !== "undefined") document.addEventListener("input", remember, true);
+/** Remembers each field typed into under a document. */
+export function watchTyping(under: Pick<Document, "addEventListener">): void {
+  under.addEventListener("input", remember, true);
+}
+
+if (typeof document !== "undefined") watchTyping(document);
 
 function keyOf(route: MovedRoute): string | undefined {
   const { key } = route.meta;

@@ -1,15 +1,18 @@
 import { shallowReactive } from "vue";
 
-import { BUNDLE_AREA, BundleUnanswered, bundleLoaded, loadBundle } from "./bundle-loader";
+import { liveTalkingState } from "./briefing";
+import { BUNDLE_AREA, BundleUnanswered, bundleLoaded, loadBundle, unlinkStylesheet } from "./bundle-loader";
 import { screenWords } from "./own-screen-names";
+import { pageHeld, pageHolds, screenStays } from "./page-held";
 import { sameKept } from "./same-kept";
 import { unavailableRoute } from "./screen-unavailable";
+import { useSettings } from "./settings-dialog";
 import { useSignedLogin } from "./signed-login";
 
 import { ANY_UNANSWERED, OFF_HEADER, OWN_UNANSWERED, UNANSWERED_HEADER } from "#shared/console-bundles";
 
 import type { ConsoleScreen } from "#shared/console-bundles";
-import type { RouteLocationNormalizedLoaded, Router } from "vue-router";
+import type { RouteLocationNormalized, RouteLocationNormalizedLoaded, Router } from "vue-router";
 
 // The screens units bring that the reader may open (docs/web.md, 「Screens a unit brings」): read from the console's
 // own list with the page and again as the list moves, their words merged into the pack, and each bundle's module loaded the first time its
@@ -314,6 +317,98 @@ export async function openScreen(router: Router, screen: ConsoleScreen, reread: 
     if (named === undefined || (named.module === screen.module && named.stylesheet === screen.stylesheet && pcOff(named) === pcOff(screen))) throw error;
 
     await standScreen(router, named);
+  }
+}
+
+// The modules of newer screens that were read and did not open, which no later move tries again.
+const refused = new Set<string>();
+
+function panelAt(screen: ConsoleScreen, place: string): boolean {
+  return screen.panels?.some((panel) => panel.place === place) === true;
+}
+
+/**
+ * Renews the loaded screens the list names at other files, on a move to another path alone (docs/web.md, 「Screens a
+ * unit brings」). The screen gone to is loaded from its new files before the old routes go, and stays as it is where
+ * they do not load or the page is held. Every other one loses its routes and is loaded when next opened, but one
+ * drawing a panel that the move would leave standing.
+ */
+export async function renewScreens(router: Router, to: RouteLocationNormalized, from: RouteLocationNormalized): Promise<void> {
+  if (to.path === from.path) return;
+
+  // All had before the wait, after which the app's context is gone.
+  const screens = useConsoleScreens();
+  const newer = useNewerScreens();
+  const talking = liveTalkingState();
+  const settings = useSettings();
+  const nuxtApp = useNuxtApp();
+  // The route stood at as the move began, which another move finishing during the wait changes.
+  const standing = router.currentRoute.value;
+  const superseded = () => router.currentRoute.value !== standing;
+  const listed = (name: string) => screens.value.find((screen) => screen.name === name);
+  const unlinkUnnamed = (stylesheet: string) => {
+    if (!screens.value.some((screen) => screen.stylesheet === stylesheet)) unlinkStylesheet(stylesheet);
+  };
+  const renew = (old: ConsoleScreen, next: ConsoleScreen) => {
+    const { stylesheet } = old;
+
+    takeDown(router, old.name);
+    screens.value = screens.value.map((screen) => (screen.name === old.name ? next : screen));
+    newer.value = Object.fromEntries(Object.entries(newer.value).filter(([name]) => name !== old.name));
+
+    // The screen left is drawn until the page gone to has finished.
+    // A move drawing no new page leaves this waiting, while a later list may name the stylesheet again.
+    if (stylesheet !== null && stylesheet !== next.stylesheet) nuxtApp.hooks.hookOnce("page:finish", () => unlinkUnnamed(stylesheet));
+  };
+  const target = screenAt(screens.value, to.path)?.name;
+
+  const renewTarget = async (name: string) => {
+    const old = listed(name);
+    const next = newer.value[name];
+    const held = () => pageHeld(to, from, pageHolds(talking.value));
+
+    if (old === undefined || next === undefined || refused.has(next.module) || pcOff(next) || panelAt(old, "frame") || held()) return;
+
+    // The new stylesheet, linked as the module loads, goes where the old screen stays.
+    const unlinkNext = () => {
+      if (next.stylesheet !== null) unlinkUnnamed(next.stylesheet);
+    };
+
+    try {
+      await loadBundle(next);
+    } catch (error) {
+      if (!(error instanceof BundleUnanswered)) refused.add(next.module);
+
+      unlinkNext();
+      console.error(`console bundles: ${name} was not renewed:`, error);
+
+      return;
+    }
+
+    // The list may have been read again, and the person may have typed, while it loaded.
+    const still = listed(name);
+    const named = newer.value[name];
+
+    if (superseded() || still === undefined || named?.module !== next.module || named.stylesheet !== next.stylesheet || held()) unlinkNext();
+    else renew(still, named);
+  };
+
+  if (target !== undefined) await renewTarget(target);
+
+  // The reader has gone elsewhere, so what this move would leave is not what stands now.
+  if (superseded()) return;
+
+  const stays = screenStays(to, from);
+
+  for (const [name, next] of Object.entries(newer.value)) {
+    const old = listed(name);
+
+    if (name === target || old === undefined || refused.has(next.module)) continue;
+
+    // A panel in the frame stands over every screen, and one a staying screen or the open settings draw stands too.
+    if (panelAt(old, "frame") || (stays && (old.panels?.length ?? 0) > 0) || (settings.value.open && panelAt(old, "settings-section"))) continue;
+
+    renew(old, next);
   }
 }
 

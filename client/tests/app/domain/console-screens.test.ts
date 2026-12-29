@@ -12,10 +12,11 @@ import type { ConsoleScreen } from "../../../apps/web/shared/console-bundles";
 
 mock.module("#console-shared", () => ({ shared: { vue: async () => ({ ref: 1 }) } }));
 
-const { mergedScreens, openScreen, screenOpened, useScreenTakenDown, useScreensLacking, useScreensReader } = await import("../../../apps/web/app/domain/console-screens");
+const { mergedScreens, openScreen, renewScreens, screenOpened, useConsoleScreens, useNewerScreens, useScreenTakenDown, useScreensLacking, useScreensReader } = await import("../../../apps/web/app/domain/console-screens");
+const { watchTyping } = await import("../../../apps/web/app/domain/page-held");
 const { readWhole, rereading } = await import("../../../apps/web/app/domain/live-screens");
 
-globalsRestoredAfter(["computed", "useState", "useRequestFetch", "useRouter", "useUserSession", "useNuxtApp", "window", "fetch"]);
+globalsRestoredAfter(["computed", "useState", "useRequestFetch", "useRouter", "useUserSession", "useNuxtApp", "window", "fetch", "document", "HTMLElement"]);
 
 const screen = (name: string, over: Partial<ConsoleScreen> = {}) =>
   ({ name, screenPath: `/${name}`, module: `/${name}.js`, stylesheet: null, words: {}, ...over }) as ConsoleScreen;
@@ -81,7 +82,7 @@ beforeAll(() => {
     );
   globals.useRouter = () => ({ currentRoute: { value: { path: "/" } } });
   globals.useUserSession = () => ({ loggedIn: { value: true }, user });
-  globals.useNuxtApp = () => ({ $i18n: { mergeLocaleMessage: () => undefined } });
+  globals.useNuxtApp = () => ({ $i18n: { mergeLocaleMessage: () => undefined }, hooks: { hookOnce: () => undefined } });
 });
 
 test("after the login changes, no screen of the login before stays", async () => {
@@ -221,4 +222,98 @@ test("an app switched off leaves though a unit is unheard and the reader stands 
   expect(await answered([screen("open")], null)).toContain("open");
   await openScreen(router, screen("open"), reread);
   expect([router.hasRoute("open-page"), screenOpened(screen("open"))]).toEqual([true, true]);
+});
+
+// A loaded screen opened at its first release and then named at its second, whose files answer as `status` says.
+async function released(name: string, status = 200, over: Partial<ConsoleScreen> = {}, answering: Promise<void> = Promise.resolve()) {
+  const globals = globalThis as Record<string, unknown>;
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: {} }, { path: "/elsewhere", component: {} }] });
+
+  globals.document = { querySelector: () => null };
+  globals.window = { location: { href: "http://console.invalid/" } };
+  globals.fetch = async (address: string) => {
+    const release = new URL(address).pathname.slice(1).replace(".js", "");
+    const pages = ["one", "two"].map((page) => `{path:"/${name}/${page}",name:"${release}-${page}",meta:{key:"${name}"},component:{}}`);
+
+    if (release.endsWith("-2")) await answering;
+
+    return new Response(`export default{routes:[${pages}]}`, { status: release.endsWith("-2") ? status : 200 });
+  };
+
+  const old = screen(name, { module: `/${name}-1.js`, ...over });
+  const next = screen(name, { module: `/${name}-2.js`, ...over });
+
+  await openScreen(router, old, async () => null);
+  useConsoleScreens().value = [old];
+  useNewerScreens().value = { [name]: next };
+
+  const move = (to: string, from: string) => renewScreens(router, router.resolve(to), router.resolve(from));
+  const listed = () => useConsoleScreens().value[0]!.module;
+
+  return { router, old, next, move, listed };
+}
+
+test("a move to another path stands the newer screen's routes, and a change of the query alone does not", async () => {
+  const { router, next, move, listed } = await released("unit-a");
+
+  await move("/unit-a/one?tab=2", "/unit-a/one");
+  expect(listed()).toBe("/unit-a-1.js");
+
+  await move("/unit-a/two", "/unit-a/one");
+  expect([listed(), router.hasRoute("unit-a-1-one"), useNewerScreens().value]).toEqual([next.module, false, {}]);
+
+  await openScreen(router, next, async () => null);
+  expect(router.hasRoute("unit-a-2-two")).toBe(true);
+});
+
+test("a staying screen with typed words keeps the old one", async () => {
+  class Field {
+    isConnected = true;
+    isContentEditable = false;
+    type = "text";
+    value = "words";
+    matches = () => true;
+  }
+  const field = new Field();
+  let input: (event: unknown) => void = () => undefined;
+
+  (globalThis as Record<string, unknown>).HTMLElement = Field;
+  watchTyping({ addEventListener: (_: string, listener: unknown) => void (input = listener as typeof input) });
+  input({ composedPath: () => [field] });
+
+  const { router, old, move, listed } = await released("unit-b");
+
+  await move("/unit-b/two", "/unit-b/one");
+  field.isConnected = false;
+  expect([listed(), router.hasRoute("unit-b-1-one")]).toEqual([old.module, true]);
+});
+
+test("a newer screen whose files do not load keeps the old one", async () => {
+  const { router, old, move, listed } = await released("unit-c", 404);
+
+  await move("/unit-c/two", "/unit-c/one");
+  expect([listed(), router.hasRoute("unit-c-1-one")]).toEqual([old.module, true]);
+});
+
+test("a screen left behind is renewed at the move, but one with a panel in the frame stays", async () => {
+  const plain = await released("unit-d");
+
+  await plain.move("/elsewhere", "/unit-d/one");
+  expect([plain.listed(), plain.router.hasRoute("unit-d-1-one")]).toEqual([plain.next.module, false]);
+
+  const framed = await released("unit-e", 200, { panels: [{ service: "unit-e", place: "frame", name: "player", title: "title", icon: "icon" }] });
+
+  await framed.move("/elsewhere", "/unit-e/one");
+  expect([framed.listed(), framed.router.hasRoute("unit-e-1-one")]).toEqual([framed.old.module, true]);
+});
+
+test("a move overtaken while the newer files load renews nothing", async () => {
+  const gate = Promise.withResolvers<void>();
+  const { router, old, move, listed } = await released("unit-f", 200, {}, gate.promise);
+  const overtaken = move("/unit-f/two", "/unit-f/one");
+
+  await router.push("/elsewhere");
+  gate.resolve();
+  await overtaken;
+  expect([listed(), router.hasRoute("unit-f-1-one")]).toEqual([old.module, true]);
 });

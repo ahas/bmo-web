@@ -337,7 +337,8 @@ Nuxt's generated project and the build's output into `client/apps/web/.check-bui
 so a typecheck and a standing dev console in the same checkout keep their own. The app's `tsconfig.json` refers
 to the project configs Nuxt generates into `client/apps/web/.nuxt`, and the build's transform reads them for every
 file it compiles, so a tree holding no `.nuxt` yet, as a new worktree or bench does after its install, has the step
-prepare one first with `nuxi prepare`; a tree that already holds one keeps it untouched.
+prepare one first with `nuxi prepare`; a tree that already holds one keeps it untouched. A deployment's gate
+leaves this step to the deployment's own build, which runs the same command in the same folder.
 
 The build also refuses what its licence notices may not ship: a package whose licence is not allowed, an LGPL
 library not named, a package with no licence text and no author to fill one with, a supplement read from another

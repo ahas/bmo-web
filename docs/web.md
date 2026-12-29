@@ -12706,20 +12706,21 @@ generates and keeps their build info in `client/apps/web/.typecheck`, since prep
 tests' project keeps its own beside its `tsconfig.json`. The module also writes the generated type references in
 one order. Removing the build info makes the next run check everything.
 
-The script marks the generated configs as changed before the check. `vue-tsc -b` judges a project up to date by
-its root files and its configs alone, so it would otherwise pass over a project whose only changed file is one it
-reaches by import; a project judged out of date compares the content of every file it reads.
-
 TypeScript is patched (`client/patches`) to record each file's declaration signature on a build from nothing.
 Unpatched it records a hash of the content there, so the first change to a file reads as a change of its shape and
 every file reaching it is checked again. The patch names one TypeScript version and is made again for another.
 
-The check takes a larger heap than Node gives by default on a smaller machine. It checks every project the app's
-`tsconfig.json` refers to in one `vue-tsc` process, the tests' project reading the whole app again, and what that
-process holds at its peak, near two gigabytes, meets the default limit of a machine with eight gigabytes of
-memory or less, where the collector runs until the process dies for want of heap. So the app's `typecheck` script
-raises the limit to four gigabytes (`NODE_OPTIONS=--max-old-space-size=4096`), which `nuxi typecheck` hands on to
-the `vue-tsc` it starts.
+The script, `apps/web/scripts/typecheck.ts`, first writes the generated configs with `nuxi prepare`, which
+empties `.nuxt`, then checks each project the app's `tsconfig.json` refers to in a `vue-tsc` process of its own.
+The app's project and the tests' project each run in a line of their own and the others one after another in a
+third, the three lines side by side; each process compares the content of every file it reads. Every project is
+checked whatever fails, its output printed together, and one failure fails the check.
+
+The check takes a larger heap than Node gives by default on a smaller machine: the tests' project reads the whole
+app again, and what its process holds at its peak meets the default limit of a machine with eight gigabytes of
+memory or less. So the app's `typecheck` script raises the limit to four gigabytes
+(`NODE_OPTIONS=--max-old-space-size=4096`), which each `vue-tsc` takes. The three lines together hold about six
+gigabytes at their peak.
 
 `$fetch` and `useFetch` are typed against no map of routes. Nitro writes every route of the server into one map
 and types a call by matching addresses against the routes in it, and the defaults it gives a call reach every route

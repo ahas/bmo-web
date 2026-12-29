@@ -34,7 +34,9 @@ import {
   messageSenderName,
   leadingBetween,
   faintLines,
-  transcriptPieces
+  transcriptPieces,
+  withAsides,
+  soundsIn
 } from "../../../apps/web/app/domain/room";
 import { typingWords } from "../../../apps/web/app/domain/presence";
 import { soundName } from "../../../apps/web/app/domain/live-stage";
@@ -1535,5 +1537,62 @@ describe("a line taken back in a live talk", () => {
 
   test("leaves a message somebody deleted its own row", () => {
     expect(between([archived(1, "a"), { ...archived(2, "b"), deletedAt: 1 }])).toEqual({ said: [["1", "2"]], gaps: [] });
+  });
+});
+
+describe("sounds and lines taken back held inside bubbles", () => {
+  const START = 1_788_000_000;
+  const DAY = 86_400;
+  const said = (id: number, at: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => ({ ...archived(id, "words", "agent-a"), sentAt: START + at, ...over });
+  const sound = (id: number, at: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => said(id, at, { text: "sound: Knock", sounds: [{ code: "knock" }], ...over });
+  const taken = (id: number, at: number): ArchivedMessage => said(id, at, { text: "", takenBack: true, takenBackText: "dropped", deletedAt: START });
+  const placed = (messages: ArchivedMessage[]) => withAsides(archivedRows(messages, new Map(), imageUrl, avatars, [owner]));
+  const ids = (items: readonly { messageId: string | null }[] | undefined) => (items ?? []).map((item) => item.messageId);
+  const shape = (messages: ArchivedMessage[]) => placed(messages).map((row) => [row.messageId, ids(row.before), ids(row.after)]);
+
+  test("one heard while a bubble was being said stands at its foot, though another follows at once", () => {
+    expect(shape([said(1, 0, { voiceSeconds: 10 }), sound(2, 8), said(3, 11)])).toEqual([["1", [], ["2"]], ["3", [], []]]);
+  });
+
+  test("one before the next words stands at their head, though the bubble behind is nearer", () => {
+    expect(shape([said(1, 0), sound(2, 5), taken(3, 6), said(4, RUN_JOIN_SECONDS)])).toEqual([["1", [], []], ["4", ["2", "3"], []]]);
+  });
+
+  test("otherwise goes to the nearer bubble of its sender, the later one on a tie", () => {
+    const person = bySomeoneElse(9, "hello");
+    const between = (at: number) => shape([said(1, 0), sound(2, at), { ...person, sentAt: START + at + 1 }, said(3, 2000)]);
+
+    expect(between(900)).toEqual([["1", [], ["2"]], ["9", [], []], ["3", [], []]]);
+    expect(between(1100)).toEqual([["1", [], []], ["9", [], []], ["3", ["2"], []]]);
+    expect(between(1000)).toEqual([["1", [], []], ["9", [], []], ["3", ["2"], []]]);
+  });
+
+  test("of a sender with no bubble that day gathers in one bubble of its own, never in another day's", () => {
+    const rows = placed([said(1, 0), sound(2, DAY), taken(3, DAY + 1), sound(4, DAY + 2, { senderName: "Carol", senderId: 4_218_991, agent: false }), said(5, 2 * DAY)]);
+
+    expect(rows.map((row) => [row.key, row.carrier === true, ids(row.before), ids(row.after)])).toEqual([
+      ["m1", false, [], []],
+      ["aside:m2", true, ["2", "3"], []],
+      ["aside:m4", true, ["4"], []],
+      ["m5", false, [], []]
+    ]);
+  });
+
+  test("an agent's line under no number joins the bubble its name stands on", () => {
+    expect(shape([said(1, 0), sound(2, 5, { senderId: null })])).toEqual([["1", [], ["2"]]]);
+  });
+
+  test("a sound whose part was deleted goes into another bubble, never the deleted one", () => {
+    const within = { within: { messageId: "2", at: 1 } };
+
+    expect(shape([said(1, 0), said(2, 5, { transcript: "words", deletedAt: START + 6 }), sound(3, 5, within)])).toEqual([["1", [], ["3"]], ["2", [], []]]);
+  });
+
+  test("a row's sounds are read from both ends and between its sentences, its taken back lines left out", () => {
+    const part = said(2, 10, { transcript: "One. Two.", voiceSeconds: 5 });
+    const [row] = placed([sound(1, 0), part, sound(3, 11, { within: { messageId: "2", at: 4 } }), taken(4, 12), sound(5, 13)]);
+
+    expect(ids(soundsIn(row!))).toEqual(["1", "3", "5"]);
+    expect(row!.after?.map((one) => one.takenBackText ?? null)).toEqual(["dropped", null]);
   });
 });

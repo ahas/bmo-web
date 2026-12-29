@@ -1711,7 +1711,7 @@ function samePerson(one: FeedItem, other: FeedItem): boolean {
 }
 
 // The bubble of the aside's own sender and day that holds it, and at which end; none where that day has no bubble of
-// theirs (docs/web.md, the room screen's sounds).
+// theirs.
 function hostOf(aside: FeedItem, earlier: readonly FeedItem[], later: readonly FeedItem[]): { host: FeedItem; end: "before" | "after" } | null {
   const theirs = (row: FeedItem): boolean => samePerson(row, aside) && dayOf(row) === dayOf(aside);
   const previous = earlier.findLast(theirs);

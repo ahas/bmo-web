@@ -680,6 +680,8 @@ const listRoot = ref<HTMLElement | null>(null);
 const ANY = "*";
 const conditionsOpen = ref(false);
 const conditionsSet = computed(() => conditionCount(view.value.conditions));
+// Whether the rows on the screen are only those a search or a condition picked out.
+const narrowed = computed(() => searched.value !== "" || conditionsSet.value > 0);
 
 const conditionFields = computed<{ key: keyof TodoConditions; label: string; items: { label: string; value: string }[] }[]>(() => {
   const choices = board.value.choices;
@@ -775,7 +777,7 @@ const blocks = computed<ListBlock[]>(() => {
 
     return {
       key: `group:${group}`,
-      head: { group, title: lender?.title ?? props.ungrouped ?? "", line: lender?.line, detail: lender?.detail, menu: lender?.menu, count: headingCount(grouped.count, lender?.progress, view.value, hasPhrase.value), progress: lender?.progress },
+      head: { group, title: lender?.title ?? props.ungrouped ?? "", line: lender?.line, detail: lender?.detail, menu: lender?.menu, count: headingCount(grouped.count, lender?.progress, t), progress: lender?.progress },
       folded: !hasPhrase.value && (folds.value[group] ?? lender?.folded === true),
       runs: grouped.runs
     };
@@ -892,15 +894,16 @@ async function reload(): Promise<void> {
   }
 
   await read(keptDoneLimit(board.value.done.length));
+
+  // A narrowed board does not show every line that moves the lender's progress, so each read of it is news.
+  if (lent.value && narrowed.value) props.onChanged?.();
 }
 
 // The lines of the items a word named, put in where they stand. A search or a condition narrows the board by what a
 // line holds, and a line that left its list or was never on the page changes which lines the board holds, so either
 // reads the whole board instead. A whole read begun meanwhile is newer than this one, which then puts nothing in.
 async function readRows(ids: number[]): Promise<void> {
-  const narrowed = searched.value !== "" || conditionsSet.value > 0;
-
-  if (narrowed && !lent.value) return await reload();
+  if (narrowed.value && !lent.value) return await reload();
 
   const generation = boardGeneration;
 
@@ -914,7 +917,7 @@ async function readRows(ids: number[]): Promise<void> {
 
     if (named.length === 0) return;
 
-    const next = !narrowed && rows.length === named.length ? patchedBoard(board.value, rows) : null;
+    const next = !narrowed.value && rows.length === named.length ? patchedBoard(board.value, rows) : null;
 
     if (next === null) return await reload();
 
@@ -1563,7 +1566,7 @@ watch(() => route.query.todo, () => void openAsked());
 
 // The lender counts its headings' progress from its own read, so it is told when a line changes where it stands.
 watch(
-  () => (lent.value && loaded.value ? boardStanding(board.value) : null),
+  () => (lent.value && loaded.value && !narrowed.value ? boardStanding(board.value) : null),
   (now, before) => {
     if (now !== null && before !== null) props.onChanged?.();
   }

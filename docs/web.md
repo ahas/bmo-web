@@ -7178,10 +7178,12 @@ five seconds.
   conditions, row menu, drag, item window, added words and job log. It has no title, collapse, pause or deployment
   band. Its rows stand under the screen's groups, and those under none under one heading the screen names. A group's
   heading is one line that stays at the top while its rows scroll: its name, a small bar of the progress the screen
-  handed and a count, `done/all` while the whole list stands and the rows shown on another tab or under a search or a
-  condition. The panel tells the screen when a line changes its state or group, so that progress is read again. A group
-  folds, the fold and the view kept per queue in the browser, and a search unfolds them all. A drag reorders the
-  queue within one group. The screen's own acts stand at the head, in a group's menu and at the end of a row's menu.
+  handed and that progress as `done/all`, on every state tab and under any search or condition. A heading with
+  no items says so and has no bar; one handed no progress counts its rows with a unit. The panel tells the
+  screen when a line changes its state or group, and under a search or a condition on every read of the board,
+  so that progress is read again. A group folds, the fold and the view kept per queue in the browser, and a
+  search unfolds them all. A drag reorders the queue within one group. The screen's own acts stand at the
+  head, in a group's menu and at the end of a row's menu.
   It reads `GET /api/todos?queue=` and `GET /api/todos/rows?queue=`, where an item's group is its `goal` label.
 - **A screen a unit brings may borrow the notices tab** under the key `bmo-console-notices` (bmo-ui's
   `docs/console-bundles.md`): the questions and checks the screen hands it and the held items of its queue

@@ -1653,6 +1653,7 @@ todo:
     section_waiting_empty: 待機中の項目なし
     section_running_empty: 進行中の項目なし
     section_deploying_empty: デプロイ中の項目なし
+    group_empty: 項目なし
   placeholder:
     approval_note: 承認コメント (任意)
     more_sources: ほかの未決事項も出典に

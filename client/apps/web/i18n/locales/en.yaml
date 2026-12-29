@@ -1649,6 +1649,7 @@ todo:
     section_waiting_empty: No waiting items
     section_running_empty: No items in progress
     section_deploying_empty: No items being deployed
+    group_empty: No items
   placeholder:
     approval_note: Approval note (optional)
     more_sources: Other open issues as sources

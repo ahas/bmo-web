@@ -1658,6 +1658,7 @@ todo:
     section_waiting_empty: 대기 중인 항목 없음
     section_running_empty: 진행 중인 항목 없음
     section_deploying_empty: 배포 중인 항목 없음
+    group_empty: 항목 없음
   placeholder:
     approval_note: 결재 의견 (선택)
     more_sources: 다른 미결을 출처로 추가

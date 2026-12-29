@@ -11,7 +11,7 @@
       @click="emit('toggle')"
     >
       <span class="min-w-0 flex-1 truncate font-semibold text-highlighted">{{ props.title }}</span>
-      <UProgress v-if="props.progress" :model-value="share" size="sm" class="w-12 shrink-0" />
+      <UProgress v-if="props.progress && props.progress.all > 0" :model-value="share" size="sm" class="w-12 shrink-0" />
       <span class="shrink-0 font-normal text-muted tabular-nums">{{ props.count }}</span>
     </UButton>
     <UDropdownMenu v-if="props.menu?.length" :items="[...props.menu]" :content="{ align: 'end' }">
@@ -36,5 +36,5 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ toggle: [] }>();
-const share = computed(() => (props.progress === undefined || props.progress.all === 0 ? 0 : (props.progress.done / props.progress.all) * 100));
+const share = computed(() => (props.progress === undefined ? 0 : (props.progress.done / props.progress.all) * 100));
 </script>

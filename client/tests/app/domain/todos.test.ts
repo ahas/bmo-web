@@ -1994,14 +1994,10 @@ describe("a queue's lines under the lender's headings", () => {
     ]);
   });
 
-  test("counts a heading's progress on the whole list, else the rows shown under it", () => {
-    const progress = { done: 1, all: 4 };
-
-    expect(headingCount(3, progress, DEFAULT_VIEW, false)).toBe("1/4");
-    expect(headingCount(3, undefined, DEFAULT_VIEW, false)).toBe("3");
-    expect(headingCount(3, progress, { ...DEFAULT_VIEW, filter: "waiting" }, false)).toBe("3");
-    expect(headingCount(3, progress, DEFAULT_VIEW, true)).toBe("3");
-    expect(headingCount(3, progress, { ...DEFAULT_VIEW, conditions: { ...NO_CONDITIONS, requester: "Owner" } }, false)).toBe("3");
+  test("counts a heading's progress, and the rows of one that carries none", () => {
+    expect(headingCount(3, { done: 1, all: 1240 }, wording)).toBe("1/1,240");
+    expect(headingCount(0, { done: 0, all: 0 }, wording)).toBe(wording("todo.message.group_empty"));
+    expect(headingCount(3, undefined, wording)).toBe(wording("common.label.count", { n: "3" }));
   });
 
   test("changes where the board stands with a line's state or heading, not with their order", () => {

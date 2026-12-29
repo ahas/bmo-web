@@ -1653,6 +1653,7 @@ todo:
     section_waiting_empty: 无等待中的条目
     section_running_empty: 无进行中的条目
     section_deploying_empty: 无部署中的条目
+    group_empty: 没有条目
   placeholder:
     approval_note: 审批意见（可选）
     more_sources: 其他待决事项也作为来源

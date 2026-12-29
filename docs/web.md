@@ -12125,8 +12125,8 @@ title bar」), its people directory and the members of the reader's company.
   setting, each only for a screen the reader's role opens and no setting turns off; `*` while some unit has not
   answered (its first ask still out, or no response yet from a unit that has brought no bundle) or the attachments
   are not read; and `my-` where the reader's own screens could not be read.
-- **An open page follows that word.** While a shell stands, the browser reads the list again on `console-bundles` and
-  each time the tab's stream opens, and merges what it reads over what the same login read. A failed read, and one
+- **An open page follows that word.** While a shell stands, the browser reads the list again on `console-bundles`,
+  each time the tab's stream opens and as the tab comes back into view, and merges what it reads over what the same login read. A failed read, and one
   whose header names a screen or `my-`, is tried again a few times; `*` alone is not, since the console says the word
   when the last unit answers. In the merge a screen the answer does not name stays while the header says it may lack
   it, and the screen the reader stands on stays until they leave it, unless it is switched off for the whole deployment: a
@@ -12177,6 +12177,9 @@ title bar」), its people directory and the members of the reader's company.
     Every other loaded screen loses its routes and loads anew when next opened, but one drawing a panel on a move
     the page stays across, or a settings section while the settings are open. A screen with a panel in the frame is
     renewed by a reload alone.
+  - **A newer screen not yet renewed is told of in the notice island** where it is the one stood on or one a panel
+    was drawn of, with 새로고침. The notice stands until it is pressed or put away, goes once no such screen is left,
+    and is said again for still newer files or as a failure is said after it was put away.
   - **A screen whose module cannot be read says so in the console's frame.** Where the list names a screen but its
     module or a file it imports is not answered — its unit down, or restarting between two reads of the list —
     the screen's addresses open onto the console's own page under the screen's title, saying its service is not

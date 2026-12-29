@@ -33,6 +33,7 @@ app:
     sidebar_width: 사이드바 너비 조절
   message:
     new_build: 새 버전이 배포됐습니다.
+    new_screen: 새 버전이 나왔습니다. 새로고침하면 적용됩니다.
     manifest_description: 방 대화와 에이전트 판정을 보고, 방의 에이전트에게 메시지를 보냅니다.
     login_again: 다시 로그인해야 합니다.
     session_ended: 로그인이 만료되었습니다.

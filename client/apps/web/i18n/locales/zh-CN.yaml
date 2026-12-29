@@ -33,6 +33,7 @@ app:
     sidebar_width: 调整侧边栏宽度
   message:
     new_build: 新版本已部署。
+    new_screen: 有新版本。重新加载后即可使用。
     manifest_description: 查看房间对话和智能体判定，并向房间的智能体发送消息。
     login_again: 需要重新登录。
     session_ended: 登录已过期。

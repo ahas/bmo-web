@@ -4,6 +4,7 @@ import { liveTalkingState } from "./briefing";
 import { BUNDLE_AREA, BundleUnanswered, bundleLoaded, loadBundle, unlinkStylesheet } from "./bundle-loader";
 import { screenWords } from "./own-screen-names";
 import { pageHeld, pageHolds, screenStays } from "./page-held";
+import { usePanelScreens } from "./panel-lend";
 import { sameKept } from "./same-kept";
 import { unavailableRoute } from "./screen-unavailable";
 import { useSettings } from "./settings-dialog";
@@ -342,6 +343,7 @@ export async function renewScreens(router: Router, to: MovedRoute, from: MovedRo
   const newer = useNewerScreens();
   const talking = liveTalkingState();
   const settings = useSettings();
+  const drawn = usePanelScreens();
   const nuxtApp = useNuxtApp();
   // The route stood at as the move began, which another move finishing during the wait changes.
   const standing = router.currentRoute.value;
@@ -356,6 +358,7 @@ export async function renewScreens(router: Router, to: MovedRoute, from: MovedRo
     takeDown(router, old.name);
     screens.value = screens.value.map((screen) => (screen.name === old.name ? next : screen));
     newer.value = Object.fromEntries(Object.entries(newer.value).filter(([name]) => name !== old.name));
+    drawn.value = drawn.value.filter((name) => name !== old.name);
 
     // The screen left is drawn until the page gone to has finished.
     // A move drawing no new page leaves this waiting, while a later list may name the stylesheet again.

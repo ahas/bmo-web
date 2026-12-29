@@ -33,6 +33,7 @@ app:
     sidebar_width: Resize sidebar
   message:
     new_build: A new version has been deployed.
+    new_screen: A new version is out. Reload to use it.
     manifest_description: "See room conversations and agent verdicts, and send messages to a room's agent."
     login_again: Please sign in again.
     session_ended: Your sign-in has expired.

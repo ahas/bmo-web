@@ -62,7 +62,7 @@ import { useDesktopApp } from "~/domain/desktop-app";
 import { useOpenings } from "bmo-ui/app/domain/openings";
 import { loadBundle } from "~/domain/bundle-loader";
 import { useConsoleScreens } from "~/domain/console-screens";
-import { consolePanels } from "~/domain/panel-lend";
+import { consolePanels, usePanelNote } from "~/domain/panel-lend";
 import { organizationTabs, settingsMovedAway } from "~/domain/organization";
 import { useAttached } from "~/domain/attached";
 import { SETTINGS_GROUPS, openSettings, sectionOf, sectionsFor, settingsAsked, settingsSections, useSettings } from "~/domain/settings-dialog";
@@ -107,7 +107,7 @@ const SHEET = focusing(() => sheetBody.value);
 const desktopApp = useDesktopApp();
 // The dialog stands outside the layouts, so it draws the screens' panels of its own.
 const screens = useConsoleScreens();
-const panels = consolePanels(screens, loadBundle);
+const panels = consolePanels(screens, loadBundle, usePanelNote());
 const brought = panels.at("settings-section");
 // Every section, one whose panel's bundle did not load left out.
 const attached = useAttached();

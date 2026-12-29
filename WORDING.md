@@ -828,6 +828,8 @@
   실행 조건, 세션 기록. Never 일반 for 기본 in a new dialog, nor 고급 or 기타 for a tab that can be named by what it holds.
 - reading a list, a region or a screen again, the button and the act → 새로고침, written as one word. Never 다시 읽기,
   새로 고침, 다시 불러오기.
+- a newer version of an open app's screen, as the message island says it → `새 버전이 나왔습니다. 새로고침하면 적용됩니다.` with
+  새로고침 on it. Never 업데이트 가능, 새 화면.
 - organisation → 조직: 조직, 같은 조직, 조직 이름; the side list a screen chooses one from, the 조직 screen's and every
   unit's screen's alike → 조직 목록, its search finding none → 찾은 조직 없음, a reader with none to set → 설정할 조직 없음, and its add for a new company → 회사 추가.
   Never 단체, 기관.

@@ -33,6 +33,7 @@ app:
     sidebar_width: サイドバーの幅を調整
   message:
     new_build: 新しいバージョンがデプロイされました。
+    new_screen: 新しいバージョンがあります。再読み込みすると反映されます。
     manifest_description: ルームの会話とエージェントの判定を確認し、ルームのエージェントにメッセージを送ります。
     login_again: もう一度ログインしてください。
     session_ended: ログインの有効期限が切れました。

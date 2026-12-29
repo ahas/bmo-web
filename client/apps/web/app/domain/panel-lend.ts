@@ -23,6 +23,20 @@ export interface ConsolePanelOffer {
 
 export const NO_PANELS: ConsolePanelOffer = { at: () => computed(() => []), missing: () => false };
 
+/** The screens whose panels this tab has drawn, by name, since each was last renewed. */
+export function usePanelScreens() {
+  return useState<string[]>("console-panel-screens", () => []);
+}
+
+/** Notes a screen as one a panel was drawn of. */
+export function usePanelNote(): (name: string) => void {
+  const drawn = usePanelScreens();
+
+  return (name) => {
+    if (!drawn.value.includes(name)) drawn.value = [...drawn.value, name];
+  };
+}
+
 /** The panels the reader's screens declare at a place, known before any bundle has loaded. */
 export function declaredPanels(screens: readonly ConsoleScreen[], place: string): (ConsolePanel & { service: string })[] {
   return screens.flatMap((screen) => (screen.panels ?? []).filter((panel) => panel.place === place));
@@ -32,11 +46,11 @@ type BundleLoad = (screen: ConsoleScreen) => Promise<ConsoleBundleModule>;
 
 /** Offers the panels of the reader's bundles to every screen under the layout. */
 export function provideConsolePanels(screens: Readonly<Ref<readonly ConsoleScreen[]>>, load: BundleLoad): void {
-  provide(CONSOLE_PANELS, consolePanels(screens, load));
+  provide(CONSOLE_PANELS, consolePanels(screens, load, usePanelNote()));
 }
 
 /** The panels of the screens at a place, each listed once its bundle has loaded and left out where it does not. */
-export function consolePanels(screens: Readonly<Ref<readonly ConsoleScreen[]>>, load: BundleLoad): ConsolePanelOffer {
+export function consolePanels(screens: Readonly<Ref<readonly ConsoleScreen[]>>, load: BundleLoad, note: (screen: string) => void): ConsolePanelOffer {
   const loaded = shallowReactive(new Map<string, Component>());
   const asked = new Set<string>();
   const failed = shallowReactive(new Set<string>());
@@ -48,6 +62,7 @@ export function consolePanels(screens: Readonly<Ref<readonly ConsoleScreen[]>>, 
       if (component === undefined) throw new Error("the module exports no such panel");
 
       loaded.set(key, markRaw(component));
+      note(screen.name);
     } catch (error) {
       failed.add(`${panel.service}/${panel.name}`);
       console.error(`console bundles: the panel ${panel.name} of ${screen.name} is left out:`, error);

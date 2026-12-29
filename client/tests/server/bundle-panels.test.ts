@@ -41,16 +41,18 @@ test("a panel whose bundle does not load is the only one left out", async () => 
     module: `/${name}.js`,
     panels: [{ service: name, place: "owner-settings", name: "presets", title: `${name}.presets`, icon: "i-material-symbols-circle" }]
   });
+  const noted: string[] = [];
   const offer = consolePanels(ref([screenWithPanel("broken"), screenWithPanel("loads")]), async (screen) => {
     if (screen.name === "broken") throw new Error("not served");
 
     return { routes: [], panels: { presets: {} } };
-  });
+  }, (screen) => noted.push(screen));
   const drawn = offer.at("owner-settings");
 
   expect(drawn.value).toEqual([]);
   await Bun.sleep(0);
   expect(drawn.value.map((panel) => panel.service)).toEqual(["loads"]);
+  expect(noted).toEqual(["loads"]);
   expect(said).toHaveBeenCalledTimes(1);
   said.mockRestore();
 });

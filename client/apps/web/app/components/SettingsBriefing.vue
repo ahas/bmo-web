@@ -2,7 +2,7 @@
   <!-- The voice briefing (docs/web.md, 「Settings」, the voice briefing section). The administrator has the receiver's
        one switch, whether anything is spoken at all, set as it is pressed, one the receiver refused springing back with
        the refusal under it; then every account its own reading choice; then, the administrator's again, where the
-       console's player first stands, kept in this browser, and the trial voice brought to it. -->
+       console's player stands, kept in this browser, and the trial voice brought to it. -->
   <div class="flex flex-col gap-6">
     <template v-if="administrator">
       <ContentSkeleton v-if="switches === null && failure === ''" :rows="1" listClass="flex flex-col divide-y divide-default" :label="$t('briefing.status.settings_loading')">
@@ -35,9 +35,19 @@
     <template v-if="administrator">
       <SettingsGroup>
         <SettingsRow :label="$t('briefing.label.position_side')">
-          <SettingsSegment v-model="side" :items="sideItems" :label="$t('briefing.label.position_side')" />
+          <ChoiceSelect v-model="side" :items="sideItems" value-key="value" class="w-32" :aria-label="$t('briefing.label.position_side')" />
         </SettingsRow>
-        <SettingsRow :label="$t('briefing.label.position_top')">
+        <SettingsRow v-if="'along' in position" :label="$t('briefing.label.position_along')">
+          <NumberInput
+            v-model="along"
+            :min="0"
+            :max="100"
+            :digits="3"
+            :unit="$t('briefing.label.percent')"
+            :aria-label="$t('briefing.label.position_along')"
+          />
+        </SettingsRow>
+        <SettingsRow v-else :label="$t('briefing.label.position_top')">
           <NumberInput
             v-model="top"
             :min="0"
@@ -68,7 +78,7 @@
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useAdministrator, useSignedUser } from "~/domain/access";
 import { BRIEFING_TRIAL_KEY, briefingQueueState, briefingState, briefingSwitchesState, useTrialBriefing, useTrialBriefingDrop } from "~/domain/briefing";
-import { BRIEFING_POSITION_DEFAULT, useBriefingPosition } from "~/domain/briefing-position";
+import { BRIEFING_POSITION_DEFAULT, movedTo, useBriefingPosition } from "~/domain/briefing-position";
 import { SETTINGS_QUERY } from "~/domain/settings-dialog";
 
 import type { BriefingSwitches } from "#shared/types";
@@ -83,21 +93,36 @@ const playTrial = useTrialBriefing();
 const setSwitches = briefingSwitchesState();
 const dropTrial = useTrialBriefingDrop();
 
-// Where the player first stands, as the player itself keeps it: each change is kept at once and moves it.
+// Where the player stands, as the player itself keeps it: each change is kept at once and moves it.
 const { position, keep } = useBriefingPosition();
-const sideItems = computed(() => [
+const sideItems = computed((): { label: string; value: BriefingSide }[] => [
+  { label: t("briefing.label.side_top"), value: "top" },
+  { label: t("briefing.label.side_bottom"), value: "bottom" },
   { label: t("briefing.label.side_left"), value: "left" },
   { label: t("briefing.label.side_right"), value: "right" }
 ]);
 const side = computed({
   get: () => position.value.side,
-  set: (next: string) => keep({ ...position.value, side: next as BriefingSide })
+  set: (next: BriefingSide) => keep(movedTo(position.value, next))
 });
 // An emptied box is the first place again: as low as the page area lets it. That place is no number the screen can
 // write, so the box stands empty with no word (docs/web.md, 「The default among choices」).
 const top = computed({
-  get: () => position.value.top ?? undefined,
-  set: (next: number | null | undefined) => keep({ ...position.value, top: next === null || next === undefined ? null : Math.max(0, Math.round(next)) })
+  get: () => ("top" in position.value ? (position.value.top ?? undefined) : undefined),
+  set: (next: number | null | undefined) => {
+    const at = position.value;
+
+    if ("top" in at) keep({ side: at.side, top: next === null || next === undefined ? null : Math.max(0, Math.round(next)) });
+  }
+});
+// Along the top or bottom edge, in percent from its left end; an emptied box is the middle.
+const along = computed({
+  get: () => ("along" in position.value ? Math.round(position.value.along * 100) : undefined),
+  set: (next: number | null | undefined) => {
+    const at = position.value;
+
+    if ("along" in at) keep({ side: at.side, along: Math.min(100, Math.max(0, next ?? 50)) / 100 });
+  }
 });
 
 // The trial voice through the player: brought to it at a press, where it plays as a briefing does, and taken down by

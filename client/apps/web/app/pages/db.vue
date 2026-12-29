@@ -7,7 +7,7 @@
 
       <!-- Walking a table, or asking a question of it. Both answer with the same table of rows,
            so the two are one press apart rather than two screens. -->
-      <UDashboardToolbar>
+      <UDashboardToolbar data-screen-head>
         <template #left>
           <UTabs
             :model-value="mode"

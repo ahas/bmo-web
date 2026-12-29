@@ -4509,14 +4509,18 @@ briefing:
     reset_position: リセット
     stop_trial: 停止
   label:
+    percent: "%"
     pixels: px
+    position_along: 横位置
     position_side: 位置
     position_top: 高さ
     reading: 読み上げ方法
     reading_summary: 要約
     reading_whole: 全文
+    side_bottom: 下
     side_left: 左
     side_right: 右
+    side_top: 上
     switch_all: すべてのボイスブリーフィング
     switch_all_note: オフにすると、自動ブリーフィングは作成しません。
   status:

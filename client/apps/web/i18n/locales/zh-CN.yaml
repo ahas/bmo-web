@@ -4509,14 +4509,18 @@ briefing:
     reset_position: 重置
     stop_trial: 停止
   label:
+    percent: "%"
     pixels: px
+    position_along: 水平位置
     position_side: 位置
     position_top: 高度
     reading: 朗读方式
     reading_summary: 摘要
     reading_whole: 全文
+    side_bottom: 底部
     side_left: 左侧
     side_right: 右侧
+    side_top: 顶部
     switch_all: 全部语音简报
     switch_all_note: 关闭后，不生成自动简报。
   status:

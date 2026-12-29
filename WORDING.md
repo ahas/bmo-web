@@ -1032,6 +1032,8 @@
   요청: 보이스브리핑 중지됨 · 다시 요청 가능. Never 재요청, 멈춤.
 - a voice briefing or the trial voice that plays by itself once another tab's voice, or the one before it, ends → 재생 순서
   대기 중. Never 차례를 기다리는 중 or a bare 대기 중.
+- where the voice briefing's player stands → 위치; its four choices → 위, 아래, 왼쪽, 오른쪽; how far along the top or
+  bottom edge it stands → 가로 위치. Never 상단, 하단, 좌측, 우측.
 - how the automatic voice briefing reads a message to the reader → 읽기 방식; its two choices → 요약, 전체. Never 낭독,
   전문 읽기.
 - leave the queue → 대기열에서 제외. Never 대기열에서 빠지다.

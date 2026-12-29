@@ -181,7 +181,7 @@
             <div class="absolute inset-x-0 bottom-0 top-[calc(max(var(--room-head),var(--ui-header-height))*-1)] border-b border-default bg-default/75 backdrop-blur-md after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--ui-bg)_75%,transparent),transparent)]" />
           </div>
 
-          <div class="relative overflow-clip">
+          <div class="relative overflow-clip" :data-screen-head="barGrown ? '' : undefined">
             <div
               :class="[
                 'pe-(--feed-gutter) transition-[translate,visibility]',

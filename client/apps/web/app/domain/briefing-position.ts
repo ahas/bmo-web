@@ -1,30 +1,27 @@
-import type { DragSide } from "bmo-ui/app/domain/floating-drag";
 import type { Ref } from "vue";
 
-// Where the briefing's player stands (docs/web.md, 「Messages」, the briefing's player). It is dragged like a
-// picture-in-picture window through the shared layer's floating-drag module: it follows the pointer inside the page
-// area, settles on the nearer side when let go, and the side and height it was left at are kept in this browser.
+// Where the briefing's player stands (docs/web.md, 「Messages」, the briefing's player): on one of the page area's four
+// edges, kept in this browser. The player writes it as a drag settles and the settings screen as a choice is made.
 
-export type BriefingSide = DragSide;
+export type BriefingSide = "left" | "right" | "top" | "bottom";
 
-// `top` is the height it was left at, in pixels from the top of the page area; null is where it first stands, as
-// low as the page area lets it, above whatever bar stands at the screen's foot.
-export interface BriefingPosition {
-  side: BriefingSide;
-  top: number | null;
-}
+// On the left or right edge `top` is the height it was left at, in pixels from the top of the page area; null is where
+// it first stands, as low as the page area lets it, above whatever bar stands at the screen's foot. On the top or
+// bottom edge `along` is how far along the edge it was left, from 0 at the left end to 1 at the right.
+export type BriefingPosition = { side: "left" | "right"; top: number | null } | { side: "top" | "bottom"; along: number };
 
 export const BRIEFING_POSITION_DEFAULT: BriefingPosition = { side: "right", top: null };
-
-// What marks a bar at a screen's foot, which the player stands above.
-export const SCREEN_FOOT = "[data-screen-foot]";
 
 const POSITION_KEY = "bmo-web.briefing-player";
 const POSITION_STATE = "bmo-briefing-position";
 
-/** How far up from the page area's foot the player keeps: the height of the tallest bar standing at that foot. */
-export function footClearance(area: DOMRect, feet: readonly DOMRect[]): number {
-  return feet.reduce((most, foot) => (foot.height > 0 && foot.top < area.bottom && foot.bottom > area.top ? Math.max(most, area.bottom - foot.top) : most), 0);
+/** The position moved to another edge, keeping what the two edges share. */
+export function movedTo(position: BriefingPosition, side: BriefingSide): BriefingPosition {
+  if (side === "top" || side === "bottom") {
+    return { side, along: "along" in position ? position.along : 0.5 };
+  }
+
+  return { side, top: "top" in position ? position.top : null };
 }
 
 export function positionOf(raw: string | null): BriefingPosition {
@@ -35,7 +32,13 @@ export function positionOf(raw: string | null): BriefingPosition {
       return BRIEFING_POSITION_DEFAULT;
     }
 
-    const held = parsed as { side?: unknown; top?: unknown };
+    const held = parsed as { side?: unknown; top?: unknown; along?: unknown };
+
+    if (held.side === "top" || held.side === "bottom") {
+      const along = typeof held.along === "number" && Number.isFinite(held.along) ? Math.min(1, Math.max(0, held.along)) : 0.5;
+
+      return { side: held.side, along };
+    }
 
     return {
       side: held.side === "left" ? "left" : "right",

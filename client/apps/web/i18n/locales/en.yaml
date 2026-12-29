@@ -4493,14 +4493,18 @@ briefing:
     reset_position: Reset
     stop_trial: Stop
   label:
+    percent: "%"
     pixels: px
+    position_along: Horizontal position
     position_side: Position
     position_top: Height
     reading: Message reading
     reading_summary: Summary
     reading_whole: Whole message
+    side_bottom: Bottom
     side_left: Left
     side_right: Right
+    side_top: Top
     switch_all: All voice briefings
     switch_all_note: "When off, no automatic briefings are made."
   status:

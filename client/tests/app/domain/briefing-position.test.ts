@@ -1,22 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { BRIEFING_POSITION_DEFAULT, footClearance, positionOf } from "../../../apps/web/app/domain/briefing-position";
+import { BRIEFING_POSITION_DEFAULT, movedTo, positionOf } from "../../../apps/web/app/domain/briefing-position";
 
-// Where the briefing's player stands (docs/web.md, 「Messages」, the briefing's player); how a press becomes a drag
-// and which side a drag settles on are the shared layer's floating-drag module's, and its own tests'.
-
-const rect = (top: number, bottom: number): DOMRect => ({ top, bottom, height: bottom - top, left: 0, right: 400, width: 400, x: 0, y: top, toJSON: () => ({}) });
-
-describe("the bar at the screen's foot", () => {
-  test("it keeps above the tallest bar standing at the page area's foot, and above nothing where none stands", () => {
-    const area = rect(0, 800);
-
-    expect(footClearance(area, [rect(700, 800)])).toBe(100);
-    expect(footClearance(area, [rect(740, 800), rect(650, 800)])).toBe(150);
-    expect(footClearance(area, [rect(0, 0)])).toBe(0);
-    expect(footClearance(area, [])).toBe(0);
-  });
-});
+// Where the briefing's player stands (docs/web.md, 「Messages」, the briefing's player), as the console keeps and moves
+// it from the settings; where a drag settles is the player's own unit's, and its tests'.
 
 describe("what the browser keeps", () => {
   test("the side and the height, read back as whole pixels", () => {
@@ -28,5 +15,23 @@ describe("what the browser keeps", () => {
     expect(positionOf(null)).toEqual(BRIEFING_POSITION_DEFAULT);
     expect(positionOf("{")).toEqual(BRIEFING_POSITION_DEFAULT);
     expect(positionOf(JSON.stringify({ side: "up", top: -30 }))).toEqual({ side: "right", top: 0 });
+  });
+
+  test("a place on the top or bottom edge, read back within the edge", () => {
+    expect(positionOf(JSON.stringify({ side: "top", along: 0.25 }))).toEqual({ side: "top", along: 0.25 });
+    expect(positionOf(JSON.stringify({ side: "bottom", along: 3 }))).toEqual({ side: "bottom", along: 1 });
+    expect(positionOf(JSON.stringify({ side: "top" }))).toEqual({ side: "top", along: 0.5 });
+  });
+});
+
+describe("moving to another edge", () => {
+  test("left and right keep the height, top and bottom the place along the edge", () => {
+    expect(movedTo({ side: "left", top: 240 }, "right")).toEqual({ side: "right", top: 240 });
+    expect(movedTo({ side: "top", along: 0.2 }, "bottom")).toEqual({ side: "bottom", along: 0.2 });
+  });
+
+  test("crossing between them starts at the middle, or at the lowest place", () => {
+    expect(movedTo({ side: "right", top: 240 }, "top")).toEqual({ side: "top", along: 0.5 });
+    expect(movedTo({ side: "bottom", along: 0.2 }, "left")).toEqual({ side: "left", top: null });
   });
 });

@@ -9113,12 +9113,15 @@ the administrator's, and a member's screen neither shows nor reads them.
   choice for that account (its `docs/api.md`, `GET`/`PUT /accounts/{account}/voice-briefing`), 요약 until one is made.
   It is kept as it is pressed and holds from the next briefing; a refused change springs back, with the reason under
   the row. A login with no account has no row.
-- **The player, placed and tried** (「Messages」, the briefing's player). **위치** chooses 왼쪽 or 오른쪽 and **높이**
-  the height in pixels from the top of the page area, a number box with px after it that stands empty, holding
-  기본값, where the player keeps its first place — as low as the page area lets it, above whatever bar stands at
-  the screen's foot. Both are this viewer's, kept in this browser beside the place a drag leaves the player at, and
-  are where the player stands when it next shows; each takes effect as it is changed. **초기화** puts the player
-  back at its first place.
+- **The player, placed and tried** (「Messages」, the briefing's player). **위치** chooses the edge it stands on, 위,
+  아래, 왼쪽 or 오른쪽, from a list. The row under it says where on that edge: on the left or right edge **높이**, the
+  height in pixels from the top of the page area, a number box with px after it that stands empty where the player
+  keeps its first place — as low as the page area lets it, above whatever bar stands at the screen's foot; on the top
+  or bottom edge **가로 위치**, a number box in percent, 0 the left end, 50 the middle and 100 the right end, an emptied
+  box being 50. Left and right share the height and top and bottom the place along the edge; a move from a side to
+  the top or bottom starts at the middle, and one back starts at the first place. All are this viewer's, kept in this
+  browser beside the place a drag leaves the player at, are where the player stands when it next shows, and take
+  effect as they are changed. **초기화** puts the player back at its first place.
   - **들어보기** brings the trial voice — about a minute of the chat agent's voice, shipped with the console as a
     file, so nothing is synthesised at the press — to the same player, where it plays as a briefing does, so how it
     comes out, swells with the voice, is dragged and goes can be watched at any time; the button reads **정지** while
@@ -11123,15 +11126,18 @@ address is read with no share offered.
   - **Where it stands:** at first at the bottom right of the page area, on the content's gutter, above whatever
     bar stands at the screen's foot — a room's input bar and the band its typing picture floats in, the remote
     screen's row of keys, any bar a screen marks as its foot (bmo-ui's `docs/console-bundles.md`, 「How a bundle mounts」) — so nothing it covers by default is
-    a bar a screen acts from; it reads that bar again while it stands, so one that grows lifts it. It is moved by dragging it with a mouse or a finger, as the
-    shared layer drags every picture-in-picture window (bmo-ui's `docs/components.md`, 「Dragged like a picture-in-picture window」): it follows the pointer and cannot leave the page
-    area, staying on the gutter at each side and at the foot, below the screen's title row at the top and above
-    its foot's bar; let go, it settles on the nearer side, left or right, at the height it was let go at, gliding there, and a
-    quick throw toward one side settles it there. A press that moves less than a few pixels is a press, and a drag
-    never presses what it started on.
-  - **Where it was left is kept in this browser** — the side and the height — across briefings and reloads; a
-    page area too short for the height kept shows it as low as it allows without losing the height kept for a
-    taller one, and one never dragged stands at its first place.
+    a bar a screen acts from; it reads the bars at the foot and the head again while it stands, so one that grows moves
+    it. It is moved by dragging it with a mouse or a finger, as the shared layer drags every picture-in-picture window
+    (bmo-ui's `docs/components.md`, 「Dragged like a picture-in-picture window」): it follows the pointer and cannot
+    leave the page area, staying on the gutter at each side and at the foot, below the screen's title row and any bar a
+    screen marks as held under it, such as a room's open find row, and above its foot's bar. Let go, it glides to the
+    nearest of the four edges, top, bottom, left or right, keeping the place along that edge it was let go at, so it
+    can stand at the top's middle and never rests away from an edge. A press that moves less than a few pixels is a
+    press, and a drag never presses what it started on.
+  - **Where it was left is kept in this browser** — the edge, and the height on the left or right one or the share of
+    the way along the top or bottom one — across briefings and reloads; a change of the window's size or orientation
+    leaves it on its edge and on the screen. A page area too short for the height kept shows it as low as it allows
+    without losing the height kept for a taller one, and one never dragged stands at its first place.
   - **It comes and goes from its own middle,** growing out of its centre a little past its size and back, and
     shrinking back into it, with no fade; a reader who asked for less movement sees it appear and go at once.
   - **Back stops it,** as Back puts away anything floating over the screen (「Floating things」): the press that

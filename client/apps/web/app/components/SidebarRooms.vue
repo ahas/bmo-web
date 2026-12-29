@@ -129,7 +129,6 @@
                 :count="row.count"
                 :open="isOpen(row.group.id)"
                 :acts="groupActs(row.group)"
-                :menu-label="$t('screens.action.group_menu', { name: row.label })"
                 @toggle="setFold(row.group.id, !isOpen(row.group.id))"
               />
             </div>
@@ -165,7 +164,7 @@ import { unreadLabel, useHeldRoomList } from "~/domain/room-list";
 import { useSidebarArranging } from "~/domain/sidebar-arranging";
 import { useInitialRead } from "bmo-ui/app/domain/loading";
 
-import type { DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
+import type { ContextMenuItem, DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
 import type { RoomPlace } from "#shared/pinned-rooms";
 import type { RoomGroup, SidebarChange } from "#shared/sidebar-layout";
 import type { ReadFailure } from "~/domain/events";
@@ -421,7 +420,7 @@ async function dropGroup(group: RoomGroup): Promise<void> {
   if (going) await props.layout.change({ kind: "drop", list: "roomGroups", id: group.id });
 }
 
-function groupActs(group: RoomGroup): DropdownMenuItem[][] {
+function groupActs(group: RoomGroup): ContextMenuItem[][] {
   if (!props.layout.known.value) return [];
 
   const edit = () => {

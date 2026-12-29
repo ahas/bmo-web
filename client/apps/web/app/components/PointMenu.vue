@@ -4,18 +4,20 @@
        「Floating things」). The menu's trigger takes the mark over as its own element, so the mark is found inside a
        holder of no box of its own rather than held by a reference. -->
   <span ref="holder" class="contents">
-    <UContextMenu :items="items" @update:open="emit('update:open', $event)">
+    <UContextMenu :items="items" :content="content" @update:open="emit('update:open', $event)">
       <span data-point-menu-anchor class="fixed start-0 top-0 size-0" aria-hidden="true" />
     </UContextMenu>
   </span>
 </template>
 
 <script setup lang="ts">
-import type { ContextMenuItem } from "@nuxt/ui";
+import type { ContextMenuItem, ContextMenuProps } from "@nuxt/ui";
 
-// The one menu a long list's rows share, drawn apart from the list: whether it is open, where it stands and the
-// acts it carries are its own, so asking it over a row, opening it and closing it draw none of the list's rows
-// again.
+// A menu drawn apart from the rows it is asked over, one that a long list's rows may share: whether it is open,
+// where it stands and the acts it carries are its own, so asking it over a row, opening it and closing it draw none of
+// the list's rows again.
+
+defineProps<{ content?: ContextMenuProps["content"] }>();
 
 const emit = defineEmits<{ "update:open": [open: boolean] }>();
 

@@ -1384,7 +1384,8 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
 - **A menu whose item opened a dialog hands its trigger no focus.** A menu gives the focus back to the button that
   opened it once its leaving is drawn, which on a phone comes after the dialog its item opened has taken the focus;
   so while a dialog stands open the menu keeps its focus to itself, and the focus stays in the dialog, where a
-  question the dialog asks hands it back as it closes.
+  question the dialog asks hands it back as it closes. A dialog that holds the row the menu was opened on, a
+  phone's drawer among them, does not count.
 - **The ring is one style for the whole console,** three custom properties on the root of the
   console's stylesheet.
 
@@ -1976,9 +1977,9 @@ Four groups.
     in; the reader renames and colours them, makes folders of their own, moves screens between folders, orders the
     folders, and hides screens. A screen no folder lists stands in the folder of its section.
   - **A folder's head** carries the press that folds it, a mark in its colour, its name, the sum of the counts of
-    the screens it shows whether it stands open or folded, and a menu: its name and colour, how it orders its
-    screens, and for a folder of the reader's own its deletion, asked first, which returns its screens to their
-    folders of section. A folder may have no colour, its mark then drawn muted. Which folders are folded is
+    the screens it shows whether it stands open or folded. A right press, a held finger, or the menu key or
+    Shift+F10 on it opens its menu: its name and colour, how it orders its screens, and for a folder of the reader's
+    own its deletion, asked first, which returns its screens to their folders of section. A folder may have no colour, its mark then drawn muted. Which folders are folded is
     remembered by that browser. Folding or opening a folder or a room group covers or uncovers its rows from the
     foot as one piece, each row keeping its place and size, and what stands below follows (bmo-ui's
     `docs/components.md`, 「Sortable lists」).
@@ -2123,9 +2124,9 @@ Four groups.
   - **A right press or a held finger on a room opens that room's menu** (「A room's menu in a room list」), the same
     menu the room-list screen and the home screen's rooms open.
   - **The reader's room groups stand under the pinned rooms, above every other room,** each a head like a folder's
-    with its rooms under it in the order the room list stands them in, and the count of their unread messages. A group
-    is made by letting one room go on another, from a room's menu, or in the settings; a group of one room or none
-    stands until it is deleted, which returns its rooms to the list. A pinned room stands among the pinned alone and
+    with its rooms under it in the order the room list stands them in, and the count of their unread messages. A
+    group's head opens its menu as a folder's does. A group is made by letting one room go on another, from a room's
+    menu, or in the settings; a group of one room or none stands until it is deleted, which returns its rooms to the list. A pinned room stands among the pinned alone and
     keeps its group, to which it returns when let go. A room let go on a group's head or on a room in it goes into the
     group, and one carried among the rooms in no group leaves its own. With every unpinned room in a group, nothing
     stands under the groups at rest, and a landing place with no words shows there while a row is carried.

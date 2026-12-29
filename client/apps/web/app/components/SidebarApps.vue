@@ -1,8 +1,8 @@
 <!-- The sidebar's apps in the reader's folders (docs/web.md, 「Sidebar」). Spread, the folders' heads and their apps are
      one sortable list: a head carried moves its folder, an app carried moves within or between folders, and an app let
-     go on a folded head goes into it. A right press or a held finger on an app asks its menu. Folded to icons, an open
-     folder stands its apps' marks and a folded one a single mark that opens them beside it. Hidden apps stand under
-     the press that shows them. -->
+     go on a folded head goes into it. A right press or a held finger on an app or a folder's head asks its menu. Folded
+     to icons, an open folder stands its apps' marks and a folded one a single mark that opens them beside it. Hidden
+     apps stand under the press that shows them. -->
 <template>
   <nav :aria-label="$t('screens.label.apps')" class="flex flex-col" @click.capture="stayWhileArranging">
     <div ref="surface" class="flex flex-col" @pointerdown.capture="lift.notePointer" @contextmenu="ask" @click.capture="lift.swallowLift">
@@ -53,7 +53,6 @@
               :count="row.menu.count"
               :open="isOpen(row.folder)"
               :acts="folderActs(row.menu)"
-              :menu-label="$t('screens.action.folder_menu', { name: row.label })"
               @toggle="setFold(row.folder, !isOpen(row.folder))"
             />
           </div>
@@ -126,7 +125,7 @@ import { unreadLabel } from "~/domain/room-list";
 import { folderName, namedWhenFolded } from "~/domain/screens";
 import { foldedFolder } from "~/domain/folded-folder";
 
-import type { ContextMenuItem, DropdownMenuItem, NavigationMenuItem } from "@nuxt/ui";
+import type { ContextMenuItem, NavigationMenuItem } from "@nuxt/ui";
 import type { SidebarRow } from "#shared/sidebar-layout";
 import type { ReadNameItem } from "~/domain/own-screen-names";
 import type { AskedFolder } from "~/domain/folder-dialog";
@@ -255,13 +254,13 @@ async function dropFolder(menu: FolderMenu): Promise<void> {
   if (going) await props.layout.change({ kind: "drop", list: "appFolders", id: menu.folder.id });
 }
 
-function folderActs(menu: FolderMenu): DropdownMenuItem[][] {
+function folderActs(menu: FolderMenu): ContextMenuItem[][] {
   if (!props.layout.known.value) return [];
 
   const { id, order } = menu.folder;
   const apps = menu.items.map((item) => String(item.to));
-  const styling: DropdownMenuItem[] = [{ label: t("screens.action.folder_edit"), icon: "i-material-symbols-edit-outline", onSelect: () => editFolder(menu) }];
-  const sorting: DropdownMenuItem[] = [
+  const styling: ContextMenuItem[] = [{ label: t("screens.action.folder_edit"), icon: "i-material-symbols-edit-outline", onSelect: () => editFolder(menu) }];
+  const sorting: ContextMenuItem[] = [
     { label: t("screens.label.sorting"), type: "label" },
     {
       label: t("screens.label.sort_name"),
@@ -276,7 +275,7 @@ function folderActs(menu: FolderMenu): DropdownMenuItem[][] {
       onSelect: () => void props.layout.change({ kind: "sort", folder: id, order: "own", shown: apps })
     }
   ];
-  const dropping: DropdownMenuItem[] = isDefaultFolder(id)
+  const dropping: ContextMenuItem[] = isDefaultFolder(id)
     ? []
     : [{ label: t("common.action.delete"), icon: "i-material-symbols-delete-outline", color: "error", onSelect: () => void dropFolder(menu) }];
 

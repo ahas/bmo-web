@@ -3,7 +3,8 @@
 // to a place, so a room renamed keeps its place and a number the room list no longer holds is
 // passed over. It is a different thing from the pinned order the receiver keeps for the whole
 // deployment, which the room screen's own pin writes and which no reader orders for themselves.
-// Under the pinned rooms stand the groups the reader made of rooms, then the rooms in none.
+// Under the pinned rooms stand the groups the reader made of rooms, then the rooms in none. The two are lists of
+// their own, so a carry orders pinned rooms among themselves or moves the rows below them, never between the two.
 
 import type { SidebarChange } from "./sidebar-layout";
 
@@ -77,90 +78,39 @@ export interface DrawnGroup {
 }
 
 /**
- * One row of the sidebar's room list: the pinned run's heading, a group's head, a room, or the line that says a run
- * holds no room. Every row but the heading holds its place among them, which a carry is told by. A room's `group` is
- * the one the reader put it in, which a pinned room keeps and does not stand in. `parts` is the row that draws the
- * hairline under the pinned run.
+ * One row of the list under the pinned rooms: a group's head, a room, or the wordless place that takes a room out of
+ * its group. Every row holds its place among them, which a carry is told by.
  */
-export type RoomRun =
-  | { kind: "head" }
-  | { kind: "group"; group: string; place: number; parts: boolean; closes: boolean }
-  | { kind: "none"; run: "pinned" | "rest"; place: number; parts: boolean; closes: boolean }
-  | { kind: "room"; room: number; place: number; pinned: boolean; group: string | null; parts: boolean; closes: boolean };
-
-/** A row of the list that holds a place. */
-export type RoomPlace = Exclude<RoomRun, { kind: "head" }>;
+export type RoomPlace =
+  | { kind: "group"; group: string; place: number }
+  | { kind: "none"; place: number }
+  | { kind: "room"; room: number; place: number; group: string | null };
 
 /**
- * The rows of the room list, in the order they stand (docs/web.md, 「Sidebar」): the pinned run, each group's head with
- * its rooms under it where it stands open, and the rooms in no group. A group's rooms are those of it the reader has
- * not pinned, in the order the room list stands them in. Folded to pictures, an open group stands its rooms alone.
+ * The rows under the pinned rooms, in the order they stand (docs/web.md, 「Sidebar」): each group's head with its rooms
+ * under it where it stands open, and the rooms in no group. A group's rooms are those of it the reader has not pinned,
+ * in the order the room list stands them in. Folded to pictures, an open group stands its rooms alone.
  *
- * The heading stands whenever the sidebar is open, so the first pin has a place to land; folded there is no carry, so
- * it stands only where the reader has pinned something. Neither it nor a line that says a run is empty stands before
- * the reader's own order has answered, since an empty run shown first would say they pinned nothing and then take it
- * back.
- *
- * The line under the pinned run is drawn by the first row below it, and only where a row of that run stands above;
- * that row of the pinned run `closes` it, keeping the room above the line inside its own box.
+ * The landing place stands only where groups leave no room outside them, the sidebar is open and the reader's own
+ * order has answered, so there is something to carry and somewhere to take it out of.
  */
-export function roomRuns(
-  pinned: readonly number[],
-  rest: readonly number[],
-  state: { collapsed: boolean; reading: boolean },
-  groups: readonly DrawnGroup[] = []
-): RoomRun[] {
-  const open = !state.collapsed && !state.reading;
-  const rows: RoomRun[] = [];
-  const at = () => rows.filter((row) => row.kind !== "head").length;
-  const room = (one: number, isPinned: boolean, group: string | null) =>
-    rows.push({ kind: "room", room: one, place: at(), pinned: isPinned, group, parts: false, closes: false });
-  const none = (run: "pinned" | "rest") => rows.push({ kind: "none", run, place: at(), parts: false, closes: false });
+export function roomRuns(rest: readonly number[], state: { collapsed: boolean; reading: boolean }, groups: readonly DrawnGroup[] = []): RoomPlace[] {
+  const rows: RoomPlace[] = [];
+  const room = (one: number, group: string | null) => rows.push({ kind: "room", room: one, place: rows.length, group });
   const groupOf = new Map(groups.flatMap((group) => group.rooms.map((one) => [one, group.id] as const)));
 
-  if (!state.reading && (pinned.length > 0 || !state.collapsed)) rows.push({ kind: "head" });
-
-  pinned.forEach((one) => room(one, true, groupOf.get(one) ?? null));
-
-  if (open && pinned.length === 0) none("pinned");
-
-  const below = rows.length;
-  const parted = rows.some((row) => row.kind !== "head");
-
   for (const group of groups) {
-    if (!state.collapsed || !group.open) rows.push({ kind: "group", group: group.id, place: at(), parts: false, closes: false });
-    if (group.open) rest.filter((one) => groupOf.get(one) === group.id).forEach((one) => room(one, false, group.id));
+    if (!state.collapsed || !group.open) rows.push({ kind: "group", group: group.id, place: rows.length });
+    if (group.open) rest.filter((one) => groupOf.get(one) === group.id).forEach((one) => room(one, group.id));
   }
 
   const loose = rest.filter((one) => !groupOf.has(one));
 
-  loose.forEach((one) => room(one, false, null));
+  loose.forEach((one) => room(one, null));
 
-  if (open && loose.length === 0) none("rest");
-
-  const first = rows[below];
-  const above = rows[below - 1];
-
-  if (parted && first !== undefined && first.kind !== "head" && above !== undefined && above.kind !== "head") {
-    first.parts = true;
-    above.closes = true;
-  }
+  if (!state.collapsed && !state.reading && groups.length > 0 && loose.length === 0) rows.push({ kind: "none", place: rows.length });
 
   return rows;
-}
-
-/** What a row set down changes: the reader's arrangement, their pins, or both. */
-export interface RoomCarry {
-  layout?: SidebarChange;
-  pin?: PinChange;
-}
-
-// The run a row stands in: the pinned one, a group's, or that of the rooms in none.
-function runOf(place: RoomPlace): { pinned: boolean; group: string | null } {
-  if (place.kind === "group") return { pinned: false, group: place.group };
-  if (place.kind === "none") return { pinned: place.run === "pinned", group: null };
-
-  return place.pinned ? { pinned: true, group: null } : { pinned: false, group: place.group };
 }
 
 // The group a head lands before: the next one under the place it stands at.
@@ -171,13 +121,12 @@ function groupUnder(places: readonly RoomPlace[], at: number): string | null {
 }
 
 /**
- * What a carried row changes where it is set down, or null where it changes nothing. It takes the run of the row whose
- * place it takes, save that a row moved up onto a group's head, or onto the line under the groups, lands above it, in the run over it. A row landing
- * in the pinned run is pinned in front of the row it lands above; one carried out of that run is let go, and leaves its
- * group too where it lands among the rooms in none. The rooms of a group or of none keep no order of the reader's own.
- * A group's head carried moves the group.
+ * What a carried row changes where it is set down, or null where it changes nothing. A room takes the group of the row
+ * whose place it takes, save that one moved up onto a group's head, or onto the landing place, lands above it, in the
+ * group over it. The rooms of a group or of none keep no order of the reader's own. A group's head carried moves the
+ * group.
  */
-export function carriedChange(places: readonly RoomPlace[], from: number, to: number): RoomCarry | null {
+export function carriedChange(places: readonly RoomPlace[], from: number, to: number): SidebarChange | null {
   const row = places[from];
   const onto = places[to];
 
@@ -186,46 +135,34 @@ export function carriedChange(places: readonly RoomPlace[], from: number, to: nu
   if (row.kind === "group") {
     const before = groupUnder(places.toSpliced(from, 1).toSpliced(to, 0, row), to);
 
-    return before === groupUnder(places, from) ? null : { layout: { kind: "reorder", list: "roomGroups", id: row.group, before } };
+    return before === groupUnder(places, from) ? null : { kind: "reorder", list: "roomGroups", id: row.group, before };
   }
 
-  const head = onto.kind === "group" || (onto.kind === "none" && onto.run === "rest");
-  const target = runOf(head && from > to ? (places[to - 1] ?? onto) : onto);
-  const { room } = row;
+  const target = onto.kind !== "room" && from > to ? (places[to - 1] ?? onto) : onto;
+  const group = target.kind === "none" ? null : target.group;
 
-  if (target.pinned) {
-    const others = places.flatMap((place) => (place.kind === "room" && place.pinned && place.room !== room ? [place.room] : []));
+  return row.group === group ? null : { kind: "group-room", room: row.room, group };
+}
 
-    return { pin: { room, pinned: true, before: others[to] ?? null } };
-  }
+/** What a pinned room carried among the pinned changes, or null where it changes nothing. */
+export function pinnedChange(pinned: readonly number[], from: number, to: number): PinChange | null {
+  const room = pinned[from];
 
-  const carry: RoomCarry = {
-    ...(row.group === target.group ? {} : { layout: { kind: "group-room", room, group: target.group } }),
-    ...(row.pinned ? { pin: { room, pinned: false } } : {})
-  };
+  if (from === to || room === undefined || pinned[to] === undefined) return null;
 
-  return carry.layout === undefined && carry.pin === undefined ? null : carry;
+  return { room, pinned: true, before: pinned.toSpliced(from, 1)[to] ?? null };
 }
 
 /**
  * What a room let go on another row changes, or null where that row takes none: on a group's head or a room of a group
  * it goes into that group, and on a room in none the two make a new group under the id `newId` gives.
  */
-export function joinedChange(places: readonly RoomPlace[], from: number, onto: number, newId: () => string): RoomCarry | null {
+export function joinedChange(places: readonly RoomPlace[], from: number, onto: number, newId: () => string): SidebarChange | null {
   const row = places[from];
   const target = places[onto];
 
   if (from === onto || row?.kind !== "room" || target === undefined || target.kind === "none") return null;
-  if (target.kind === "room" && target.pinned) return null;
+  if (target.kind === "room" && target.group === null) return { kind: "add-group", id: newId(), name: null, colour: "sky", rooms: [target.room, row.room] };
 
-  const { room } = row;
-  const unpinned: RoomCarry = row.pinned ? { pin: { room, pinned: false } } : {};
-
-  if (target.group === null) {
-    return target.kind === "room" ? { layout: { kind: "add-group", id: newId(), name: null, colour: "sky", rooms: [target.room, room] }, ...unpinned } : null;
-  }
-
-  if (row.group !== target.group) return { layout: { kind: "group-room", room, group: target.group }, ...unpinned };
-
-  return row.pinned ? unpinned : null;
+  return row.group === target.group ? null : { kind: "group-room", room: row.room, group: target.group };
 }

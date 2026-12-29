@@ -1166,7 +1166,6 @@ screens:
     find_description: "Go to a screen, room or agent"
     group_agents: Agents
     pinned_rooms: Pinned
-    pinned_rooms_none: No pinned rooms
     section_administration: System services
     section_application: Applications
     section_mine: My apps
@@ -1181,7 +1180,6 @@ screens:
     brain: Brain
     catalogue: "Marketplace"
     todo_description: Approval and pending
-    unpinned_rooms_none: No unpinned rooms
     folder: "Folder"
     apps: "Apps"
     hidden_apps: "Hidden apps"
@@ -1211,7 +1209,6 @@ screens:
     disconnected: Disconnected
     no_settings_found: No settings found
     restarting: Restarting
-    room_pinned: "{name} pinned"
     room_unpinned: "{name} unpinned"
     rooms_loading: Loading rooms…
     room_grouped: "Put room {name} into group {group}."
@@ -1227,6 +1224,7 @@ screens:
     folder_edit: "Name and colour"
     folder_menu: "Menu of folder {name}"
     move_to_group: "Move to group"
+    unpin_room: "Unpin {name}"
     group_new: "New group"
     leave_group: "Remove from group"
     group_edit: "Name and colour"

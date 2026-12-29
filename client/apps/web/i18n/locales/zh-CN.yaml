@@ -1166,7 +1166,6 @@ screens:
     find_description: 前往界面、房间或智能体
     group_agents: 智能体
     pinned_rooms: 已置顶
-    pinned_rooms_none: 没有置顶的房间
     section_administration: 系统服务
     section_application: 应用
     section_mine: 我的应用
@@ -1181,7 +1180,6 @@ screens:
     brain: Brain
     catalogue: "插件市场"
     todo_description: 审批与等待
-    unpinned_rooms_none: 没有未置顶的房间
     folder: "文件夹"
     apps: "应用"
     hidden_apps: "已隐藏的应用"
@@ -1211,7 +1209,6 @@ screens:
     disconnected: 已断开
     no_settings_found: 未找到设置
     restarting: 正在重启
-    room_pinned: "已置顶{name}"
     room_unpinned: "已取消置顶{name}"
     rooms_loading: 正在加载房间列表…
     room_grouped: "已将房间 {name} 放入分组 {group}。"
@@ -1227,6 +1224,7 @@ screens:
     folder_edit: "名称和颜色"
     folder_menu: "文件夹 {name} 的菜单"
     move_to_group: "移到分组"
+    unpin_room: "取消置顶{name}"
     group_new: "新建分组"
     leave_group: "移出分组"
     group_edit: "名称和颜色"

@@ -1176,7 +1176,6 @@ screens:
     find_description: 화면, 방, 에이전트로 이동
     group_agents: 에이전트
     pinned_rooms: 고정됨
-    pinned_rooms_none: 고정된 방 없음
     section_administration: 시스템 서비스
     section_application: 애플리케이션
     section_mine: 내 앱
@@ -1191,7 +1190,6 @@ screens:
     brain: 브레인
     catalogue: "마켓플레이스"
     todo_description: 결재와 대기
-    unpinned_rooms_none: 고정되지 않은 방 없음
     folder: "폴더"
     apps: "앱"
     hidden_apps: "숨긴 앱"
@@ -1221,7 +1219,6 @@ screens:
     disconnected: 연결 끊김
     no_settings_found: 찾은 설정 없음
     restarting: 재시작 중
-    room_pinned: "{name} 고정됨"
     room_unpinned: "{name} 고정 해제됨"
     rooms_loading: 방 목록 불러오는 중…
     room_grouped: "{name} 방을 {group} 그룹에 넣었습니다."
@@ -1237,6 +1234,7 @@ screens:
     folder_edit: "이름·색상"
     folder_menu: "{name} 폴더 메뉴"
     move_to_group: "그룹으로 이동"
+    unpin_room: "{name} 고정 해제"
     group_new: "새 그룹"
     leave_group: "그룹에서 빼기"
     group_edit: "이름·색상"

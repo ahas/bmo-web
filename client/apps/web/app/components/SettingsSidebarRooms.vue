@@ -107,16 +107,14 @@ const everyone = computed<Row[]>(() =>
   stood.value.rooms.filter((room) => room.pinned).map((room) => ({ kind: "everyone", key: `everyone:${room.chatId}`, label: room.title, pinned: true }))
 );
 
-// The reader's own pins are marked where their group holds them, so the runs are cut with none of them set apart. The
-// line for the rooms in no group always stands, a place to carry a room out of its group to.
+// The reader's own pins are marked where their group holds them, so none of them is set apart. The line for the
+// rooms in no group always stands, a place to carry a room out of its group to.
 const arranged = computed<Row[]>(() => {
   const rooms = stood.value.rooms.filter((room) => !room.pinned).map((room) => room.chatId);
   const groups = stood.value.groups.map((group) => ({ id: group.id, rooms: group.rooms, open: true }));
   const grouped = new Set(groups.flatMap((group) => group.rooms));
-  const places: RoomPlace[] = roomRuns([], rooms, { collapsed: false, reading: false }, groups).flatMap((row) =>
-    row.kind === "head" || row.kind === "none" ? [] : [row]
-  );
-  const loose: RoomPlace = { kind: "none", run: "rest", place: 0, parts: false, closes: false };
+  const places: RoomPlace[] = roomRuns(rooms, { collapsed: false, reading: false }, groups).filter((row) => row.kind !== "none");
+  const loose: RoomPlace = { kind: "none", place: 0 };
   const from = places.findIndex((row) => row.kind === "room" && !grouped.has(row.room));
   const drawn = places.toSpliced(from === -1 ? places.length : from, 0, loose);
 
@@ -158,9 +156,9 @@ function carried(from: number, to: number): Promise<void> | undefined {
   const places = arranged.value.flatMap((row) => (row.kind === "everyone" ? [] : [row.place]));
   const change = carriedChange(places, from - skipped, to - skipped);
 
-  if (change?.layout === undefined) return undefined;
+  if (change === null) return undefined;
 
-  void props.layout.change(change.layout);
+  void props.layout.change(change);
 
   return nextTick();
 }

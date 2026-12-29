@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { carriedChange, changedPins, joinedChange, pinnedRuns, PINNED_ROOMS_MOST, readPinnedRooms, roomOfAddress, roomRuns } from "../../apps/web/shared/pinned-rooms";
+import { carriedChange, changedPins, joinedChange, pinnedChange, pinnedRuns, PINNED_ROOMS_MOST, readPinnedRooms, roomOfAddress, roomRuns } from "../../apps/web/shared/pinned-rooms";
 
 import type { DrawnGroup, PinChange, RoomPlace } from "../../apps/web/shared/pinned-rooms";
 import type { SidebarChange } from "../../apps/web/shared/sidebar-layout";
 
-// The room list cut into the rooms a reader pinned and the rest, and what a row carried within that one list means
+// The room list cut into the rooms a reader pinned and the rest, and what a row carried within either of them means
 // (docs/web.md, 「Sidebar」).
 
 describe("a reader's own pinned rooms", () => {
@@ -57,123 +57,107 @@ describe("one change of the pinned rooms", () => {
   });
 });
 
-function placesOf(pinned: number[], rest: number[], groups: DrawnGroup[] = []): RoomPlace[] {
-  return roomRuns(pinned, rest, { collapsed: false, reading: false }, groups).flatMap((row) => (row.kind === "head" ? [] : [row]));
-}
+const OPEN = { collapsed: false, reading: false };
 
-describe("the change a carry makes", () => {
-  const cases: [string, number[], number[], number, number, PinChange | null][] = [
-    ["from the rest into the pinned is in front of the row it lands above", [11, 12], [13, 14], 3, 1, { room: 14, pinned: true, before: 12 }],
-    ["down within the pinned is in front of the next row", [11, 12, 13], [14], 0, 1, { room: 11, pinned: true, before: 13 }],
-    ["up within the pinned is in front of the row it lands above", [11, 12, 13], [14], 2, 0, { room: 13, pinned: true, before: 11 }],
-    ["to the last of the pinned is at the end", [11, 12, 13], [14], 0, 2, { room: 11, pinned: true, before: null }],
-    ["onto the empty pinned run is the first pin", [], [13, 14], 2, 0, { room: 14, pinned: true, before: null }],
-    ["out of the pinned lets the room go", [11, 12], [13], 0, 2, { room: 11, pinned: false }],
-    ["onto the empty rest lets the room go", [11, 12], [], 0, 2, { room: 11, pinned: false }],
-    ["within the rest is none", [11], [13, 14], 1, 2, null],
-    ["to its own place is none", [11, 12], [13], 1, 1, null],
-    ["to a place outside the list is none", [11], [13], 0, 2, null],
-    ["from a place outside the list is none", [11], [13], 2, 0, null],
-    ["from the line that says a run is empty is none", [], [13, 14], 0, 1, null]
+describe("a pinned room carried", () => {
+  const cases: [string, number, number, PinChange | null][] = [
+    ["down is in front of the next row", 0, 1, { room: 11, pinned: true, before: 13 }],
+    ["up is in front of the row it lands above", 2, 0, { room: 13, pinned: true, before: 11 }],
+    ["to the last is at the end", 0, 2, { room: 11, pinned: true, before: null }],
+    ["to its own place is none", 1, 1, null],
+    ["past the pinned is none", 0, 3, null],
+    ["from outside the pinned is none", 3, 0, null]
   ];
 
-  test.each(cases)("%s", (_, pinned, rest, from, to, pin) => {
-    expect(carriedChange(placesOf(pinned, rest), from, to)).toEqual(pin === null ? null : { pin });
+  test.each(cases)("%s", (_, from, to, change) => {
+    expect(pinnedChange([11, 12, 13], from, to)).toEqual(change);
   });
 });
 
-describe("the rows of the list", () => {
-  const described = (places: RoomPlace[]) => places.map((row) => (row.kind === "room" ? row.room : row.kind === "group" ? row.group : `${row.run}-none`));
+describe("the rows under the pinned rooms", () => {
+  const described = (places: RoomPlace[]) => places.map((row) => (row.kind === "room" ? row.room : row.kind === "group" ? row.group : "landing"));
   const groups: DrawnGroup[] = [
     { id: "work", rooms: [11, 13, 14], open: true },
     { id: "shut", rooms: [15], open: false },
     { id: "empty", rooms: [], open: true }
   ];
 
-  test("stand the pinned run, each group with the rooms of it that are not pinned in the list's order, then the rest", () => {
-    const places = placesOf([14], [13, 12, 11, 15], groups);
+  test("stand each group with the rooms of it that are not pinned in the list's order, then the rest", () => {
+    const places = roomRuns(pinnedRuns([13, 12, 11, 15, 14], [14]).rest, OPEN, groups);
 
-    expect(described(places)).toEqual([14, "work", 13, 11, "shut", "empty", 12]);
+    expect(described(places)).toEqual(["work", 13, 11, "shut", "empty", 12]);
     expect(places.map((row) => row.place)).toEqual(places.map((_, at) => at));
   });
 
-  test("say the rest is empty where every unpinned room is in a group", () => {
-    expect(described(placesOf([], [15], groups))).toEqual(["pinned-none", "work", "shut", "empty", "rest-none"]);
+  test("hold no row for a list every room of which is pinned or none is", () => {
+    expect(roomRuns([], OPEN)).toEqual([]);
+    expect(described(roomRuns([13], OPEN))).toEqual([13]);
   });
 
-  test("say nothing of pins while the reader's order is still being read", () => {
-    expect(roomRuns([], [13], { collapsed: false, reading: true })).toEqual([{ kind: "room", room: 13, place: 0, pinned: false, group: null, parts: false, closes: false }]);
+  test("end in the landing place only where every unpinned room is in a group", () => {
+    expect(described(roomRuns([15], OPEN, groups))).toEqual(["work", "shut", "empty", "landing"]);
+    expect(described(roomRuns([15], { collapsed: false, reading: true }, groups))).not.toContain("landing");
+    expect(described(roomRuns([15], { collapsed: true, reading: false }, groups))).not.toContain("landing");
   });
 });
 
 describe("rooms carried among groups", () => {
   const groups: DrawnGroup[] = [
-    { id: "one", rooms: [11, 21, 22], open: true },
+    { id: "one", rooms: [21, 22], open: true },
     { id: "two", rooms: [31], open: false }
   ];
-  // 0: 11 pinned, 1: head one, 2: 21, 3: 22, 4: head two, 5: 41, 6: 42
-  const places = placesOf([11], [21, 22, 31, 41, 42], groups);
+  // 0: head one, 1: 21, 2: 22, 3: head two, 4: 41, 5: 42
+  const places = roomRuns([21, 22, 31, 41, 42], OPEN, groups);
   const carried = (from: number, to: number) => carriedChange(places, from, to);
   const grouped = (room: number, group: string | null): SidebarChange => ({ kind: "group-room", room, group });
 
   test("go into the group of the row they take the place of, and leave it among the rooms in none", () => {
-    expect(carried(5, 2)).toEqual({ layout: grouped(41, "one") });
-    expect(carried(2, 4)).toEqual({ layout: grouped(21, "two") });
-    expect(carried(5, 4)).toEqual({ layout: grouped(41, "one") });
-    expect(carried(2, 5)).toEqual({ layout: grouped(21, null) });
+    expect(carried(4, 1)).toEqual(grouped(41, "one"));
+    expect(carried(1, 3)).toEqual(grouped(21, "two"));
+    expect(carried(4, 3)).toEqual(grouped(41, "one"));
+    expect(carried(1, 4)).toEqual(grouped(21, null));
+  });
+
+  test("join the first group where moved up onto its head", () => {
+    expect(carried(4, 0)).toEqual(grouped(41, "one"));
   });
 
   test("moved up onto the line over the rooms in none, join the group above it", () => {
-    const loose: RoomPlace = { kind: "none", run: "rest", place: 0, parts: false, closes: false };
+    const loose: RoomPlace = { kind: "none", place: 0 };
     // The settings' list: 0: head one, 1: 21, 2: the line, 3: 41
-    const listed: RoomPlace[] = placesOf([], [21, 41], [groups[0]!]).filter((place) => place.kind !== "none");
+    const listed = roomRuns([21, 41], OPEN, [groups[0]!]).toSpliced(2, 0, loose);
 
-    listed.splice(2, 0, loose);
-
-    expect(carriedChange(listed, 3, 2)).toEqual({ layout: grouped(41, "one") });
+    expect(carriedChange(listed, 3, 2)).toEqual(grouped(41, "one"));
     expect(carriedChange([loose, listed[3]!], 1, 0)).toBeNull();
+    expect(carriedChange(listed, 2, 0)).toBeNull();
   });
 
   test("change nothing within one group or among the rooms in none", () => {
-    expect(carried(2, 3)).toBeNull();
-    expect(carried(5, 6)).toBeNull();
+    expect(carried(1, 2)).toBeNull();
+    expect(carried(4, 5)).toBeNull();
+    expect(carried(1, 1)).toBeNull();
   });
 
-  test("keep their group as they are pinned, and are let go as they leave the pinned run", () => {
-    // Above the first group's head is the end of the pinned run.
-    expect(carried(3, 1)).toEqual({ pin: { room: 22, pinned: true, before: null } });
-    expect(carried(2, 0)).toEqual({ pin: { room: 21, pinned: true, before: 11 } });
-    expect(carried(0, 2)).toEqual({ pin: { room: 11, pinned: false } });
-    expect(carried(0, 4)).toEqual({ layout: grouped(11, "two"), pin: { room: 11, pinned: false } });
-    expect(carried(0, 6)).toEqual({ layout: grouped(11, null), pin: { room: 11, pinned: false } });
-  });
-
-  test("leave their group on the last place where every unpinned room is in one", () => {
-    // 0: 11 pinned, 1: head one, 2: 21, 3: 22, 4: head two, 5: the landing place
-    const allGrouped = placesOf([11], [21, 22, 31], groups);
-
-    expect(carriedChange(allGrouped, 2, 5)).toEqual({ layout: grouped(21, null) });
-    expect(carriedChange(allGrouped, 0, 5)).toEqual({ layout: grouped(11, null), pin: { room: 11, pinned: false } });
+  test("leave their group on the landing place where every unpinned room is in one", () => {
+    // 0: head one, 1: 21, 2: 22, 3: head two, 4: the landing place
+    expect(carriedChange(roomRuns([21, 22, 31], OPEN, groups), 1, 4)).toEqual(grouped(21, null));
   });
 
   test("a group's head moves the group before the head it lands above", () => {
-    expect(carried(4, 1)).toEqual({ layout: { kind: "reorder", list: "roomGroups", id: "two", before: "one" } });
-    expect(carried(1, 6)).toEqual({ layout: { kind: "reorder", list: "roomGroups", id: "one", before: null } });
-    expect(carried(1, 3)).toBeNull();
+    expect(carried(3, 0)).toEqual({ kind: "reorder", list: "roomGroups", id: "two", before: "one" });
+    expect(carried(0, 5)).toEqual({ kind: "reorder", list: "roomGroups", id: "one", before: null });
+    expect(carried(0, 2)).toBeNull();
   });
 
   test("let go on a room in no group make a group of the two, and on a group or its room join it", () => {
     const joined = (from: number, onto: number) => joinedChange(places, from, onto, () => "made");
 
-    expect(joined(5, 6)).toEqual({ layout: { kind: "add-group", id: "made", name: null, colour: "sky", rooms: [42, 41] } });
-    expect(joined(2, 6)).toEqual({ layout: { kind: "add-group", id: "made", name: null, colour: "sky", rooms: [42, 21] } });
-    expect(joined(5, 4)).toEqual({ layout: grouped(41, "two") });
-    expect(joined(5, 3)).toEqual({ layout: grouped(41, "one") });
-    expect(joined(0, 1)).toEqual({ pin: { room: 11, pinned: false } });
-    expect(joined(0, 6)).toEqual({ layout: { kind: "add-group", id: "made", name: null, colour: "sky", rooms: [42, 11] }, pin: { room: 11, pinned: false } });
-    expect(joined(2, 1)).toBeNull();
-    expect(joined(2, 3)).toBeNull();
-    expect(joined(5, 0)).toBeNull();
-    expect(joined(1, 6)).toBeNull();
+    expect(joined(4, 5)).toEqual({ kind: "add-group", id: "made", name: null, colour: "sky", rooms: [42, 41] });
+    expect(joined(1, 5)).toEqual({ kind: "add-group", id: "made", name: null, colour: "sky", rooms: [42, 21] });
+    expect(joined(4, 3)).toEqual(grouped(41, "two"));
+    expect(joined(4, 2)).toEqual(grouped(41, "one"));
+    expect(joined(1, 0)).toBeNull();
+    expect(joined(1, 2)).toBeNull();
+    expect(joined(0, 5)).toBeNull();
   });
 });

@@ -1,9 +1,9 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { createSSRApp, defineComponent, h, inject } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 import { globalsRestoredAfter } from "../../support/globals";
-import { dropSideDocument, openSideDocument, sideDocument, sidePlace, standAt } from "../../../apps/web/app/domain/side-documents";
+import { dropSideDocument, openSideDocument, restoreSideDocuments, sideDocument, sidePlace, standAt } from "../../../apps/web/app/domain/side-documents";
 import {
   closeSideDocument,
   CONSOLE_SIDE_PANEL,
@@ -28,6 +28,12 @@ globalsRestoredAfter(["window"]);
   location: { origin: "https://console.test" },
   localStorage: { getItem: (key: string) => held.get(key) ?? null, setItem: (key: string, value: string) => held.set(key, value) }
 };
+// The documents are module state another file may have left, so each test starts at a place that holds none.
+beforeEach(() => {
+  held.clear();
+  restoreSideDocuments();
+  standAt(sidePlace("user:lend", "/none"));
+});
 afterAll(() => {
   for (const place of [PLACE_A, PLACE_B]) {
     standAt(place);

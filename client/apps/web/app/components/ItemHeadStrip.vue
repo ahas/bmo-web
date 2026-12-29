@@ -5,21 +5,21 @@
        press and answer their own. Where there is nothing more, the line wraps rather than being cut. It reads the
        panel's clock itself, so a tick redraws this band alone. -->
   <div v-if="strip !== null" class="shrink-0 text-sm tabular-nums" :class="strip.tone === 'warning' ? 'badge-ink bg-warning/10 text-warning' : 'bg-elevated text-default'" data-item-head-strip>
-    <div class="relative flex min-w-0 gap-2 px-4 py-2" :class="unfolds ? 'items-center' : 'items-start'">
-      <UIcon :name="strip.icon" class="size-4 shrink-0" :class="unfolds ? '' : 'mt-0.5'" />
+    <div class="relative flex min-w-0 gap-2 px-4 py-2" :class="cut ? 'items-center' : 'items-start'">
+      <UIcon :name="strip.icon" class="size-4 shrink-0" :class="cut ? '' : 'mt-0.5'" />
       <span class="min-w-0 break-keep">{{ strip.lead }}</span>
-      <span class="flex min-w-16 flex-1 gap-x-1" :class="unfolds ? 'items-center' : 'flex-wrap items-baseline'">
-        <template v-if="!(open && strip.restated)">
+      <span class="flex min-w-16 flex-1 gap-x-1" :class="cut ? 'items-center' : 'flex-wrap items-baseline'">
+        <template v-if="!(shown && strip.restated)">
           <button
             v-if="strip.link !== null && strip.item !== null"
             type="button"
             class="relative z-10 min-w-0 cursor-pointer text-left text-primary hover:underline active:opacity-75"
-            :class="unfolds ? 'truncate' : 'break-words'"
+            :class="cut ? 'truncate' : 'break-words'"
             @click="emit('open', strip.item)"
           >
             {{ strip.link }}
           </button>
-          <span v-if="strip.text !== ''" class="min-w-0" :class="[unfolds ? 'truncate' : 'wrap-anywhere', strip.code ? 'font-mono' : '']">{{ strip.text }}</span>
+          <span v-if="strip.text !== ''" class="min-w-0" :class="[cut ? 'truncate' : 'wrap-anywhere', strip.code ? 'font-mono' : '']">{{ strip.text }}</span>
         </template>
       </span>
       <span v-if="strip.count !== null" class="shrink-0">{{ strip.count }}</span>
@@ -28,15 +28,15 @@
         v-if="unfolds"
         type="button"
         class="flex shrink-0 cursor-pointer after:absolute after:inset-0 hover:after:bg-current/5 focus-visible:outline-none focus-visible:after:-outline-offset-2 focus-visible:after:outline-solid active:after:bg-current/10"
-        :aria-expanded="open"
+        :aria-expanded="shown"
         :aria-label="strip.lead"
         @click="open = !open"
       >
-        <UIcon name="i-material-symbols-keyboard-arrow-down-rounded" class="size-4 transition-transform motion-reduce:transition-none" :class="open ? 'rotate-180' : ''" />
+        <UIcon name="i-material-symbols-keyboard-arrow-down-rounded" class="size-4 transition-transform motion-reduce:transition-none" :class="shown ? 'rotate-180' : ''" />
       </button>
     </div>
 
-    <ul v-if="open && unfolds" class="flex max-h-[40dvh] flex-col gap-2 overflow-y-auto overscroll-contain ps-10 pe-4 pb-3">
+    <ul v-if="shown" class="flex max-h-[40dvh] flex-col gap-2 overflow-y-auto overscroll-contain ps-10 pe-4 pb-3">
       <li v-for="one in strip.entries" :key="one.key" class="flex min-w-0 flex-col">
         <p v-if="one.label !== null" class="font-medium">{{ one.label }}</p>
         <p v-if="one.link !== null || one.text !== null" class="min-w-0 break-words">

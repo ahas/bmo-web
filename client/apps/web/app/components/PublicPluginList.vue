@@ -99,7 +99,7 @@ const emit = defineEmits<{
   read: [sources: CataloguePublicSource[]];
 }>();
 const { t, locale } = useI18n();
-const { language } = useLanguage();
+const language = useLanguage();
 
 const items = ref<CataloguePublicPlugin[] | null>(null);
 const sources = ref<CataloguePublicSource[]>([]);

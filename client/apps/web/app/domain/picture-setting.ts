@@ -3,7 +3,7 @@
 // dropped at, which says the keeping service's refusals in the pack's words.
 
 
-import type { OwnerChat } from "#shared/types";
+import type { OwnerChat, RoomSummary } from "#shared/types";
 
 export type PictureKind = "room" | "own" | "agent" | "own-bmo" | "unit";
 
@@ -14,6 +14,12 @@ export type PictureKind = "room" | "own" | "agent" | "own-bmo" | "unit";
  */
 export function ownSenderOf(owner: OwnerChat): number | null {
   return owner.senderId ?? owner.senders[0] ?? null;
+}
+
+/** Whether a room's picture setting is offered: to a reader who governs it, never for an agent's private room, whose picture
+ * is the agent's, nor for a room a unit holds, whose picture is the unit's to set. */
+export function roomPictureOffered(governs: boolean, room: Pick<RoomSummary, "agent" | "heldByUnit"> | null | undefined): boolean {
+  return governs && (room?.agent ?? null) === null && room?.heldByUnit !== true;
 }
 
 /** The console's route a subject's picture is set at (`PUT`) and dropped at (`DELETE`): one's own and one's own BMO's,

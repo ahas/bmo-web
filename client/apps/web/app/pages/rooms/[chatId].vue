@@ -129,7 +129,7 @@
                 :administrator="administrator"
                 :manages="manages"
                 :removable="removable"
-                :picture-settable="governs && roomAgent === null"
+                :picture-settable="pictureSettable"
                 :federated="shownRoom?.federated === true"
                 @left="void roomLeft()"
                 @remove="removalOpen = true"
@@ -584,6 +584,7 @@ import { useReadMarks } from "~/domain/read-marks";
 import { useHeldRoomList, useNewestReads } from "~/domain/room-list";
 import { useComposerCall } from "~/domain/drafts";
 import { carriedBox, movedRoom } from "~/domain/room-move";
+import { roomPictureOffered } from "~/domain/picture-setting";
 import { removalOffered, removedRoom } from "~/domain/room-removal";
 import { ROOM_BACK_MESSAGE, asksBack, asksEmbedded } from "~/domain/room-embed";
 import { ROUND_ENDED, useBotEvents, useLiveRefresh, useRoomRun } from "~/domain/events";
@@ -744,11 +745,12 @@ const writable = computed<boolean>(() => roomWritable.value && roomMayWrite(acce
 // message, stands where he may change the room.
 const manages = computed<boolean>(() => administrator.value && roomWritable.value);
 // Whether the reader governs the room, as the receiver judges it (docs/web.md, 「Access」): the delete of any message and
-// the room's picture stand by it for anyone who writes here, and the removal for the administrator alone. Until it is
+// the room's picture, in a room no unit holds, stand by it for anyone who writes here, and the removal for the administrator alone. Until it is
 // read nobody governs, so no control stands that the receiver would refuse.
 const { data: governance } = useFetch<RoomGovernance>(`/api/rooms/${chatId}/governance`, { key: `room-governance:${chatId}`, lazy: true, server: false, default: () => ({ governs: false }) });
 const governs = computed<boolean>(() => governance.value.governs && writable.value);
 const removable = computed<boolean>(() => removalOffered(manages.value && governs.value, shownRoom.value));
+const pictureSettable = computed<boolean>(() => roomPictureOffered(governs.value, shownRoom.value));
 
 const { link: controlState, reachable, read: readControl } = useControlStatus();
 

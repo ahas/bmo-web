@@ -1788,7 +1788,8 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
     its name, for the administrator — the picture standing under every number the agent's words stand under; a
     person's own BMO offers none there, its picture being its BMO profile's alone (below);
   - **a room's,** from 방 정보's head, 방 사진, for whoever governs the room (「Access」, 「방 정보」), the
-    receiver's `picture-forbidden` said in the pack's sentence.
+    receiver's `picture-forbidden` said in the pack's sentence. A room a unit holds offers none: its picture is
+    set where that unit keeps it.
   **One's own** stands in the same shape but is kept by the account service, never in the receiver's slot, so no
   picture a chat service hands in later displaces it (`docs/accounts.md`, 「A person's picture」): in 설정 › 계정,
   프로필 사진, and on one's own page (「Person's page」), shown while the account holds a number, for every signed-in
@@ -6301,7 +6302,8 @@ five seconds.
   Back, Esc, its close button and a press outside close it, and opening and closing it leave the history as it was.
 - **Its head is the room's picture and its name.** The picture opens whole when pressed; a room standing as its
   letter has nothing to open. An agent's private room stands there as its agent, its picture the agent's own and set
-  on the agent's page, so it carries no 방 사진 (「Profile photos」). For whoever governs any other room and may
+  on the agent's page, so it carries no 방 사진 (「Profile photos」), and a room a unit holds carries none either,
+  its picture being that unit's to set. For whoever governs any other room and may
   change it (「Access」), a 방 사진 button stands at the head's end and opens the room's picture setting as a dialog
   over the view. For the platform administrator, in every room he reads and governs that no unit holds, 영구 삭제
   stands last at the head's end, in the error colour, and opens the room's removal dialog over the view

@@ -38,7 +38,6 @@ const menu = useTemplateRef<{ openAt: (acts: ContextMenuItem[][], at: { x: numbe
 const lift = useHeldMenuLift();
 const menuContent = { onCloseAutoFocus: (event: Event) => keepDialogFocus(event, row.value) };
 
-// Heard on the button alone: the menu is opened by an event of its own that bubbles through the row.
 function ask(event: MouseEvent): void {
   if (event.defaultPrevented || props.acts.length === 0) return;
 

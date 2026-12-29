@@ -11,8 +11,9 @@ import { useSignedLogin } from "./signed-login";
 
 import { ANY_UNANSWERED, OFF_HEADER, OWN_UNANSWERED, UNANSWERED_HEADER } from "#shared/console-bundles";
 
+import type { MovedRoute } from "./page-held";
 import type { ConsoleScreen } from "#shared/console-bundles";
-import type { RouteLocationNormalized, RouteLocationNormalizedLoaded, Router } from "vue-router";
+import type { RouteLocationNormalizedLoaded, Router } from "vue-router";
 
 // The screens units bring that the reader may open (docs/web.md, 「Screens a unit brings」): read from the console's
 // own list with the page and again as the list moves, their words merged into the pack, and each bundle's module loaded the first time its
@@ -333,7 +334,7 @@ function panelAt(screen: ConsoleScreen, place: string): boolean {
  * they do not load or the page is held. Every other one loses its routes and is loaded when next opened, but one
  * drawing a panel that the move would leave standing.
  */
-export async function renewScreens(router: Router, to: RouteLocationNormalized, from: RouteLocationNormalized): Promise<void> {
+export async function renewScreens(router: Router, to: MovedRoute, from: MovedRoute): Promise<void> {
   if (to.path === from.path) return;
 
   // All had before the wait, after which the app's context is gone.

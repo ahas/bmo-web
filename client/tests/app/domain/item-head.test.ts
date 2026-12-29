@@ -76,7 +76,7 @@ describe("the line on what an item waits for or is stuck on", () => {
   test("names a lone command short and unfolds it whole, its time said once by the line", () => {
     const shown = strip(item({ jobWaiting: wait() }))!;
 
-    expect(shown).toMatchObject({ tone: "quiet", text: SHORT, code: true, restated: true, count: null, elapsed: minutes(2), since: sinceSaid(SINCE) });
+    expect(shown).toMatchObject({ tone: "quiet", text: SHORT, code: true, restated: false, count: null, elapsed: minutes(2), since: sinceSaid(SINCE) });
     expect(shown.entries).toEqual([{ key: "run-a", label: null, text: null, command: FULL, link: null, item: null, detail: "" }]);
   });
 

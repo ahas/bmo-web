@@ -38,7 +38,8 @@ export interface HeadStrip {
   text: string;
   // Whether the text is a command line.
   code: boolean;
-  // Whether the unfolded list says the text again in full, so the line leaves it out while the list stands.
+  // Whether the unfolded list says the text again in full, so the line leaves it out while the list stands. A command
+  // line stays, cut short, above the full one.
   restated: boolean;
   count: string | null;
   elapsed: string | null;
@@ -94,7 +95,7 @@ function loopingTelling(t: Translate, item: TodoItem, now: number): Telling | nu
   });
 
   return {
-    line: line({ ...WARNING, lead: said, text: shortCommand(looping.command), code: true, restated: true, ...timed(t, looping.since, now) }),
+    line: line({ ...WARNING, lead: said, text: shortCommand(looping.command), code: true, ...timed(t, looping.since, now) }),
     own: [own],
     behind: []
   };
@@ -150,7 +151,7 @@ function jobTelling(t: Translate, item: TodoItem, now: number): (Telling & { cou
       lead: words.head,
       text,
       code,
-      restated: namesThing && own.length > 0,
+      restated: namesThing && !code && own.length > 0,
       ...times
     }),
     own,

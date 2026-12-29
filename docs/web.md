@@ -7408,8 +7408,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
     has holds the line, and the rest stand in its unfolded list: the same check failing over and over, a job making no
     progress, what the job under way waits for (「A running line says what its job under way waits for」, below), the
     item's 대기 조건, and the note left under 남긴 메모. The first two stand in the warning tone. A command is one line
-    without its leading directory change and its trailing output cuts, and unfolded stands whole with its figures in
-    place of the short one. Where more than one thing is waited for, the line says how many and the list says each.
+    without its leading directory change, the wrapper that only places the run and its trailing output cuts; unfolded,
+    that line stays and the whole command stands below it with its figures. Where more than one thing is waited for, the line says how many and the list says each.
     The arrow and the unfolding stand only where there is more than the line says; where there is not, the line wraps.
     The item a condition names is pressed to open it, and the time stood says since when in its tooltip.
   - **상세 is a popover** of names beside their values: **요청**, **추천** and **결재**, each naming who gave it and when

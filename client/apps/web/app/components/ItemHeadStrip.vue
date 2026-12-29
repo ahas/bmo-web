@@ -73,7 +73,8 @@ const strip = computed(() => headStrip(t, props.item, props.wait, clock.value));
 const unfolds = computed(() => (strip.value?.entries.length ?? 0) > 0);
 // A line that changes to one with nothing under it stands folded, whatever was last pressed.
 const shown = computed(() => open.value && unfolds.value);
-const cut = computed(() => unfolds.value && !shown.value);
+// A command line stays cut while unfolded, the list holding it whole.
+const cut = computed(() => unfolds.value && (!shown.value || strip.value?.code === true));
 // What the line adds to its lead stands muted, save on a warning, which is one colour.
 const aside = computed(() => (strip.value?.tone === "warning" ? "" : "text-muted"));
 </script>

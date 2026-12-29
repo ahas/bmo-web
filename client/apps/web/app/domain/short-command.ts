@@ -2,8 +2,8 @@ import { parse } from "unbash";
 
 import type { PipelineNode, Statement } from "unbash";
 
-// A command as one line short enough to name what runs: without the leading change of folder and the trailing cutting
-// of its output, read off the shell syntax so a `|` inside quotes is never taken for a pipe.
+// A command as one line short enough to name what runs: without the leading change of folder, the wrapper that only
+// places the run and the trailing cutting of its output, read off the shell syntax so a `|` inside quotes is never taken for a pipe.
 
 const OUTPUT_CUTTERS: ReadonlySet<string> = new Set(["tail", "head", "cut"]);
 
@@ -23,17 +23,43 @@ function changesFolder(node: PipelineNode | undefined): boolean {
   return node !== undefined && node.type === "Command" && node.name?.value === "cd";
 }
 
-// Where the command starts once the changes of folder it opens with are passed.
+// Where the command starts once the changes of folder it opens with and the placing wrapper are passed.
 function startPast(statements: readonly Statement[]): number {
   for (const { pos, command } of statements) {
     const chain = command.type === "AndOr" ? command : null;
     const nodes = chain?.commands ?? [command as PipelineNode];
     const past = nodes.findIndex((one, place) => !changesFolder(one) || chain?.operators[place] === "||");
 
-    if (past !== -1) return past > 0 ? nodes[past]!.pos : pos;
+    if (past !== -1) return placedStart(nodes[past]!) ?? (past > 0 ? nodes[past]!.pos : pos);
   }
 
   return 0;
+}
+
+// Where the run `bmo-testbed run … -- [env NAME=value …]` places starts; undefined where the node is no such wrapper.
+function placedStart(node: PipelineNode): number | undefined {
+  const first = node.type === "Pipeline" ? node.commands[0] : node;
+
+  if (first === undefined || first.type !== "Command" || first.prefix.length > 0) return undefined;
+  if (first.name?.value.split("/").at(-1) !== "bmo-testbed") return undefined;
+
+  const words = first.suffix.filter((part) => part.type === "Word");
+  const separator = words.findIndex((word) => word.value === "--");
+
+  if (words[0]?.value !== "run" || separator === -1) return undefined;
+
+  let at = separator + 1;
+
+  if (words[at]?.value === "env") {
+    let set = at + 1;
+
+    while (/^[A-Za-z_]\w*=/.test(words[set]?.value ?? "")) set++;
+
+    // `env` with a flag of its own does more than set variables.
+    if (!words[set]?.value.startsWith("-")) at = set;
+  }
+
+  return words[at]?.pos;
 }
 
 // Where the command ends once the cutting of its output is taken off; undefined where nothing is cut.

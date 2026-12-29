@@ -53,7 +53,7 @@ export function idsOf(value: unknown, limit: number): number[] {
 
 // An item filed under a scope a service names, `<service>:<id>`, is worked in that service's own queue and stands on
 // no list of the board.
-const onBoard = (item: Item): boolean => !/^[a-z][a-z0-9-]*:/.test(item.scope ?? "");
+export const onBoard = (item: Pick<Item, "scope">): boolean => !/^[a-z][a-z0-9-]*:/.test(item.scope ?? "");
 
 // Whether an item stands on the board read: the named queue's own, whatever their scope, or else the whole board's.
 const standsOn = (item: Item, queue: string | null): boolean => (queue === null ? onBoard(item) : item.queueName === queue);

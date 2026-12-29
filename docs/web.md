@@ -8213,11 +8213,14 @@ that arrives or changes later is followed by a screen that asks as it draws.
   above it by the gap this modal keeps between its own sections rather than the one it keeps between two words said, or the place one more
   word is written into reads as one more word already said. The talk's own box stands off its messages the same way, for the same reason.
 - **Talking about an item.** Opening a line opens that item's talk place, 의논, on every item whatever its state. The talk
-  is the owner's private chat with the chat agent about the item, kept by the console, since bmo-job keeps no talk of an
+  with the chat agent about the item is kept by the console, since bmo-job keeps no talk of an
   item: the console's own `todo_talk` (`docs/accounts.md`, 「The tables」) holds the owner's words as soon as they are
   sent and the chat agent's answer when it comes, by the item's number. A word is handed to the receiver's talk with an
   `item` topic, the item's number, title and state, and the messages said before it, and the chat agent reads the item
-  itself with its TODO verb; one message of an item's talk is answered at a time, a word sent while the last is answered
+  itself with its TODO verb. A global job's word goes to the owner's private chat. A project job's, one whose scope is
+  `<service>:<id>`, carries the `roomId` bmo-job answers on the item and the signed-in account, and is answered by the
+  session of that room, where it leaves no message; with no room bound, or no agent there able to answer, the reason
+  stands under the talk and no other session answers. One message of an item's talk is answered at a time, a word sent while the last is answered
   is refused by its own sentence, and while one is answered the talk reads as answering. A message that comes back with
   nothing leaves the reason under the talk, the words the document talk uses for it. Every tab of a reader of the live
   section hears the talk move, by the console's own `todo-talk` word; a stream of anyone else carries none of it. Whoever

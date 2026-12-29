@@ -5,7 +5,8 @@ interface TalkBody {
   text?: unknown;
 }
 
-// One message of the talk about an item: the words are written down at once and the chat agent's answer later, and
+// One message of the talk about an item, a project job's going to its project's room: the words are written down at
+// once and the chat agent's answer later, and
 // every tab reading the live section hears the talk move. Whoever may write the item talks, as the console's route
 // scope judges (docs/web.md, 「Talking about an item」).
 export default defineEventHandler(async (event): Promise<{ ok: true }> => {
@@ -27,7 +28,10 @@ export default defineEventHandler(async (event): Promise<{ ok: true }> => {
 
   if (item === null) throw fail(404, wording("job.error.talk_item_absent"));
 
-  await sayAboutItem(item, text);
+  const project = await projectRoomOf(id);
+  const speaker = project === null ? null : { ...project, account: (await signedInUser(event)).id };
+
+  await sayAboutItem(item, text, speaker);
 
   return { ok: true };
 });

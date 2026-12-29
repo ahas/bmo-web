@@ -3,8 +3,10 @@ import { wording } from "#shared/wording";
 import { publishConsoleEvent } from "./console-events";
 import { useWebSql } from "./db";
 import { fail } from "./fail";
+import { job, jobCall } from "./job";
 import { receiver, receiverCall } from "./receiver";
 import { unansweredWords } from "./talk-unanswered";
+import { onBoard } from "./todos";
 
 import type { TalkSpeaker, TodoItem, TodoTalk, TodoTalkMessage } from "#shared/types";
 
@@ -13,7 +15,7 @@ import type { TalkSpeaker, TodoItem, TodoTalk, TodoTalkMessage } from "#shared/t
 // so the thread is kept here: the owner's words as soon as they are sent, and the chat agent's answer when the talk
 // answers. A second is the time a message keeps.
 
-/** The console's word that an item's talk moved, the owner's alone as the talk is his private chat. */
+/** The console's word that an item's talk moved, the owner's alone. */
 export const TODO_TALK_WORD = "todo-talk";
 
 // A row as the database answers it, its whole numbers as the text of the number.
@@ -44,9 +46,9 @@ async function say(todo: number, speaker: TalkSpeaker, text: string, now: number
     todo, speaker, text, Math.floor(now / 1000));
 }
 
-// A message of the talk is the receiver's (its `docs/api.md`, 「Talks」): a round of the owner's private chat on the
-// default answerer's session, which reads the item itself with its TODO verb. One message of an item's talk is answered
-// at a time; where each talk stands is this process's to hold, and every tab of the owner's hears that it moved.
+// A message of the talk is the receiver's (its `docs/api.md`, 「Talks」): a project job's is a round on the session of
+// the project's room, any other a round of the owner's private chat, and either reads the item itself with its TODO
+// verb. One message of an item's talk is answered at a time; where each talk stands is this process's to hold, and every tab of the owner's hears that it moved.
 
 const answering = new Set<number>();
 const failures = new Map<number, string>();
@@ -75,13 +77,37 @@ export function itemTopic(item: TodoItem): Record<string, unknown> {
   };
 }
 
-async function answer(item: TodoItem, earlier: TodoTalkMessage[], said: string): Promise<void> {
+/** Where a project job's talk goes: its project's room, where one is bound, and the account that speaks. */
+export interface ProjectTalk {
+  roomId: number | null;
+  account: number | null;
+}
+
+/** The room of a project job as bmo-job answers it on the item, and null for a job of the board. */
+export async function projectRoomOf(todo: number): Promise<{ roomId: number | null } | null> {
+  const item = await jobCall(job().GET("/items/{itemId}", { params: { path: { itemId: todo } } }));
+
+  if (onBoard(item)) return null;
+
+  // The published client does not name the field yet.
+  const roomId = (item as typeof item & { roomId?: number | null }).roomId;
+
+  return { roomId: typeof roomId === "number" ? roomId : null };
+}
+
+async function answer(item: TodoItem, earlier: TodoTalkMessage[], said: string, project: ProjectTalk | null): Promise<void> {
   const messages = earlier.map((message) => ({ owner: message.speaker === "owner", text: message.text }));
 
   try {
-    const answered = await receiverCall(
-      receiver().POST("/talks", { body: { topic: itemTopic(item), messages, said } })
-    );
+    // Without a room the receiver would hand the message to the private chat, which is not this job's session.
+    if (project !== null && project.roomId === null) {
+      failures.set(item.id, wording("documents.message.unanswered_no_answerer"));
+
+      return;
+    }
+
+    const topic = { ...itemTopic(item), ...(project === null ? {} : { roomId: project.roomId, account: project.account }) };
+    const answered = await receiverCall(receiver().POST("/talks", { body: { topic, messages, said } }));
     const words = answered.answer?.trim() ?? "";
 
     if (words === "") {
@@ -101,7 +127,7 @@ async function answer(item: TodoItem, earlier: TodoTalkMessage[], said: string):
  * The owner's words about an item: written down at once, and the message handed to the receiver, whose answer is
  * written when it comes. Words said while the last are still being answered are refused.
  */
-export async function sayAboutItem(item: TodoItem, said: string): Promise<void> {
+export async function sayAboutItem(item: TodoItem, said: string, project: ProjectTalk | null = null): Promise<void> {
   if (answering.has(item.id)) {
     throw fail(409, wording("job.error.talk_busy"));
   }
@@ -120,5 +146,5 @@ export async function sayAboutItem(item: TodoItem, said: string): Promise<void> 
   }
 
   publishConsoleEvent(TODO_TALK_WORD, { todoId: item.id });
-  void answer(item, earlier, said);
+  void answer(item, earlier, said, project);
 }

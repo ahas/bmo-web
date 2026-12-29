@@ -4,7 +4,8 @@ import { wording } from "#shared/wording";
 const UNANSWERED: Readonly<Record<string, string>> = {
   resting: "documents.message.unanswered_resting",
   limit: "documents.message.unanswered_limit",
-  outage: "documents.message.unanswered_outage"
+  outage: "documents.message.unanswered_outage",
+  "no-answerer": "documents.message.unanswered_no_answerer"
 };
 
 export function unansweredWords(error: unknown): string {

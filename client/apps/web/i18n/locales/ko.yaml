@@ -4469,6 +4469,7 @@ documents:
     root_unread_agency: 플랫폼의 문서입니다. 아직 문서 전체를 제공하지 않아 이 콘솔에서는 볼 수 없습니다.
     translation_unavailable: 이 콘솔에서는 아직 번역을 사용할 수 없습니다.
     unanswered_limit: 사용 한도에 도달해 이번 메시지에는 답변하지 못했습니다.
+    unanswered_no_answerer: "프로젝트 대화방에서 답변할 에이전트가 없어 이번 메시지에는 답변하지 못했습니다."
     unanswered_other: 이번 메시지에는 답변을 받지 못했습니다.
     unanswered_outage: "모델 공급자가 응답하지 않아 이번 메시지에는 답변하지 못했습니다."
     unanswered_resting: 채팅 에이전트가 휴식 중이라 이번 메시지에는 답변하지 못했습니다.

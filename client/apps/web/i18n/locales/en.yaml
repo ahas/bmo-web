@@ -4462,6 +4462,7 @@ documents:
     root_unread_agency: "This document belongs to the platform. The platform doesn't yet offer whole documents, so it can't be read in this console."
     translation_unavailable: "The translator doesn't provide translations to this console yet, so it can't be read in translation."
     unanswered_limit: "The usage limit was reached, so this message wasn't answered."
+    unanswered_no_answerer: "No agent in the project's chat room can answer, so this message wasn't answered."
     unanswered_other: No answer was received for this message.
     unanswered_outage: "The model provider didn't respond, so this message wasn't answered."
     unanswered_resting: "The chat agent is resting, so this message wasn't answered."

@@ -10,7 +10,7 @@ import type { TodoItem } from "../../../apps/web/shared/types";
 // The talk about an item as the console keeps it in its own table (docs/web.md, 「Talking about an item」): the
 // owner's words written at once, more refused while they are answered, the message handed to the receiver with the item
 // as its topic and the messages said before it, the chat agent's answer written when it comes, and why a message came back
-// with nothing where it did; each item's talk read back alone, and every change told as the console's word.
+// with nothing where it did; a project job's room and speaker handed on; each item's talk read back alone, and every change told as the console's word.
 
 await scratchWebDatabase();
 
@@ -23,8 +23,22 @@ const receiver = standIn("RECEIVER", (one) => {
   return answer({ code: "not-found", error: "no route" }, 404);
 });
 
+// bmo-job's items, by number: what the talk reads of one is its scope and the room the scope is bound to.
+const ITEMS: Record<string, Record<string, unknown>> = {
+  "/items/51": { id: 51, scope: "work:7", roomId: -100 },
+  "/items/52": { id: 52, scope: "work:8", roomId: null },
+  "/items/53": { id: 53, scope: "-100", roomId: -100 },
+  "/items/54": { id: 54, scope: null }
+};
+
+standIn("JOB", (one) => {
+  const found = ITEMS[one.path];
+
+  return found === undefined ? answer({ code: "not-found", error: "no item" }, 404) : answer(found);
+});
+
 const { onConsoleEvent } = await import("../../../apps/web/server/utils/console-events");
-const { itemTopic, readTodoTalk, sayAboutItem } = await import("../../../apps/web/server/utils/todo-talk");
+const { itemTopic, projectRoomOf, readTodoTalk, sayAboutItem } = await import("../../../apps/web/server/utils/todo-talk");
 const { wording } = await import("../../../apps/web/shared/wording");
 
 const heard: unknown[] = [];
@@ -75,6 +89,9 @@ test("writes the owner's words at once, refuses more while they are answered, an
     body: { topic: { kind: "item", id: 41, title: "Item 41", status: "pending", held: false, hold: null }, messages: [], said: "Why is this held?" }
   });
 
+  expect(receiver.asked.at(-1)?.body?.topic).not.toHaveProperty("roomId");
+  expect(receiver.asked.at(-1)?.body?.topic).not.toHaveProperty("account");
+
   release(answer({ answer: "It waits on its deployment." }));
 
   const done = await settled(41);
@@ -106,6 +123,34 @@ test("hands on the earlier messages, and a message refused for a rest writes no 
 
   expect(done.messages.at(-1)?.text).toBe("When does it go live?");
   expect(done.failure).toBe(wording("documents.message.unanswered_resting"));
+});
+
+test("reads a room for a project job alone, and fails where the item cannot be read", async () => {
+  expect(await projectRoomOf(51)).toEqual({ roomId: -100 });
+  expect(await projectRoomOf(52)).toEqual({ roomId: null });
+  expect(await projectRoomOf(53)).toBeNull();
+  expect(await projectRoomOf(54)).toBeNull();
+  await expect(projectRoomOf(55)).rejects.toMatchObject({ statusCode: 404 });
+});
+
+test("hands a project job's room and speaker on, and says where nobody there can answer", async () => {
+  const before = receiver.asked.length;
+
+  await sayAboutItem(item(51), "Where is this?", { roomId: -100, account: 3 });
+  await handed(before + 1);
+  expect(receiver.asked.at(-1)?.body?.topic).toMatchObject({ id: 51, roomId: -100, account: 3 });
+
+  release(answer({ code: "no-answerer", error: "nobody there" }, 409));
+
+  expect((await settled(51)).failure).toBe(wording("documents.message.unanswered_no_answerer"));
+
+  await sayAboutItem(item(52), "Where is this?", { roomId: null, account: 3 });
+
+  const unbound = await settled(52);
+
+  expect(unbound.failure).toBe(wording("documents.message.unanswered_no_answerer"));
+  expect(unbound.messages.map((message) => message.text)).toEqual(["Where is this?"]);
+  expect(receiver.asked.length).toBe(before + 1);
 });
 
 test("names a held item's hold, and one still ending as stopping", () => {

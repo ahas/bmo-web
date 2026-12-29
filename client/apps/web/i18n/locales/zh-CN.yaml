@@ -4478,6 +4478,7 @@ documents:
     root_unread_agency: 这是平台的文档。平台尚未开放提供完整文档的途径，因此无法在此控制台中阅读。
     translation_unavailable: 翻译器尚未向此控制台提供翻译，因此无法阅读译文。
     unanswered_limit: 已达到使用上限，未能回复这条消息。
+    unanswered_no_answerer: 项目聊天室中没有可回复的智能体，未能回复这条消息。
     unanswered_other: 这条消息未收到回复。
     unanswered_outage: 模型提供方无响应，未能回复这条消息。
     unanswered_resting: 聊天智能体处于休息状态，未能回复这条消息。

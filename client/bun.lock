@@ -64,6 +64,7 @@
       },
       "devDependencies": {
         "@iconify-json/material-symbols": "^1.2.93",
+        "@iconify-json/simple-icons": "^1.2.108",
         "@types/bun": "^1.3.4",
         "@types/spdx-expression-parse": "^4.0.0",
         "@types/web-push": "^3.6.4",
@@ -255,6 +256,8 @@
     "@iconify-json/material-icon-theme": ["@iconify-json/material-icon-theme@1.2.72", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-zNe7VGXvUGMeexC8DTSa+NNF2ng5gLAgQL8GQgEBLfqnG7W52dfL/X8cwNx5OmhaZkA+fuKZ6DFVrDdg5vqp/Q=="],
 
     "@iconify-json/material-symbols": ["@iconify-json/material-symbols@1.2.93", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-IfbpRixmEdeBrl2Bc+RtNZGb3NcTnMiPP4WausCParQYpIdezEYYbgMggJC1cYzm1q0f77p53t5tppy9PWsrvQ=="],
+
+    "@iconify-json/simple-icons": ["@iconify-json/simple-icons@1.2.108", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-aZDRhPQgRxPI+8DdTVjWl50D6Ui0utcbqgRpppZT7HH5L8qo3YnGMhAA8T7GIPhRPDQx+zfu+fkFeWvq+VtJtw=="],
 
     "@iconify/collections": ["@iconify/collections@1.0.779", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-HHZoxAWjxeukVIRUwj1WFz13aErSH9XEXPMMU4Zk1zybhsrS101Ze8efWSKGGN5HgERjYHUIe+oWvy4mqt4GCA=="],
 

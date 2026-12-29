@@ -1,4 +1,5 @@
 import { CATALOGUE_CATEGORIES, sharedWith } from "#shared/app-catalogue";
+import { heldIcon } from "#shared/held-icons";
 
 import type { Catalogue, CatalogueApp, CatalogueCategory, CatalogueExtension, CatalogueKind, CatalogueLeftOut, CatalogueLesson, CatalogueLinks, CataloguePart, CatalogueServer, PluginKind, RegistryVerdictState, ShareScope } from "#shared/app-catalogue";
 import type { Translate } from "#shared/wording";
@@ -178,7 +179,7 @@ export function itemIcon(app: { kind: PluginKind; extension: CatalogueExtension 
 } {
   const own = app.listing?.icon ?? { svg: app.extension?.iconSvg ?? null, name: app.extension?.iconName ?? null };
 
-  return { name: own.name ?? KIND_ICONS[app.kind], svg: own.svg };
+  return { name: heldIcon(own.name, KIND_ICONS[app.kind]), svg: own.svg };
 }
 
 /** An item's text as a reader of a locale reads it: the locale's own where the item carries it, else the maker's, and

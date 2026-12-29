@@ -70,6 +70,7 @@ export const SUPPLEMENTS: ReadonlyMap<string, Supplement> = new Map<string, Supp
     }
   ],
   ["@iconify-json/material-symbols", { licenceText: text("Material Symbols licence", "Apache-2.0.txt") }],
+  ["@iconify-json/simple-icons", { licenceText: text("Simple Icons licence", "CC0-1.0.txt") }],
   ["@iconify-json/material-icon-theme", { licenceText: text("Material Icon Theme licence", "material-icon-theme.txt") }],
   [
     "onnxruntime-web",

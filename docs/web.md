@@ -1084,8 +1084,14 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   mark is the one the agency answers for its kind, so the agents of one kind look alike; the console holds no mark
   of its own for an agent, beyond one for an agent the agency answers no mark for. Where a chat agent stands as its
   face (「Profile photos」), the face takes the mark's place.
-  - **Every icon a screen names is one the set holds.** A name the set lacks draws nothing at all, an empty
-    button with no word to say it failed.
+  - **Every icon a screen names is one an installed set holds.** A name no set holds draws nothing at all, an
+    empty button with no word to say it failed.
+  - **A brand's mark comes from Simple Icons,** which draws it in the text's colour.
+  - **No icon is asked of an outside service.** A name that arrives as data, from a listing, an agent or a
+    repository, is drawn only from Material Symbols and Simple Icons, and another set's gives way to the
+    default mark of its place.
+  - **Every mark shows on both screens.** An item's own SVG whose colours would be lost on a background is
+    drawn in the text's colour; many-coloured file marks keep their colours.
   - **The work-in-progress mark turns only where the screen drawing it spins it,** for as long as the work it
     marks runs, since bmo-ui's stylesheet turns none of its own accord; drawn at rest, or kept in the page
     hidden, it stands still.

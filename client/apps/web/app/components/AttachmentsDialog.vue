@@ -23,7 +23,7 @@
         <UButton
           color="neutral"
           variant="outline"
-          icon="i-logos-github-icon"
+          icon="i-simple-icons-github"
           :label="$t('app_catalogue.action.from_github')"
           :disabled="!props.may.allowed || busy"
           @click="githubOpen = true"

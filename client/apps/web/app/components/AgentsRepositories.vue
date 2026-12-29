@@ -19,7 +19,7 @@
     <SettingsTable v-if="repositories !== undefined && repositories.length > 0" layout="fill" :data="repositories" fit :columns="columns" :row-key="(row: RepositoryView) => row.name">
       <template #repository-cell="{ row }">
         <span :id="settingsAnchor(`repository-${row.original.name}`)" :class="CELL_TEXT" class="flex-row items-start justify-start gap-2 ps-4">
-          <UIcon :name="row.original.icon ?? (row.original.umbrella ? UMBRELLA_ICON : REPOSITORY_ICON)" class="mt-0.5 size-5 shrink-0 text-muted" />
+          <UIcon :name="heldIcon(row.original.icon, row.original.umbrella ? UMBRELLA_ICON : REPOSITORY_ICON)" class="mt-0.5 size-5 shrink-0 text-muted" />
           <span class="flex min-w-0 flex-col">
             <SearchText class="truncate text-sm font-medium text-highlighted" :text="row.original.label" :query="props.query" />
             <SearchText class="truncate font-mono text-sm text-muted" :text="row.original.name" :query="props.query" />
@@ -89,6 +89,7 @@ import { useReadFailure } from "~/domain/events";
 import { countText } from "~/domain/numbers";
 import { CELL_TEXT } from "bmo-ui/app/domain/settings-cells";
 import { checkoutJobText, jobLink } from "~/domain/status";
+import { heldIcon } from "#shared/held-icons";
 
 import type { RepositoryView } from "#shared/axes";
 import type { MonitorNode } from "#shared/types";

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { filteredApps, partChanges, relatedApps, reviewShown, shownText, sourceShown } from "../../../apps/web/app/domain/app-catalogue";
+import { filteredApps, itemIcon, partChanges, relatedApps, reviewShown, shownText, sourceShown } from "../../../apps/web/app/domain/app-catalogue";
 
 import { catalogueId, copiedItems } from "../../../apps/web/shared/app-catalogue";
 import { catalogueAppOf } from "../../../apps/web/server/utils/app-catalogue";
@@ -152,4 +152,12 @@ test("a publisher who installed their own plugin can still share what it holds",
 
   expect([...copiedItems([spoken], "1")]).toEqual([]);
   expect([...copiedItems([holding("made", "1", "2"), holding("owned", "2", "1"), holding("theirs", "2", "2")], "1")]).toEqual(["theirs"]);
+});
+
+test("an item's icon name stands only where the console holds its set, else its kind's marks it", () => {
+  const marked = (name: string): string => itemIcon({ kind: "skill", extension: null, listing: { icon: { svg: null, name } } }).name;
+
+  expect(marked("i-simple-icons-github")).toBe("i-simple-icons-github");
+  expect(marked("material-symbols:hub")).toBe("material-symbols:hub");
+  expect(marked("i-lucide-rocket")).toBe("i-material-symbols-menu-book-outline");
 });

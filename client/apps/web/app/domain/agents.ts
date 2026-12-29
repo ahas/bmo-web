@@ -2,6 +2,7 @@ import { shallowRef } from "vue";
 
 import { chatAgent } from "#shared/agent-names";
 import { isLaunchAgent, WORKER_AGENT } from "#shared/config";
+import { heldIcon } from "#shared/held-icons";
 
 import type { LaunchAgent } from "#shared/config";
 
@@ -222,10 +223,9 @@ export function agentRowName(name: string, catalogue: readonly AgentSummary[] = 
 export function agentIcon(name: string, catalogue: readonly AgentSummary[] = held.value): string {
   const found = catalogue.find((agent) => agent.name === name);
 
-  if (found?.icon !== null && found?.icon !== undefined && found.icon !== "") return found.icon;
-  if (found !== undefined) return GROUP_ICONS[found.kind];
+  const group = found?.kind ?? (name.startsWith(CHAT_PREFIX) ? "supervisor" : "role");
 
-  return name.startsWith(CHAT_PREFIX) ? GROUP_ICONS.supervisor : GROUP_ICONS.role;
+  return heldIcon(found?.icon ?? null, GROUP_ICONS[group]);
 }
 
 // The room a run or a chat agent belongs to, by the name the room list gives it — their own room

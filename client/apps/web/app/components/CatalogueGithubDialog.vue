@@ -7,7 +7,7 @@
     <div class="flex flex-col gap-4">
       <UInput
         v-model="url"
-        icon="i-logos-github-icon"
+        icon="i-simple-icons-github"
         :placeholder="$t('app_catalogue.placeholder.github_url')"
         :aria-label="$t('app_catalogue.placeholder.github_url')"
         :disabled="busy !== null"

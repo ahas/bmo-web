@@ -26,7 +26,9 @@ function rgbOf(value: string): Rgb | null {
 
   const full = hex.length === 3 ? [...hex].map((digit) => digit + digit).join("") : hex;
 
-  return [0, 2, 4].map((at) => Number.parseInt(full.slice(at, at + 2), 16)) as unknown as Rgb;
+  const channel = (at: number): number => Number.parseInt(full.slice(at, at + 2), 16);
+
+  return [channel(0), channel(2), channel(4)];
 }
 
 /** The colours an SVG paints in, black where it names none, or null where one of them cannot be read. It reads

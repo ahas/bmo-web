@@ -1686,9 +1686,9 @@ watch(
 // A goal the panel does not hold is let go of once a fresh read says so: the list standing may be older than the goal
 // asked for.
 watch(
-  () => [wantedGoal.value, showsDetail.value] as const,
-  async ([group, shown]) => {
-    if (group === null || !shown || holds(group)) return;
+  () => [wantedGoal.value, showsDetail.value, goals.value !== null] as const,
+  async ([group, shown, listed]) => {
+    if (group === null || !shown || !listed || holds(group)) return;
 
     if ((await readGoals()) && wantedGoal.value === group && !holds(group)) revealed();
   },

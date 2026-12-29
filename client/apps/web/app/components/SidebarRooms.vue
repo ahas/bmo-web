@@ -30,8 +30,8 @@
     </div>
     <!-- Each row carries its room's number, which a right press or a held finger on it asks the room's menu for. -->
     <RoomRowMenu v-if="stood.rooms.length > 0 || (!listInitial && stood.groups.length > 0)">
-      <!-- The pinned run. Its lists stay mounted while empty, taking no room, so a first pin unfolds and a last one
-           folds; the group, its name and the line under it stand only where the run holds something. -->
+      <!-- The pinned run. The reader's own list stays mounted while empty, taking no room, so a first pin unfolds and a
+           last one folds; the group, its name and the line under it stand only where the run holds something. -->
       <div
         class="flex flex-col"
         :class="parted ? 'mb-2 border-b-2 border-default pb-2' : ''"

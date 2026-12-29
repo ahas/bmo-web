@@ -1213,7 +1213,7 @@ screens:
     rooms_loading: Loading rooms…
     room_grouped: "Put room {name} into group {group}."
     room_ungrouped: "Took room {name} out of its group."
-    sidebar_layout_loading: "Loading the sidebar arrangement…"
+    sidebar_layout_loading: "Loading your customization…"
   action:
     read_screen_again: Reload
     show_hidden_apps: "Show hidden apps"
@@ -1229,9 +1229,9 @@ screens:
     leave_group: "Remove from group"
     group_edit: "Name and colour"
     group_menu: "Menu of group {name}"
-    arrange_sidebar: "Arrange sidebar"
+    arrange_sidebar: "Customize"
     arrange_done: "Done"
-    arrange_in_settings: "Arrange in settings"
+    arrange_in_settings: "Customize in settings"
     reset_sidebar: "Reset to the start"
   error:
     agents_failed: "Couldn't load agents"
@@ -1243,11 +1243,11 @@ screens:
     screen_unreachable: "The service isn't responding."
     screen_unfit: "This screen and the console are on versions that don't match, so it can't be opened."
     pc_off: "Your PC is off, so this app can't be opened."
-    sidebar_layout_failed: "Could not save the sidebar arrangement."
+    sidebar_layout_failed: "Could not save your customization."
     sidebar_layout_shape: "The sidebar change is not a valid request."
     sidebar_layout_too_large: "Up to {folders} folders and as many groups, {entries} entries in one list and {name} characters in a name."
     tab_state_too_large: The tab state is too large.
-    sidebar_layout_read: "Couldn't read the sidebar arrangement."
+    sidebar_layout_read: "Couldn't read your customization."
   aria:
     room_typing: Typing
     room_unread: "{count} unread messages"

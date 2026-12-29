@@ -1213,7 +1213,7 @@ screens:
     rooms_loading: 正在加载房间列表…
     room_grouped: "已将房间 {name} 放入分组 {group}。"
     room_ungrouped: "已将房间 {name} 移出分组。"
-    sidebar_layout_loading: "正在加载侧边栏设置…"
+    sidebar_layout_loading: "正在加载自定义设置…"
   action:
     read_screen_again: 重新加载
     show_hidden_apps: "显示隐藏的应用"
@@ -1229,9 +1229,9 @@ screens:
     leave_group: "移出分组"
     group_edit: "名称和颜色"
     group_menu: "分组 {name} 的菜单"
-    arrange_sidebar: "整理侧边栏"
+    arrange_sidebar: "自定义"
     arrange_done: "完成"
-    arrange_in_settings: "在设置中详细整理"
+    arrange_in_settings: "在设置中详细自定义"
     reset_sidebar: "恢复初始状态"
   error:
     agents_failed: 智能体列表获取失败
@@ -1243,11 +1243,11 @@ screens:
     screen_unreachable: 服务无响应。
     screen_unfit: 与控制台版本不匹配，无法打开。
     pc_off: 电脑已关机，无法打开。
-    sidebar_layout_failed: "无法保存侧边栏整理。"
+    sidebar_layout_failed: "无法保存自定义设置。"
     sidebar_layout_shape: "侧边栏更改请求的格式不正确。"
     sidebar_layout_too_large: "文件夹和分组各最多 {folders} 个，单个列表最多 {entries} 项，名称最多 {name} 个字符。"
     tab_state_too_large: 标签页状态过大。
-    sidebar_layout_read: "无法读取侧边栏设置。"
+    sidebar_layout_read: "无法读取自定义设置。"
   aria:
     room_typing: 正在输入
     room_unread: "{count} 条未读消息"

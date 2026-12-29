@@ -90,10 +90,10 @@
   박아 두기.
   - A usage group or item pinned to the title bar → 제목줄에 고정, 제목줄 고정 해제.
   - A room pinned for every reader → 모두에게 고정, 모두에게서 고정 해제; one a reader pins for themselves → 내 고정,
-    내 고정 해제. Their run in the sidebar → 고정됨, empty → 고정된 방 없음, the rest empty → 고정되지 않은 방 없음. Never
+    내 고정 해제. Their run in the sidebar has no heading, is named 고정됨 to a reader of the screen, and says nothing while empty. Never
     상단 고정, 즐겨찾기, 북마크.
-- how a reader arranged their own sidebar → 사이드바 정리, also the button that changes the order in the sidebar itself (ended by 완료): 사이드바 정리를 저장하지 못했습니다. A folder of apps or rooms → 폴더, a room
-  group → 그룹: 새 그룹, 그룹으로 이동, 그룹에서 빼기. The rooms inside a group, in the question before it is deleted, → 그룹 내 채팅방, never 안의 방. The settings section that edits it → 사이드바, its way in 설정에서 자세히 정리, its way back 처음 상태로 되돌리기. Never 배치, 레이아웃, 서랍.
+- how a reader arranged their own sidebar → 커스터마이즈, also the button that changes the order in the sidebar itself (ended by a check mark named 완료): 커스터마이즈 설정을 저장하지 못했습니다. A folder of apps or rooms → 폴더, a room
+  group → 그룹: 새 그룹, 그룹으로 이동, 그룹에서 빼기. The rooms inside a group, in the question before it is deleted, → 그룹 내 채팅방, never 안의 방. The settings section that edits it → 사이드바, its way in 설정에서 자세히 커스터마이즈, its way back 처음 상태로 되돌리기. Never 배치, 레이아웃, 서랍.
 - the sidebar's apps → 앱: an app taken out of sight → 숨기기, 숨긴 앱 보기, back again → 다시 표시; 폴더로 이동,
   새 폴더, 이름·색상, a folder with no colour → 색 없음; how a folder orders its apps → 정렬: 이름순, 직접 정렬. Never 감추기, 보관, 수동 정렬.
 - sticker → 스티커: 스티커, 스티커 보내기, 스티커를 보내지 못했습니다. Never 씰, 붙임, 이모지 그림.

@@ -9,19 +9,13 @@
       <IconButton size="sm" icon="i-material-symbols-settings-outline" :label="$t('screens.action.arrange_in_settings')" @click="arrangeInSettings" />
     </template>
     <slot v-else />
-    <!-- One button for both states, so the keyboard's focus stays on it. -->
-    <HintTip class="inline-flex" :text="$t('screens.action.arrange_sidebar')" press :disabled="arranging">
-      <UButton
-        size="sm"
-        :color="arranging ? 'primary' : 'neutral'"
-        :variant="arranging ? 'soft' : 'ghost'"
-        :square="!arranging"
-        :icon="arranging ? undefined : 'i-material-symbols-tune'"
-        :label="arranging ? $t('screens.action.arrange_done') : undefined"
-        :aria-label="arranging ? undefined : $t('screens.action.arrange_sidebar')"
-        @click="toggle"
-      />
-    </HintTip>
+    <!-- One button for both states, so it keeps its size and place and the keyboard's focus stays on it. -->
+    <IconButton
+      size="sm"
+      :icon="arranging ? 'i-material-symbols-check' : 'i-material-symbols-tune'"
+      :label="$t(arranging ? 'screens.action.arrange_done' : 'screens.action.arrange_sidebar')"
+      @click="toggle"
+    />
     <span class="sr-only" role="status">{{ arranging ? $t("screens.status.arranging") : "" }}</span>
   </div>
 </template>

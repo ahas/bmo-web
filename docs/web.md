@@ -1887,12 +1887,13 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   `ContentSearch` as a command palette. Ctrl+K (⌘K on a Mac) opens and closes it from anywhere, in a text box
   too; nothing else in the console takes that key. Folded to icons, the button is the search icon alone with
   its name as a tooltip; in the phone drawer it takes the row's width. At the right end of that row stands an icon
-  button, 사이드바 정리, under the search icon where the sidebar is folded and alone in a shell with no search. It
-  starts changing the order where the sidebar stands (「Changing an order」): in the same place it reads 완료 and
-  ends it, the search gives way to 순서 변경 중 and a button to the settings' 사이드바 section (「Settings」), and the
-  row keeps its height. Pressed on a folded sidebar it unfolds it first. Closing the phone's drawer, folding the
-  sidebar or leaving the shell ends it too, and no browser keeps it. The console has no `@nuxt/content`:
-  the module's `content` switch registers the two components, and the palette is handed its groups directly.
+  button, 커스터마이즈, under the search icon where the sidebar is folded and alone in a shell with no search. It
+  starts changing the order where the sidebar stands (「Changing an order」): the same button, its size and place kept,
+  becomes a check mark named 완료 that ends it, the search gives way to 순서 변경 중 and a button to the settings'
+  사이드바 section (「Settings」), and the row keeps its height. Pressed on a folded sidebar it unfolds it first. Closing
+  the phone's drawer, folding the sidebar or leaving the shell ends it too, and no browser keeps it. The console has no
+  `@nuxt/content`: the module's `content` switch registers the two components, and the palette is handed its groups
+  directly.
   - It finds what the sidebar lists: the screens, each tab a screen keeps in its address as an entry under
     that screen, the rooms and every agent in its branch — so a worker the owner adds is found the moment it
     stands in the sidebar. A folded branch is found all the same.
@@ -2113,36 +2114,34 @@ Four groups.
     (「A room given another number」).
   - **A right press or a held finger on a room opens that room's menu** (「A room's menu in a room list」), the same
     menu the room-list screen and the home screen's rooms open.
-  - **The reader's room groups stand under 고정됨, above every other room,** each a head like a folder's with its
-    rooms under it in the order the room list stands them in, and the count of their unread messages. A group is
-    made by letting one room go on another, from a room's menu, or in the settings; a group of one room or none
-    stands until it is deleted, which returns its rooms to the list. A pinned room stands under 고정됨 alone and
-    keeps its group, to which it returns when let go from the menu. A room let go on a group's head or on a room in
-    it goes into the group, and one carried among the rooms in no group leaves its own. With every unpinned room in
-    a group, nothing stands under the groups at rest, and a landing place with no words shows there while a row is
-    carried.
+  - **The reader's room groups stand under the pinned rooms, above every other room,** each a head like a folder's
+    with its rooms under it in the order the room list stands them in, and the count of their unread messages. A group
+    is made by letting one room go on another, from a room's menu, or in the settings; a group of one room or none
+    stands until it is deleted, which returns its rooms to the list. A pinned room stands among the pinned alone and
+    keeps its group, to which it returns when let go. A room let go on a group's head or on a room in it goes into the
+    group, and one carried among the rooms in no group leaves its own. With every unpinned room in a group, nothing
+    stands under the groups at rest, and a landing place with no words shows there while a row is carried.
   - **Two pinned orders stand above the rest: the one for everyone first, then the reader's own,** then the reader's
     groups and every other room in the order above, a room standing in one place only.
   - **The rooms pinned for everyone** are one setting the receiver keeps, a list of room numbers (the receiver's
     `docs/store.md`, `console_pinned_rooms`), so a room renamed keeps its place and a number the receiver no longer
     has is passed over. The console reads it through the receiver's room list, each room's `pinned`. The
     administrator alone sets it, from a room's menu (「고정」), and the receiver writes the order.
-  - **The reader's own pinned rooms stand under 고정됨, in the reader's own order,** kept by the console's server for
+  - **The reader's own pinned rooms stand below those, in the reader's own order,** kept by the console's server for
     that account alone (`docs/accounts.md`, 「A person's own pinned rooms」), so it stands on every device. A number
     the reader's room list no longer holds is passed over and kept. The order is read again where a room was given
     another number and where the stream comes back, and another tab's change is seen at this one's next read or change.
-  - **A read of the reader's order that fails says so under 고정됨,** with a refresh beside it, or the refresh alone
-    while the sidebar is folded, and the order last read stands. Until one read has answered nothing is pinned or
-    let go for the reader, so no order unread is written over.
-  - **고정됨 stands whenever the sidebar is open,** once the reader's order has answered, with 고정된 방 없음 as its
-    one line where nothing is pinned, the place the first pin lands; where every room is pinned, 고정되지 않은 방 없음
-    under them is the place a room is carried out onto. Folded to pictures it stands only where something is pinned.
-  - **One line in the border colour parts the reader's pinned rooms from the rest,** no row of its own and no place a
-    carry lands on.
-  - **A room is pinned for the reader by carrying its row into 고정됨 and let go by carrying it out,** by the handle
-    at its left while the order is being changed (「Changing an order」), or from the room's menu (「A room's menu in a room list」). A row carried within
-    고정됨 is reordered, and one moved within the rest changes nothing. A room pinned or let go by a carry is said to a
-    reader of the screen. No room is carried while the sidebar is folded.
+  - **The pinned rooms stand with no heading,** as one group a reader of the screen hears named 고정됨. With nothing
+    pinned there is no group, no line and no words; with every room pinned nothing stands below and no line either.
+  - **A read of the reader's order that fails says so among the pinned rooms,** with a refresh beside it, or the
+    refresh alone while the sidebar is folded, and the order last read stands. Until one read has answered nothing is
+    pinned or let go for the reader, so no order unread is written over.
+  - **One line in the border colour parts the pinned rooms from the rest,** where both hold something.
+  - **A room is pinned for the reader from its menu** (「A room's menu in a room list」) **and let go from there or,
+    while the order is being changed (「Changing an order」), by the pin button right of its drag handle.** The focus
+    then goes to the next pinned room's button, else the previous one's, else the first handle below. A room pinned
+    for everyone has neither handle nor button. A drag or an arrow key orders the reader's pinned rooms among
+    themselves and never carries a room into or out of them. No room is carried while the sidebar is folded.
   - **While a row is carried every room stands where it stood,** whatever is read, pinned elsewhere or removed
     meanwhile, and the list takes what changed once the row is down.
 - **Agents** — the agency's two axes and its places, in three branches, each read from the agency's own lists and
@@ -2471,8 +2470,10 @@ Four groups.
   a result the screen states — those are the screen answering, and they end in 니다 as they always did.
 - **One component draws every such line.** It is the layer's `EmptyState` (`bmo-ui`'s
   `docs/components.md`, "An empty place"), handed the line the pack gives for that place. No screen draws an
-  empty line of its own, and no place stands silently empty; the layer's own pickers — a side list the search
-  left with nothing, a select menu with no choices — draw the same line.
+  empty line of its own, and no whole screen, list, tab or table stands silently empty; the layer's own pickers — a
+  side list the search left with nothing, a select menu with no choices — draw the same line.
+- **A part that exists only once a person makes it says nothing while it is empty** — what they pinned, hid or
+  grouped themselves: no title, line, dividing rule or space. It comes with its first item and goes with its last.
 - **The line stands centred across the width of the container its content would fill,** in the quiet colour,
   at every width: the list's own box, the panel's, a tab's content, a dialog's pick, a group's row area. It
   stands where the content would have stood, so the container keeps the place it has among the rest of the
@@ -2505,10 +2506,12 @@ Four groups.
   the focus where the row lands, and each step is said to a reader of the screen. Its name says which row it carries.
 - **A row whose place is settled stands no handle, only the room one would take,** so the rows' names start on one
   line down the list; where nothing in the group may be carried at all, the room goes with the handles. Such a row
-  never slides and nothing lands on it, and it stands before or after the rows that move, never between them.
+  never slides and nothing lands on it, and it stands before or after the rows that move, never between them. A room
+  pinned for everyone keeps the room of the pin button too.
 - **The sidebar stands its handles only while its order is being changed** (「Sidebar」). Otherwise no row has a
   handle or the room of one, and the names take that width. Changing it opens each handle's box by width alone, over
-  `unfold`, so a row keeps its height and place; a press on a row's link does nothing meanwhile.
+  `unfold`, so a row keeps its height and place; a press on a row's link does nothing meanwhile. A pinned room's box
+  holds its handle and, apart from it, the pin button that lets it go.
 - **A set-down sends the whole order as it lands,** wherever that list keeps it: the agency for the platform's Claude
   accounts, the logins and keys a person brings and a row's roads, a repository's prefix documents, a supervisor's stage chain and
   an organisation's catalogue, the bot for a queue line of the TODO panel. The rooms a reader pins for themselves send
@@ -6764,7 +6767,7 @@ five seconds.
   - 모두에게 고정 or 모두에게서 고정 해제 beside it, for the administrator where he may change the room, as on the
     room's own menu (「고정」).
   - 내 고정 or 내 고정 해제 after it, for every reader, setting the reader's own order alone (「Sidebar」): a room pinned
-    so stands last under 고정됨. A room pinned for everyone stands above those already, so there only 내 고정 해제 is
+    so stands last among the pinned. A room pinned for everyone stands above those already, so there only 내 고정 해제 is
     offered.
   - 그룹으로 이동, holding the reader's groups and 새 그룹, and 그룹에서 빼기 where the room is in one, for every
     room not pinned for everyone. A room the reader pinned is let go as it moves into a group.

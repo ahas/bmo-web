@@ -1,6 +1,7 @@
 import { carryBox, roomMovedTo } from "~/domain/room-move";
 import { messageOfQuery, roomRoute } from "#shared/paths";
 import { moveRoomDraft } from "~/domain/drafts";
+import { moveSideDocument } from "~/domain/side-documents";
 import type { ExactMessageId, Quote } from "#shared/types";
 import type { OutboxStore } from "~/domain/outbox-store";
 import type { OutboxItem } from "~/domain/outbox";
@@ -83,6 +84,7 @@ export function useRoomFollowMove(outer: {
 
     await keptOutbox.move(chatId, moved.chatId, numberThere);
     moveRoomDraft(chatId, moved.chatId);
+    moveSideDocument(roomRoute(chatId), roomRoute(moved.chatId));
 
     if (away()) return true;
 

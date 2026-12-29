@@ -4,7 +4,18 @@ import { useHeldItems } from "~/domain/held-items";
 import { markedFirst, useNoticeMarks } from "~/domain/notice-marks";
 import { noticeKeys, unreadCount, useNoticeReads } from "~/domain/notice-reads";
 import { useOwnerChecks } from "~/domain/owner-checks";
-import { shareInLent } from "~/domain/side-lend";
+import {
+  artifactsStand,
+  openSideDocument,
+  restoreSideDocuments,
+  showSideDocument,
+  sideDocument,
+  sidePlace,
+  standAt,
+  standEmpty
+} from "~/domain/side-documents";
+import { shareInLent, useLentTabs } from "~/domain/side-lend";
+import { useSignedLogin } from "~/domain/signed-login";
 import { useSourceNotices, type NoticeSource } from "~/domain/source-notices";
 import { useSystemNotices, type SystemNotice } from "~/domain/system-notices";
 import { useOpenQuestions, type QuestionCard } from "~/domain/questions";
@@ -14,17 +25,20 @@ import type { Translate } from "#shared/wording";
 /** The side panel's tabs (docs/web.md, 「The side panel」). */
 export type SideTab = "notices" | "todo" | "artifacts";
 
+// The tabs kept as the reader's choice; where the artifacts tab stands is kept with each place's document.
+type ChosenTab = Exclude<SideTab, "artifacts">;
+
 // The tab the reader chose, kept in the browser they chose it in, as the panel's width and folding are, so the panel
 // stands on the tab they left it.
 const SIDE_TAB_KEY = "bmo-web.side-tab";
 
 let restoredTab = false;
 
-/** The tab the side panel shows, one for the aside and the drawer alike: the choice is kept in the browser it was
- * made in, so the panel opens on the tab the reader last left it — folded and opened again, the browser reloaded —
- * and it is TODO until another is chosen. */
+/** The tab the side panel shows, one for the aside and the drawer alike: the artifacts tab where this place stands on
+ * it, else the notices or TODO choice kept in the browser it was made in, TODO until another is chosen. */
 export function useSideTab() {
-  const kept = useState<SideTab>("side-tab", () => "todo");
+  const kept = useState<ChosenTab>("side-tab", () => "todo");
+  const lent = useLentTabs();
 
   // The choice kept in this browser is put back once the component asking for it has mounted: the server drew the
   // default, and a value put back before hydration leaves the attributes the server drew standing on the elements.
@@ -42,19 +56,28 @@ export function useSideTab() {
   }
 
   return computed<SideTab>({
-    get: () => kept.value,
+    get: () => (artifactsStand.value ? "artifacts" : kept.value),
     set: (next) => {
+      if (next === "artifacts") {
+        if (sideDocument.value === null) standEmpty();
+        else showSideDocument(true);
+
+        return;
+      }
+
       kept.value = next;
       storeSideTab(next);
+      // A layout sets the tab under lent tabs too, where the place's document stays as it was.
+      if (lent.value === null) showSideDocument(false);
     }
   });
 }
 
-function isSideTab(value: unknown): value is SideTab {
-  return value === "notices" || value === "todo" || value === "artifacts";
+function isChosenTab(value: unknown): value is ChosenTab {
+  return value === "notices" || value === "todo";
 }
 
-function readSideTab(): SideTab | null {
+function readSideTab(): ChosenTab | null {
   try {
     const raw = window.localStorage.getItem(SIDE_TAB_KEY);
 
@@ -62,13 +85,13 @@ function readSideTab(): SideTab | null {
 
     const held: unknown = JSON.parse(raw);
 
-    return isSideTab(held) ? held : null;
+    return isChosenTab(held) ? held : null;
   } catch {
     return null;
   }
 }
 
-function storeSideTab(tab: SideTab): void {
+function storeSideTab(tab: ChosenTab): void {
   if (!import.meta.client) return;
 
   try {
@@ -162,7 +185,7 @@ export function useOwnerNotices(t: Translate, source?: () => NoticeSource): Owne
 
 /** The page the artifacts tab shows, a share page or a marked link's, none before one is opened. */
 export function useSideShare() {
-  return useState<{ href: string; title: string } | null>("side-share", () => null);
+  return sideDocument;
 }
 
 /** Whether an address is one of the console's share pages, `<base>/<bundle>/share/<key>`, which open in the side
@@ -212,16 +235,21 @@ export function sideOpener(): SideOpener | null {
 
 /** Stands this layout's side panel as the one a page opens in while the layout stands; `reveal` shows the panel. */
 export function useSideOpener(reveal: () => void): void {
-  const share = useSideShare();
-  const tab = useSideTab();
+  if (import.meta.client) {
+    const login = useSignedLogin();
+    const router = useRouter();
+
+    watch(() => sidePlace(login.value, router.currentRoute.value.path), standAt, { immediate: true, flush: "sync" });
+  }
 
   const open: SideOpener = (href, title) => {
-    share.value = { href, title };
-    if (!shareInLent()) tab.value = "artifacts";
+    openSideDocument(href, title);
+    shareInLent();
     reveal();
   };
 
   onMounted(() => {
+    restoreSideDocuments();
     opener = open;
   });
   onBeforeUnmount(() => {

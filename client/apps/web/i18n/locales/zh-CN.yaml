@@ -595,6 +595,11 @@ room:
     message_deleted: 此消息已删除。
     message_forbidden: 无法对此消息执行该操作。
     message_unknown: 记录中没有该消息。
+    receiver_unkept: "未能保存。"
+    restore_no_recording: "录音已不存在，无法恢复。"
+    restore_no_sound: "找不到这条来自设备的话语。"
+    restore_no_words: "录音中没有听到话语，未能恢复。"
+    restore_not_own: "只有发起对话的人才能恢复。"
     no_agent: 该请求未指定智能体，此房间的聊天服务未予受理。
     no_caller: 此账号在此房间中没有可用的发送者。
     pin_message_direction: 请选择置顶还是取消置顶消息。

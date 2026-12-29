@@ -82,6 +82,13 @@ const HELD_AFTER_MS = 5_000;
 const letGo = new Map<string, number>();
 // The talks a socket of which its person closed, while another still counts.
 const endedTalks = new Set<string>();
+// The open sockets whose talk the receiver holds, by room.
+const heardIn = new Map<number, Set<LiveSocket>>();
+
+/** Tells every socket of the room that holds the talk `talk` that the voice it numbers `voice` is a person's. */
+export function holdAsPerson(chatId: number, talk: string, voice: number): void {
+  for (const socket of heardIn.get(chatId) ?? []) socket.holdAsPerson(talk, voice);
+}
 
 /** Whether the account holds a live talk in the room, on any of its devices. */
 export function talkHeld(chatId: number, account: string, now = Date.now()): boolean {
@@ -224,6 +231,8 @@ interface Part extends Span {
 // An event of the hearing stream.
 type Hearing =
   | { type: "speaking"; on: boolean }
+  // Whether a device's voice is being heard.
+  | { type: "background"; on: boolean }
   | { type: "partial"; text?: string; speaker?: Speaker }
   | ({ type: "part" } & Part)
   | ({ type: "sound" } & Span)
@@ -341,6 +350,8 @@ export class LiveSocket {
   private owed: number | null = null;
   // The part last kept, by the hearing stream's number for it.
   private lastKept: { part: number; messageId: ExactMessageId } | null = null;
+  // The sample the last part told ends at.
+  private partTo = 0;
   // Whether the receiver was told that words are being heard, and how often it was told so.
   private hearingOn = false;
   private hearings = 0;
@@ -417,6 +428,7 @@ export class LiveSocket {
     this.hushKept(opened.kept ?? 0);
     this.watchGaps(key);
     this.renewal = setInterval(() => this.renew(), LIVE_PACE.renewEveryMs);
+    heardIn.set(chatId, (heardIn.get(chatId) ?? new Set()).add(this));
 
     this.hear(this.talk);
   }
@@ -524,7 +536,9 @@ export class LiveSocket {
       return;
     }
 
-    const at = this.sound.samples;
+    // Words said of the agent's voice while words are heard may come after those words ended, so they stand where
+    // the last part did.
+    const at = this.hearingOn ? this.partTo : this.sound.samples;
 
     switch (word?.type) {
       case "over":
@@ -559,6 +573,10 @@ export class LiveSocket {
         break;
       }
     }
+  }
+
+  holdAsPerson(talk: string, voice: number): void {
+    if (!this.over && this.talk?.talk === talk) this.forward(JSON.stringify({ person: voice }));
   }
 
   private beat(beat: LiveBeat): void {
@@ -639,6 +657,12 @@ export class LiveSocket {
         });
         break;
       }
+      case "background": {
+        const { on } = event;
+
+        this.queue(() => this.tell({ type: "background", on }));
+        break;
+      }
       case "partial": {
         const { speaker } = event;
         const name = this.names.get(speaker?.key ?? "") ?? null;
@@ -706,6 +730,7 @@ export class LiveSocket {
     const told = Date.now();
 
     this.sound.drop(part.to - KEPT_BEHIND);
+    this.partTo = part.to;
 
     const taken = this.notes.filter((note) => note.at < part.to);
 
@@ -871,8 +896,18 @@ export class LiveSocket {
     this.lost = code === undefined || !ENDED.has(code);
     this.logClose(code);
     if (this.renewal !== null) clearInterval(this.renewal);
+    this.unlist();
     this.upstream?.close();
     await this.release();
+  }
+
+  private unlist(): void {
+    if (this.talk === null) return;
+
+    const sockets = heardIn.get(this.talk.chatId);
+
+    sockets?.delete(this);
+    if (sockets?.size === 0) heardIn.delete(this.talk.chatId);
   }
 
   private logClose(code: number | undefined): void {

@@ -595,6 +595,11 @@ room:
     message_deleted: 削除されたメッセージです。
     message_forbidden: このメッセージにはその操作を行えません。
     message_unknown: そのメッセージは記録にありません。
+    receiver_unkept: "保存できませんでした。"
+    restore_no_recording: "録音が残っていないため復元できません。"
+    restore_no_sound: "デバイスから聞こえた発話が見つかりません。"
+    restore_no_words: "録音から言葉が聞き取れず、復元できませんでした。"
+    restore_not_own: "会話を始めた本人だけが復元できます。"
     no_agent: エージェントが指定されていないリクエストのため、このルームのチャットサービスは受け付けませんでした。
     no_caller: このアカウントには、このルームで使える送信者がいません。
     pin_message_direction: メッセージを固定するか固定を解除するかを選んでください。

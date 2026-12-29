@@ -141,6 +141,12 @@ export const RECEIVER_CODES: Readonly<Record<string, string>> = {
   "start-refused": "room.error.room_add_start_refused",
   // A call the receiver takes only for an agent, which named none.
   "no-agent": "room.error.no_agent",
+  // A device's speech restored as words said.
+  "no-sound": "room.error.restore_no_sound",
+  "not-own-sound": "room.error.restore_not_own",
+  "no-recording": "room.error.restore_no_recording",
+  "no-words": "room.error.restore_no_words",
+  unkept: "room.error.receiver_unkept",
   // A signed-in person's act on a message.
   "no-caller": "room.error.no_caller",
   "message-unknown": "room.error.message_unknown",

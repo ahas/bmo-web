@@ -95,7 +95,7 @@ const speech = (id: number, messageId: string | null): VoiceBriefing => ({
 });
 
 // `opening` runs while the talk opens, before its device stands.
-async function talk(opening?: (one: LiveTalk) => void) {
+async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
   let ears!: EarHandlers;
   let clock = 1_000_000;
   const states: LiveState[] = [];
@@ -124,7 +124,7 @@ async function talk(opening?: (one: LiveTalk) => void) {
       opening?.(one);
 
       return {
-        ears: { speaking: () => {}, close: () => {} },
+        ears: { loudspeaker, speaking: () => {}, close: () => {} },
         speaker: {
           play: (url, next) => {
             played.push(url);
@@ -728,6 +728,75 @@ describe("what the agent speaks", () => {
     t.one.heard([{ messageId: "20", text: "gone", deletedAt: 1 }]);
     expect(t.speaker).toEqual(["stop"]);
     expect(t.played).toEqual(["/sound/1", "/sound/3"]);
+  });
+});
+
+describe("while a device's voice is heard", () => {
+  const background = (t: Awaited<ReturnType<typeof talk>>, on: boolean) => t.socket().says({ type: "background", on });
+
+  // A line of the agent's sounding under a device's voice.
+  async function under(loudspeaker = false) {
+    const t = await talk(undefined, loudspeaker);
+
+    background(t, true);
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+
+    return t;
+  }
+
+  test("a voice the browser hears stops nothing, and the engine hearing a person does", async () => {
+    const t = await under();
+
+    t.speaks();
+    expect(t.speaker).toEqual([]);
+    expect(t.one.state).toBe("speaking");
+
+    t.socket().speaking(true);
+    expect(t.speaker).toEqual(["hush"]);
+    expect(t.socket().words.slice(1).map((word) => word.type)).toEqual(["over", "cut"]);
+
+    // The device's voice still sounds as the person's ends.
+    t.frames(64, true);
+    t.socket().speaking(false);
+    expect(t.speaker).toEqual(["hush", "resume"]);
+  });
+
+  test("the engine hears the microphone under a line though the detector tells of no new voice", async () => {
+    const t = await under();
+    const real = t.socket().real;
+
+    t.frames(640, true);
+    expect(t.socket().real - real).toBe(t.socket().samples - real);
+  });
+
+  test("a loudspeaker's microphone stays blank under a line", async () => {
+    const t = await under(true);
+    const real = t.socket().real;
+
+    t.frames(640, true);
+    expect(t.socket().real).toBe(real);
+  });
+
+  test("what was stopped with no person heard goes on as soon as the device is told", async () => {
+    const t = await talk();
+
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+    t.speaks();
+    background(t, true);
+
+    expect(t.speaker).toEqual(["hush", "resume"]);
+    expect(t.socket().types().at(-1)).toBe("uncut");
+  });
+
+  test("is forgotten by a socket that broke, so the browser's voice stops the line again", async () => {
+    const t = await under();
+
+    t.socket().onclose!({ code: 1006 });
+    t.speaks();
+
+    expect(t.speaker).toEqual(["hush"]);
   });
 });
 

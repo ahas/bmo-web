@@ -166,7 +166,7 @@ interface Adapter {
 
 const adapterOf = (await import(Bun.resolveSync("crossws/adapters/bun", dirname(Bun.resolveSync("h3", import.meta.dir))))).default as (options: unknown) => Adapter;
 const route = (await import("../../../apps/web/server/api/rooms/[chatId]/live")).default;
-const { LIVE_PACE, talkHeld } = await import("../../../apps/web/server/utils/live-socket");
+const { holdAsPerson, LIVE_PACE, talkHeld } = await import("../../../apps/web/server/utils/live-socket");
 const { standSocketLookup } = await import("../../../apps/web/server/plugins/sockets");
 
 const app = createApp();
@@ -394,6 +394,46 @@ describe("a live talk's socket", () => {
     await until(() => told.length > 0);
     expect(told).toEqual([["PUT", "live-lines/21/voice-faults", `{"account":1,"talk":"${talk}","code":"dry"}`]]);
 
+    socket.close();
+  });
+
+  test("tells the browser of a device heard, and the hearing of a voice restored in its own talk alone", async () => {
+    const start = hearing.frames.length;
+    const { socket, heard } = opened(tester);
+
+    await until(() => heard.some((event) => event.type === "ready"));
+    hearing.socket!.send(JSON.stringify({ type: "background", on: true }));
+    await until(() => heard.some((event) => event.type === "background"));
+    expect(heard.at(-1)).toEqual({ type: "background", on: true });
+
+    holdAsPerson(ROOM, `${ROOM}-999`, 3);
+    holdAsPerson(-5, `${ROOM}-1000`, 4);
+    holdAsPerson(ROOM, `${ROOM}-1000`, 0);
+    await until(() => hearing.frames.length === start + 1);
+    expect(hearing.frames.slice(start)).toEqual([JSON.stringify({ person: 0 })]);
+    socket.close();
+  });
+
+  test("gives words said of the agent's voice after their own end had come to the part they were said of", async () => {
+    const start = hearing.frames.length;
+    const { socket, heard } = opened(tester);
+    const words = (type: string): number => heard.filter((event) => event.type === type).length;
+
+    await until(() => words("ready") === 1);
+    parts.length = 0;
+    socket.send(samples(1, 2, 3, 4));
+    hearing.socket!.send(part(1, 0, 2));
+    await until(() => words("part") === 1);
+    hearing.socket!.send(JSON.stringify({ type: "speaking", on: true }));
+    await until(() => words("speaking") === 1);
+    socket.send(samples(5, 6, 7, 8));
+    socket.send(JSON.stringify({ type: "over" }));
+    await until(() => hearing.frames.length === start + 2);
+    // The words ended before the server was told they were said over the agent.
+    hearing.socket!.send(part(2, 2, 4));
+    await until(() => words("part") === 2);
+
+    expect(parts.map((form) => form.get("passing") !== null)).toEqual([false, true]);
     socket.close();
   });
 

@@ -4587,6 +4587,10 @@ Four bounds keep it from growing forever.
 - **A line that was not said aloud is told with its reason** (`voiceFailureText`, `app/domain/live-talk.ts`), by the
   voice chip from its `failed` line and by a talk that is on from the receiver's `speech-unsaid`, which also lets go
   of that message's lines not heard yet.
+- **`PUT /api/rooms/{chatId}/messages/{messageId}/spoken`** restores a device's speech as the signed-in account's own
+  words through the receiver (`PUT /rooms/{roomId}/live-sounds/{messageId}/spoken`), heard by the talk's chosen speech
+  service, and answers the `messageId` the words are kept under. It is refused where the room holds no live talk for
+  the account (「Live talk」), and the receiver restores nobody else's.
 - **`GET /api/rooms/{chatId}/live-talk`** answers `{on, at}`: whether the signed-in account holds a talk in the room, on
   any device, and the server's clock (ms). A talk counts as held for five seconds after its last socket, while a broken one is opened again.
 - **`POST /api/rooms/{chatId}/live-voice`** takes `{briefingId, phase}` (`playing`, `paused`, `ended`), how a line of
@@ -4613,11 +4617,13 @@ Four bounds keep it from growing forever.
 - **All the microphone's sound goes**, silence included, and the hearing side decides where a part begins and ends.
   While a line of the agent's sounds, blank sound of the same length goes in its place, the microphone's 300 ms late,
   until the voice detector says a voice has surely begun; what was held back then goes as it was heard
-  (`app/domain/live-sound.ts`). In speaker mode no voice is told to begin, so only blank sound goes while the agent
-  speaks.
+  (`app/domain/live-sound.ts`). While the engine hears a device's voice (`background`), the microphone goes as it is
+  heard under a line too, the detector telling of no new voice over one that goes on. In speaker mode no voice is told
+  to begin, so only blank sound goes while the agent speaks, a device heard or not.
 - **The voice detector on the microphone** stops the agent's line. No line begins while the
   engine says a part is being said (`speaking`), and what the detector heard begin is waited for four seconds where
-  the engine says none. A failure with a chosen
+  the engine says none. While a device's voice is heard the detector stops and holds nothing: `speaking` stops the
+  line, and its end lets it go on at once, as does `background` turning on over a line stopped with no `speaking`. A failure with a chosen
   service's `reason` is said as the side that failed, why and what to do. The detector's worklet, model and runtime are
   served under the console's own `/live-talk/`. It listens on the chosen microphone, the default one where that is
   gone, and how sure a voice must be follows the chosen input sensitivity (「Settings」, the voice section).
@@ -4751,7 +4757,8 @@ five seconds.
   first sounds, which the console's server tells the receiver at once (`live-lines/{messageId}/sounded`); and
   `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`); and
   `beat {n, sleptMs, unmadeMs, hidden, offline, broke}`, answered at once with `beat {n}`.
-- **`over` and `cut` belong to the first part whose sound ends past where they were said.** `over` sends the pack's
+- **`over` and `cut` belong to the first part whose sound ends past where they were said,** and said while words are
+  heard they stand where the last part told ended, as the words they were said of may have ended meanwhile. `over` sends the pack's
   short words of agreement as `passing`, so a part of nothing else is not kept. Every part sends the same words as
   `agreements`, so a part of nothing else is kept and holds no line.
 - **The hearing stream is asked for** the keys of the voices the receiver says the account knows (`expected`), and
@@ -4761,11 +4768,11 @@ five seconds.
   receiver answers a talk's opening, a part and `sounded` with: the latest as the stream opens, then each time they
   change. An answer without `lines` sends nothing, and an empty list clears them. They are held in the socket's memory
   alone and never reach the browser.
-- **The server sends** `ready`, `speaking {on}`, `partial {text, voice}`,
+- **The server sends** `ready`, `speaking {on}`, `background {on}`, `partial {text, voice}`,
   `part {messageId, text, voice, held, to}`, `stages {messageId, stages}`, `quiet {to}`, `beat {n}` and
   `failed {code, reason?, to?}`
-  (`LiveSocketEvent`). `voice` is `{number, speaker, unknown, settled}`. `speaking` and `quiet` follow the parts told
-  before them. A `failed` ends the talk only where the socket then closes.
+  (`LiveSocketEvent`). `voice` is `{number, speaker, unknown, settled}`. `speaking`, `background` and `quiet` follow
+  the parts told before them. A `failed` ends the talk only where the socket then closes.
 - **A part** is cut from the socket's sound at the stream's `from` and `to` and posted to the receiver's `live-parts`,
   and **a sound** that is no speech likewise to `live-sounds`, one at a time in the order told, the talk opened again
   once on `no-talk`. A sound may begin before a part told earlier ends, so sound is let go at `quiet`, and otherwise
@@ -4781,6 +4788,9 @@ five seconds.
   `kept`, the sample its parts reach, and the server, once what an earlier socket of the talk was posting is posted,
   silences what lies before it. A part is posted with its `end` and a sound with its `start` and `end` in all the
   talk's sound, by which and by its `id` the receiver keeps each once.
+- **A restored voice is a person's from then on:** where a device's speech is restored
+  (`PUT /api/rooms/{chatId}/messages/{messageId}/spoken`), each socket holding that talk tells the hearing stream
+  `{"person": <number>}`.
 - **A closed socket** ends the talk's hearing, and speech no `part` has covered is dropped.
 - **Where sound stopped is logged**, times and codes alone. A talk's last sound is held across its sockets, and the
   first beat after sound returns from a stop of 2 s or more logs `where`: `phone` where the browser's `sleptMs` or

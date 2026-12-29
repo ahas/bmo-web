@@ -1403,6 +1403,8 @@
 - the full-window live talk and the bar it shrinks to → 작게 보기 and 크게 보기; the list of the talk's lines in it → 대화 내용. Never 최소화, 최대화, 자막.
 - what a live talk is doing → 듣는 중, 생각하는 중, 말하는 중, and before it hears, 마이크 여는 중; the parts of what a turn took → 침묵, 글자 변환, 저장, 전달, 기억, 찾아보기 (other tools run before the answer), 생각, 전송, 목소리, 재생, 기타 (what no other part holds), 합계, each with its seconds.
 - a talk's voice still being told apart → 분석 중 (Analysing / 分析中 / 分析中); a sound heard that is no speech → `소리: {name}` (Sound / 音 / 声响), each name a noun for what sounds, without 소리.
+- speech a game, a video or a broadcast on the device made, which is nobody's words → 기기에서 나온 말 (speech from a
+  device / デバイスから聞こえた発話 / 来自设备的话语); taking one back as the reader's own words → 되살리기 (restore / 復元 / 恢复).
 - a short word said while the other speaks, which takes no turn → 맞장구.
 - what makes the sound of an agent's words → 음성 엔진 (voice engine / 音声エンジン / 语音引擎); a registered one is a 목소리 서비스.
 - a registered service that hears or says a live talk → 듣기 서비스, 목소리 서비스 (listening, voice / 聞き取り, 音声 / 听写, 语音).

@@ -246,6 +246,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
 
     return {
       ears: {
+        loudspeaker: chosen.speaker,
         speaking: (on) => {
           threshold = on ? thresholds.speaking : thresholds.begin;
           vad.setOptions({ positiveSpeechThreshold: threshold });

@@ -148,6 +148,8 @@ export type LiveSocketEvent =
   | { type: "ready"; betweenLinesMs: number }
   // Whether a part is being said; false only after every part it opened was told.
   | { type: "speaking"; on: boolean }
+  // Whether a device's voice is being heard, which no part is made of.
+  | { type: "background"; on: boolean }
   // The words so far of the part being said.
   | { type: "partial"; text: string; voice: LiveVoice | null }
   // A part the speaker finished; `to` is the sample, of all this socket was sent, the next part begins with.

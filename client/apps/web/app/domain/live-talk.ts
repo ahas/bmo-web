@@ -77,6 +77,8 @@ export function voiceFailureText(t: Translate, reason: string | undefined): stri
 export interface TalkEars {
   // While the agent's sound is heard, what counts as a voice beginning asks for more, so that sound does not cut itself.
   speaking: (on: boolean) => void;
+  // Sounding on a loudspeaker, where the agent's voice is not told apart from one over it.
+  loudspeaker: boolean;
   close: () => void;
 }
 
@@ -283,6 +285,8 @@ export class LiveTalk {
   private hushed = false;
   // The engine hears a part being said.
   private hearing = false;
+  // The engine hears a device's voice.
+  private background = false;
   private stalled = false;
   private unreached = false;
   private uneven = false;
@@ -453,6 +457,7 @@ export class LiveTalk {
     this.unheard?.();
     this.unheard = null;
     this.hearing = false;
+    this.background = false;
     this.stalled = false;
     this.unreached = false;
     this.tellUneven();
@@ -668,16 +673,50 @@ export class LiveTalk {
     if (on === null) return;
 
     on.feed.pass();
+
+    // The voice may be the device's, so only the engine hearing a person stops anything.
+    if (this.background) {
+      on.waiting.cut();
+
+      return;
+    }
+
     this.holding = true;
 
     if (!this.hearing) this.awaitHearing();
-    if (this.line !== null && !this.hushed) {
-      this.hushed = true;
-      on.speaker.hush();
-      this.over(on);
+    this.hushLine(on);
+    this.show();
+  }
+
+  private hushLine(on: Open): void {
+    if (this.line === null || this.hushed) return;
+
+    this.hushed = true;
+    on.speaker.hush();
+    this.over(on);
+  }
+
+  // The detector tells of no voice begun while a device's goes on, so the engine hears the microphone under a line.
+  private opensMic(on: Open): boolean {
+    return this.background && !on.ears.loudspeaker;
+  }
+
+  private hearBackground(on: Open, heard: boolean): void {
+    this.background = heard;
+
+    if (this.state === "speaking") {
+      if (this.opensMic(on)) on.feed.pass();
+      else on.feed.hold();
     }
 
-    this.show();
+    // What was stopped for a voice the engine hears no person in was the device's.
+    if (heard && this.holding && !this.hearing) this.settleNow();
+  }
+
+  private settleNow(): void {
+    this.unheard?.();
+    this.unheard = null;
+    this.settle();
   }
 
   // A voice the engine does not hear in time was no speech.
@@ -692,6 +731,7 @@ export class LiveTalk {
   // A new socket hears from the start, and tells nothing of the parts the broken one heard.
   private deafened(): void {
     this.hearing = false;
+    if (this.on !== null) this.hearBackground(this.on, false);
 
     if (this.holding) this.awaitHearing();
   }
@@ -730,12 +770,18 @@ export class LiveTalk {
         this.holding = true;
         this.unheard?.();
         this.unheard = null;
+        if (this.background) this.hushLine(on);
         this.show();
+      } else if (this.background) {
+        // The device keeps the browser hearing a voice, which says nothing of a person's.
+        this.settleNow();
       } else if (this.unheard === null) {
         // A voice still awaited, or sounding now, is not the one whose end this tells.
         if (this.sounding()) this.awaitHearing();
         else this.settle();
       }
+    } else if (event.type === "background") {
+      this.hearBackground(on, event.on);
     } else if (event.type === "partial") {
       this.meet(event.voice);
 
@@ -1028,8 +1074,8 @@ export class LiveTalk {
     if (this.state === state) return;
 
     this.state = state;
-    if (state === "speaking") this.on?.feed.hold();
-    else this.on?.feed.quiet();
+    if (state !== "speaking") this.on?.feed.quiet();
+    else if (this.on !== null && !this.opensMic(this.on)) this.on.feed.hold();
 
     this.on?.ears.speaking(state === "speaking");
     this.deps.changed(state);

@@ -374,14 +374,15 @@ describe("a pinned room given another number", () => {
   const BOUND_MS = 50;
 
   async function silentFrom(silent: number, ask: () => Promise<void>): Promise<void> {
-    const held = Promise.withResolvers<Response>();
+    const held = Promise.withResolvers<void>();
 
-    onList = (nth) => (nth >= silent ? held.promise : undefined);
+    // Each ask held gets an answer of its own, since a body goes out once.
+    onList = (nth) => (nth >= silent ? held.promise.then(() => answer({ items: [] })) : undefined);
 
     try {
       await ask();
     } finally {
-      held.resolve(answer({ items: [] }));
+      held.resolve();
     }
   }
 

@@ -1,5 +1,5 @@
 import { DONE_PAGE_SIZE } from "#shared/config";
-import { formatDateClock, formatStamp, spanClock, toUnixSeconds } from "bmo-ui/app/domain/time";
+import { formatDateClock, formatStamp, toUnixSeconds } from "bmo-ui/app/domain/time";
 import { receivedWord } from "./received-word";
 import { heldLabel } from "~/domain/queue-place";
 import { jobWaitParts, jobWaitWords } from "#shared/job-wait";

@@ -64,6 +64,7 @@
                 :approval="approvalLine"
                 :failure="approvalsFailure"
                 :wide="wideHead"
+                :repository="repositoryName"
                 :worker-options="workerOptions"
                 :unassigned="UNASSIGNED"
                 :worker-path="workerNote(openedItem)"

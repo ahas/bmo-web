@@ -86,9 +86,9 @@
             />
           </HintTip>
         </template>
-        <template v-else-if="props.item.worker !== null">
+        <template v-else-if="props.repository !== null">
           <dt class="text-muted">{{ $t("todo.label.field_worker") }}</dt>
-          <dd class="min-w-0 wrap-anywhere text-highlighted">{{ props.item.worker }}</dd>
+          <dd class="min-w-0 wrap-anywhere text-highlighted">{{ props.repository }}</dd>
         </template>
       </dl>
     </template>
@@ -116,6 +116,8 @@ interface Props {
   failure: string | null;
   // Whether the window is wide, which is when the line beside the state carries the model.
   wide: boolean;
+  // The repository's name as the head says it; null where the item has none to say.
+  repository: string | null;
   workerOptions: { label: string; value: string }[];
   // What the worker's select stands on for an item nobody has assigned.
   unassigned: string;

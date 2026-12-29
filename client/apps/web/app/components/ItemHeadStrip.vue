@@ -2,7 +2,7 @@
   <!-- The one line on what the item waits for or is stuck on (docs/web.md, the TODO modal): a band as wide as the
        window, in the warning tone where the work is stuck. Where there is more than the line says, its arrow's press
        covers the whole row and unfolds it under the line; the item it names and how long it has stood lie over that
-       press and answer their own. Where there is nothing more, the line wraps rather than being cut. It reads the
+       press and answer their own. The line is cut only while something stands folded under it, and wraps otherwise. It reads the
        panel's clock itself, so a tick redraws this band alone. -->
   <div v-if="strip !== null" class="shrink-0 text-sm tabular-nums" :class="strip.tone === 'warning' ? 'badge-ink bg-warning/10 text-warning' : 'bg-elevated text-default'" data-item-head-strip>
     <div class="relative flex min-w-0 gap-2 px-4 py-2" :class="cut ? 'items-center' : 'items-start'">
@@ -71,4 +71,7 @@ const clock = useTodoClock();
 const open = ref(false);
 const strip = computed(() => headStrip(t, props.item, props.wait, clock.value));
 const unfolds = computed(() => (strip.value?.entries.length ?? 0) > 0);
+// A line that changes to one with nothing under it stands folded, whatever was last pressed.
+const shown = computed(() => open.value && unfolds.value);
+const cut = computed(() => unfolds.value && !shown.value);
 </script>

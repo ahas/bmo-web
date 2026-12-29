@@ -7390,36 +7390,39 @@ that arrives or changes later is followed by a screen that asks as it draws.
   takes the dialog's height; what heads it takes no more than its rows below.
   - **The head is the document's head, in rows:** at its top one row holding the number and the title, uncut, at the
     title's size, taking the row's width, with only the buttons at its right end: the close mark, and an
-    unfinished-item **항목 만들기** just before it on an item carrying one (the dialog's contained create button,
-    「An add that belongs to a row stays in that row at every width」). The buttons stand at the row's top: where the
-    title wraps the row grows to its lines, and the close mark stays at the head's top right corner. A title read in
-    another language carries its reading line over it in the title's own column. The close mark is still the first
-    thing the dialog focuses. Under the title row stands the item's state on a row of its own, the state chip first
-    and the question badge beside it, left at the head's left edge, the same at every width; where the row is narrow
-    the chips stand one under another. The rows of the head stand in this order: the title row, then the state row,
-    then what the item waits for — the job's waiting line and, where the item was set to wait for something, its
-    **대기 조건** on a line of its own and the note left under **남긴 메모** (below, under that name) — because
-    the state says what the item is now and the waits say what holds it; and last the item's facts.
-  - **The item's facts read as one head:** each name stands beside its value with no box round any of them, written
-    as the wait and stop lines are. First the **실행 기록** line: its title as the name and what
-    it states as the value, then the item's last job and its time, as 「실행 기록」 below gives them, with the time
-    record under the line. That line is made of groups that are never parted — the job's figures holding together with
-    their parts joined by a middle dot, each stamp standing on its own — so it is broken, where it has to be, between
-    whole groups and never at a dot. Under it one wrapping line of pairs: the approval line's, then the assignment's.
-  - **The approval line** is **요청**, **추천** and **결재**, each naming who gave it and when
+    unfinished-item **항목 만들기** first among the buttons on an item carrying one (the dialog's contained create
+    button, 「An add that belongs to a row stays in that row at every width」), then **상세**, named 상세 정보 where a
+    narrow window leaves it its mark alone. The buttons stand at the row's top: where the title wraps the row grows to
+    its lines, and the close mark stays at the head's top right corner. A title read in another language carries its
+    reading line over it in the title's own column. The close mark is still the first thing the dialog focuses.
+  - **The head is three lines:** the title row; the state with the facts looked at often; and what the item waits
+    for or is stuck on, which stands only where there is something to say. Everything else of the item stands behind
+    **상세**, and no command and no span of time is said twice.
+  - **The second line** is the state chip, then **답변 필요 {n}** where the item's job waits on the owner's answer to
+    `n` questions, then the facts, each a mark and its value with the name in the mark's tooltip: the time its work
+    has taken (the running job's clock, else the item's total), when a finished item ended, the agent, the model and
+    the repository. The agent is changed right there on an unfinished item no run holds, 미지정 where none is named. A
+    finished item keeps the time, the end and the repository. A window under 640px stands the facts on a row of their
+    own and leaves the model to 상세, as one naming no model does everywhere.
+  - **The third line is one band** as wide as the window (the component `ItemHeadStrip`). The first of these the item
+    has holds the line, and the rest stand in its unfolded list: the same check failing over and over, a job making no
+    progress, what the job under way waits for (「A running line says what its job under way waits for」, below), the
+    item's 대기 조건, and the note left under 남긴 메모. The first two stand in the warning tone. A command is one line
+    without its leading directory change and its trailing output cuts, and unfolded stands whole with its figures in
+    place of the short one. Where more than one thing is waited for, the line says how many and the list says each.
+    The arrow and the unfolding stand only where there is more than the line says; where there is not, the line wraps.
+    The item a condition names is pressed to open it, and the time stood says since when in its tooltip.
+  - **상세 is a popover** of names beside their values: **요청**, **추천** and **결재**, each naming who gave it and when
     (month, day and clock): 요청 the person and room that asked and when the item was filed; 추천 the chat agent's
     latest recommendation, standing only on an item that carries one, in its own colour and with a tooltip saying it
     is not an approval, which a tap opens on a touch screen; 결재 the latest approval, or where none is recorded
     결재 대기, in the warning colour, for an item awaiting it (its state alone reads 결재), 결재됨 for an approved
     one, and 결재 없이 진행됨 for one its labels opened unattended. While the approvals are read the pairs waiting on
-    them stand as bars.
-  - **The assignment's pairs** are **에이전트**, **저장소**, **모델** and, while the item is unfinished, **우선순위**.
-    모델 stands 미지정 where no road is named yet, as 에이전트 does. On an unfinished item the agent and the worker
-    are changed right there, the worker's repository path in the shared tooltip of its value, a finger resting on it
-    to read it; on a finished item they are read. A long name wraps and is never cut.
-  - **Where the dialog is too narrow for two columns,** the head holds the 실행 기록 and the approval line alone, and
-    the assignment stands at the top of 제어 as a name and value list (「Name and value lists」), the worker's
-    repository path under its cell, so a phone's sheet keeps its height for the content.
+    them stand as bars, and where they cannot be read the line says so with 새로고침 under 결재. After them stand the
+    figures of the item's runs (「실행 기록」 below), the agent and the model where the second line does not carry them,
+    **우선순위** while the item is unfinished, and **저장소**, changed there with the repository's path in the shared
+    tooltip of its value, a finger resting on it to read it; on a finished item it is read. A long name wraps and is
+    never cut.
   - **The body is two sets of tabs**, and the row stands them in the order the work goes through, its last step
     first: 결과 (only where the item carries one), then 진행, 지시 and 요청 원문 on the left, 의논 and 제어 on the
     right. The order is the procedure read backwards and it stands fixed: no record arriving moves a tab, and the
@@ -7490,20 +7493,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
       plan that job runs in and leaves the stage under way as it is (the agency's `docs/api.md`, 「Words and notes for
       a running job」); what moves an item's own words or its plan is a rewrite, made where the work is ordered and
       not from this screen (bmo-job's `docs/api.md`, 「Its three texts」).
-    - **진행** keeps no list of approvals: the head's approval
-      line already names the latest 결재 and 추천 (bmo-job's `docs/api.md`, 「Items」), and where the approvals cannot
-      be read that line says so with 새로고침 under the approval box. The head's 실행 기록 always stands, saying which run is going if a job runs and that there is none yet if no job
-      has run — an empty place saying nothing would leave the reader unable to tell no record from unread.
-      Under that line stands the item's last job, whether it runs or has ended: its time (실행 중 ticking, or how long
-      it took), its tool calls and the tokens it wrote, counted as a worker's job line counts them (「Agent
-      screen」), and beside them when it started and, once it has ended, when it ended — 시작 and 끝 with the
-      moment in the console's shown time, as its other moments read. An ended job keeps its line for as long as it is
-      the item's last, so an item opened long after its work still says how its last job went. The figures and the
-      two stamps share one line where the card is wide enough, the stamps go under the figures where it is not, and
-      each stamp takes its own line where even the two are too wide, so no dot is left at a line's end. Until the item's
-      runs are first read, an item that runs or is done keeps the line's place, line for line; one that waits keeps
-      none, having perhaps never run. Its time while it runs, its tool calls and its tokens turn as numbers do while
-      they are read.
+    - **진행** keeps no list of approvals: the head's 상세 already names the latest 결재 and 추천 (bmo-job's
+      `docs/api.md`, 「Items」).
       While a job of the item runs, 진행 reads it again every few seconds, so its time, its tool calls, its tokens and
       how far it has come move as they happen, and the 작업 단계 move with every task that starts or ends, not only at a
       job's or a stage's end. It reads it again as the item's job starts and as it ends — the board the dialog stands
@@ -7582,8 +7573,7 @@ that arrives or changes later is followed by a screen that asks as it draws.
       and when they fail alike, the empty place above it takes the height; the talk drops to its end when a new word comes. The
       messages scroll on their own, and the column around them does not scroll.
     - **제어** is approval/order/hold/stop/notices/discard. On an approval-awaiting line their first act is approve or discard, so those
-      buttons are at the top, under the item's assignment alone where the dialog is too narrow for two columns and the
-      head carries only its approval line. It carries nothing about an unfinished-item, which is written about where it is read. A
+      buttons are at the top. It carries nothing about an unfinished-item, which is written about where it is read. A
       merged line says which item carries it, and a finished line says in one line that nothing is left to do here.
       Its acts follow the item's state as the line's menu does: **보류** with its required reason box on an item in the
       queue, **보류 해제** beside the hold's kind, time and reason on one set aside, the 알림 row (「An item's job notices
@@ -7799,7 +7789,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
     those carries 「충족됨」 on its own line. A wait with nothing named says 「지정된 조건 없음」. The note whoever set
     the item waiting left stands under **남긴 메모** as it was written, in the orderer's own language and never in
     the agency's sentence. An agency that answers no parts, being older than the list, leaves that note to stand
-    alone. On a row the note stands on the row's own line under the title, and the parts stand in the item's window alone.
+    alone. On a row the note stands on the row's own line under the title, and the parts stand in the item's window alone,
+    on the head's band.
   - **A running line says what its job under way waits for,** read of the kind the agency answers beside where the item
     stands (its `docs/api.md`, 「item states」 and 「assignments and jobs」): one line under the title, above the chips,
     behind the pending mark, which stands still, in the row's quiet tone as every waiting line of it is. Only a run
@@ -7824,18 +7815,16 @@ that arrives or changes later is followed by a screen that asks as it draws.
     `policy/resting.toml` `command_wait_seconds` asks, so a job running a quick check keeps saying 진행 중 with no
     line under it. The words are `todo.label.job_wait_*`, made by the one shared reading `#shared/job-wait` that the
     item's page and an agent's row read the same way. It moves on the panel's clock with no reload, and is searched like every other word on the row. In
-    the opened item the same wait stands under its state word and lists each thing it stands on
-    with how far that run says it has come (`<n>개 통과 · <m>개 실패`), when its log last grew (`마지막 기록 <시각> 전`), when it
-    began and how long it has stood. Each thing's words are cut at three lines there too, and 확장 / 축소 under one that
-    is cut unfolds and folds it. That the wait began and that it ended are each said by the agency's `job.changed`, which the
+    the opened item the same wait stands on the head's band, its list saying of each thing how far that run says it
+    has come (`<n>개 통과 · <m>개 실패`) and when its log last grew (`마지막 기록 <시각> 전`), and, where it stands on more than
+    one, when each began and how long it has stood. That the wait began and that it ended are each said by the agency's `job.changed`, which the
     panel already reads the row again on, so no reload is asked of the reader.
   - **A running line says a job that makes no progress,** under the wait line, in the warning tone behind a warning
     glyph, so it is told from a plain wait by both and never by colour alone (the component
-    `JobStuckLine`, the opened item holding the same line under its wait). Where the agency answers `jobLooping`, the
+    `JobStuckLine`; the opened item says it on the head's band). Where the agency answers `jobLooping`, the
     sharper telling stands: 「수정 없이 같은 검사 <n>번 연속 실패 · <명령> · 마지막 실행 <m>개 실패 · <시각>부터 · 체크아웃 마지막 변경
     <시각>」, the failed count left out where the runner counts none. Else, where it answers `jobStalled`, 「진행 없음 · <시각>부터 ·
-    <경과>」. The command is cut at three lines, and what comes after it stands whole; in the opened
-    item 확장 / 축소 unfolds and folds it. Neither mark stands on a job that moves, and an agency older than the telling answers neither. The words are
+    <경과>」. The command is cut at three lines, and what comes after it stands whole. Neither mark stands on a job that moves, and an agency older than the telling answers neither. The words are
     `todo.label.job_stalled`, `job_looping*` and `job_wait_since`; the line is searched like every other word on the row.
   - **A running line says when its job stands in the testbed's queue** (the testbed's `docs/testbed.md`, 「The
     turn」): one line under the title, above the chips, behind a flask, 「테스트 중 · <명령>」 while a command of the
@@ -8106,7 +8095,7 @@ that arrives or changes later is followed by a screen that asks as it draws.
 - **A job standing on a question says so where the owner looks, and is answered there.** An item one of whose
   questions is put to a person and not yet settled, open or stopped, is waiting on his answer, and says so with one
   chip in the warning colour, 답변 대기: on its row in the TODO panel, in the row's chips beside its state and never on
-  the title's line, and in the opened item, on the state row under the title, beside its state. So a question is seen without opening
+  the title's line, and in the opened item beside its state, where it counts the open questions, 답변 필요 {n}. So a question is seen without opening
   anything. The chip is pressed: from the row it opens the item, and from either it stands the item's 진행 tab with
   the question's card scrolled into view, which is where he answers it. The chip reads the console's one reading of
   the questions (「A question the supervisor holds is not his yet」), so it comes the moment the supervisor puts a
@@ -8419,7 +8408,10 @@ that arrives or changes later is followed by a screen that asks as it draws.
   note written after that moment is a new 미결 and stands unresolved. A line raised from the note after that moment
   opens it again, a dropped line aside: the 미결 reads unresolved until that line too is done (「미결 해소」 below).
   The lines raised from a note are the items whose `from-todo` label names its item, read by bmo-job's `label` filter.
-- In the head, the **실행 기록** cell stands how long the work took. What it counts is read from the agency's jobs
+- **실행 기록** is how long the work took and what it cost, behind the head's 상세: 시작, 끝, 실행 (the time worked and
+  which run is going or how many ran it), 에이전트 대기, 총 시간, 마지막 실행 (of an item run twice or more), 툴 and 토큰,
+  each only where there is one to say and no span already said by the same words; the head's second line stands the
+  time itself. What it counts is read from the agency's jobs
   of the item, asked by the item's number alone (`docs/boundary.md`, 「An item's jobs, and the job a stage ran in」), so a
   job whose checkout no repository holds any longer counts with the rest, as the dialog opens, as a job of it starts, every few seconds while it runs,
   and once more when it ends: how many ran it, their time, and of the latest job its
@@ -8428,10 +8420,9 @@ that arrives or changes later is followed by a screen that asks as it draws.
   of the ledger by their names, and sums them by the stage each send worked into the figures the **작업 단계** stepper
   stands (「The progress stepper」): what each stage and the whole worked,
   called and spent, with the send going now counted to the reading. The latest job is the one of the item that started last, picked
-  from the item's own jobs, never from the worker's other work. The time of every job that carried this item summed stands at the top,
-  and an item run twice or more attaches how many times beside it. A failed attempt is time the item paid so it is summed too, and a still-running job is
-  counted as none — while running, one line attaches which run is going. An item with no job run stands one line that no job has run yet. The line is the total time, how
-  many times where it ran twice or more, and how long of it was worked and how long waited.
+  from the item's own jobs, never from the worker's other work. A failed attempt is time the
+  item paid so it is summed into the item's total too, and a still-running job is counted as none. An item with no job
+  run says at 실행 that no job has run yet. While the runs are first read, the rows stand as bars.
 - **미결 해소.** The unfinished-item cell has a place to resolve it too. Writing one line why it is no longer remaining work and pressing **미결 해소** stands,
   below, when it was resolved and that one line, with not a character of what the job wrote erased. A resolved line reads **미결 해소** even standing in the list.
   The console writes the moment and the line into the item's two resolution labels in one change of bmo-job's,

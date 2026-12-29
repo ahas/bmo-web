@@ -11020,6 +11020,13 @@ address is read with no share offered.
   marked malicious offering no install. The preview shows what the plugin holds, what is left out, its listing and
   README. Such a copy updates only when its reader asks (the agency's `docs/person-nodes.md`, 「Installing from a
   repository」 and 「Installing from a registry」).
+- **Two views** stand under the title: 회사, the list above, and 공개 (`view=public`), the plugins the public lists
+  name. The public view (`PublicPluginList`) searches, narrows by 카테고리 and 구성 항목, orders by 인기순 (the
+  repository's GitHub stars, said on the screen), 최신순 or 이름순 and shows adult plugins only when switched to; a
+  list that could not be read says when the searched one was last read. The list component installs nothing and tells
+  the card pressed as `pick`. A picked card opens the repository install, which reads it at once, marks an adult one,
+  offers 신고 (the list's report form filled with the repository) and says the review is running while it installs.
+  플러그인 올리기 opens the steps that put one's own repository on a list and take it off.
 - **The public lists** are searched through `GET /api/account/app-catalogue/public`, which hands the query (`q`,
   `category`, `contents`, `sort`, `adult`, `cursor`) to the agency. A repository install names the commit its reader
   was shown, and it and an update wait as long as the agency's review takes.

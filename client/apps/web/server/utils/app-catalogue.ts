@@ -213,6 +213,7 @@ function extensionOf(value: unknown): CatalogueExtension | null {
     engines: Object.fromEntries(Object.entries((raw.engines ?? {}) as Record<string, unknown>).filter(([, one]) => typeof one === "string")) as Record<string, string>,
     dependencies: Array.isArray(raw.dependencies) ? raw.dependencies.filter((one): one is string => typeof one === "string") : [],
     contributes: lists,
+    adult: raw.adult === true,
     about
   };
 }

@@ -1,7 +1,8 @@
 <template>
   <!-- The marketplace (docs/web.md, 「App catalogue」): the plugins the reader's company shares, as the agency lets the
        reader see them. A search stands over the list with the filters by whom a plugin is shared with, by category and
-       by what it holds, and the order; the address keeps them. A card leads to the plugin's own page. -->
+       by what it holds, and the order; the address keeps them. A card leads to the plugin's own page. A second view
+       holds the plugins the public lists name. -->
   <UDashboardPanel id="app-catalogue" :ui="{ body: 'p-0 sm:p-0 gap-0 [&>*]:max-w-none' }">
     <template #header>
       <ConsoleTitleBar :title="$t('screens.label.catalogue')" icon="i-material-symbols-apps" />
@@ -10,7 +11,25 @@
     <template #body>
       <div ref="body" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto p-4" @scroll.passive="keepScroll">
         <div class="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6 max-sm:pb-20">
-          <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <UTabs v-model="view" :items="viewItems" :content="false" color="neutral" size="sm" class="shrink-0" :aria-label="$t('app_catalogue.label.view')" />
+
+          <template v-if="view === 'public'">
+            <div class="flex justify-end">
+              <UButton color="neutral" variant="outline" icon="i-material-symbols-upload" :label="$t('app_catalogue.action.upload_guide')" @click="guideOpen = true" />
+            </div>
+            <PublicPluginList
+              v-model:query="query"
+              v-model:category="category"
+              v-model:contents="content"
+              v-model:sort="sort"
+              :company="ownCompany ? null : String(route.query.company)"
+              :installed="installedRepositories"
+              @pick="pickPublic"
+              @read="(read: CataloguePublicSource[]) => (sources = read)"
+            />
+          </template>
+
+          <div v-if="view === 'company'" class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <div class="flex min-w-0 items-center gap-2 sm:basis-full">
               <UInput
                 v-model="query"
@@ -31,7 +50,7 @@
                 icon="i-material-symbols-add-circle-outline"
                 :label="$t('app_catalogue.action.from_github')"
                 class="justify-center"
-                @click="githubOpen = true"
+                @click="openGithub(null)"
               />
               <UButton
                 color="neutral"
@@ -51,42 +70,45 @@
             </div>
           </div>
 
-          <ContentSkeleton v-if="catalogue === null && failure === ''" :rows="4" listClass="grid grid-cols-1 gap-3 sm:grid-cols-2" :label="$t('app_catalogue.status.loading')">
-            <div class="flex flex-col gap-2 rounded-lg bg-elevated/40 p-4">
-              <div class="flex items-center gap-3">
-                <SkeletonBar class="size-8 shrink-0 rounded-md" />
-                <SkeletonLine width="w-1/2" />
+          <template v-if="view === 'company'">
+            <ContentSkeleton v-if="catalogue === null && failure === ''" :rows="4" listClass="grid grid-cols-1 gap-3 sm:grid-cols-2" :label="$t('app_catalogue.status.loading')">
+              <div class="flex flex-col gap-2 rounded-lg bg-elevated/40 p-4">
+                <div class="flex items-center gap-3">
+                  <SkeletonBar class="size-8 shrink-0 rounded-md" />
+                  <SkeletonLine width="w-1/2" />
+                </div>
+                <div class="flex min-h-10 flex-col">
+                  <SkeletonLine width="w-full" />
+                  <SkeletonLine width="w-2/3" />
+                </div>
+                <SkeletonLine width="w-1/3" />
               </div>
-              <div class="flex min-h-10 flex-col">
-                <SkeletonLine width="w-full" />
-                <SkeletonLine width="w-2/3" />
+            </ContentSkeleton>
+
+            <FailedRead v-else-if="catalogue === null" :message="failure" :reading="reading" @retry="void read()" />
+
+            <template v-else>
+              <SettingsGroup v-if="catalogue.notices.length > 0" :title="$t('app_catalogue.label.notices')">
+                <template #aside>
+                  <UButton size="sm" color="neutral" variant="ghost" :label="$t('app_catalogue.action.seen')" :loading="busy === 'seen'" :disabled="busy !== null" @click="void seen()" />
+                </template>
+                <SettingsRow v-for="notice in catalogue.notices" :key="`${notice.kind}:${notice.app}`" :label="noticeLine(notice)">
+                  <UButton size="sm" color="neutral" variant="outline" :label="$t('app_catalogue.action.open')" :to="pageOf(notice.app)" />
+                </SettingsRow>
+              </SettingsGroup>
+
+              <EmptyState v-if="shown.length === 0" class="py-3" :text="$t('app_catalogue.label.none')" />
+              <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <CatalogueCard v-for="app in shown" :key="app.id" :app="app" :catalogue="catalogue" :to="pageOf(app.id)" />
               </div>
-              <SkeletonLine width="w-1/3" />
-            </div>
-          </ContentSkeleton>
-
-          <FailedRead v-else-if="catalogue === null" :message="failure" :reading="reading" @retry="void read()" />
-
-          <template v-else>
-            <SettingsGroup v-if="catalogue.notices.length > 0" :title="$t('app_catalogue.label.notices')">
-              <template #aside>
-                <UButton size="sm" color="neutral" variant="ghost" :label="$t('app_catalogue.action.seen')" :loading="busy === 'seen'" :disabled="busy !== null" @click="void seen()" />
-              </template>
-              <SettingsRow v-for="notice in catalogue.notices" :key="`${notice.kind}:${notice.app}`" :label="noticeLine(notice)">
-                <UButton size="sm" color="neutral" variant="outline" :label="$t('app_catalogue.action.open')" :to="pageOf(notice.app)" />
-              </SettingsRow>
-            </SettingsGroup>
-
-            <EmptyState v-if="shown.length === 0" class="py-3" :text="$t('app_catalogue.label.none')" />
-            <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <CatalogueCard v-for="app in shown" :key="app.id" :app="app" :catalogue="catalogue" :to="pageOf(app.id)" />
-            </div>
+            </template>
           </template>
         </div>
       </div>
 
       <CatalogueShareDialog v-if="sharing" :open="true" @update:open="(standing: boolean) => (sharing = standing)" @shared="shared" />
-      <CatalogueGithubDialog v-model:open="githubOpen" :company="catalogue?.company ?? null" @installed="changed" />
+      <CatalogueGithubDialog v-model:open="githubOpen" :company="catalogue?.company ?? null" :pick="githubPick" @installed="changed" />
+      <PluginUploadGuide v-model:open="guideOpen" :sources="sources" />
       <CatalogueRegistryDialog v-model:open="registryOpen" :company="catalogue?.company ?? null" @installed="changed" />
     </template>
   </UDashboardPanel>
@@ -98,9 +120,12 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useAdministrator } from "~/domain/access";
 import { CATALOGUE_FILTERS, CATEGORY_FILTERS, CATEGORY_WORDS, CONTENT_FILTERS, CONTENT_WORDS, FILTER_WORDS, NOTICE_WORDS, SORTS, SORT_WORDS, filteredApps, shownText } from "~/domain/app-catalogue";
 
+import { repositoryKey } from "~/domain/public-plugins";
+
 import type { LocationQueryRaw } from "vue-router";
+import type { PublicPick } from "~/domain/public-plugins";
 import type { CatalogueFilter, CatalogueSort, CategoryFilter, ContentFilter } from "~/domain/app-catalogue";
-import type { Catalogue, CatalogueApp, CatalogueNotice } from "#shared/app-catalogue";
+import type { Catalogue, CatalogueApp, CatalogueNotice, CataloguePublicPlugin, CataloguePublicSource } from "#shared/app-catalogue";
 
 // Every person with a user opens the marketplace, so a member opens it in their own shell (docs/web.md, 「Access」).
 definePageMeta({ member: true });
@@ -114,6 +139,9 @@ const failure = ref("");
 const reading = ref(false);
 const busy = ref<string | null>(null);
 const githubOpen = ref(false);
+const githubPick = ref<PublicPick | null>(null);
+const guideOpen = ref(false);
+const sources = ref<CataloguePublicSource[]>([]);
 const registryOpen = ref(false);
 const sharing = ref(false);
 const administrator = useAdministrator();
@@ -128,6 +156,14 @@ function kept<T extends string>(key: string, values: readonly T[], standing: T) 
   });
 }
 
+const view = kept<"company" | "public">("view", ["company", "public"], "company");
+const viewItems = computed(() => [
+  { value: "company", label: t("app_catalogue.label.view_company") },
+  { value: "public", label: t("app_catalogue.label.view_public") }
+]);
+const installedRepositories = computed(
+  () => new Set((catalogue.value?.apps ?? []).flatMap((app) => (app.installed === null || app.origin === null ? [] : [repositoryKey(app.origin.repository)])))
+);
 const filter = kept<CatalogueFilter>("scope", CATALOGUE_FILTERS, "all");
 const category = kept<CategoryFilter>("category", CATEGORY_FILTERS, "all");
 const content = kept<ContentFilter>("contents", CONTENT_FILTERS, "all");
@@ -143,10 +179,20 @@ const sortItems = computed(() => SORTS.map((value) => ({ value, label: t(SORT_WO
 const shown = computed(() => {
   if (catalogue.value === null) return [];
 
-  const view = { scope: filter.value, category: category.value, content: content.value, query: query.value, sort: sort.value };
+  const narrowed = { scope: filter.value, category: category.value, content: content.value, query: query.value, sort: sort.value };
 
-  return filteredApps(catalogue.value.apps, view, locale.value);
+  return filteredApps(catalogue.value.apps, narrowed, locale.value);
 });
+
+// The install dialog opened on a public list's repository, or for an address the reader types.
+function openGithub(pick: PublicPick | null): void {
+  githubPick.value = pick;
+  githubOpen.value = true;
+}
+
+function pickPublic(plugin: CataloguePublicPlugin, source: CataloguePublicSource | null): void {
+  openGithub({ repository: plugin.repository, adult: plugin.adult, report: source?.report ?? null });
+}
 
 // A plugin's page, carrying the list's choices so the way back keeps them.
 const pageOf = (id: string) => ({ path: `/marketplace/${id}`, query: route.query as LocationQueryRaw });

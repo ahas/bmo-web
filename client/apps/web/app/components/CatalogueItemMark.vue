@@ -20,10 +20,8 @@
 import { itemIcon } from "~/domain/app-catalogue";
 import { isBuried, svgColours } from "#shared/icon-paint";
 
-import type { CatalogueApp } from "#shared/app-catalogue";
-
 // Large, it heads an item's details as the marketplace's page does; small, it marks a row.
-const props = defineProps<{ app: Pick<CatalogueApp, "kind" | "extension" | "listing">; label: string; large?: boolean }>();
+const props = defineProps<{ app: Parameters<typeof itemIcon>[0]; label: string; large?: boolean }>();
 
 const mark = computed(() => itemIcon(props.app));
 const svg = computed(() => mark.value.svg);

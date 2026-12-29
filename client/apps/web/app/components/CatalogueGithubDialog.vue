@@ -2,32 +2,44 @@
   <!-- An item installed from a GitHub repository (docs/web.md, 「App catalogue」, its repository install): the address
        is read first and the item shown whole — its mark, its publisher, what it injects and asks for, the commit
        it would be pinned to and its README — and only then installed, in the reader's own name and aimed at them
-       alone. -->
+       alone. Opened on a repository a public list names, it reads at once and says whom to report it to. -->
   <SettingsDialog v-model:open="open" :title="$t('app_catalogue.title.install_from_github')" :dirty="dirty">
     <div class="flex flex-col gap-4">
-      <UInput
-        v-model="url"
-        icon="i-simple-icons-github"
-        :placeholder="$t('app_catalogue.placeholder.github_url')"
-        :aria-label="$t('app_catalogue.placeholder.github_url')"
-        :disabled="busy !== null"
-        @keydown.enter.prevent="void read()"
-      />
+      <template v-if="props.pick === null">
+        <UInput
+          v-model="url"
+          icon="i-simple-icons-github"
+          :placeholder="$t('app_catalogue.placeholder.github_url')"
+          :aria-label="$t('app_catalogue.placeholder.github_url')"
+          :disabled="busy !== null"
+          @keydown.enter.prevent="void read()"
+        />
 
-      <p class="text-sm text-muted">{{ $t("app_catalogue.message.github_scope") }}</p>
+        <p class="text-sm text-muted">{{ $t("app_catalogue.message.github_scope") }}</p>
 
-      <UButton
-        color="neutral"
-        variant="outline"
-        size="sm"
-        class="self-start"
-        :label="$t('app_catalogue.action.read_github')"
-        :loading="busy === 'read'"
-        :disabled="trimmed === '' || busy !== null"
-        @click="void read()"
-      />
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="self-start"
+          :label="$t('app_catalogue.action.read_github')"
+          :loading="busy === 'read'"
+          :disabled="trimmed === '' || busy !== null"
+          @click="void read()"
+        />
+      </template>
 
       <FailedRead v-if="failure !== '' && preview === null" :message="failure" :reading="false" @retry="void read()" />
+
+      <ContentSkeleton v-if="busy === 'read' && preview === null" :rows="4" listClass="flex flex-col gap-3" :label="$t('app_catalogue.status.loading')">
+        <SkeletonLine width="w-1/2" />
+      </ContentSkeleton>
+
+      <div v-if="preview !== null && (adult || report !== null)" class="flex items-center gap-2">
+        <UBadge v-if="adult" color="warning" variant="subtle" size="sm" :label="$t('app_catalogue.label.adult')" />
+        <span class="flex-1" />
+        <UButton v-if="report !== null" :to="report" target="_blank" rel="noopener noreferrer" color="neutral" variant="ghost" size="sm" icon="i-material-symbols-flag-outline" :label="$t('app_catalogue.action.report')" />
+      </div>
 
       <CataloguePreviewItem v-if="preview !== null" :preview="preview">
         <dt class="text-muted">{{ $t("app_catalogue.label.repository") }}</dt>
@@ -40,6 +52,7 @@
         </template>
       </CataloguePreviewItem>
 
+      <p v-if="busy === 'install' && props.pick !== null" role="status" class="text-sm text-muted">{{ $t("app_catalogue.label.review_pending") }}</p>
       <p v-if="refusal !== ''" role="alert" class="text-sm text-error">{{ refusal }}</p>
     </div>
 
@@ -60,16 +73,20 @@ import { failureText } from "bmo-ui/app/domain/errors";
 
 import { previewText } from "~/domain/app-catalogue";
 import { useCatalogueAsk } from "~/domain/catalogue-ask";
+import { reportAddress, repositoryName } from "~/domain/public-plugins";
 
+import type { PublicPick } from "~/domain/public-plugins";
 import type { CatalogueApp, CataloguePreview } from "#shared/app-catalogue";
 
 // The dialog's own view of the item, which the row's pieces are read from before any catalogue entry stands.
 interface Props {
   // The company whose store the reader is in, which an administrator names.
   company?: string | null;
+  // The repository picked from a public list; none where the reader types an address.
+  pick?: PublicPick | null;
 }
 
-const props = withDefaults(defineProps<Props>(), { company: null });
+const props = withDefaults(defineProps<Props>(), { company: null, pick: null });
 const open = defineModel<boolean>("open", { default: false });
 const emit = defineEmits<{ installed: [app: CatalogueApp] }>();
 const { t, locale } = useI18n();
@@ -79,32 +96,51 @@ const url = ref("");
 const preview = ref<CataloguePreview | null>(null);
 const failure = ref("");
 const refusal = ref("");
-const reading = ref(false);
 const busy = ref<"read" | "install" | null>(null);
 
 const trimmed = computed(() => url.value.trim());
-const dirty = computed(() => trimmed.value !== "" || preview.value !== null);
+// A picked repository is nothing the reader wrote, so closing it asks nothing.
+const dirty = computed(() => props.pick === null && trimmed.value !== "");
+const adult = computed(() => props.pick?.adult === true || preview.value?.extension?.adult === true);
+const report = computed(() => (props.pick === null || props.pick.report === null ? null : reportAddress(props.pick.report, props.pick.repository)));
+// Each read takes a number, and an answer a later read or opening has passed is dropped.
+let asked = 0;
+
+watch(open, (standing) => {
+  if (!standing || busy.value === "install") return;
+
+  asked += 1;
+  busy.value = null;
+  url.value = props.pick?.repository ?? "";
+  preview.value = null;
+  failure.value = "";
+  refusal.value = "";
+
+  if (props.pick !== null) void read();
+});
 
 async function read(): Promise<void> {
   if (trimmed.value === "") return;
 
+  const mine = ++asked;
+
   busy.value = "read";
-  reading.value = true;
   failure.value = "";
   refusal.value = "";
   preview.value = null;
 
   try {
-    preview.value = await $fetch<CataloguePreview>("/api/account/app-catalogue/github/preview", {
+    const answer = await $fetch<CataloguePreview>("/api/account/app-catalogue/github/preview", {
       method: "POST",
       query: props.company === null ? {} : { company: props.company },
       body: { url: trimmed.value }
     });
+
+    if (mine === asked) preview.value = answer;
   } catch (caught) {
-    failure.value = failureText(caught, t("app_catalogue.error.github_failed"));
+    if (mine === asked) failure.value = failureText(caught, t("app_catalogue.error.github_failed"));
   } finally {
-    reading.value = false;
-    busy.value = null;
+    if (mine === asked) busy.value = null;
   }
 }
 
@@ -123,7 +159,7 @@ async function install(): Promise<void> {
     language: one.language,
     memories: one.memories,
     unread: true,
-    effect: "app_catalogue.message.install_github_effect"
+    effect: props.pick === null ? "app_catalogue.message.install_github_effect" : "app_catalogue.message.install_listed_effect"
   });
 
   if (!agreed) return;
@@ -135,7 +171,7 @@ async function install(): Promise<void> {
     const installed = await $fetch<CatalogueApp>("/api/account/app-catalogue/github/install", {
       method: "POST",
       query: props.company === null ? {} : { company: props.company },
-      body: { url: `${one.repository}${one.gitRef === null ? "" : `@${one.gitRef}`}`, language: locale.value }
+      body: { url: `${repositoryName(one.repository)}${one.gitRef === null ? "" : `@${one.gitRef}`}`, commit: one.commit, language: locale.value }
     });
 
     emit("installed", installed);

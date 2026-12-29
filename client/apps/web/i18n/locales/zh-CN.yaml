@@ -4878,6 +4878,19 @@ app_catalogue:
     removed: "移除内容"
     grown: "新增权限"
     tab_history: "审查与版本"
+    view: "视图"
+    view_company: "公司"
+    view_public: "公开"
+    public: "公开"
+    adult: "成人内容"
+    show_adult: "显示成人内容"
+    popular_by: "热门排序以 GitHub 星标数为准"
+    stars: "GitHub 星标"
+    public_no_lists: "没有可查看的列表"
+    list_unread: "无法获取列表 {list}。"
+    list_stale: "无法重新获取列表 {list}。上次获取时间：{time}"
+    upload_adult: "标记成人内容"
+    upload_remove: "从列表下架"
   aria:
     tabs: "插件标签页"
   placeholder:
@@ -4911,6 +4924,8 @@ app_catalogue:
     back_to_list: "列表"
     registry_page: "在注册表中查看"
     attach: "附加到智能体"
+    upload_guide: "发布插件"
+    report: "举报"
   title:
     edit_listing: "修改介绍"
     share_version: "共享新版本"
@@ -4926,6 +4941,7 @@ app_catalogue:
     install_from_registry: "从注册表安装"
     install_plugin: "要安装此插件吗？"
     update_plugin: "要更新此插件吗？"
+    upload_guide: "发布插件"
   message:
     persona_personal: "如有个人信息，请删除。"
     persona_empty: "{name}的角色设定内容为空。"
@@ -4964,6 +4980,14 @@ app_catalogue:
     no_changes: "包含的内容和权限保持不变。"
     attach_guide: "将技能和 MCP 服务器附加到智能体后即可使用。"
     attach_together: "技能之间可能相互引用，请一起附加。"
+    install_listed_effect: "通过审查后，仅安装到此账户并固定在当前版本。\n审查可能需要几分钟。"
+    upload_repository: "创建一个公开的 GitHub 仓库。"
+    upload_manifest: "在仓库根目录放入 bmo-extension.toml。"
+    upload_topic: "给仓库添加话题 {topic}。"
+    upload_topic_unread: "给仓库添加列表指定的话题。"
+    upload_wait: "最多 6 小时后在公开视图中查看。"
+    upload_adult: "在 bmo-extension.toml 中写入 adult = true，或添加话题 nsfw。"
+    upload_remove: "移除话题，或将仓库设为私有或删除。"
   status:
     loading: "正在加载插件市场…"
     registry_loading: "正在加载注册表…"
@@ -5007,6 +5031,7 @@ app_catalogue:
     repository_blocked: "该仓库已被屏蔽。"
     review_refused: "未通过审查。"
     review_unavailable: "审查未能完成，请稍后重试。"
+    public_read_failed: "无法读取公开插件。"
 
 personal_voices:
   title:

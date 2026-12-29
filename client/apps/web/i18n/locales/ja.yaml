@@ -4878,6 +4878,19 @@ app_catalogue:
     removed: "削除されるもの"
     grown: "増える権限"
     tab_history: "レビュー・バージョン"
+    view: "表示"
+    view_company: "会社"
+    view_public: "公開"
+    public: "公開"
+    adult: "成人向け"
+    show_adult: "成人向けを表示"
+    popular_by: "人気順は GitHub のスター数が基準"
+    stars: "GitHub スター"
+    public_no_lists: "表示するリストなし"
+    list_unread: "リスト {list} を取得できませんでした。"
+    list_stale: "リスト {list} を再取得できませんでした。最後の取得: {time}"
+    upload_adult: "成人向けの指定"
+    upload_remove: "リストから外す"
   aria:
     tabs: "プラグインのタブ"
   placeholder:
@@ -4911,6 +4924,8 @@ app_catalogue:
     back_to_list: "一覧"
     registry_page: "レジストリで見る"
     attach: "エージェントに付ける"
+    upload_guide: "プラグインを公開"
+    report: "通報"
   title:
     edit_listing: "紹介を編集"
     share_version: "新しいバージョンを共有"
@@ -4926,6 +4941,7 @@ app_catalogue:
     install_from_registry: "レジストリからインストール"
     install_plugin: "プラグインをインストールしますか?"
     update_plugin: "プラグインをアップデートしますか?"
+    upload_guide: "プラグインを公開"
   message:
     persona_personal: "個人情報があれば削除してください。"
     persona_empty: "{name}のペルソナの文章が空です。"
@@ -4964,6 +4980,14 @@ app_catalogue:
     no_changes: "含まれるものと権限は変わりません。"
     attach_guide: "スキルと MCP サーバーは、エージェントに付けると使えます。"
     attach_together: "スキル同士が参照し合うことがあるので、まとめて付けてください。"
+    install_listed_effect: "レビューを通過すると、このアカウントにのみインストールされ、現在のバージョンに固定されます。\nレビューには数分かかることがあります。"
+    upload_repository: "公開の GitHub リポジトリを作ります。"
+    upload_manifest: "リポジトリのルートに bmo-extension.toml を置きます。"
+    upload_topic: "リポジトリにトピック {topic} を付けます。"
+    upload_topic_unread: "リポジトリにリストが指定するトピックを付けます。"
+    upload_wait: "最大6時間後に公開の表示で確認します。"
+    upload_adult: "bmo-extension.toml に adult = true を書くか、トピック nsfw を付けます。"
+    upload_remove: "トピックを外すか、リポジトリを非公開にするか削除します。"
   status:
     loading: "マーケットプレイスを読み込み中…"
     registry_loading: "レジストリを読み込み中…"
@@ -5007,6 +5031,7 @@ app_catalogue:
     repository_blocked: "ブロックされたリポジトリです。"
     review_refused: "レビューを通過できませんでした。"
     review_unavailable: "レビューを完了できませんでした。しばらくしてからもう一度お試しください。"
+    public_read_failed: "公開プラグインを読み込めませんでした。"
 
 personal_voices:
   title:

@@ -4860,6 +4860,19 @@ app_catalogue:
     removed: "Removed"
     grown: "More access asked"
     tab_history: "Review and versions"
+    view: "View"
+    view_company: "Company"
+    view_public: "Public"
+    public: "Public"
+    adult: "Adult"
+    show_adult: "Show adult content"
+    popular_by: "Popularity is by GitHub stars"
+    stars: "GitHub stars"
+    public_no_lists: "No lists to search"
+    list_unread: "The list {list} could not be read."
+    list_stale: "The list {list} could not be read again. Last read: {time}"
+    upload_adult: "Marking adult content"
+    upload_remove: "Taking it off the list"
   aria:
     tabs: "Plugin tabs"
   placeholder:
@@ -4893,6 +4906,8 @@ app_catalogue:
     back_to_list: "List"
     registry_page: "View on the registry"
     attach: "Attach to agents"
+    upload_guide: "Publish a plugin"
+    report: "Report"
   title:
     edit_listing: "Edit listing"
     share_version: "Share a new version"
@@ -4908,6 +4923,7 @@ app_catalogue:
     install_from_registry: "Install from a registry"
     install_plugin: "Install the plugin?"
     update_plugin: "Update the plugin?"
+    upload_guide: "Publish a plugin"
   message:
     persona_personal: "Remove any personal information."
     persona_empty: "The persona text of {name} is empty."
@@ -4946,6 +4962,14 @@ app_catalogue:
     no_changes: "What the plugin holds and asks for stays as it is."
     attach_guide: "Attach the skills and MCP servers to an agent to use them."
     attach_together: "Skills may refer to one another, so attach them together."
+    install_listed_effect: "The plugin is installed for this account alone and pinned to this version once it passes our review.\nThe review can take a few minutes."
+    upload_repository: "Create a public GitHub repository."
+    upload_manifest: "Put bmo-extension.toml at the root of the repository."
+    upload_topic: "Add the topic {topic} to the repository."
+    upload_topic_unread: "Add the topic the list names to the repository."
+    upload_wait: "Look for it in the public view within 6 hours."
+    upload_adult: "Write adult = true in bmo-extension.toml, or add the topic nsfw."
+    upload_remove: "Remove the topic, or make the repository private or delete it."
   status:
     loading: "Loading the marketplace…"
     registry_loading: "Loading the registry…"
@@ -4989,6 +5013,7 @@ app_catalogue:
     repository_blocked: "This repository is blocked."
     review_refused: "It did not pass the review."
     review_unavailable: "The review could not be completed. Please try again shortly."
+    public_read_failed: "The public plugins could not be read."
 
 personal_voices:
   title:

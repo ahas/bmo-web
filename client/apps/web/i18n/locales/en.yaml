@@ -4695,6 +4695,13 @@ apps:
     console_panels: "Panels on other screens: {names}"
     console_translator: Console translation
     console_shares: Share links
+    plugin_indexes_tab: "Plugin lists"
+    plugin_lists: "Lists"
+    plugin_list_address: "List address"
+    plugin_blocked: "Blocked"
+    plugin_blocked_field: "Repository or owner"
+    plugin_lists_none: "No lists"
+    plugin_blocked_none: "Nothing blocked"
   action:
     open_marketplace: Open in the marketplace
     lock: Lock for sub-organizations
@@ -4705,6 +4712,7 @@ apps:
     lift: Lift recall
     unit_recall: "Recall"
     console_off: Turn off
+    plugin_entry_remove: "Remove {name}"
   title:
     personal_apps: "Personal apps"
     recall: "Turn off the {app} app everywhere?"
@@ -4716,6 +4724,7 @@ apps:
     console_off: "It disappears from the console for everyone.\nThe app's records, settings and permissions are kept, and turning it on brings it back as it was."
   status:
     loading: Loading apps…
+    plugin_indexes_loading: "Loading the plugin lists…"
   error:
     "off": This app is turned off by organization settings.
     locked: "This app is locked by the parent organization and can't be changed."
@@ -4724,6 +4733,9 @@ apps:
     read_failed: "Couldn't load app settings."
     failed: "Couldn't save app settings."
     items_unread: "Couldn't load the tools and skills."
+    plugin_indexes_read_failed: "The plugin lists could not be read."
+    plugin_indexes_failed: "Could not save."
+    plugin_indexes_refused: "Enter up to 10 different lists, each a GitHub repository address or an https address ending in .json.\nEnter a blocked entry as owner or owner/repository."
 # The app catalogue (docs/web.md, 「App catalogue」): the personal apps a company's people share, the share dialog of
 # the personal apps section and the administrator's platform app requests.
 app_catalogue:
@@ -4838,7 +4850,6 @@ app_catalogue:
     developer: "Developer"
     registered: "Added"
     category_all: "All categories"
-    content_other: "Other items"
     sort: "Sort"
     sort_popular: "Most installed"
     sort_newest: "Newest"
@@ -4974,6 +4985,10 @@ app_catalogue:
     registry_missing: "It was not found in the registry."
     registry_busy: "The registry has had too many requests. Try again shortly."
     listing_refused: "The listing could not be saved. A link must be an https address, and an icon at most 64 KB."
+    repository_moved: "The repository changed after you previewed it. Please look at it again."
+    repository_blocked: "This repository is blocked."
+    review_refused: "It did not pass the review."
+    review_unavailable: "The review could not be completed. Please try again shortly."
 
 personal_voices:
   title:

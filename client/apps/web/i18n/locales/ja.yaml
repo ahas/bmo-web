@@ -4711,6 +4711,13 @@ apps:
     console_panels: "他の画面のパネル: {names}"
     console_translator: コンソールの翻訳
     console_shares: 共有リンク
+    plugin_indexes_tab: "プラグインリスト"
+    plugin_lists: "リスト"
+    plugin_list_address: "リストのアドレス"
+    plugin_blocked: "ブロック"
+    plugin_blocked_field: "リポジトリまたは所有者"
+    plugin_lists_none: "リストなし"
+    plugin_blocked_none: "ブロックなし"
   action:
     open_marketplace: マーケットプレイスで見る
     lock: 下位組織をロック
@@ -4721,6 +4728,7 @@ apps:
     lift: 回収を解除
     unit_recall: "回収"
     console_off: オフにする
+    plugin_entry_remove: "{name}を削除"
   title:
     personal_apps: "個人アプリ"
     recall: "{app} アプリをすべての場所でオフにしますか？"
@@ -4734,6 +4742,7 @@ apps:
     console_off: "すべてのユーザーのコンソールに表示されなくなります。\nアプリの記録、設定、権限は残り、オンに戻すとそのまま復元されます。"
   status:
     loading: アプリを読み込み中…
+    plugin_indexes_loading: "プラグインリストを読み込んでいます…"
   error:
     "off": 組織の設定でオフになっているアプリです。
     locked: 上位組織でロックされたアプリのため、変更できません。
@@ -4742,6 +4751,9 @@ apps:
     read_failed: アプリの設定を読み込めませんでした。
     failed: アプリの設定を保存できませんでした。
     items_unread: ツールとスキルを読み込めませんでした。
+    plugin_indexes_read_failed: "プラグインリストを読み込めませんでした。"
+    plugin_indexes_failed: "保存できませんでした。"
+    plugin_indexes_refused: "リストは GitHub リポジトリのアドレスか .json で終わる https アドレスを、重複なく10件まで入力してください。\nブロックは所有者または所有者/リポジトリで入力してください。"
 # The app catalogue (docs/web.md, 「App catalogue」): the personal apps a company's people share, the share dialog of
 # the personal apps section and the administrator's platform app requests.
 app_catalogue:
@@ -4856,7 +4868,6 @@ app_catalogue:
     developer: "開発者"
     registered: "登録日"
     category_all: "すべてのカテゴリー"
-    content_other: "そのほか"
     sort: "並び替え"
     sort_popular: "人気順"
     sort_newest: "新しい順"
@@ -4992,6 +5003,10 @@ app_catalogue:
     registry_missing: "レジストリに見つかりません。"
     registry_busy: "レジストリへのリクエストが多すぎます。しばらくしてからもう一度お試しください。"
     listing_refused: "紹介情報を保存できませんでした。リンクは https のアドレス、アイコンは 64KB までです。"
+    repository_moved: "プレビューの後にリポジトリが変わりました。もう一度確認してください。"
+    repository_blocked: "ブロックされたリポジトリです。"
+    review_refused: "審査を通過できませんでした。"
+    review_unavailable: "審査を完了できませんでした。しばらくしてからもう一度お試しください。"
 
 personal_voices:
   title:

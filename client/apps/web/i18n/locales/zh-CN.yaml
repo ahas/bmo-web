@@ -4711,6 +4711,13 @@ apps:
     console_panels: "其他界面上的面板：{names}"
     console_translator: 控制台翻译
     console_shares: 分享链接
+    plugin_indexes_tab: "插件列表"
+    plugin_lists: "列表"
+    plugin_list_address: "列表地址"
+    plugin_blocked: "屏蔽"
+    plugin_blocked_field: "仓库或所有者"
+    plugin_lists_none: "没有列表"
+    plugin_blocked_none: "没有屏蔽项"
   action:
     open_marketplace: 在市场中查看
     lock: 锁定下级组织
@@ -4721,6 +4728,7 @@ apps:
     lift: 解除收回
     unit_recall: "收回"
     console_off: 关闭
+    plugin_entry_remove: "移除 {name}"
   title:
     personal_apps: "个人应用"
     recall: "要在所有地方关闭 {app} 应用吗？"
@@ -4734,6 +4742,7 @@ apps:
     console_off: "所有用户的控制台中都将不再显示该应用。\n应用的记录、设置和权限会保留，重新开启后恢复原样。"
   status:
     loading: 正在加载应用…
+    plugin_indexes_loading: "正在加载插件列表…"
   error:
     "off": 该应用已被组织设置关闭。
     locked: 该应用已被上级组织锁定，无法更改。
@@ -4742,6 +4751,9 @@ apps:
     read_failed: 无法加载应用设置。
     failed: 无法保存应用设置。
     items_unread: 无法加载工具和技能。
+    plugin_indexes_read_failed: "无法读取插件列表。"
+    plugin_indexes_failed: "无法保存。"
+    plugin_indexes_refused: "请输入最多 10 个互不重复的列表，每个为 GitHub 仓库地址或以 .json 结尾的 https 地址。\n屏蔽项请按“所有者”或“所有者/仓库”输入。"
 # The app catalogue (docs/web.md, 「App catalogue」): the personal apps a company's people share, the share dialog of
 # the personal apps section and the administrator's platform app requests.
 app_catalogue:
@@ -4856,7 +4868,6 @@ app_catalogue:
     developer: "开发者"
     registered: "上架日期"
     category_all: "所有类别"
-    content_other: "其他内容"
     sort: "排序"
     sort_popular: "按热度"
     sort_newest: "按最新"
@@ -4992,6 +5003,10 @@ app_catalogue:
     registry_missing: "注册表中找不到。"
     registry_busy: "对注册表的请求过多。请稍后重试。"
     listing_refused: "无法保存简介信息。链接必须是 https 地址，图标最大 64KB。"
+    repository_moved: "预览之后仓库发生了变化，请重新查看。"
+    repository_blocked: "该仓库已被屏蔽。"
+    review_refused: "未通过审查。"
+    review_unavailable: "审查未能完成，请稍后重试。"
 
 personal_voices:
   title:

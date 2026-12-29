@@ -230,7 +230,7 @@
   ship it for every company → 플랫폼 앱 요청; what it asks for → 요구 권한; the lessons a version leaves in its holders'
   agents' brains → 기억 묶음, never 메모리 팩, 기억 꾸러미. Never 마켓, 배포 for a share, 철회, 롤백.
 - the kinds of what the 마켓플레이스 shares → 종류: 앱, 스킬, MCP, 페르소나, 음성, 기억 묶음, 시스템 프롬프트 and 툴, every kind at once in its
-  filter → 모든 종류 (MCP 서버 in a sentence and a heading, as 이 MCP 서버의 도구);
+  filter → 모든 종류 and the filter narrowing to any one kind of them, never 기타 (MCP 서버 in a sentence and a heading, as 이 MCP 서버의 도구);
   a skill asking for nothing → 권한 없음, under it 적용된 에이전트에서만 지침으로 사용됩니다; how an MCP server connects → 연결,
   its 방식 원격 or 내 PC에서 실행, its 주소, 인증 (없음, Bearer 토큰, `{header} 헤더`), 비밀 and 명령; an item's text filled in
   the other languages by the translator → 다른 언어 채우기, and text a translation wrote → 번역기로 번역됨. Never 기계 번역
@@ -249,6 +249,9 @@
   what it is used for → 카테고리 (파일 및 문서, 커뮤니케이션, 생산성, 데이터 및 분석, 개발, 디자인 및 미디어, 업무 운영,
   연구 및 학습, 유틸리티, 기타); its listing's fields → 이름, 한 줄 소개, 자세한 설명, 아이콘, 문서, 지원, 웹사이트,
   개인정보 처리방침, 개발자, 등록일.
+- the public lists of plugins the deployment reads → 플러그인 목록 (the platform's tab), each one's address → 목록 주소;
+  a repository or its owner left out of them → 차단, taken out of either list → 제거; before an install our reviewer's
+  pass → 검토. Never 인덱스, 마켓, 블랙리스트.
 - how a plugin is presented, apart from what it holds → 소개: 소개 수정; the share dialog's tabs → 구성 항목, 소개, 공유 대상;
   the name its address carries → 키, as an agent's; a later share under the same key → 새 버전 공유. Never 리스팅, 올리기.
 - the marketplace list's orders → 정렬: 인기순, 최신순, 이름순; its filters' every-value choices → 모든 카테고리,

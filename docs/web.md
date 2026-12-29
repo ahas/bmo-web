@@ -9251,7 +9251,7 @@ page of agent policies, for the administrator at the platform node.
   `unit-posts`, `unit-nodes`, `member-nodes`, `people`, `permissions`, `catalogue`, `unit-kinds`, `invites`,
   `share-asks`, `agents`, `own-instructions`, `rest-hours`, `repositories`, `own-repositories`, `unit-repositories`,
   `memory`, `memory-proposals`, `memory-review`, `memory-inherited`, `memory-layers`, `providers`, `supply-credentials`, `local-ai`, `supply-sources`, `models`, `model-files`, `credits`,
-  `supply-usage`, `apps`, `app-requests`, `console-apps`, `storage`, `mail-servers`,
+  `supply-usage`, `apps`, `app-requests`, `console-apps`, `plugin-indexes`, `storage`, `mail-servers`,
   `system-mail`, `security`, `secrets`, `signup-supervisors`, `declarations`, `agent-rules`, `supervisor-permissions`,
   `roles`, `supplied-roles`, `own-roles`, `base-prompts`, `model-providers`, `supply-policy`, `personal-apps`,
   `memory-writers`, `secret-kinds`, `operations`, `job-notices` and `notice-kinds`, 조직 구성 being the node's own address. A page's key —
@@ -10361,6 +10361,10 @@ through routes of the same set naming the platform in the unit's place, the admi
   first. Switching one on is saved as it is made. Switching one off is asked first as a step the row grows, saying that
   nobody sees it any more, that its records, settings and permissions are kept, and what stops with it: the screens
   that use it, its panels elsewhere, the console's translation and its share links.
+- **플러그인 목록** is the tab after it (`plugin-indexes`), the administrator's: the public plugin lists the deployment
+  reads, each added, switched on and off and removed, and the repositories and owners left out of them. Each change
+  writes the agency's `catalogueIndexes` whole through `/api/organization/platform/plugin-indexes`, and what the agency
+  refuses is said under the list changed.
 - **The apps, tools and skills of a node are one read:** `GET /api/account/platform-items` for 나, `GET
   /api/organization/units/{unit}/platform-items` for a unit, its heads' and the administrator's, and `GET
   /api/organization/platform/platform-items`, the administrator's. Each answers the node's apps, the built-in apps and
@@ -11016,6 +11020,9 @@ address is read with no share offered.
   marked malicious offering no install. The preview shows what the plugin holds, what is left out, its listing and
   README. Such a copy updates only when its reader asks (the agency's `docs/person-nodes.md`, 「Installing from a
   repository」 and 「Installing from a registry」).
+- **The public lists** are searched through `GET /api/account/app-catalogue/public`, which hands the query (`q`,
+  `category`, `contents`, `sort`, `adult`, `cursor`) to the agency. A repository install names the commit its reader
+  was shown, and it and an update wait as long as the agency's review takes.
 - **A head turns a shared plugin on for a unit** and recalls it on 플랫폼's 앱·도구·스킬 (「앱·도구·스킬」), where its row
   says what it holds; the plugin's page has a door there. A skill and an MCP server reach only the agents the reader
   attaches them to (「내 에이전트」).

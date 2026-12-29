@@ -1,4 +1,4 @@
-import { CATALOGUE_CATEGORIES, sharedWith } from "#shared/app-catalogue";
+import { CATALOGUE_CATEGORIES, CATALOGUE_KINDS, sharedWith } from "#shared/app-catalogue";
 import { heldIcon } from "#shared/held-icons";
 
 import type { Catalogue, CatalogueApp, CatalogueCategory, CatalogueExtension, CatalogueKind, CatalogueLeftOut, CatalogueLesson, CatalogueLinks, CataloguePart, CatalogueServer, PluginKind, RegistryVerdictState, ShareScope } from "#shared/app-catalogue";
@@ -21,20 +21,6 @@ export const FILTER_WORDS: Readonly<Record<CatalogueFilter, string>> = {
   direct: "app_catalogue.label.scope_direct"
 };
 
-/** What the list can be narrowed to by what a plugin holds: every plugin, or those holding an app, a skill, an MCP server
- * or anything else. */
-export const CONTENT_FILTERS = ["all", "app", "skill", "mcp", "other"] as const;
-
-export type ContentFilter = (typeof CONTENT_FILTERS)[number];
-
-export const CONTENT_WORDS: Readonly<Record<ContentFilter, string>> = {
-  all: "app_catalogue.label.kind_all",
-  app: "app_catalogue.label.kind_app",
-  skill: "app_catalogue.label.kind_skill",
-  mcp: "app_catalogue.label.kind_mcp",
-  other: "app_catalogue.label.content_other"
-};
-
 /** The pack's word for each kind of item a plugin holds, and for a plugin of several. */
 export const KIND_WORDS: Readonly<Record<PluginKind, string>> = {
   plugin: "app_catalogue.label.kind_plugin",
@@ -46,6 +32,13 @@ export const KIND_WORDS: Readonly<Record<PluginKind, string>> = {
   mcp: "app_catalogue.label.kind_mcp",
   voice: "app_catalogue.label.kind_voice"
 };
+
+/** What the list can be narrowed to by what a plugin holds: every plugin, or those holding an item of one kind. */
+export const CONTENT_FILTERS = ["all", ...CATALOGUE_KINDS] as const;
+
+export type ContentFilter = (typeof CONTENT_FILTERS)[number];
+
+export const CONTENT_WORDS: Readonly<Record<ContentFilter, string>> = { ...KIND_WORDS, all: "app_catalogue.label.kind_all" };
 
 /** The categories the list can be narrowed to, `other` standing for a plugin naming none. */
 export const CATEGORY_FILTERS = ["all", ...CATALOGUE_CATEGORIES, "other"] as const;
@@ -373,10 +366,7 @@ export interface CatalogueView {
 }
 
 function holds(app: CatalogueApp, content: ContentFilter): boolean {
-  if (content === "all") return true;
-  if (content === "other") return app.parts.some((part) => part.kind !== "app" && part.kind !== "skill" && part.kind !== "mcp");
-
-  return app.parts.some((part) => part.kind === content);
+  return content === "all" || app.parts.some((part) => part.kind === content);
 }
 
 /** The plugins a view leaves, in its order, ties by their titles as the reader's locale reads them; the search matches

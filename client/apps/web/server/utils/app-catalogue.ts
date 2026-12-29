@@ -32,6 +32,7 @@ import type {
   CataloguePermissions,
   CataloguePreview,
   CataloguePromotion,
+  CataloguePublicPage,
   CatalogueRegistry,
   CatalogueRegistryHit,
   CatalogueRegistryHits,
@@ -71,7 +72,11 @@ const CALL: AgencyCall = {
     locked: "app_catalogue.error.locked",
     "voice-not-ready": "app_catalogue.error.voice_not_ready",
     "no-speech": "app_catalogue.error.no_speech",
-    forbidden: "app_catalogue.error.forbidden"
+    forbidden: "app_catalogue.error.forbidden",
+    "repository-moved": "app_catalogue.error.repository_moved",
+    "repository-blocked": "app_catalogue.error.repository_blocked",
+    "review-refused": "app_catalogue.error.review_refused",
+    "review-unavailable": "app_catalogue.error.review_unavailable"
   },
   passStatus: [403, 404, 409, 422, 502]
 };
@@ -535,7 +540,10 @@ export async function actOnApp(
     return catalogueAppOf(await agencyRoute<CatalogueApp>("POST", withQuery(`${base}/units/${unit}`, company), { on: body.on === true, lock: body.lock === true }, CALL));
   }
 
-  return catalogueAppOf(await agencyRoute<CatalogueApp>("POST", withQuery(`${base}/${act}`, company), body, act === "listing" ? LISTING_CALL : CALL));
+  // An update of a plugin a public list names waits for its review.
+  const call = act === "listing" ? LISTING_CALL : { ...CALL, long: act === "update" };
+
+  return catalogueAppOf(await agencyRoute<CatalogueApp>("POST", withQuery(`${base}/${act}`, company), body, call));
 }
 
 /** The handler of one act a route's path names on a shared app, its body handed on and the company its query names. */
@@ -588,17 +596,34 @@ export async function previewGithub(signed: SignedIn, url: string, asked?: unkno
   };
 }
 
-/** An item of a GitHub repository installed for the reader, pinned to the commit it was read at. */
-export async function installGithub(signed: SignedIn, url: string, language: string | null, asked?: unknown): Promise<CatalogueApp> {
-  const body = { url, language: language ?? undefined };
+/** An item of a GitHub repository installed for the reader, refused where the repository no longer stands on the
+ * commit they were shown; a repository a public list names is installed once it passes review. */
+export async function installGithub(signed: SignedIn, url: string, pick: { commit: string | null; language: string | null }, asked?: unknown): Promise<CatalogueApp> {
+  const body = { url, commit: pick.commit ?? undefined, language: pick.language ?? undefined };
   const read = await agencyRoute<CatalogueApp>(
     "POST",
     withQuery(`/catalogue/${accountOf(signed)}/github/install`, await companyQuery(signed, asked)),
     body,
-    CALL
+    { ...CALL, long: true }
   );
 
   return catalogueAppOf(read);
+}
+
+// What the public search may be asked, as the screen's address and the agency name each.
+const PUBLIC_QUERY = ["q", "category", "contents", "sort", "adult", "cursor"] as const;
+
+/** A page of the plugins the public lists name, searched and sorted by what `asked` names (agency's `docs/api.md`,
+ * 「The public plugin lists」). */
+export async function searchPublicPlugins(signed: SignedIn, asked: Record<string, unknown>): Promise<CataloguePublicPage> {
+  const named = PUBLIC_QUERY.flatMap((name) => {
+    const value = asked[name];
+
+    return typeof value === "string" && value !== "" ? [[name, value]] : [];
+  });
+  const path = withQuery(`/catalogue/${accountOf(signed)}/public`, new URLSearchParams(named).toString(), await companyQuery(signed, asked.company));
+
+  return await agencyRoute<CataloguePublicPage>("GET", path, undefined, CALL);
 }
 
 // A registry's path under the reader's catalogue, with the company an administrator acts in.

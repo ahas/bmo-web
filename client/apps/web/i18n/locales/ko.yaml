@@ -4705,6 +4705,13 @@ apps:
     console_panels: "다른 화면의 패널: {names}"
     console_translator: 콘솔 번역
     console_shares: 공유 링크
+    plugin_indexes_tab: "플러그인 목록"
+    plugin_lists: "목록"
+    plugin_list_address: "목록 주소"
+    plugin_blocked: "차단"
+    plugin_blocked_field: "저장소 또는 게시자"
+    plugin_lists_none: "목록 없음"
+    plugin_blocked_none: "차단 없음"
   action:
     open_marketplace: 마켓플레이스에서 보기
     lock: 하위 조직 잠금
@@ -4715,6 +4722,7 @@ apps:
     lift: 회수 해제
     unit_recall: "회수"
     console_off: 끄기
+    plugin_entry_remove: "{name} 제거"
   title:
     personal_apps: "개인 앱"
     recall: "{app} 앱을 모든 곳에서 끌까요?"
@@ -4726,6 +4734,7 @@ apps:
     console_off: "모든 사용자의 콘솔에서 보이지 않게 됩니다.\n앱의 기록, 설정, 권한은 유지되며 다시 켜면 그대로 돌아옵니다."
   status:
     loading: 앱 불러오는 중…
+    plugin_indexes_loading: "플러그인 목록 불러오는 중…"
   error:
     "off": 조직 설정으로 꺼진 앱입니다.
     locked: 상위 조직에서 잠근 앱이라 바꿀 수 없습니다.
@@ -4734,6 +4743,9 @@ apps:
     read_failed: 앱 설정을 불러오지 못했습니다.
     failed: 앱 설정을 저장하지 못했습니다.
     items_unread: 도구와 스킬을 불러오지 못했습니다.
+    plugin_indexes_read_failed: "플러그인 목록을 불러오지 못했습니다."
+    plugin_indexes_failed: "저장하지 못했습니다."
+    plugin_indexes_refused: "목록은 GitHub 저장소 주소 또는 .json으로 끝나는 https 주소로 10개까지 겹치지 않게 입력하세요.\n차단은 소유자 또는 소유자/저장소로 입력하세요."
 
 # The app catalogue (docs/web.md, 「App catalogue」): the personal apps a company's people share, the share dialog of
 # the personal apps section and the administrator's platform app requests.
@@ -4849,7 +4861,6 @@ app_catalogue:
     developer: "개발자"
     registered: "등록일"
     category_all: "모든 카테고리"
-    content_other: "기타"
     sort: "정렬"
     sort_popular: "인기순"
     sort_newest: "최신순"
@@ -4985,6 +4996,10 @@ app_catalogue:
     registry_missing: "레지스트리에서 찾을 수 없습니다."
     registry_busy: "레지스트리 요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요."
     listing_refused: "소개 정보를 저장하지 못했습니다. 링크는 https 주소여야 하고, 아이콘은 64KB까지입니다."
+    repository_moved: "미리 본 뒤에 저장소가 바뀌었습니다. 다시 확인해 주세요."
+    repository_blocked: "차단된 저장소입니다."
+    review_refused: "검토를 통과하지 못했습니다."
+    review_unavailable: "검토를 마치지 못했습니다. 잠시 후 다시 시도해 주세요."
 
 personal_voices:
   title:

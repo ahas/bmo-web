@@ -403,6 +403,50 @@ export interface CataloguePromotion {
   byName: string;
 }
 
+/** A repository a public plugin list names, as the list states it: the repository's own texts, drawn as text alone,
+ * and the address of the list it came from. */
+export interface CataloguePublicPlugin {
+  repository: string;
+  commit: string;
+  name: string;
+  kind: PluginKind;
+  titles: Record<string, string>;
+  descriptions: Record<string, string>;
+  // The locale a plain text was written in.
+  language: string;
+  category: CatalogueCategory | null;
+  developer: string | null;
+  iconName: string | null;
+  // The count of its items by kind.
+  kinds: Partial<Record<CatalogueKind, number>>;
+  stars: number;
+  // The commit's moment, RFC 3339.
+  updatedAt: string;
+  adult: boolean;
+  source: string;
+}
+
+/** One public list read: its address, what its file says of itself where one was ever read, when it was last read in
+ * epoch milliseconds and why the latest look failed. */
+export interface CataloguePublicSource {
+  address: string;
+  title: string | null;
+  site: string | null;
+  // The report form's address, which takes the reported repository as the query `repository`.
+  report: string | null;
+  topic: string | null;
+  readAt: number | null;
+  failure: string | null;
+}
+
+/** A page of the public plugins found, how many there are and the next page's cursor. */
+export interface CataloguePublicPage {
+  items: CataloguePublicPlugin[];
+  total: number;
+  nextCursor: string | null;
+  sources: CataloguePublicSource[];
+}
+
 /** The share scope a target reaches, for one of the three words; none for a person, a group or a unit. */
 export function targetScope(target: CatalogueTarget): ShareScope | null {
   if ("team" in target) return "team";

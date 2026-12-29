@@ -490,8 +490,9 @@
   `상태 변경: {state}`; how far it has gone → 진척도; its queue's items → Job (above), raised with Job 추가; the agents
   a member keeps for it alone → 에이전트, set by 지정 and taken back by 지정 해제; a role the reader keeps none of there,
   worked by their global agents → 전역, one they keep their own for → 전용. Retiring one → 보관, bringing it back →
-  복원. Never 프로젝트 목표 or 단기목표 for its goal, nor 진행률 for 진척도, nor 워커 for its agents, 초대 for adding a
-  member, 빼기 for taking one out.
+  복원. The window holding its members and settings → 프로젝트 설정, opened by 설정, its section of name and picture →
+  이름과 사진. Never 프로젝트 목표 or 단기목표 for its goal, nor 진행률 for 진척도, nor 워커 for its agents, 초대 for
+  adding a member, 빼기 for taking one out.
 - another room a project's session also answers in → 연결한 방: 연결한 방, 연결한 방 없음; linked and unlinked by
   연결 and 연결 해제. Never 링크된 방, 참여 방. Seen from that other room, the link itself → 세션 연결: 세션 연결,
   `{room}`의 세션에 연결됨, 다른 방의 세션에 연결됨, the last where the reader does not read the room.

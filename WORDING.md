@@ -1399,6 +1399,7 @@
   one with no name 마이크 {n} or 스피커 {n}, the browser's own choice 기본값, a kept one the browser does not list 저장한 장치; how quiet a voice may be and still begin a turn →
   입력 감도 (Input sensitivity / 入力感度 / 输入灵敏度). Never 마이크 감도, 음량.
 - the live talk's loud-speaker switch, the answer sounded from the phone's speaker as on a speakerphone → 스피커 모드 (Speaker mode / スピーカーモード / 扬声器模式); the output device stays 출력 장치 and never takes this word.
+- the phone's volume for music and video, as its volume panel names it → 미디어 볼륨 (media volume / メディアの音量 / 媒体音量).
 - the press on a live talk's notice that it could not listen, opening it anew → 다시 열기 (Open again / もう一度開く / 重新打开).
 - the full-window live talk and the bar it shrinks to → 작게 보기 and 크게 보기; the list of the talk's lines in it → 대화 내용. Never 최소화, 최대화, 자막.
 - what a live talk is doing → 듣는 중, 생각하는 중, 말하는 중, and before it hears, 마이크 여는 중; the parts of what a turn took → 침묵, 글자 변환, 저장, 전달, 기억, 찾아보기 (other tools run before the answer), 생각, 전송, 목소리, 재생, 기타 (what no other part holds), 합계, each with its seconds.

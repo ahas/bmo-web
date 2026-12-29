@@ -61,6 +61,7 @@
               <span v-for="(part, index) in parts" :key="part.name" :style="{ flexGrow: part.ms }" :class="index % 2 === 0 ? 'bg-primary' : 'bg-primary/50'" />
             </span>
           </button>
+          <p v-if="props.volumeHint" class="text-center text-sm text-muted">{{ $t("room.label.live_volume_hint") }}</p>
           <div class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4">
             <UButton
               v-if="props.speaker !== null"
@@ -104,6 +105,7 @@ const props = defineProps<{
   lines: { key: string; name: string; words: string }[];
   times: LiveTimes | null;
   speaker: boolean | null;
+  volumeHint: boolean;
 }>();
 const open = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{ stop: []; speaker: []; jump: [messageId: ExactMessageId] }>();

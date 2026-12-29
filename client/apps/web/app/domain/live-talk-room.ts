@@ -2,7 +2,7 @@ import { useIsland } from "bmo-ui/app/domain/island";
 import { exactMessageIdOf } from "#shared/message-ids";
 
 import { useBotEvents, useLivePicture } from "./events";
-import { speakerChoosable, useAudioChoice } from "./audio-devices";
+import { speakerChoosable, useAudioChoice, volumeHintWanted } from "./audio-devices";
 import { talkSocket } from "./live-link";
 import { useLiveTalks } from "./live-talk-hold";
 import { faultOf } from "./live-microphone";
@@ -30,6 +30,7 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
   const island = useIsland(t);
   const { choice, keep } = useAudioChoice();
   const choosable = ref(false);
+  const volumeHint = ref(false);
 
   const unheard: Record<MicrophoneFault, () => string> = {
     denied: () => t("room.error.voice_denied"),
@@ -46,7 +47,7 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
   let serverAheadMs = 0;
   const talk = new LiveTalk({
     async open(handlers) {
-      // Not awaited: the microphone and the sound are asked for within the press.
+      // Not awaited: the microphone is asked for within the press, and so is the sound save on Android.
       void road.clockAhead().then((ahead) => (serverAheadMs = ahead));
 
       const opened = await openTalkDevice(handlers, appUrl("/live-talk/"), road.report, waits(), appUrl(`/api/rooms/${chatId}/waiting-sounds`));
@@ -178,7 +179,10 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
     if (!on) talk.lost();
   });
 
-  onMounted(() => (choosable.value = speakerChoosable()));
+  onMounted(() => {
+    choosable.value = speakerChoosable();
+    volumeHint.value = volumeHintWanted();
+  });
   onScopeDispose(() => {
     end();
     // The watcher may be gone by now.
@@ -188,5 +192,5 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
 
   const speaker = computed(() => (choosable.value ? choice.value.speaker : null));
 
-  return { state, opening, uneven, speaker, toggleSpeaker, times, captions, voices, taps, toggle, stop: end, heard: (messages: SaidMessage[]) => talk.heard(messages) };
+  return { state, opening, uneven, speaker, volumeHint, toggleSpeaker, times, captions, voices, taps, toggle, stop: end, heard: (messages: SaidMessage[]) => talk.heard(messages) };
 }

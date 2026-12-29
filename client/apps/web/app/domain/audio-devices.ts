@@ -84,6 +84,11 @@ export function speakerChoosable(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
 }
 
+/** Whether a talk says how to raise a phone's sound: a page cannot read a volume, and Apple's phones are not told. */
+export function volumeHintWanted(): boolean {
+  return speakerChoosable() && !navigator.vendor.startsWith("Apple");
+}
+
 /** Whether this browser can send a sound context to a chosen speaker. */
 export function outputChoosable(): boolean {
   return typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype;

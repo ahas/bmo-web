@@ -785,6 +785,7 @@ room:
     live_play: "Playback {seconds}s"
     live_rest: "Other {seconds}s"
     live_total: "Total {seconds}s"
+    live_volume_hint: "If you hear nothing, press a volume key and raise the media volume."
     presence_away: Away
     presence_last_seen: "Last seen {ago} ago"
     presence_online: Online

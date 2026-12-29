@@ -142,15 +142,17 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     // All are asked for before anything else is awaited: a phone allows sound and microphone from a press.
     const context = contextOf();
     // What is spoken sounds in a context of its own, on the output the reader chose.
-    const sounding = contextOf();
+    // Android fixes which volume keys a context follows as it is made, so there it waits for the microphone's call mode.
+    const early = onAndroid() ? null : contextOf();
 
     const asked = navigator.mediaDevices.getUserMedia(microphoneAsked(chosen.input, !chosen.speaker));
     wake(context);
-    wake(sounding);
+    if (early !== null) wake(early);
     stream = await asked;
 
     if (turn.superseded()) throw new SupersededOpen("a newer talk is opening");
 
+    const sounding = early ?? contextOf();
     wake(context);
     wake(sounding);
     await playOn(sounding, chosen.output);

@@ -4654,6 +4654,10 @@ Four bounds keep it from growing forever.
   choice in this browser. On, the microphone is asked without echo cancellation, so the phone stays out of call mode
   and the agent sounds from the speaker at media volume; its sound is then heard by the microphone. Changing it while
   talking opens the talk again.
+- **The volume keys on Android Chrome** move the volume the agent sounds at, since its sound context is made after the
+  microphone there: the call volume with speaker mode off, the media volume with it on, and the media volume also on a
+  phone that does not enter call mode. A page cannot read either volume, so the full live talk view of a touch device,
+  Apple's aside, says to press a volume key and raise the media volume where nothing is heard.
 - **Beside another app's music on a phone,** by the phone and browser:
   - Android Chrome: while a line sounds, the other app's music is lowered, not stopped, and comes back a second after
     the last line (`app/domain/phone-sound.ts`). A short element that is never heard loops to hold the phone's audio
@@ -4663,7 +4667,7 @@ Four bounds keep it from growing forever.
     the phone never says to. A sound that asks for no audio focus is not noticed. On a hidden page, where Android
     refuses a new request, the one held is kept, so music the phone had paused stays paused until the line ends; where
     a first request is refused there, the line sounds without lowering the music.
-  - What the phone does in call mode is not measured.
+  - In call mode, measured on an Android emulator only: the other app's music is lowered and comes back as above.
   - Android 17 and later with the screen off: the system mutes the agent's voice, since it lets a page without a media
     service sound only for a few seconds there, and Chrome starts none for a sound context.
   - iPhone Safari: the music stops while the talk is on, since Safari gives a page that uses the microphone an audio

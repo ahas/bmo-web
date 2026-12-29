@@ -4,7 +4,7 @@ import { globalsRestoredAfter } from "../../support/globals";
 
 import { lineFollower, LIVE_CLOSING_MS, LIVE_MADE_MS, LIVE_MISSED_AGAIN_MS, LIVE_PART_MS, LiveTalk, serviceFailureText, voiceFailureText } from "../../../apps/web/app/domain/live-talk";
 import { LIVE_WAITING_FIRST_MS, LIVE_WAITING_GAP_MS } from "../../../apps/web/app/domain/live-waiting";
-import { linesOf, microphoneAsked, talkPlayer, talkRoad } from "../../../apps/web/app/domain/live-talk-device";
+import { linesOf, microphoneAsked, openTalkDevice, talkPlayer, talkRoad } from "../../../apps/web/app/domain/live-talk-device";
 
 import type { TalkSocket } from "../../../apps/web/app/domain/live-link";
 import type { Captions, EarHandlers, LiveState, LiveTimes, SoundEvents, TalkFailure, TalkVoices } from "../../../apps/web/app/domain/live-talk";
@@ -14,7 +14,7 @@ import type { BotEvent, VoiceBriefing } from "../../../apps/web/shared/types";
 // A live talk in the browser (docs/web.md, 「Live talk」): all the microphone's sound sent as it comes and the agent's lines played as
 // they are made, with the microphone, the socket and the speaker standing in.
 
-globalsRestoredAfter(["$fetch"]);
+globalsRestoredAfter(["$fetch", "AudioContext", "navigator"]);
 
 const settle = async (): Promise<void> => {
   for (let turn = 0; turn < 50; turn++) await Promise.resolve();
@@ -1247,6 +1247,54 @@ describe("a chosen speech service's failure", () => {
     expect(serviceFailureText(said, "voice", "bad-request")).toBeNull();
     expect(serviceFailureText(said, "turn", undefined)).toBeNull();
   });
+});
+
+// Android fixes which volume keys a sound follows as its context is made, so the order is what is checked.
+test("the agent's sound context is made after the microphone on Android, and before it elsewhere", async () => {
+  const opened = async (platform: string): Promise<string[]> => {
+    const order: string[] = [];
+    let made = 0;
+
+    // Each open ends before the voice detector is loaded: at the second context on Android, at the microphone elsewhere.
+    Object.assign(globalThis, {
+      AudioContext: class {
+        state = "running";
+
+        constructor() {
+          order.push("context");
+          if (platform === "Android" && ++made === 2) throw new Error("no more");
+        }
+
+        resume = async (): Promise<void> => {};
+        close = async (): Promise<void> => {};
+      },
+      navigator: {
+        userAgentData: { platform },
+        mediaDevices: {
+          getUserMedia: async () => {
+            order.push("microphone");
+            if (platform !== "Android") throw new Error("no microphone");
+
+            return { getTracks: () => [], getAudioTracks: () => [] };
+          }
+        }
+      }
+    });
+    await expect(openTalkDevice({} as EarHandlers, "/", () => {})).rejects.toThrow("no ");
+
+    return order;
+  };
+  const timer = globalThis.setTimeout;
+
+  // The pause between one device and the next passes at once.
+  globalThis.setTimeout = ((run: () => void) => timer(run, 0)) as typeof setTimeout;
+
+  try {
+    expect(await opened("Android")).toEqual(["context", "microphone", "context"]);
+    expect(await opened("Windows")).toEqual(["context", "context", "microphone"]);
+  } finally {
+    globalThis.setTimeout = timer;
+  }
 });
 
 test("lines of a talk are read whole however they are split", async () => {

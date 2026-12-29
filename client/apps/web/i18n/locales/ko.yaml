@@ -792,6 +792,7 @@ room:
     live_play: "재생 {seconds}초"
     live_rest: "기타 {seconds}초"
     live_total: "합계 {seconds}초"
+    live_volume_hint: "소리가 안 들리면 볼륨 키를 누르고 미디어 볼륨을 높여 주세요."
     presence_away: 자리 비움
     presence_last_seen: "최근 접속 {ago} 전"
     presence_online: 온라인

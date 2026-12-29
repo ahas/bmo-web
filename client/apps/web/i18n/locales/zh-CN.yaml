@@ -785,6 +785,7 @@ room:
     live_play: "播放 {seconds}秒"
     live_rest: "其他 {seconds}秒"
     live_total: "合计 {seconds}秒"
+    live_volume_hint: "如果听不到声音，请按音量键并调高媒体音量。"
     presence_away: 离开
     presence_last_seen: "最近在线 {ago}前"
     presence_online: 在线

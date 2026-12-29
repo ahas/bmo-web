@@ -5,6 +5,7 @@ import { createRenderer } from "vue";
 
 export const { createApp } = createRenderer<Node, Element>({
   createElement: (tag) => document.createElement(tag),
+  querySelector: (selector) => document.querySelector(selector),
   createText: (text) => document.createTextNode(text),
   createComment: (text) => document.createComment(text),
   setText: (node, text) => {

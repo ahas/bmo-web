@@ -395,7 +395,7 @@ function startQuote(): void {
   opened.value = "";
   open.value = { mode: "new", chosen };
   getSelection()?.removeAllRanges();
-  void placePanel();
+  void placePanel().then(() => noteBox.value?.textareaRef?.focus({ preventScroll: true }));
 }
 
 function inside(element: HTMLElement | null, node: Node | null): boolean {

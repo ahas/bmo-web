@@ -3,24 +3,18 @@
 // the console's own accounts cleared off the scratch database it stands on, and the account model brought into
 // force, so no organisation read answers `not-in-force`.
 
-import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { SQL } from "bun";
 
 import { modelState, runMove, type ServiceOptions } from "../../apps/web/server/utils/account-service";
 import { connectionOf } from "../../apps/web/server/utils/db";
-import { keepServer, SERVER, serverCache, serverKey, takeServer } from "./server-build";
+import { buildInto, buildStore, take } from "./build-store";
+import { buildServer } from "./kept-build";
+import { SERVER, SERVERS, serverKey, serverSource } from "./server-build";
 import type { ScratchDatabase } from "./web-database";
 
 const REPOSITORY = new URL("../../..", import.meta.url).pathname;
-
-// One line of Cargo's JSON messages, as far as the built binary is read off it.
-interface CargoMessage {
-  reason?: string;
-  target?: { name?: string };
-  executable?: string | null;
-}
 
 /**
  * The account service's binary a console stands on: the one `BMO_WEB_SERVER_BIN` names, else a copy in `folder`
@@ -33,30 +27,11 @@ export async function serverBinary(folder: string): Promise<string> {
   if (named !== "") return named;
 
   const kept = join(folder, SERVER);
-  const cache = serverCache();
-  const key = serverKey(REPOSITORY);
+  const store = buildStore();
 
-  if (takeServer(cache, key, kept)) return kept;
-
-  const build = Bun.spawn(
-    ["bmo-testbed", "cargo", "build", "-p", SERVER, "--bin", SERVER, "--message-format=json-render-diagnostics"],
-    { cwd: REPOSITORY, stdout: "pipe", stderr: "inherit" }
-  );
-  const said = await new Response(build.stdout).text();
-
-  if ((await build.exited) !== 0) throw new Error(`the checkout's ${SERVER} did not build (exit ${build.exitCode})`);
-
-  const built = said
-    .split("\n")
-    .filter((line) => line.startsWith("{"))
-    .map((line) => JSON.parse(line) as CargoMessage)
-    .find((message) => message.reason === "compiler-artifact" && message.target?.name === SERVER && message.executable);
-
-  if (built?.executable == null) throw new Error(`the build named no ${SERVER} binary`);
-
-  copyFileSync(built.executable, kept);
-  // A source changed while it compiled leaves a binary of neither key.
-  if (serverKey(REPOSITORY) === key) keepServer(cache, key, kept);
+  if (take(store, SERVERS, serverKey(REPOSITORY), kept) === null) {
+    await buildInto(store, SERVERS, serverSource(REPOSITORY), kept, buildServer);
+  }
 
   return kept;
 }

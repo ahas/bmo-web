@@ -36,5 +36,5 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ toggle: [] }>();
-const share = computed(() => (props.progress === undefined ? 0 : (props.progress.done / props.progress.all) * 100));
+const share = computed(() => (props.progress === undefined ? 0 : Math.round((props.progress.done / props.progress.all) * 100)));
 </script>

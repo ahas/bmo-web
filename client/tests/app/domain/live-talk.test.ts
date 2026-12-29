@@ -764,18 +764,50 @@ describe("while a device's voice is heard", () => {
 
   test("the engine hears the microphone under a line though the detector tells of no new voice", async () => {
     const t = await under();
-    const real = t.socket().real;
+    const [sent, real] = [t.socket().samples, t.socket().real];
 
     t.frames(640, true);
-    expect(t.socket().real - real).toBe(t.socket().samples - real);
+    expect(t.socket().real - real).toBe(t.socket().samples - sent);
   });
 
-  test("a loudspeaker's microphone stays blank under a line", async () => {
+  test("a loudspeaker's microphone stays blank under a line, a voice the browser hears or not", async () => {
     const t = await under(true);
+    const real = t.socket().real;
+
+    t.speaks();
+    t.frames(640, true);
+
+    expect(t.socket().real).toBe(real);
+    expect(t.speaker).toEqual([]);
+  });
+
+  test("the microphone is blank under a line again once the device is heard no more", async () => {
+    const t = await under();
+
+    background(t, false);
     const real = t.socket().real;
 
     t.frames(640, true);
     expect(t.socket().real).toBe(real);
+  });
+
+  test("the engine hears the microphone under a waiting sound, a device told before it or while it sounds", async () => {
+    for (const before of [true, false]) {
+      const t = await talk();
+
+      if (before) background(t, true);
+
+      t.one.thinks(true);
+      t.fire(LIVE_WAITING_FIRST_MS);
+      expect(t.waitings).toHaveLength(1);
+
+      if (!before) background(t, true);
+
+      const [sent, real] = [t.socket().samples, t.socket().real];
+
+      t.frames(640, false);
+      expect(t.socket().real - real).toBe(t.socket().samples - sent);
+    }
   });
 
   test("what was stopped with no person heard goes on as soon as the device is told", async () => {

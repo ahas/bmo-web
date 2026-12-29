@@ -17,11 +17,13 @@ export class MicFeed {
   private held: Int16Array[] = [];
   private length = 0;
   private holding = false;
+  // Everything goes as it is heard, a hold only remembered.
+  private opened = false;
 
   constructor(private readonly out: (samples: Int16Array) => void) {}
 
   frame(samples: Int16Array): void {
-    if (!this.holding) return this.out(samples);
+    if (!this.holding || this.opened) return this.out(samples);
 
     this.held.push(samples);
     this.length += samples.length;
@@ -49,8 +51,18 @@ export class MicFeed {
     this.release((samples) => new Int16Array(samples.length));
   }
 
+  /** While open, nothing is held back; a hold still wanted stands again once closed. */
+  open(on: boolean): void {
+    this.opened = on;
+    if (on) this.send((samples) => samples);
+  }
+
   private release(as: (samples: Int16Array) => Int16Array): void {
     this.holding = false;
+    this.send(as);
+  }
+
+  private send(as: (samples: Int16Array) => Int16Array): void {
     this.length = 0;
 
     for (const samples of this.held.splice(0)) this.out(as(samples));

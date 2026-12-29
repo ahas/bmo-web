@@ -672,15 +672,10 @@ export class LiveTalk {
 
     if (on === null) return;
 
-    on.feed.pass();
-
     // The voice may be the device's, so only the engine hearing a person stops anything.
-    if (this.background) {
-      on.waiting.cut();
+    if (this.background) return;
 
-      return;
-    }
-
+    on.feed.pass();
     this.holding = true;
 
     if (!this.hearing) this.awaitHearing();
@@ -696,18 +691,11 @@ export class LiveTalk {
     this.over(on);
   }
 
-  // The detector tells of no voice begun while a device's goes on, so the engine hears the microphone under a line.
-  private opensMic(on: Open): boolean {
-    return this.background && !on.ears.loudspeaker;
-  }
-
   private hearBackground(on: Open, heard: boolean): void {
     this.background = heard;
-
-    if (this.state === "speaking") {
-      if (this.opensMic(on)) on.feed.pass();
-      else on.feed.hold();
-    }
+    // The detector tells of no voice begun while a device's goes on, so the engine hears the microphone under all the
+    // agent sounds, but on a loudspeaker, where it would hear the agent.
+    on.feed.open(heard && !on.ears.loudspeaker);
 
     // What was stopped for a voice the engine hears no person in was the device's.
     if (heard && this.holding && !this.hearing) this.settleNow();
@@ -1074,8 +1062,8 @@ export class LiveTalk {
     if (this.state === state) return;
 
     this.state = state;
-    if (state !== "speaking") this.on?.feed.quiet();
-    else if (this.on !== null && !this.opensMic(this.on)) this.on.feed.hold();
+    if (state === "speaking") this.on?.feed.hold();
+    else this.on?.feed.quiet();
 
     this.on?.ears.speaking(state === "speaking");
     this.deps.changed(state);

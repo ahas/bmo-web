@@ -4618,7 +4618,7 @@ Four bounds keep it from growing forever.
   While a line of the agent's sounds, blank sound of the same length goes in its place, the microphone's 300 ms late,
   until the voice detector says a voice has surely begun; what was held back then goes as it was heard
   (`app/domain/live-sound.ts`). While the engine hears a device's voice (`background`), the microphone goes as it is
-  heard under a line too, the detector telling of no new voice over one that goes on. In speaker mode no voice is told
+  heard under a line or a waiting sound too, the detector telling of no new voice over one that goes on. In speaker mode no voice is told
   to begin, so only blank sound goes while the agent speaks, a device heard or not.
 - **The voice detector on the microphone** stops the agent's line. No line begins while the
   engine says a part is being said (`speaking`), and what the detector heard begin is waited for four seconds where

@@ -1,5 +1,6 @@
 <template>
-  <!-- The sidebar's head in every shell: the console's mark, which leads home, and the fold. In the desktop app's
+  <!-- The sidebar's head in every shell: the console's mark, which leads home, the button that changes the sidebar's
+       order, where the sidebar stands open, and the fold. In the desktop app's
        window it is the window's drag region beside the title bar, and leaves the room of the system's own window
        buttons where they stand inset (docs/web.md, 「The desktop app's window」). -->
   <div class="flex min-w-0 flex-1 items-center self-stretch" :data-tauri-drag-region="desktopApp === null ? undefined : 'deep'">
@@ -16,19 +17,25 @@
       <span class="font-bold text-highlighted">{{ consoleName($t) }}</span>
     </NuxtLink>
 
-    <!-- Collapsing is a desktop affair; the drawer below lg is closed by tapping away. -->
-    <UTooltip :text="props.collapsed ? $t('common.action.expand') : $t('common.action.collapse')" :content="{ side: 'right' }">
-      <UDashboardSidebarCollapse class="ms-auto hidden lg:flex" />
-    </UTooltip>
+    <div class="ms-auto flex shrink-0 items-center gap-1">
+      <SidebarArrangeButton v-if="!props.collapsed" />
+      <!-- Collapsing is a desktop affair; the drawer below lg is closed by tapping away. -->
+      <UTooltip :text="props.collapsed ? $t('common.action.expand') : $t('common.action.collapse')" :content="{ side: 'right' }">
+        <UDashboardSidebarCollapse class="hidden lg:flex" />
+      </UTooltip>
+    </div>
+    <span class="sr-only" role="status">{{ arranging ? $t("screens.status.arranging") : "" }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useDesktopApp } from "~/domain/desktop-app";
+import { useSidebarArranging } from "~/domain/sidebar-arranging";
 import { consoleName } from "#shared/agent-names";
 
 const props = defineProps<{ collapsed?: boolean; home: string }>();
 
 // The desktop app the console runs in, where it does.
 const desktopApp = useDesktopApp();
+const { arranging } = useSidebarArranging();
 </script>

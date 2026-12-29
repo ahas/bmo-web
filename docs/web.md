@@ -702,7 +702,7 @@ nothing.
 - **A member's console stands in a shell of its own.** Its sidebar is the console's mark, the console's own
   sections they may read, the 조직 and 마켓플레이스 entries under 시스템 서비스 where they hold a user of the account service, and the
   screens units bring that they may open, in the sidebar's sections (「Sidebar」), their rooms and the user menu: no agents
-  block, nodes or search (its sidebar's top row, while the order is not being changed, holds the arrange button alone), no queue panel, question bar or briefing player, and nothing in it reports which room
+  block, nodes or search (its sidebar has no search row, only the arrange button in its head), no queue panel, question bar or briefing player, and nothing in it reports which room
   the tab shows. Its sidebar hears the bot's stream for
   one thing, a message landing in one of their rooms, which moves the room's unread count and place
   (「Sidebar」).
@@ -1883,17 +1883,18 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   the pointer from press to release and keeps every frame on the page from taking it, so the width follows the
   pointer over a screen standing in a frame too, and the drag ends wherever the button is let go. An arrow key moves
   the edge one step, and a double press sets the opening width again.
-- **Search stands at the top of the sidebar, under the console's mark** — Nuxt UI's `ContentSearchButton`, opening
-  `ContentSearch` as a command palette. Ctrl+K (⌘K on a Mac) opens and closes it from anywhere, in a text box
-  too; nothing else in the console takes that key. Folded to icons, the button is the search icon alone with
-  its name as a tooltip; in the phone drawer it takes the row's width. At the right end of that row stands an icon
-  button, 커스터마이즈, under the search icon where the sidebar is folded and alone in a shell with no search. It
-  starts changing the order where the sidebar stands (「Changing an order」): the same button, its size and place kept,
-  becomes a check mark named 완료 that ends it, the search gives way to 순서 변경 중 and a button to the settings'
-  사이드바 section (「Settings」), and the row keeps its height. Pressed on a folded sidebar it unfolds it first. Closing
-  the phone's drawer, folding the sidebar or leaving the shell ends it too, and no browser keeps it. The console has no
-  `@nuxt/content`: the module's `content` switch registers the two components, and the palette is handed its groups
-  directly.
+- **Search stands at the top of the sidebar, under the console's mark,** across the sidebar's whole width — Nuxt UI's
+  `ContentSearchButton`, opening `ContentSearch` as a command palette. Ctrl+K (⌘K on a Mac) opens and closes it from
+  anywhere, in a text box too; nothing else in the console takes that key. Folded to icons, the button is the search
+  icon alone with its name as a tooltip. The console has no `@nuxt/content`: the module's `content` switch registers
+  the two components, and the palette is handed its groups directly.
+- **The sidebar's order is changed from the head row,** in every shell and in the phone's drawer: at the right of the
+  console's mark, just before the fold, stands an icon button, 커스터마이즈. It starts changing the order where the
+  sidebar stands (「Changing an order」): the same button, its size and place kept, becomes a check mark named 완료 that
+  ends it, the search gives way to 순서 변경 중 and a button to the settings' 사이드바 section (「Settings」), and the row
+  keeps its height; a shell with no search stands that row only meanwhile. A folded sidebar's head has no room for the
+  button, so it stands under the search icon, and pressed there it unfolds the sidebar first. Closing the phone's
+  drawer, folding the sidebar or leaving the shell ends it too, and no browser keeps it.
   - It finds what the sidebar lists: the screens, each tab a screen keeps in its address as an entry under
     that screen, the rooms and every agent in its branch — so a worker the owner adds is found the moment it
     stands in the sidebar. A folded branch is found all the same.

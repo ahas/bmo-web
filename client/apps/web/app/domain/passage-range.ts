@@ -13,6 +13,8 @@ export function passageRange(root: Node, passage: string): Range | null {
   const walker = root.ownerDocument?.createTreeWalker(root, NodeFilter.SHOW_TEXT) ?? null;
 
   for (let node = walker?.nextNode() ?? null; node !== null; node = walker!.nextNode()) {
+    if (node.parentElement?.closest("[data-aside]")) continue;
+
     const text = node.nodeValue ?? "";
 
     for (let at = 0; at < text.length; at += 1) {

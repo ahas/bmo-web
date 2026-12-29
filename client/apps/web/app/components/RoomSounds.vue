@@ -2,7 +2,7 @@
   <!-- The sounds of a live talk that are no speech, one faint run of words that wraps only where its width runs out:
        between the rows, or inside a bubble where they were heard between its sentences. A device's speech stands folded
        under one count after them (docs/web.md, 「Live talk」). -->
-  <RoomFaintLine ref="line" data-sounds :inside="props.inside" @touchstart.passive="onTouchStart">
+  <RoomFaintLine ref="line" data-sounds data-aside :inside="props.inside" @touchstart.passive="onTouchStart">
     <RoomSound v-for="sound in heard" :key="sound.key" v-bind="soundProps(sound)" @voice="emit('voice', sound)" @remove="emit('remove', sound.key)" />
 
     <!-- The content takes no width of its own, so opening it never widens the bubble holding it. -->

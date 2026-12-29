@@ -38,10 +38,10 @@ function read(words: readonly HTMLElement[]): { text: string; pieces: Piece[] } 
   let text = "";
   let block: Element | null = null;
 
-  // A button or a hidden part inside the words is left out; the sound line's words stand inside a button themselves.
+  // A button, a hidden part or a chip inside the words is left out; a sound's name, filled itself, stands inside both.
   const nodes = words.flatMap((element) =>
     textNodes(element).filter((node) => {
-      const apart = node.parentElement?.closest("button, [hidden]");
+      const apart = node.parentElement?.closest("button, [hidden], [data-aside]");
 
       return !apart || !element.contains(apart);
     })

@@ -4,16 +4,23 @@
        written, and formatting taken out of the text would move every offset after it, so such a bubble reads
        its formatting off the entities instead (docs/web.md, 「Message formatting」). A web address in the
        words opens in a new tab, as it does in the markdown. Words chosen with the mouse are copied as the bubble
-       shows them (domain/bubble-copy). -->
+       shows them (domain/bubble-copy). The `lead` and `trail` slots stand against its first and last letter. -->
   <div v-if="pasted" class="flex flex-col gap-1">
     <template v-for="(segment, at) in segments" :key="at">
-      <PastedBlock v-if="segment.kind === 'paste'" :text="segment.text" />
-      <MessageText v-else :text="segment.text" :expressions="segment.expressions" :formats="segment.formats" :markdown="markdown" :chat-id="chatId" :message-id="messageId" />
+      <template v-if="segment.kind === 'paste'">
+        <p v-if="at === 0 && $slots.lead"><slot name="lead" /></p>
+        <PastedBlock :text="segment.text" />
+        <p v-if="at === segments.length - 1 && $slots.trail"><slot name="trail" /></p>
+      </template>
+      <MessageText v-else :text="segment.text" :expressions="segment.expressions" :formats="segment.formats" :markdown="markdown" :chat-id="chatId" :message-id="messageId">
+        <template v-if="at === 0" #lead><slot name="lead" /></template>
+        <template v-if="at === segments.length - 1" #trail><slot name="trail" /></template>
+      </MessageText>
     </template>
   </div>
   <MarkdownText v-else-if="asMarkdown" :text="text" kind="message" @copy="copied" />
-  <p v-else-if="!blocked" class="whitespace-pre-wrap" @copy="copied"><MessageFragment v-for="(fragment, at) in fragments" :key="at" :fragment="fragment" :chat-id="chatId" :message-id="messageId" :state="open" /></p>
-  <div v-else class="tg-message whitespace-pre-wrap" @copy="copied"><MessageFragment v-for="(fragment, at) in fragments" :key="at" :fragment="fragment" :chat-id="chatId" :message-id="messageId" :state="open" /></div>
+  <p v-else-if="!blocked" class="whitespace-pre-wrap" @copy="copied"><slot name="lead" /><MessageFragment v-for="(fragment, at) in fragments" :key="at" :fragment="fragment" :chat-id="chatId" :message-id="messageId" :state="open" /><slot name="trail" /></p>
+  <div v-else class="tg-message whitespace-pre-wrap" @copy="copied"><slot name="lead" /><MessageFragment v-for="(fragment, at) in fragments" :key="at" :fragment="fragment" :chat-id="chatId" :message-id="messageId" :state="open" /><slot name="trail" /></div>
 </template>
 <script setup lang="ts">
 import { copyBubbleSelection } from "../domain/bubble-copy";

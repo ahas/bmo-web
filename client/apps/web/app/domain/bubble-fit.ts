@@ -15,7 +15,7 @@
 // and from what it stands under (the foot of a box).
 const RESERVE_GAP = 8;
 
-const RESERVED_TARGETS = "[data-words]:not([data-name]), [data-transcript], [data-voice-unheard]";
+const RESERVED_TARGETS = "[data-words]:not([data-name]), [data-transcript], [data-voice-unheard], [data-asides]";
 
 interface Reservation {
   target: HTMLElement;

@@ -20,8 +20,8 @@ describe("a step among the hits", () => {
 describe("the marks of a find", () => {
   globalsRestoredAfter(["useAppConfig", "document", "NodeFilter", "CSS", "Highlight"]);
 
-  test("pass over the name of a sound", () => {
-    const words = (textContent: string, sound: boolean) => ({ textContent, parentElement: { closest: () => (sound ? {} : null) } });
+  test("pass over the name on a chip standing aside", () => {
+    const words = (textContent: string, aside: boolean) => ({ textContent, parentElement: { closest: (selector: string) => (aside && selector === "[data-aside]" ? {} : null) } });
     const nodes = [words("knock twice", false), words("knock", true)];
     const marked = new Map<string, { node: unknown }[]>();
 

@@ -6,8 +6,8 @@
 // and its HTML form is the selection's elements bare of the console's look, every line break a `<br>`.
 
 // What stands in a bubble without being its words: a code box's language name and copy button, a covered
-// spoiler, a mark hidden from a screen reader.
-const NOT_WORDS = ".markdown-code-head, .markdown-copy, .markdown-spoiler:not([data-shown]), .tg-spoiler-closed, [aria-hidden='true']";
+// spoiler, a mark hidden from a screen reader, a chip or button standing aside.
+const NOT_WORDS = ".markdown-code-head, .markdown-copy, .markdown-spoiler:not([data-shown]), .tg-spoiler-closed, [aria-hidden='true'], [data-aside]";
 
 // A run of words a bubble draws bold, italic, underlined, struck or as code by its look alone, as the words of a
 // message's formatting entities stand, carries that formatting as its tag, so it outlives the look a paste drops.

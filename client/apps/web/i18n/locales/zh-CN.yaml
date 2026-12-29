@@ -2312,8 +2312,8 @@ org_memory:
     drop_effect: "不提升，并在 {brain} 中也设为无效，任何地方都不再读取。"
   status:
     loading: 正在加载组织记忆…
-    review_no_classifier: "未设置判定模型，因此不会有新候选。"
-    review_no_answer: "判定模型没有应答，未能检查新候选：{error}"
+    review_no_classifier: "审核已关闭或没有可承担的智能体，因此不会有新候选。"
+    review_no_answer: "审核智能体没有响应，无法检查新候选：{error}"
     review_full: "待决定的候选已满，检查已暂停，处理部分候选后，将在下次检查时继续。"
     review_running: "正在检查新候选…"
     review_checked: "上次检查 {when} · 待检查记忆 {count} 条"
@@ -3198,6 +3198,7 @@ agents:
     vitals: 智能体指标
   error:
     research_supervisor_read_failed: 无法读取研究主管。
+    memory_reviewer_read_failed: "无法读取记忆审核设置。"
     output_language_read_failed: "无法读取输出语言设置。"
     peak_days_refused: "请检查星期。列表中的自动休息时间达到上限后，无法继续添加。"
     peak_time_refused: "请检查时间。"
@@ -3306,6 +3307,11 @@ agents:
     workspace_failed: "无法保存工作区。"
   label:
     research_supervisor: 研究主管
+    memory_reviewer: "记忆审核"
+    reviewer: "审核智能体"
+    reviewer_default: "默认智能体"
+    reviewer_off: "关闭"
+    reviewer_without_model: "未设置模型"
     output_message_language: "文字消息"
     output_voice_language: "语音消息"
     output_briefing_language: "语音简报"
@@ -3751,6 +3757,17 @@ agents:
     token_path: 令牌文件的绝对路径
   status:
     research_supervisor_loading: 正在加载研究主管
+    memory_reviewer_loading: "正在加载记忆审核设置"
+    reviewer_unknown_agent: "找不到该智能体，审核已暂停。"
+    reviewer_agent_off: "该智能体已关闭，审核已暂停。"
+    reviewer_no_road: "该智能体未设置模型，审核已暂停。"
+    reviewer_road_closed: "该智能体的模型当前无法使用，审核已暂停。"
+    reviewer_no_answer: "该智能体没有响应，审核已暂停。"
+    reviewer_text_only: "该智能体的模型不支持此请求，审核已暂停。"
+    reviewer_unreachable: "无法连接网关，审核已暂停。"
+    reviewer_no_gateway: "未设置网关，审核已暂停。"
+    reviewer_refused: "网关拒绝了请求，审核已暂停。"
+    reviewer_other: "出现未知代码 `{code}`，审核已暂停。"
     output_language_loading: "正在读取输出语言设置"
     peak_korean: "韩国时间 {time}"
     peak_every_except: "全部供应商（{names} 除外）"

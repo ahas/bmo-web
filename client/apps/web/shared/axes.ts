@@ -462,6 +462,25 @@ export interface ResearchSupervisorView {
   supervisor: string | null;
 }
 
+// Who reviews the memories a recall brings up, as the brain holds it: whether anyone does, the agent chosen, none for
+// the brain's default one, and the code of why no ask is read while it is on.
+export interface MemoryReviewerView {
+  on: boolean;
+  agent: string | null;
+  resting: string | null;
+}
+
+export interface ReviewerAgentView {
+  name: string;
+  label: string | null;
+  provider: string | null;
+  model: string | null;
+}
+
+export interface MemoryReviewerChoicesView extends MemoryReviewerView {
+  agents: ReviewerAgentView[];
+}
+
 // One room a supervisor's rounds went into (the agency's `docs/api.md`, 「supervisors」): how many of its runs went there
 // and its latest, the run a screen opens its log at, moments in epoch milliseconds.
 export interface SupervisorRoomView {

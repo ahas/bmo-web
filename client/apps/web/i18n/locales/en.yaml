@@ -2304,8 +2304,8 @@ org_memory:
     drop_effect: "It is not raised, and it is invalidated in {brain} as well, so nothing reads it again."
   status:
     loading: Loading organization memory…
-    review_no_classifier: "No classifier model is set, so no new candidates are raised."
-    review_no_answer: "The classifier model didn't answer, so new candidates weren't checked: {error}"
+    review_no_classifier: "The review is off or no agent can take it, so no new candidates are raised."
+    review_no_answer: "The reviewing agent didn't answer, so no new candidates could be checked: {error}"
     review_full: "Checking stopped because too many candidates are waiting; once you decide some, it continues at the next check."
     review_running: "Checking for new candidates…"
     review_checked: "Last checked {when} · memories left to check: {count}"
@@ -3186,6 +3186,7 @@ agents:
     vitals: Agent metrics
   error:
     research_supervisor_read_failed: "Couldn't read the research supervisor."
+    memory_reviewer_read_failed: "Couldn't read the memory review setting."
     output_language_read_failed: "Couldn't load the output language settings."
     peak_days_refused: "Check the days. A list that holds as many automatic rest hours as it may takes no more."
     peak_time_refused: "Check the time."
@@ -3294,6 +3295,11 @@ agents:
     workspace_failed: "The workspace could not be saved."
   label:
     research_supervisor: Research supervisor
+    memory_reviewer: "Memory review"
+    reviewer: "Reviewing agent"
+    reviewer_default: "Default agent"
+    reviewer_off: "Off"
+    reviewer_without_model: "No model set"
     output_message_language: "Text messages"
     output_voice_language: "Voice messages"
     output_briefing_language: "Voice briefings"
@@ -3737,6 +3743,17 @@ agents:
     token_path: Absolute path of the token file
   status:
     research_supervisor_loading: Loading the research supervisor
+    memory_reviewer_loading: "Loading the memory review setting"
+    reviewer_unknown_agent: "The review is paused: the agent can't be found."
+    reviewer_agent_off: "The review is paused: the agent is switched off."
+    reviewer_no_road: "The review is paused: the agent has no model set."
+    reviewer_road_closed: "The review is paused: the agent's model can't be used now."
+    reviewer_no_answer: "The review is paused: the agent doesn't answer."
+    reviewer_text_only: "The review is paused: the agent's model doesn't support this request."
+    reviewer_unreachable: "The review is paused: the gateway can't be reached."
+    reviewer_no_gateway: "The review is paused: no gateway is set."
+    reviewer_refused: "The review is paused: the gateway refused the request."
+    reviewer_other: "The review is paused with an unknown code `{code}`."
     output_language_loading: "Loading the output language settings"
     peak_korean: "Korea time {time}"
     peak_every_except: "All providers but {names}"

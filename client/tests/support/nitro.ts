@@ -159,6 +159,7 @@ globals.sendWebResponse = (_event: RouteEvent, response: Response) => response;
 
 for (const module of [
   await import("../../apps/web/server/utils/units"),
+  await import("../../apps/web/server/utils/org-memory"),
   await import("../../apps/web/server/utils/pocket"),
   await import("../../apps/web/server/utils/background-work"),
   await import("../../apps/web/server/utils/unit-answer"),

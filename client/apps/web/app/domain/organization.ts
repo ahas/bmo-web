@@ -346,6 +346,9 @@ export const ORGANIZATION_TABS: readonly OrganizationTab[] = [
   // The supervisor a search or browse run no supervisor delegated writes its brain for, as the agency's settings hold
   // it, at the platform's own link and the administrator's alone.
   { value: "research-supervisor", page: "agent-policies", label: "agents.label.research_supervisor", icon: "i-material-symbols-travel-explore", opens: platformNodeOnlyOpens, keys: [], wide: false, load: () => import("~/components/ResearchSupervisor.vue"), links: { platform: () => import("~/components/ResearchSupervisor.vue") }, opensLink: administratorOpens },
+  // Which agent reviews the memories a recall brings up, as the brain holds it, at the platform's own link and the
+  // administrator's alone.
+  { value: "memory-reviewer", page: "agent-policies", label: "agents.label.memory_reviewer", icon: "i-material-symbols-fact-check-outline", opens: platformNodeOnlyOpens, keys: [], wide: false, load: () => import("~/components/MemoryReviewer.vue"), links: { platform: () => import("~/components/MemoryReviewer.vue") }, opensLink: administratorOpens },
   // The base prompts a run's system prompt may open with, at the platform's own link and the administrator's alone, as
   // the agency lets the owner alone change them (the agency's `docs/base-prompts.md`).
   {

@@ -1,9 +1,8 @@
 import { islandState, useIsland } from "bmo-ui/app/domain/island";
 import { computed, onBeforeUnmount, onMounted, onScopeDispose, watch } from "vue";
 
-import { screenAt, useConsoleScreens, useLingeringScreen, useNewerScreens, useScreenTakenDown, useScreensLacking, useScreensReader } from "./console-screens";
+import { screenAt, useConsoleScreens, useLingeringScreen, useNewerScreens, usePanelScreens, useScreenTakenDown, useScreensLacking, useScreensReader } from "./console-screens";
 import { retryDelay, useConsoleBundlesEvents } from "./events";
-import { usePanelScreens } from "./panel-lend";
 import { ensureSectionAccess, useSectionAccess, useSectionAccessReady } from "./section-access";
 import { coalesced } from "./sidebar-unread";
 

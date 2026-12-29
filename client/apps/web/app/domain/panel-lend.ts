@@ -23,20 +23,6 @@ export interface ConsolePanelOffer {
 
 export const NO_PANELS: ConsolePanelOffer = { at: () => computed(() => []), missing: () => false };
 
-/** The screens whose panels this tab has drawn, by name, since each was last renewed. */
-export function usePanelScreens() {
-  return useState<string[]>("console-panel-screens", () => []);
-}
-
-/** Notes a screen as one a panel was drawn of. */
-export function usePanelNote(): (name: string) => void {
-  const drawn = usePanelScreens();
-
-  return (name) => {
-    if (!drawn.value.includes(name)) drawn.value = [...drawn.value, name];
-  };
-}
-
 /** The panels the reader's screens declare at a place, known before any bundle has loaded. */
 export function declaredPanels(screens: readonly ConsoleScreen[], place: string): (ConsolePanel & { service: string })[] {
   return screens.flatMap((screen) => (screen.panels ?? []).filter((panel) => panel.place === place));
@@ -45,8 +31,8 @@ export function declaredPanels(screens: readonly ConsoleScreen[], place: string)
 type BundleLoad = (screen: ConsoleScreen) => Promise<ConsoleBundleModule>;
 
 /** Offers the panels of the reader's bundles to every screen under the layout. */
-export function provideConsolePanels(screens: Readonly<Ref<readonly ConsoleScreen[]>>, load: BundleLoad): void {
-  provide(CONSOLE_PANELS, consolePanels(screens, load, usePanelNote()));
+export function provideConsolePanels(screens: Readonly<Ref<readonly ConsoleScreen[]>>, load: BundleLoad, note: (screen: string) => void): void {
+  provide(CONSOLE_PANELS, consolePanels(screens, load, note));
 }
 
 /** The panels of the screens at a place, each listed once its bundle has loaded and left out where it does not. */

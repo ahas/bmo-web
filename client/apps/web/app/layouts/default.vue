@@ -191,7 +191,7 @@ import { useVisibleShell } from "~/domain/overlay";
 import { useRoomList, useRoomReading } from "~/domain/room-list";
 import { useRoomsPresent } from "~/domain/presence";
 import { useConsoleFeatures } from "~/domain/console-features";
-import { screenAt, useConsoleScreens } from "~/domain/console-screens";
+import { screenAt, useConsoleScreens, usePanelNote } from "~/domain/console-screens";
 import { featuredScreens, namedWhenFolded, roomItems, SCREENS, folderMenus, screensWithBundles } from "~/domain/screens";
 import { namedBy, withReadNames } from "~/domain/own-screen-names";
 import { useReadScreenNames } from "~/domain/own-screen-readings";
@@ -262,7 +262,7 @@ function openAskedTodo(): void {
 provideConsoleTodoPanel();
 provideConsoleNotices(t);
 provideConsoleEditors();
-provideConsolePanels(bundles, loadBundle);
+provideConsolePanels(bundles, loadBundle, usePanelNote());
 const sideLayout = useTodoPanelLayout();
 const { where: questionsWhere } = useOpenQuestions(t);
 const questionsUnfolded = useQuestionsUnfolded();

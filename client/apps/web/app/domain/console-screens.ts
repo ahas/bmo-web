@@ -4,7 +4,6 @@ import { liveTalkingState } from "./briefing";
 import { BUNDLE_AREA, BundleUnanswered, bundleLoaded, loadBundle, unlinkStylesheet } from "./bundle-loader";
 import { screenWords } from "./own-screen-names";
 import { pageHeld, pageHolds, screenStays } from "./page-held";
-import { usePanelScreens } from "./panel-lend";
 import { sameKept } from "./same-kept";
 import { unavailableRoute } from "./screen-unavailable";
 import { useSettings } from "./settings-dialog";
@@ -30,6 +29,20 @@ export function useConsoleScreens() {
 /** The loaded screens the list last read names at other files, each as it was read, by name. */
 export function useNewerScreens() {
   return useState<Record<string, ConsoleScreen>>("console-screens-newer", () => ({}));
+}
+
+/** The screens whose panels this tab has drawn, by name, since each was last renewed. */
+export function usePanelScreens() {
+  return useState<string[]>("console-panel-screens", () => []);
+}
+
+/** Notes a screen as one a panel was drawn of. */
+export function usePanelNote(): (name: string) => void {
+  const drawn = usePanelScreens();
+
+  return (name) => {
+    if (!drawn.value.includes(name)) drawn.value = [...drawn.value, name];
+  };
 }
 
 /** The screen kept in the list for no other reason than that the reader stands on it, by name. */

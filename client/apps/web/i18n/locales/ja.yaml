@@ -1728,7 +1728,6 @@ todo:
     loading: TODO を読み込み中…
     more_done_loading: 完了項目をさらに読み込み中…
     next_run_applies: 次回の実行から反映
-    no_coworkers: 作業段階なし
     no_instructions: 指示なし
     no_job_yet: まだ実行された Job なし
     no_notes: 追加指示なし
@@ -1930,9 +1929,7 @@ roster:
     position: 役職
     kind: 種類
     posts: 兼務
-    no_posts: 兼務なし
     history: 履歴
-    no_history: 履歴なし
     history_by: "{time} · {name}"
     history_placed: "組織異動 · {unit}"
     history_placed_from: "組織異動 · {from} → {unit}"
@@ -2814,7 +2811,6 @@ own_agents:
     instructions_decided: "自分の指示: {decided}"
     not_supplied: "供給なし"
     effort_default: "既定"
-    organisation_none: "組織の指示なし"
     organisation_first: "自分の指示より先に適用されます。"
     all_agents: "すべてのエージェント"
     instructions_note: "ロールの後、ペルソナの前で従い、組織の指示が先に適用されます。"

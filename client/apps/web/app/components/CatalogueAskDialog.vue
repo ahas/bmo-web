@@ -20,9 +20,10 @@
         <p v-if="props.update && changes === null && props.grown" class="whitespace-pre-line break-keep text-sm text-warning">{{ $t("app_catalogue.message.update_grown") }}</p>
 
         <div v-if="changes !== null" class="flex min-w-0 flex-col gap-2 text-sm">
-          <p v-if="changes.added.length === 0 && changes.removed.length === 0 && changes.grown.length === 0" class="text-muted">
-            {{ $t(props.grown ? "app_catalogue.message.update_grown" : "app_catalogue.message.no_changes") }}
-          </p>
+          <template v-if="changes.added.length === 0 && changes.removed.length === 0 && changes.grown.length === 0">
+            <p v-if="props.grown" class="text-muted">{{ $t("app_catalogue.message.update_grown") }}</p>
+            <EmptyState v-else :text="$t('app_catalogue.message.no_changes')" />
+          </template>
           <div v-for="list in changed" :key="list.key" class="flex min-w-0 flex-col gap-1">
             <span class="font-medium text-highlighted">{{ $t(list.word) }}</span>
             <ul class="flex min-w-0 flex-col gap-1">

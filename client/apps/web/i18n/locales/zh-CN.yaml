@@ -1728,7 +1728,6 @@ todo:
     loading: 正在加载 TODO…
     more_done_loading: 正在加载更多已完成条目…
     next_run_applies: 从下次运行起生效
-    no_coworkers: 无工作阶段
     no_instructions: 无指示
     no_job_yet: 尚无运行过的 Job
     no_notes: 无追加指示
@@ -1930,9 +1929,7 @@ roster:
     position: 职务
     kind: 类型
     posts: 兼职
-    no_posts: 无兼职
     history: 记录
-    no_history: 无记录
     history_by: "{time} · {name}"
     history_placed: "调动组织 · {unit}"
     history_placed_from: "调动组织 · {from} → {unit}"
@@ -2814,7 +2811,6 @@ own_agents:
     instructions_decided: "我的指示: {decided}"
     not_supplied: "没有供给"
     effort_default: "默认"
-    organisation_none: "没有组织指示"
     organisation_first: "先于我的指示适用。"
     all_agents: "所有智能体"
     instructions_note: "在角色之后、人设之前遵循，组织指示先适用。"

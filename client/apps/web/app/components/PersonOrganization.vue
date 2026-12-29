@@ -9,8 +9,7 @@
     </SettingsGroup>
 
     <template v-if="props.person !== null">
-      <SettingsGroup :title="$t('roster.label.posts')">
-        <EmptyState v-if="props.person.posts.length === 0" :text="$t('roster.label.no_posts')" />
+      <SettingsGroup v-if="props.person.posts.length > 0" :title="$t('roster.label.posts')">
         <SettingsRow v-for="post in props.person.posts" :key="post.unit.id" :label="post.path.map((unit) => unit.name).join(' › ')">
           <template #description>
             <span v-if="post.role || post.head" class="flex flex-wrap items-center gap-1">
@@ -21,9 +20,8 @@
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup :title="$t('roster.label.history')">
-        <EmptyState v-if="props.person.history.length === 0" :text="$t('roster.label.no_history')" />
-        <ul v-else class="flex flex-col divide-y divide-default">
+      <SettingsGroup v-if="props.person.history.length > 0" :title="$t('roster.label.history')">
+        <ul class="flex flex-col divide-y divide-default">
           <li v-for="(entry, at) in props.person.history" :key="at" class="flex min-w-0 flex-col gap-1 py-3">
             <span class="text-sm break-words text-highlighted">{{ historyLine(entry) }}</span>
             <span class="text-sm text-muted tabular-nums">{{ entry.byName === null ? formatStamp(toUnixSeconds(entry.at)) : $t("roster.label.history_by", { time: formatStamp(toUnixSeconds(entry.at)), name: entry.byName }) }}</span>

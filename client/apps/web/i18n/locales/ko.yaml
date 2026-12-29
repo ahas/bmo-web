@@ -1733,7 +1733,6 @@ todo:
     loading: TODO 불러오는 중…
     more_done_loading: 완료 항목 더 불러오는 중…
     next_run_applies: 다음 실행부터 반영
-    no_coworkers: 작업 단계 없음
     no_instructions: 지시 없음
     no_job_yet: 아직 실행된 Job 없음
     no_notes: 추가 지시 없음
@@ -1941,9 +1940,7 @@ roster:
     position: 직책
     kind: 종류
     posts: 겸직
-    no_posts: 겸직 없음
     history: 이력
-    no_history: 이력 없음
     history_by: "{time} · {name}"
     history_placed: "조직 이동 · {unit}"
     history_placed_from: "조직 이동 · {from} → {unit}"
@@ -2813,7 +2810,6 @@ own_agents:
     instructions_decided: "내 지침: {decided}"
     not_supplied: "공급 없음"
     effort_default: "기본"
-    organisation_none: "조직 지침 없음"
     organisation_first: "내 지침보다 먼저 적용됩니다."
     all_agents: "모든 에이전트"
     instructions_note: "역할 다음, 페르소나 이전에 적용됩니다. 조직 지침이 이 지침보다 먼저 적용됩니다."

@@ -145,6 +145,7 @@
               <!-- A report whose body holds no letter and no figure — the dash a unit writes in place of nothing —
                    has said nothing, and the place says so rather than drawing the mark as the account. -->
               <TranslatedText v-if="isWritten(selectedStage.report.body)" :text="selectedStage.report.body" class="mt-1" />
+              <!-- empty-line: the body value of one report, under its writer and time -->
               <p v-else class="mt-1 text-sm text-muted">{{ $t("agents.message.stage_report_empty") }}</p>
             </template>
             <p v-else class="text-sm text-muted">{{ selectedStage.state === "waiting" ? $t("agents.message.stage_not_started") : $t("agents.message.stage_no_report") }}</p>

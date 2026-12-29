@@ -1724,7 +1724,6 @@ todo:
     loading: Loading TODO…
     more_done_loading: Loading more completed items…
     next_run_applies: Applies from the next run
-    no_coworkers: No work stages
     no_instructions: No instructions
     no_job_yet: No Job has run yet
     no_notes: No added instructions
@@ -1926,9 +1925,7 @@ roster:
     position: Position
     kind: Type
     posts: Concurrent posts
-    no_posts: No concurrent posts
     history: History
-    no_history: No history
     history_by: "{time} · {name}"
     history_placed: "Moved · {unit}"
     history_placed_from: "Moved · {from} → {unit}"
@@ -2804,7 +2801,6 @@ own_agents:
     instructions_decided: "My instructions: {decided}"
     not_supplied: "No supply"
     effort_default: "Default"
-    organisation_none: "No organisation instructions"
     organisation_first: "Applied before your own instructions."
     all_agents: "All agents"
     instructions_note: "Followed after the role and before the persona, with organisation instructions applying first."

@@ -2,7 +2,7 @@
   <!-- A page a link opened, read beside what it came from: a share page, the unit's own, or a console page drawn
        bare (docs/web.md, 「The side panel」). -->
   <div class="flex min-h-0 flex-1 flex-col">
-    <p v-if="share === null" class="p-4 text-sm text-muted">{{ $t("side.status.no_artifact") }}</p>
+    <EmptyState v-if="share === null" class="p-4" :text="$t('side.status.no_artifact')" />
     <template v-else>
       <div class="flex h-10 shrink-0 items-center gap-1 border-b border-default ps-4 pe-2">
         <span class="min-w-0 flex-1 truncate text-sm text-highlighted">{{ share.title }}</span>

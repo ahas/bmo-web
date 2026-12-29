@@ -10,7 +10,7 @@
       </div>
       <div class="max-h-[60vh] min-h-0 overflow-y-auto p-1">
         <p v-if="props.nodes === null" class="px-3 py-4 text-sm text-muted">{{ $t("common.status.loading") }}</p>
-        <p v-else-if="shown.length === 0" class="px-3 py-4 text-sm text-muted">{{ $t("organization.label.list_no_match") }}</p>
+        <EmptyState v-else-if="shown.length === 0" class="px-3 py-4" :text="$t('organization.label.list_no_match')" />
         <UTree v-else :items="shown" :get-key="(item: PickItem) => String(item.key)" :default-expanded="expanded" :model-value="chosenItem" :ui="{ listWithChildren: 'ms-5 border-s border-default ps-1' }" @update:model-value="picked">
           <template #item-label="{ item }">
             <span class="flex min-w-0 items-center gap-2" :data-choice-tree-row="`${typeof item.key}:${item.key}`">

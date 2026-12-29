@@ -319,12 +319,11 @@
               <section v-else-if="shownLeft === 'progress'" class="flex min-w-0 flex-col gap-3" :aria-label="$t('todo.label.progress')">
                   <TodoReportCard v-for="report in holdReports" :key="report.id" :report="report" />
 
-                  <section class="min-w-0 rounded-md border border-default p-3" :aria-label="$t('todo.title.coworkers')">
+                  <section v-if="figuresLine !== '' || plannedStages.length > 0" class="min-w-0 rounded-md border border-default p-3" :aria-label="$t('todo.title.coworkers')">
                     <p class="text-sm font-medium">{{ $t("todo.title.coworkers") }}</p>
                     <p v-if="figuresLine !== ''" class="mt-1 text-sm text-muted tabular-nums">{{ figuresLine }}</p>
                     <!-- The plan the item's latest job laid out of its own, on the console's one stepper. -->
                     <StageStepper v-if="plannedStages.length > 0" class="mt-2" :stages="plannedStages" :label="$t('todo.title.coworkers')" />
-                    <EmptyState v-else class="mt-1" :text="$t('todo.status.no_coworkers')" />
                   </section>
 
                   <TodoJobRecord :jobs="itemJobs" :now="now" :reading="runsReading" @open="(job: ItemJob, stage?: number) => emit('job-log', job, stage)" @reread="void readRuns()" />

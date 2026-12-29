@@ -2485,6 +2485,12 @@ Four groups.
   side list the search left with nothing, a select menu with no choices — draw the same line.
 - **A part that exists only once a person makes it says nothing while it is empty** — what they pinned, hid or
   grouped themselves: no title, line, dividing rule or space. It comes with its first item and goes with its last.
+- **A part a screen can do without is hidden whole, its title with it, once it is read and empty**, where all three
+  hold: it is a titled part standing beside others, the person looking cannot fill it there, and its being empty
+  is not what the screen is there to answer. Where any of them fails the line stays. While the part is read its
+  skeleton stands, and a failed read says why.
+- **The quick checks refuse an empty line a screen draws itself** (`empty-line`). A place that is meant to differ
+  says why in a comment of the form `<!-- empty-line: reason -->` directly before it.
 - **The line stands centred across the width of the container its content would fill,** in the quiet colour,
   at every width: the list's own box, the panel's, a tab's content, a dialog's pick, a group's row area. It
   stands where the content would have stood, so the container keeps the place it has among the rest of the
@@ -7629,7 +7635,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
 - **작업 단계** stands the plan the item's latest job laid out — the newest plan it wrote with its plan tool, as the work
   view reads it (「The work view」 under 「Agent screen」) — on the progress stepper (「The progress stepper」), each step
   with its state, read again every few seconds while the job runs (「실행 기록」 below). A step of it opens nothing, since
-  the plan is the job's own work and that job's log is opened from **Job 기록** (below).
+  the plan is the job's own work and that job's log is opened from **Job 기록** (below). With no plan and no figures
+  of the job's work the part is not drawn, title and all; with figures alone it holds the figures.
 - **Job 기록** stands on the 진행 tab under the 작업 단계: every job that carried the item, newest first, in every state
   the item stands in, done and dropped among them, since a finished item's work is read here and nowhere else. Each
   is one line: how it stands as a mark (실행 중, 끝남 or 중지됨), its run's name (`job-<번호>`), the agent that did the
@@ -9626,11 +9633,11 @@ account's rooms or agents (「Access」).
     directly, where they head any; and 직무대행, each unit they act for by its path with `{date}까지`, where they act
     for any.
   - **겸직:** the person's posts, one row each with the unit's path, the post's 직책 and 조직장 as a small badge where
-    the post carries the head; 겸직 없음 where they hold none.
+    the post carries the head. The group is not drawn where they hold none.
   - **이력:** the person's history, the newest first (`docs/accounts.md`, 「A person's history」), one row as two
     lines at every width: what changed, in words of the pack for its kind — the units by name, a role by the name it
-    had then — and under it when and by whom, muted; a change nobody stands behind names no one. 이력 없음 where
-    nothing is kept.
+    had then — and under it when and by whom, muted; a change nobody stands behind names no one. The group is not
+    drawn where nothing is kept.
 - **BMO:** the person's own BMO as its profile stands for them (「A person's BMO profile on the agency and the
   receiver」): 이름, 부르는 이름, 프로필 사진 and 페르소나, each with where it came from, 개별 설정 or 회사 설정, the
   deployment's wearing its `(기본값)` mark; 페르소나 reads its length in characters, and 보기 opens the text in a
@@ -10188,7 +10195,7 @@ by the agency for them; the console decides none of it.
   it, as 내 BMO's rows do: `에이전트 추가·끄기: 조직에서 관리 · {unit}`, `공급자 · 모델 선택: 조직에서 관리 · {unit}`, 조직에서 관리
   alone where the unit cannot be named and 플랫폼에서 관리 for the platform.
 - **조직 지침** follows, read only: every text the organisations above the reader hold, outermost first, each under who
-  set it, and a line saying they apply before the reader's own; 조직 지침 없음 where none stands.
+  set it, and a line saying they apply before the reader's own. The group is not drawn where none stands.
 - **The reader's own BMO is taken away and made again by the reader** where their organisation lets them personalise
   it (`agent-profile.personalize`, `docs/accounts.md`, 「A person's BMO profile」): its row's more-menu holds 삭제,
   asked first, and with none standing 에이전트 추가's window offers 내 감독관, which makes `u<user>` as their

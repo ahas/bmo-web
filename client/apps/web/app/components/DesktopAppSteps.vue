@@ -13,6 +13,7 @@
         {{ $t("join.label.step_download") }}
         <UBadge v-if="installers.length > 0 && release?.channel === 'preview'" color="warning" variant="subtle" size="sm" :label="`${$t('desktop.label.preview')} ${release.version}`" />
       </span>
+      <!-- empty-line: a sentence of the install step, read in line with the other steps -->
       <p v-if="installers.length === 0" class="whitespace-pre-line break-keep text-sm text-toned">{{ unavailable ?? $t("join.message.desktop_unavailable") }}</p>
       <p v-else class="break-keep text-sm text-toned">{{ $t("join.message.desktop_download") }}</p>
       <div v-if="installers.length > 0" class="flex flex-wrap gap-2">

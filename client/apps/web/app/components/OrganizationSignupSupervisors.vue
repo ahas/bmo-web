@@ -25,7 +25,7 @@
     <p v-if="props.failure !== ''" role="alert" class="px-4 py-2 text-sm text-error">{{ props.failure }}</p>
     <DataTableSkeleton v-if="props.failure === '' && props.editable && props.defaults === null" :headers="tableHeaders(columns)" :rows="1" :label="$t('bmo_profile.status.loading')" />
 
-    <p v-else-if="!given" class="px-4 py-3 text-sm text-muted">{{ $t("bmo_profile.status.signup_supervisors_none") }}</p>
+    <EmptyState v-else-if="!given" class="px-4 py-3" :text="$t('bmo_profile.status.signup_supervisors_none')" />
 
     <SettingsTable v-else :data="rows" fit :columns="columns" :row-key="() => 'default'">
       <template #supervisor-cell>

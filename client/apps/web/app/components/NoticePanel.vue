@@ -5,7 +5,7 @@
        reply that puts the number at the head of his own room's box, so the answer he writes after it names the
        notice it answers. -->
   <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-    <p v-if="!anyNotice" class="p-4 text-sm text-muted">{{ $t("side.status.no_notices") }}</p>
+    <EmptyState v-if="!anyNotice" class="p-4" :text="$t('side.status.no_notices')" />
     <div v-else class="flex items-center justify-end gap-2 px-4 pt-2">
       <UButton
         size="sm"

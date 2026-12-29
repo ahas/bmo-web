@@ -8,7 +8,7 @@
        the reader may decide are the page's other tab. While they are first read the list keeps its
        place with a skeleton, and a read that failed says why in its place. -->
   <div class="flex flex-col gap-4">
-    <p v-if="part === 'links' && units !== null && treeUnits.length === 0" class="text-sm text-muted">{{ $t("invites.label.no_units") }}</p>
+    <EmptyState v-if="part === 'links' && units !== null && treeUnits.length === 0" :text="$t('invites.label.no_units')" />
 
     <InviteShareAsks v-if="part === 'shares'" :company="company" />
 

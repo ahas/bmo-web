@@ -3,12 +3,11 @@
        organisation's, read only, then the reader's own for every agent, changed in a form. The one to each agent stands
        in that agent's own settings on the agents tab. -->
   <div class="flex flex-col gap-4">
-    <SettingsGroup :title="$t('own_agents.title.organisation_instructions')">
+    <SettingsGroup v-if="instructions === null || instructions.organisation.length > 0" :title="$t('own_agents.title.organisation_instructions')">
       <FailedRead v-if="instructions === null && failure !== ''" class="py-3" :message="failure" :reading="reading" @retry="void read()" />
       <ContentSkeleton v-else-if="instructions === null" :rows="1" list-class="flex flex-col" :label="$t('own_agents.status.loading')">
         <div class="flex items-center py-3"><SkeletonLine width="w-1/2" /></div>
       </ContentSkeleton>
-      <EmptyState v-else-if="instructions.organisation.length === 0" :text="$t('own_agents.label.organisation_none')" />
       <template v-else>
         <SettingsRow v-for="(one, index) in instructions.organisation" :key="index" :label="decidedLine(t, one.by) ?? $t('org_agents.label.decided_unit')">
           <template #description>

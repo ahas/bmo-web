@@ -2,9 +2,9 @@
   <!-- One greeting of the supervisor about to be made (docs/web.md, 「The start guide」), beside its face and name: heard
        on a press with the choices as they stand, and dropped as soon as one of them changes. -->
   <div class="flex flex-col gap-3 rounded-lg bg-elevated p-3">
-    <div class="flex min-w-0 items-center gap-3">
+    <div class="flex min-w-0 flex-wrap items-center justify-end gap-3">
       <UAvatar v-bind="face" size="lg" class="shrink-0" />
-      <span class="min-w-0 flex-1 truncate font-medium text-highlighted">{{ draft.name.trim() }}</span>
+      <span class="min-w-0 flex-1 basis-24 break-words font-medium text-highlighted">{{ draft.name.trim() }}</span>
       <UButton
         color="neutral"
         variant="outline"

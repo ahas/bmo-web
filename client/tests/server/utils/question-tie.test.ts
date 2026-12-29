@@ -70,7 +70,7 @@ function ties(over: Partial<World> = {}, waits: Waits = {}) {
   });
   const line: SaidLine = { chatId: world.chatId, messageId: "1", whole: world.whole, rounds: Promise.resolve(world.live) };
 
-  return { standing, line, asked, failures };
+  return { standing, line, asked, failures, world };
 }
 
 // The devices the line is left out on after the question reached the phone.
@@ -120,7 +120,21 @@ describe("a line about a question", () => {
   });
 
   test("is not told where the round does not end within its limit", async () => {
-    expect(await leftOut({ state: "handed", opened: [null] }, QUESTION, { roundWaitMs: 20 })).toEqual([]);
+    const { standing, line, failures, world } = ties({ state: "handed", opened: [null] }, { roundWaitMs: 20 });
+    const out: ReadonlySet<string>[] = [];
+
+    await standing.ringQuestion(QUESTION, async () => PHONE);
+    await standing.ringLines([line], async (devices) => {
+      out.push(devices.get(line)!);
+
+      return new Set();
+    });
+    expect(out).toEqual([new Set()]);
+    expect(failures).toHaveLength(1);
+
+    // The round's record goes on being read until its instruction is out of every round.
+    world.state = "delivered";
+    await Bun.sleep(2);
   });
 
   test("is not told where the question's room is not known", async () => {
@@ -191,7 +205,9 @@ describe("a question and its line ringing at once", () => {
     const { standing, line, failures } = ties({}, { waitMs: 20 });
     let out: ReadonlySet<string> | undefined;
 
-    void standing.ringQuestion(QUESTION, async () => await new Promise(() => {}));
+    const sending = Promise.withResolvers<ReadonlySet<string>>();
+    const ringing = standing.ringQuestion(QUESTION, async () => await sending.promise);
+
     await standing.ringLines([line], async (devices) => {
       out = devices.get(line);
 
@@ -199,6 +215,9 @@ describe("a question and its line ringing at once", () => {
     });
     expect(out).toEqual(new Set());
     expect(failures).toHaveLength(1);
+
+    sending.resolve(PHONE);
+    await ringing;
   });
 
   test("a question whose sending failed reached nothing", async () => {

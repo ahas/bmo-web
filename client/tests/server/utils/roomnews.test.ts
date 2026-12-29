@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
 import { firstLine, ROOM_GATHER_MS, ROOM_QUIET_MS, RoomRinger, roomPush } from "../../../apps/web/server/utils/roomnews";
 import { QuestionTies } from "../../../apps/web/server/utils/question-tie";
@@ -28,13 +28,20 @@ interface Bench {
   // Moves the clock and runs every wait that has come due.
   pass: (ms: number) => Promise<void>;
   rows: Map<string, RoomLine>;
-  // What the ringer reported as failed.
+  // What the ringer and its ties reported as failed.
   failures: unknown[];
   now: () => number;
 }
 
 // The one failure a ringer is expected to report: a gathered line it could not check.
 const UNCHECKED = new Error("the line could not be read");
+
+// The benches of the test under way, none of which may end it holding a failure the test did not take.
+const benches: Bench[] = [];
+
+afterEach(() => {
+  expect(benches.splice(0).flatMap((at) => at.failures)).toEqual([]);
+});
 
 // `opened` answers what the round a question's instruction opened settled, once that round has ended.
 function bench(opened: () => Promise<number[]> = async () => [NOTICE], takenBack: (messageId: string) => Promise<boolean> = async () => false): Bench {
@@ -50,9 +57,7 @@ function bench(opened: () => Promise<number[]> = async () => [NOTICE], takenBack
     message: async (_, messageId) => ({ round: Number(messageId) < TIED_FROM ? null : `round:${ROOM}:1:1`, sentAt: clock }),
     instruction: async () => "delivered",
     opened,
-    failed: (error) => {
-      throw error;
-    }
+    failed: (error) => failures.push(error)
   });
   const ringer = new RoomRinger({
     base: "/console/",
@@ -84,14 +89,9 @@ function bench(opened: () => Promise<number[]> = async () => [NOTICE], takenBack
 
       return () => waits.splice(waits.indexOf(wait), 1);
     },
-    failed: (error) => {
-      if (error !== UNCHECKED) throw error;
-
-      failures.push(error);
-    }
+    failed: (error) => failures.push(error)
   });
-
-  return {
+  const made: Bench = {
     ringer,
     watchers,
     ties,
@@ -112,6 +112,10 @@ function bench(opened: () => Promise<number[]> = async () => [NOTICE], takenBack
       await new Promise((done) => setImmediate(done));
     }
   };
+
+  benches.push(made);
+
+  return made;
 }
 
 async function said(at: Bench, messageId: number, line: string, sender = "agent-a"): Promise<void> {
@@ -171,7 +175,7 @@ describe("ringing a room", () => {
     await at.pass(ROOM_GATHER_MS);
 
     expect(at.sent.map((one) => [one.payload.title, one.payload.body])).toEqual([[wording("push.title.room_bundled", { room: "Alpha Room", n: 2 }), wording("push.message.room_line", { sender: "agent-a", line: "three" })]]);
-    expect(at.failures).toEqual([UNCHECKED]);
+    expect(at.failures.splice(0)).toEqual([UNCHECKED]);
   });
 
   test("a gathering taken back whole rings nothing", async () => {
@@ -333,7 +337,8 @@ describe("a room a question has just rung about", () => {
   });
 
   test("holds nothing said of something else for the line that waits beside it", async () => {
-    const at = bench(async () => await new Promise(() => {}));
+    const round = Promise.withResolvers<number[]>();
+    const at = bench(() => round.promise);
 
     await asked(at);
     await at.pass(20_000);
@@ -342,6 +347,10 @@ describe("a room a question has just rung about", () => {
     await at.pass(ROOM_GATHER_MS);
 
     expect(shown(at.phone)).toEqual([["Alpha Room", body("something else")]]);
+
+    round.resolve([NOTICE]);
+    await at.pass(0);
+    expect(shown(at.phone)).toEqual([["Alpha Room", body("something else")], null]);
   });
 
   test("forgets what it left out as the count starts again", async () => {

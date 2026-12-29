@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
 import { PUSH_BODY_LIMIT } from "../../../apps/web/shared/config";
 import { clipBody, isGone, readKinds } from "../../../apps/web/server/utils/push";
@@ -128,8 +128,17 @@ const BOARDS: Readonly<Record<string, number>> = { "account-b": 2 };
 const HANGS = "hangs";
 type Reading<T> = T | Error | typeof HANGS;
 
+// Gives up every answer that never came, so nothing a test started outlives it.
+const unanswered: ((error: Error) => void)[] = [];
+
+afterEach(async () => {
+  for (const reject of unanswered.splice(0)) reject(new Error("the test is over"));
+
+  await settled();
+});
+
 async function answer<T>(reading: Reading<T>): Promise<T> {
-  if (reading === HANGS) return await new Promise<never>(() => {});
+  if (reading === HANGS) return await new Promise<never>((_, reject) => unanswered.push(reject));
   if (reading instanceof Error) throw reading;
 
   return reading;

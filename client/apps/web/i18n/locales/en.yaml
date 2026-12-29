@@ -1553,6 +1553,7 @@ todo:
     review_final: "Final report · round {round}"
     review_opened: Review started
     review_pass: Passed
+    review_plan: Plan
     review_question: Query
     review_rejection: Rejected
     review_report: Report

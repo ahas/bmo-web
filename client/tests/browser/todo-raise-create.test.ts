@@ -32,6 +32,7 @@ const STANDING: StandingNote[] = [
 function item(id: number, unfinished: string | null): TodoItem {
   return withPlace({
     id,
+    account: null,
     title: `item-title-${id}`,
     instruction: "item-instruction",
     goal: null,

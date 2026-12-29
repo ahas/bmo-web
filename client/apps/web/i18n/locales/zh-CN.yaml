@@ -1553,6 +1553,7 @@ todo:
     review_final: "最终报告 · 第 {round} 轮"
     review_opened: 开始验收
     review_pass: 通过
+    review_plan: 计划
     review_question: 质询
     review_rejection: 退回
     review_report: 报告

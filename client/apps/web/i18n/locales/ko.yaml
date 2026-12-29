@@ -1562,6 +1562,7 @@ todo:
     review_final: "최종 보고 · {round}차"
     review_opened: 검수 시작
     review_pass: 통과
+    review_plan: 계획
     review_question: 질의
     review_rejection: 반려
     review_report: 보고

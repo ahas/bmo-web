@@ -98,6 +98,7 @@ const place = placeOf;
 function item(id: number, over: Partial<TodoItem> = {}): TodoItem {
   return {
     id,
+    account: null,
     title: `Item ${id}`,
     instruction: `Instruction as said (Owner, ...):\n\`\`\`text\nDo item ${id}\n\`\`\``,
     goal: null,

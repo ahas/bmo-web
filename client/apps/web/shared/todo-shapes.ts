@@ -151,7 +151,7 @@ export interface TodoReport {
 // afterwards still reaches the screen, which reads it by the name it arrived with.
 export interface TodoReview {
   id: number;
-  kind: "opened" | "report" | "question" | "answer" | "rejection" | "correction" | "pass" | "escalation" | "ruling" | "accepted";
+  kind: "opened" | "report" | "question" | "answer" | "rejection" | "correction" | "pass" | "escalation" | "ruling" | "accepted" | "plan";
   stage: number | null;
   round: number;
   body: string;

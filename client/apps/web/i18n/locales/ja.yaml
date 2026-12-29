@@ -1553,6 +1553,7 @@ todo:
     review_final: "最終報告 · {round} 回目"
     review_opened: 検収開始
     review_pass: 合格
+    review_plan: 計画
     review_question: 質疑
     review_rejection: 差し戻し
     review_report: 報告

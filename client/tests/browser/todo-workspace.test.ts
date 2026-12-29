@@ -21,6 +21,7 @@ const ADDRESS = "http://127.0.0.1:3999/";
 
 function item(): TodoItem {
   return withPlace({ goal: null, group: null, background: null, conversation: [],
+    account: null,
     id: ITEM, title: "item-title", instruction: "item-instruction", requester: "Owner", approved: true,
     awaitingApproval: false, recommended: false, done: false, place: placeOf(ITEM, "working", { job: JOB }), worker: "repo-a",
     priority: 1, position: 0, status: "leased", model: null, agent: "agent-a", ranOn: null, note: null, reports: [], unfinished: null,

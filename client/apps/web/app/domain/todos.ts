@@ -91,7 +91,8 @@ export const REVIEW_KIND_LABELS: Record<TodoReview["kind"], string> = {
   pass: "todo.label.review_pass",
   escalation: "todo.label.review_escalation",
   ruling: "todo.label.review_ruling",
-  accepted: "todo.label.review_accepted"
+  accepted: "todo.label.review_accepted",
+  plan: "todo.label.review_plan"
 };
 
 // The words each check of a review is named by; a check the console does not know stands as its own name.

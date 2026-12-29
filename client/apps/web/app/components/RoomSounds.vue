@@ -6,10 +6,10 @@
     <RoomSound v-for="sound in heard" :key="sound.key" v-bind="soundProps(sound)" @voice="emit('voice', sound)" @remove="emit('remove', sound.key)" />
 
     <!-- The content takes no width of its own, so opening it never widens the bubble holding it. -->
-    <UCollapsible v-if="devices.length > 0" v-model:open="open" class="flex w-full min-w-0 flex-col items-center" data-device-speech>
+    <UCollapsible v-if="devices.length > 0" v-model:open="open" class="flex w-full min-w-0 flex-col" data-device-speech>
       <button
         type="button"
-        class="group relative flex items-center gap-1 rounded-sm transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-default active:text-highlighted"
+        class="group relative flex items-center gap-1 self-center rounded-sm transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-default active:text-highlighted"
         :class="props.selecting ? 'pointer-events-none' : ''"
         :data-message-id="props.inside || open ? undefined : (devices.at(-1)?.messageId ?? undefined)"
         @click.stop
@@ -18,7 +18,7 @@
       >
         <UIcon name="i-material-symbols-keyboard-arrow-down" class="size-4 shrink-0 group-data-[state=open]:rotate-180 motion-safe:transition-transform" />
         <span>{{ $t("room.label.sound_speech") }}</span>
-        <UBadge color="neutral" variant="subtle" size="sm" class="tabular-nums" :label="devices.length.toLocaleString()" />
+        <UBadge v-bind="COUNT_BADGE" color="neutral" :label="countText(devices.length)" />
       </button>
       <template #content>
         <div class="flex w-0 min-w-full flex-wrap justify-center gap-3 pt-2">
@@ -35,6 +35,7 @@ import { playClock } from "bmo-ui/app/domain/player";
 import { formatTime } from "bmo-ui/app/domain/time";
 import { deviceSpeech } from "~/domain/live-stage";
 import { mayDelete, mayRestore } from "~/domain/messagemenu";
+import { COUNT_BADGE, countText } from "~/domain/numbers";
 
 import type { FeedItem } from "~/domain/room";
 import type { ChipState } from "~/domain/voice-chip-player";

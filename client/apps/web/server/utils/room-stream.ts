@@ -3,7 +3,7 @@ import { ROUND_ENDED } from "#shared/types";
 
 import { SIDEBAR_COUNTS_WORD } from "./bundle-streams";
 import { BUNDLES_WORD } from "./bundles-news";
-import { SENDERS_WORD } from "./console-events";
+import { SENDERS_WORD, TODO_GOALS_WORD } from "./console-events";
 import { frameEvent } from "./sse-frames";
 import { UnitFrameRooms, unitRoomReads } from "./unit-frame-rooms";
 import { USAGE_WORD } from "./usage-news";
@@ -110,8 +110,9 @@ export function roomStreamFilter(rooms: ReadRooms, talks: ReadonlySet<string> = 
     // reader's pictures are read again on it (docs/web.md, 「Profile photos」). The word that a usage reading was stored
     // carries nothing either, and each reader's own figures are read again on it (docs/web.md, 「Usage in the title
     // bar」). The word that the screens attached changed carries nothing, and each reader's own list is read again on it
-    // (docs/web.md, 「Screens a unit brings」). A talk's word passes where the reader reads its section.
-    consoleEvent: (event) => event.name === "deploy" || event.name === SIDEBAR_COUNTS_WORD || event.name === SENDERS_WORD || event.name === USAGE_WORD || event.name === BUNDLES_WORD || talks.has(event.name),
+    // (docs/web.md, 「Screens a unit brings」). The word that a goal moved carries nothing, and each reader reads the
+    // goals they view again on it. A talk's word passes where the reader reads its section.
+    consoleEvent: (event) => event.name === "deploy" || event.name === SIDEBAR_COUNTS_WORD || event.name === SENDERS_WORD || event.name === USAGE_WORD || event.name === BUNDLES_WORD || event.name === TODO_GOALS_WORD || talks.has(event.name),
     // bmo-job's and the agency's events are the deployment's running, which a member's stream carries none of.
     ...(briefings ? voiceOnly(rooms, reads) : { units: false }),
     derived: () => (frame) => {

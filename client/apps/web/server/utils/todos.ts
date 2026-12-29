@@ -507,6 +507,7 @@ function itemOf(
 
   return {
     id: item.id,
+    account: item.account ?? null,
     title: item.title,
     instruction: item.brief,
     goal: item.goal,

@@ -4162,6 +4162,10 @@ job:
     hold_takes_no_after: "Simply putting on hold can't name an item to resume after."
     impact_unread: "The impact grounds don't read as a single JSON object."
     instruction_size: A task instruction must be 1 to 30000 characters.
+    goal_done: "A done goal takes no new job"
+    not_in_goal: "The goal does not concern this repository"
+    placed_by_person: "A person placed it there"
+    unknown_goal: "That goal has been deleted"
     item_absent: No such item.
     item_closed_already: "The item is already finished, so the note wouldn't reach anyone."
     item_frozen: "This value can't be changed because the running Job read it when it started.\nStop the Job to change it."

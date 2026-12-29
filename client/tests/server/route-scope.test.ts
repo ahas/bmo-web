@@ -120,9 +120,11 @@ function opens(route: Route): boolean {
   if (route.method === "GET" && route.path === "/api/supervisors") return true;
   // The TODO board of the member's own items is every login's, narrowed by its routes (docs/web.md, the TODO panel's
   // section); an item's own read answers as absent where it is not theirs.
-  if (route.method === "GET" && /^\/api\/todos(?:\/(?:rows|items|testbed|model-plan|standing-notes|checks|held))?$/.test(route.path)) return true;
+  if (route.method === "GET" && /^\/api\/todos(?:\/(?:rows|items|testbed|model-plan|standing-notes|checks|held|goals|goal-repositories))?$/.test(route.path)) return true;
   // Marking their own items' checks done at once is every login's too, narrowed by its route.
   if (route.method === "POST" && route.path === "/api/todos/checks") return true;
+  // Setting a goal of their own is every login's, and so is moving items, each judged by bmo-job for the person.
+  if (route.method === "POST" && /^\/api\/todos\/goals(?:\/moves)?$/.test(route.path)) return true;
   // A job's questions are every login's, narrowed by their routes to the ones put to the login's own account (docs/web.md,
   // 「A question naming the account that answers it is that account's alone」).
   if (["GET", "POST"].includes(route.method) && /^\/api\/(questions(?:\/[^/]+)?|question-pause)$/.test(route.path)) return true;
@@ -145,6 +147,36 @@ describe("a console route as another user meets it", () => {
 
     for (const route of routes) {
       expect({ route: route.file, status: await answer(route) }).toEqual({ route: route.file, status: opens(route) ? 200 : 404 });
+    }
+  });
+
+  // docs/web.md, the TODO panel's section: a member without the live section changes and deletes their own goals alone.
+  test("a member without the live section reaches their own goal and no other", async () => {
+    const jobs = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch(request) {
+        const id = new URL(request.url).pathname.split("/").at(-1)!;
+        const account = { "goal-own": 2, "goal-other": 3 }[id];
+
+        if (account === undefined) return Response.json({ code: "not-found", error: "no such goal" }, { status: 404 });
+
+        return Response.json({ id, account, scope: null, title: "A goal", why: "", dueAt: null, state: "planned", position: 1, repositories: [], progress: { done: 0, total: 0 } });
+      }
+    });
+
+    process.env.JOB_ADDRESS = `http://127.0.0.1:${jobs.port}`;
+    session = { user: { name: "member", id: 2 }, sid: "bmo.sid=member", administrator: false };
+
+    try {
+      for (const method of ["PATCH", "DELETE"]) {
+        for (const [id, status] of [["goal-own", 200], ["goal-other", 404], ["goal-absent", 404]] as const) {
+          expect({ method, id, status: await answer({ file: "todos/goals/[goal]", method, path: `/api/todos/goals/${id}` }) }).toEqual({ method, id, status });
+        }
+      }
+    } finally {
+      delete process.env.JOB_ADDRESS;
+      await jobs.stop(true);
     }
   });
 

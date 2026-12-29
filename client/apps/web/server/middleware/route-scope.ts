@@ -6,6 +6,7 @@ import { agency, agencyCall, rowIsOwn } from "../utils/agency";
 import { relayedRest } from "../utils/bundle-relay";
 import { job, jobCall } from "../utils/job";
 import { itemOfAccount } from "../utils/todo-reach";
+import { readTodoGoal } from "../utils/todo-goals";
 import { filedAccount } from "../utils/agent-ownership";
 import { readSupervisors } from "../utils/axes";
 import { notAdministrator, signedInOf } from "../utils/accounts";
@@ -185,7 +186,7 @@ const QUESTION_ROUTES = /^\/api\/(questions(?:\/[^/]+)?|question-pause)$/;
 // Whether a member's TODO read stands on their own items: the board and its lines, narrowed by their routes, and an item
 // whose `account` label names the reader, with what it holds.
 async function ownTodoRead(path: string, reader: number): Promise<boolean> {
-  if (/^\/api\/todos(?:\/(?:rows|items|testbed|model-plan|standing-notes|checks|held))?$/.test(path)) return true;
+  if (/^\/api\/todos(?:\/(?:rows|items|testbed|model-plan|standing-notes|checks|held|goals|goal-repositories))?$/.test(path)) return true;
 
   return await itemOfReader(Number(/^\/api\/todos\/(\d+)(?:\/.*)?$/.exec(path)?.[1]), reader);
 }
@@ -195,11 +196,18 @@ async function ownTodoRead(path: string, reader: number): Promise<boolean> {
 // its worker and its model stay the readers' of the live section.
 const MEMBER_TODO_ACTIONS = new Set(["approve", "drop", "resolve", "append", "unappend", "hold", "release", "stop", "checked"]);
 
-// Whether a member's TODO write stands on an item of their own: an act of those on it, or its talk; or marks checks done
-// at once, which that route narrows to the member's own.
+// Whether a member's TODO write stands on their own: an act of those on an item of theirs, or its talk; a change or the
+// deletion of a goal of theirs; or marks checks done at once, which that route narrows to the member's own, sets a goal,
+// which joins their own list, or moves items between goals, where bmo-job judges each item for them.
 async function ownTodoWrite(event: H3Event, path: string, reader: number): Promise<boolean> {
+  const goal = /^\/api\/todos\/goals\/([^/]+)$/.exec(path)?.[1];
+
+  if (goal !== undefined && (event.method === "PATCH" || event.method === "DELETE")) {
+    return (await readTodoGoal(decodeURIComponent(goal)))?.account === reader;
+  }
+
   if (event.method !== "POST") return false;
-  if (path === "/api/todos/checks") return true;
+  if (["/api/todos/checks", "/api/todos/goals", "/api/todos/goals/moves"].includes(path)) return true;
 
   if (path === "/api/todos") {
     const body =

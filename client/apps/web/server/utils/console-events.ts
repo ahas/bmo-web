@@ -13,6 +13,9 @@ export interface ConsoleEvent {
  * is the one the account behind the number registers now (`docs/web.md`, 「Profile photos」). */
 export const SENDERS_WORD = "senders";
 
+/** The console's word that a goal of the queue moved, which every tab hears and reads its own goals again on. */
+export const TODO_GOALS_WORD = "todo-goals";
+
 const listeners = new Set<(event: ConsoleEvent) => void>();
 
 export function publishConsoleEvent(name: string, data: unknown): void {

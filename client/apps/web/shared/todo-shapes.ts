@@ -364,8 +364,31 @@ export interface TodoWord {
 
 // One piece of work the owner is owed, as bmo-job keeps it. An item says three things of itself — the words it was
 // asked in, what stands around the work and what the work is to reach — and each travels with its row.
+/** A goal of an account's list, as the queue's headings stand on it. `dueAt` is in epoch milliseconds. */
+export interface TodoGoal {
+  id: string;
+  account: number;
+  title: string;
+  why: string;
+  dueAt: number | null;
+  state: "planned" | "active" | "done";
+  position: number;
+  // The repositories it concerns; none means all of them.
+  repositories: string[];
+  progress: { done: number; total: number };
+}
+
+/** One item a move to a goal left where it stood, and why, in the pack's words. */
+export interface TodoGoalMoveRefusal {
+  id: number;
+  code: string;
+  error: string;
+}
+
 export interface TodoItem {
   id: number;
+  // The account whose goals the item may stand under; null for work of no account.
+  account: number | null;
   title: string;
   // The item's brief: the one text of a row raised before the three below were fields, in the original a job
   // reads. Empty on a row raised after, which writes no brief.

@@ -1331,6 +1331,7 @@ todo:
     agent_change_failed: エージェントを変更できませんでした。
     job_runs_on: "{agent} エージェントで実行中の Job (#{job}) があるため変更できません。\nJob を停止すると変更できます。"
   action:
+    details: "詳細"
     workspace_merge: "マージ"
     workspace_clean: "整理"
     workspace_diff: "変更内容を表示"
@@ -1363,11 +1364,11 @@ todo:
     notices_on: 通知をオン
     job_log: Job ログ
   aria:
+    item_details: "詳細情報"
     filter: TODO フィルター
     filter_of: "{name} フィルター"
     filters_set: "フィルター {n} 個"
     item_body: 項目の内容
-    item_form: 承認欄
     item_control: 項目の制御
     item_view: 項目を表示
     item_worker: この項目のリポジトリ
@@ -1487,12 +1488,10 @@ todo:
     held_stop: 停止
     held_stopping: 停止中
     item_head: "#{id} {title}"
-    job_ended_at: "終了 {time}"
     job_looping: "何も変更しないまま同じ検査が {runs} 回失敗"
     job_looping_changed: "チェックアウトの最終変更 {time}"
     job_looping_failed: "直近の実行で {failed} 件失敗"
     job_stalled: 進捗なし
-    job_started_at: "開始 {time}"
     job_wait_answer: 回答を待っています
     job_wait_answer_parked: チェックアウトを手放して回答を待っています
     job_wait_background: 自分が残した作業の終わりを待っています
@@ -1597,6 +1596,7 @@ todo:
     head_tools: "ツール"
     head_total: "合計時間"
     head_worked: "実行"
+    answers_needed: "要回答 {n}"
     stop_reason: 停止理由
     hold_reason: 保留理由
     drop_reason: 破棄理由
@@ -1614,8 +1614,6 @@ todo:
     task_done: 完了
     task_pending: 待機
     task_running: 実行中
-    time_attempts: "{n} 回実行"
-    time_total: "合計 {time}"
     unassigned_builtin: 割り当てなし (空の作業フォルダー)
     unfinished_open: 未決事項
     unfinished_remaining: 未決事項あり
@@ -1674,7 +1672,6 @@ todo:
     workspace_diff_cut: "変更内容が長いため、最初の部分だけを表示します。"
     workspace_overlap: "{repository} で項目 #{item} も同じファイルを変更しています:"
     workspace_clash: "{repository} で項目 #{item} とマージの競合があります:"
-    approvals_loading: 承認履歴を読み込み中…
     deploy_hold_after: "{items} が終わるとデプロイ"
     deploy_hold_jobs: "Job {n} 個が終わるとデプロイ"
     deploy_hold_jobs_unread: Job 一覧を読み込めません
@@ -1699,7 +1696,6 @@ todo:
     notes_loading: 追加指示を読み込み中…
     order_loading: 指示を読み込み中…
     paused_suffix: 一時停止
-    running_attempt: "{n} 回目を実行中"
     talk_loading: 会話を読み込み中…
     unreadable: 読み込めません
   title:
@@ -1712,7 +1708,6 @@ todo:
     job_record: Job 記録
     notes: 追加指示
     questions: Job の質問
-    run_log: 実行履歴
 account:
   title:
     login: ログイン情報

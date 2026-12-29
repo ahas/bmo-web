@@ -23,132 +23,92 @@
       <!-- Where the tabs stand as one row, the head, the row and the tab shown are one scroll whose row holds to its top,
            and the scroll is the size container the talk takes its height from (docs/web.md, the TODO modal). -->
       <div class="flex h-full min-h-0 flex-col" :class="twoColumns ? '' : 'overflow-y-auto overscroll-contain [container-type:size]'">
-        <!-- The document's head (docs/web.md, the TODO modal), in rows: the number and the title on one row at the top
-             with the create button before the close; then the state chip and the question badge on a row of their own
-             under the title; then what the item waits for; and last the item's facts, the run log's line over one
-             wrapping line of the approval line's names and values and the assignment's. The narrow sheet, which has
-             one column, stands the approval line alone there, and the assignment heads the manage tab. -->
-        <div class="flex shrink-0 flex-col gap-2 border-b border-default px-4 pt-2 pb-3">
-          <!-- The title takes the row's width and wraps onto as many lines as it needs; the buttons hold to the row's
-               top, so the close mark stays at the head's top right corner however tall the title grows. -->
-          <div class="flex min-w-0 items-start gap-2">
-            <!-- First in the source so the dialog opens with the focus on the close, which the row puts at its right end. -->
-            <span class="order-last inline-flex shrink-0">
-              <ShellClose size="sm" @close="void closeGuard.leave()" />
-            </span>
+        <!-- The document's head (docs/web.md, the TODO modal), in three lines: the number and the title with the create
+             button, the details button and the close; the state, the answer it needs and the facts that are looked at
+             often; and what the item waits for. Everything else of the item stands behind the details button. -->
+        <div class="shrink-0 border-b border-default">
+          <div class="flex flex-col gap-2 px-4 pt-3 pb-3">
+            <!-- The title takes the row's width and wraps onto as many lines as it needs; the buttons hold to the row's
+                 top, so the close mark stays at the head's top right corner however tall the title grows. -->
+            <div class="flex min-w-0 items-start gap-1">
+              <!-- First in the source so the dialog opens with the focus on the close, which the row puts at its right end. -->
+              <span class="order-last inline-flex shrink-0">
+                <ShellClose size="sm" @close="void closeGuard.leave()" />
+              </span>
 
-            <!-- The title a job filed in a worker's language is read in the reader's own, its line over the number and
-                 the title putting the title as filed back (docs/web.md, 「The original, and its translation in its
-                 place」). -->
-            <div class="min-w-0 grow basis-1/2 self-center">
-              <TranslatedText :text="openedItem?.title ?? ''">
-                <template #default="{ text }">
-                  <div class="flex min-w-0 items-baseline gap-2">
-                    <span class="shrink-0 text-sm tabular-nums text-muted">#{{ openedItem?.id }}</span>
-                    <h2 class="min-w-0 flex-1 text-xl font-semibold break-words text-highlighted">{{ text }}</h2>
-                  </div>
-                </template>
-              </TranslatedText>
-            </div>
-
-            <!-- The dialog's one add, a new item raised out of the unfinished note, belongs to this row and stands just
-                 before the close mark at the row's own button size (docs/web.md, the add that belongs to a row). -->
-            <UTheme v-if="openedItem !== null && openedItem.unfinished !== null" :props="ROW_BUTTONS">
-              <CreateButton contained class="shrink-0" :label="$t('todo.action.create_item')" @click="startRaise(openedItem.id)" />
-            </UTheme>
-          </div>
-
-          <!-- The item's state on a row of its own under the title, the chip first and the question badge beside it,
-               left at the head's left edge at every width (docs/web.md, the TODO modal): the chip says what the item
-               is now, and the rows under it say what holds it, so it stands above them. -->
-          <div v-if="openedItem !== null" class="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-            <!-- Where a job of the item stands to be read, its state is pressed for that job's log, as the line's job log
-                 entry is (docs/web.md, the TODO panel): a chip like the state it stands for, among the chips beside
-                 it. -->
-            <UTooltip v-if="administrator && jobLogStands(openedItem.place)" :text="$t('todo.action.job_log')">
-              <ChipButton
-                :color="stateColour(openedItem)"
-                :icon="stateIcon(openedItem)"
-                :ui="{ leadingIcon: stateIconClass(openedItem) }"
-                :label="stateLabel($t, openedItem)"
-                data-item-state-log
-                @click="emit('log', openedItem)"
-              />
-            </UTooltip>
-            <UBadge v-else :color="stateColour(openedItem)" variant="subtle" size="sm" :icon="stateIcon(openedItem)" :ui="{ leadingIcon: stateIconClass(openedItem) }">
-              {{ stateLabel($t, openedItem) }}
-            </UBadge>
-
-            <!-- Its job waits on the owner's answer: pressed, the card it is answered on comes into view. -->
-            <TodoQuestionBadge :questions="waitingQuestions" @press="showQuestion" />
-          </div>
-
-          <!-- What its job under way waits for, on a line of its own under the head's state row, in the same words the row
-               says it, with every thing the wait stands on listed beneath: how far its runner says it has come, when its
-               log last grew, and how long it has stood (docs/web.md, the TODO panel's section). -->
-          <JobWaitLine v-if="openedItem !== null && jobWaits(openedItem.place.jobWaiting)" :item="openedItem" query="" detail />
-
-          <!-- A send standing without progress, or one failing the same check again over a checkout that did not
-               change, on a line of its own under the wait in the warning tone. -->
-          <JobStuckLine v-if="openedItem !== null && jobStuck(openedItem.place)" :item="openedItem" query="" detail />
-
-          <!-- What this item was set to wait for, on a line of its own under the head's state row (docs/web.md, the TODO
-               modal): one line per part of the condition, in the order whoever set it waiting wrote them, the item a part
-               names pressed opening that item, and the note left beside them as it was written. Its words are the
-               console's own, made from the parts the agency read off the labels (`#shared/queue-standing`), so the
-               label is never split here. -->
-          <dl v-if="openedWait !== null" class="flex flex-col gap-1 text-sm">
-            <div v-if="openedWait.lines.length > 0" class="flex min-w-0 gap-2">
-              <dt class="shrink-0 text-muted">{{ $t("todo.label.wait_condition") }}</dt>
-              <dd class="flex min-w-0 flex-col gap-1">
-                <p v-for="(one, place) in openedWait.lines" :key="place" class="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                  <UButton
-                    v-if="one.item !== null"
-                    size="sm"
-                    variant="link"
-                    class="min-w-0 p-0 text-left"
-                    :label="one.said"
-                    @click="void openWaited(one.item)"
-                  />
-                  <span v-else class="min-w-0 break-words text-highlighted">{{ one.said === "" ? one.form : one.said }}</span>
-                  <span v-if="one.item !== null" class="min-w-0 break-words text-muted">{{ one.form }}</span>
-                  <span v-if="one.come !== null" class="shrink-0 break-words text-muted">{{ one.come }}</span>
-                </p>
-              </dd>
-            </div>
-            <div v-if="openedWait.note !== null" class="flex min-w-0 gap-2">
-              <dt class="shrink-0 text-muted">{{ $t("todo.label.wait_note") }}</dt>
-              <dd class="min-w-0 break-words text-highlighted">{{ openedWait.note }}</dd>
-            </div>
-          </dl>
-
-          <!-- The item's facts as one head, each name beside its value with no box round any of them: how long it took,
-               across every run, the phases it was divided into and what the run went to inside them — or which run is
-               going, or that none has — with its figures and stamps never parted at a dot and the time record under
-               them; then one wrapping line of the approval line's pairs and, where the dialog has two columns, the
-               assignment's. -->
-          <div v-if="openedItem !== null" class="flex min-w-0 flex-col gap-2">
-            <div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                <dl class="flex min-w-0 items-center gap-2">
-                  <dt class="shrink-0 text-muted">{{ $t("todo.title.run_log") }}</dt>
-                  <dd v-if="jobRecordLine($t, ranItem ?? openedItem) !== null" class="min-w-0 text-muted">{{ jobRecordLine($t, ranItem ?? openedItem) }}</dd>
-                </dl>
-                <ItemRunFigures :job="lastJob" :running="jobGoingOn(openedItem.place.state)" :times="lastJobTimes" />
+              <!-- The title a job filed in a worker's language is read in the reader's own, its line over the number and
+                   the title putting the title as filed back (docs/web.md, 「The original, and its translation in its
+                   place」). -->
+              <div class="min-w-0 grow basis-1/2 self-center">
+                <TranslatedText :text="openedItem?.title ?? ''">
+                  <template #default="{ text }">
+                    <div class="flex min-w-0 items-baseline gap-2">
+                      <span class="shrink-0 text-sm tabular-nums text-muted">#{{ openedItem?.id }}</span>
+                      <h2 class="min-w-0 flex-1 text-xl font-semibold break-words text-highlighted">{{ text }}</h2>
+                    </div>
+                  </template>
+                </TranslatedText>
               </div>
-              <TodoTime :item="ranItem ?? openedItem" :figures="itemRuns?.figures ?? null" />
+
+              <!-- The dialog's one add, a new item raised out of the unfinished note, belongs to this row and stands before
+                   its other buttons at the row's own button size (docs/web.md, the add that belongs to a row). -->
+              <UTheme v-if="openedItem !== null && openedItem.unfinished !== null" :props="ROW_BUTTONS">
+                <CreateButton contained class="shrink-0" :label="$t('todo.action.create_item')" @click="startRaise(openedItem.id)" />
+              </UTheme>
+
+              <ItemHeadDetails
+                v-if="openedItem !== null"
+                :key="openedItem.id"
+                :item="openedItem"
+                :runs="headRuns!"
+                :approval="approvalLine"
+                :failure="approvalsFailure"
+                :wide="wideHead"
+                :worker-options="workerOptions"
+                :unassigned="UNASSIGNED"
+                :worker-path="workerNote(openedItem)"
+                :worker-busy="busy.has(busyKey(openedItem.id, 'worker'))"
+                @worker="(chosen: string) => assignWorker(openedItem!.id, chosen)"
+                @retry="loadApprovals(openedItem!.id)"
+              />
             </div>
 
-            <div class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1">
-              <TodoApprovalLine :cells="approvalLine" />
-              <TodoAssignFields v-if="twoColumns" v-bind="assignment" shape="line" @agent="(chosen: ItemAssignment) => void setAgent(openedItem!.id, chosen)" @worker="(chosen: string) => assignWorker(openedItem!.id, chosen)" />
+            <!-- The state chip first, the answer the item needs beside it, then the facts, which a narrow window
+                 stands on a row of their own. -->
+            <div v-if="openedItem !== null" class="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+              <!-- Where a job of the item stands to be read, its state is pressed for that job's log, as the line's job log
+                   entry is (docs/web.md, the TODO panel): a chip like the state it stands for, among the chips beside
+                   it. -->
+              <UTooltip v-if="administrator && jobLogStands(openedItem.place)" :text="$t('todo.action.job_log')">
+                <ChipButton
+                  :color="stateColour(openedItem)"
+                  :icon="stateIcon(openedItem)"
+                  :ui="{ leadingIcon: stateIconClass(openedItem) }"
+                  :label="stateLabel($t, openedItem)"
+                  data-item-state-log
+                  @click="emit('log', openedItem)"
+                />
+              </UTooltip>
+              <UBadge v-else :color="stateColour(openedItem)" variant="subtle" size="sm" :icon="stateIcon(openedItem)" :ui="{ leadingIcon: stateIconClass(openedItem) }">
+                {{ stateLabel($t, openedItem) }}
+              </UBadge>
+
+              <!-- Its job waits on the owner's answer: pressed, the card it is answered on comes into view. -->
+              <TodoQuestionBadge :questions="waitingQuestions" count @press="showQuestion" />
+
+              <ItemHeadFacts
+                class="w-full sm:ms-2 sm:w-auto"
+                :item="openedItem"
+                :runs="headRuns!"
+                :repository="repositoryName"
+                :wide="wideHead"
+                :agent-busy="busy.has(busyKey(openedItem.id, 'agent')) || busy.has(busyKey(openedItem.id, 'model'))"
+                @agent="(chosen: ItemAssignment) => void setAgent(openedItem!.id, chosen)"
+              />
             </div>
           </div>
-          <!-- The approval line stands on what was read; where the approvals could not be read it says so here. -->
-          <div v-if="openedItem !== null && approvalsFailure !== null" class="flex flex-wrap items-center gap-2 text-sm">
-            <p class="text-error">{{ approvalsFailure }}</p>
-            <UButton size="sm" color="neutral" variant="subtle" @click="loadApprovals(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
-          </div>
+
+          <ItemHeadStrip v-if="openedItem !== null" :key="openedItem.id" :item="openedItem" :wait="openedWait" @open="(id: number) => void openWaited(id)" />
         </div>
 
         <!-- The body is two parts, each a set of tabs: on the left the request's own words, which stand first and are
@@ -715,9 +675,6 @@
               </template>
 
               <template v-else-if="openedItem !== null">
-              <!-- Where the dialog is too narrow for the head to carry it, the item's assignment heads the manage tab. -->
-              <TodoAssignFields v-if="!twoColumns" v-bind="assignment" shape="pairs" @agent="(chosen: ItemAssignment) => void setAgent(openedItem!.id, chosen)" @worker="(chosen: string) => assignWorker(openedItem!.id, chosen)" />
-
               <!-- His decision on the row first — approving or throwing out a request, or moving
                    and taking back an approved one — then setting it aside, which is neither. -->
               <!-- A merged row is run by nobody, so nothing acts on it here: it is finished with the item
@@ -999,7 +956,6 @@ import {
 import { fromTodoLabel, noteStrands, sourcesOf } from "#shared/raised-from";
 import { waitingWords } from "#shared/queue-standing";
 import { UDrawer, UModal } from "#components";
-import { jobStuck, jobWaits } from "#shared/job-wait";
 import { jobGoingOn, jobLogStands } from "#shared/item-place";
 import { useAdministrator } from "~/domain/access";
 import { useAgentCatalogue } from "~/domain/catalogue";
@@ -1030,7 +986,6 @@ import {
   canTop,
   heldLine,
   noticesOffLine,
-  jobRecordLine,
   mergedLine,
   placeWordOf,
   setAside,
@@ -1142,21 +1097,19 @@ const approvalLine = computed<ApprovalCell[]>(() => {
   return approvalCells(t, item, approvalsLoading.value && approvals.value.length === 0 ? null : approvals.value, item.requester);
 });
 
-// What the open item's assignment is drawn from, in the head or at the top of the manage tab alike.
-const assignment = computed(() => {
-  const item = openedItem.value!;
+// The repository's name as the head says it: what its chooser shows, and none for an ended item that had none.
+const repositoryName = computed(() => {
+  const item = openedItem.value;
 
-  return {
-    item,
-    ranItem: ranItem.value,
-    workerOptions: workerOptions.value,
-    unassigned: UNASSIGNED,
-    workerPath: workerNote(item),
-    agentBusy: busy.value.has(busyKey(item.id, "agent")) || busy.value.has(busyKey(item.id, "model")),
-    workerBusy: busy.value.has(busyKey(item.id, "worker"))
-  };
+  if (item === null || (item.done && item.worker === null)) return null;
+
+  const value = item.worker ?? UNASSIGNED;
+
+  return workerOptions.value.find((one) => one.value === value)?.label ?? value;
 });
 
+// Whether the head has room for the model and for the details button's word.
+const wideHead = useNarrow("(min-width: 640px)");
 
 const route = useRoute();
 const router = useRouter();
@@ -1286,6 +1239,18 @@ const ranItem = computed<TodoItem | null>(() => {
 
   return item === null || runs === null ? null : { ...item, attempts: Math.max(1, runs.attempts), seconds: runs.seconds, ranOn: runs.ranOn ?? item.ranOn };
 });
+
+// What the head's figures are read from.
+const headRuns = computed(() =>
+  openedItem.value === null
+    ? null
+    : {
+        item: ranItem.value ?? openedItem.value,
+        lastJob: lastJob.value,
+        lastJobTimes: lastJobTimes.value,
+        figures: itemRuns.value === null ? undefined : itemRuns.value.figures
+      }
+);
 
 // The dialog standing, as the thing that opens it and the thing that closes it. Closing goes
 // through the panel's own toggle, the one the row's press uses, so what the address carries and

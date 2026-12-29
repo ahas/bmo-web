@@ -1331,6 +1331,7 @@ todo:
     agent_change_failed: 无法更改智能体。
     job_runs_on: "{agent} 智能体上有正在运行的 Job（#{job}），无法更改。\n停止该 Job 后即可更改。"
   action:
+    details: "详情"
     workspace_merge: "合并"
     workspace_clean: "清理"
     workspace_diff: "查看更改"
@@ -1363,11 +1364,11 @@ todo:
     notices_on: 开启通知
     job_log: Job 日志
   aria:
+    item_details: "详细信息"
     filter: TODO 筛选
     filter_of: "{name} 筛选"
     filters_set: "{n} 个筛选"
     item_body: 条目内容
-    item_form: 审批栏
     item_control: 条目控制
     item_view: 查看条目
     item_worker: 此条目的仓库
@@ -1487,12 +1488,10 @@ todo:
     held_stop: 停止
     held_stopping: 正在停止
     item_head: "#{id} {title}"
-    job_ended_at: "结束 {time}"
     job_looping: "未作任何修改，同一检查已失败 {runs} 次"
     job_looping_changed: "检出副本最后变更于 {time}"
     job_looping_failed: "最近一次运行失败 {failed} 项"
     job_stalled: 没有进展
-    job_started_at: "开始 {time}"
     job_wait_answer: 正在等待答复
     job_wait_answer_parked: 已释放检出副本，正在等待答复
     job_wait_background: 正在等待自己留下的任务结束
@@ -1597,6 +1596,7 @@ todo:
     head_tools: "工具"
     head_total: "总时间"
     head_worked: "运行"
+    answers_needed: "需答复 {n}"
     stop_reason: 停止原因
     hold_reason: 暂缓原因
     drop_reason: 丢弃原因
@@ -1614,8 +1614,6 @@ todo:
     task_done: 完成
     task_pending: 等待
     task_running: 运行中
-    time_attempts: "运行 {n} 次"
-    time_total: "共 {time}"
     unassigned_builtin: 未分配（空的工作文件夹）
     unfinished_open: 待决事项
     unfinished_remaining: 仍有待决事项
@@ -1674,7 +1672,6 @@ todo:
     workspace_diff_cut: "更改内容较长，仅显示前面部分。"
     workspace_overlap: "条目 #{item} 也在 {repository} 中修改相同的文件："
     workspace_clash: "在 {repository} 中与条目 #{item} 合并会冲突："
-    approvals_loading: 正在加载审批记录…
     deploy_hold_after: "{items} 结束后部署"
     deploy_hold_jobs: "{n} 个 Job 结束后部署"
     deploy_hold_jobs_unread: 无法读取 Job 列表
@@ -1699,7 +1696,6 @@ todo:
     notes_loading: 正在加载追加指示…
     order_loading: 正在加载指示…
     paused_suffix: 已暂停
-    running_attempt: "正在第 {n} 次运行"
     talk_loading: 正在加载对话…
     unreadable: 无法读取
   title:
@@ -1712,7 +1708,6 @@ todo:
     job_record: Job 记录
     notes: 追加指示
     questions: Job 的问题
-    run_log: 运行记录
 account:
   title:
     login: 登录信息

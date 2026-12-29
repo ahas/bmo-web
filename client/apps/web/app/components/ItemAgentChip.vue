@@ -4,10 +4,9 @@
        running that model is free. A chooser grouped by role offers under each role the models its agents switched on
        run, then those agents, each with its road, and no automatic choice: a job runs on what its item names. Where the
        item is not finished the pick is handed up to be saved at once. While a job of the item is under way it stands the
-       agent that job runs on, read and not chosen: the job keeps what it was launched with until it is stopped. -->
-  <HintTip v-if="running !== null" :text="$t('todo.label.agent_job_running')">
-    <UBadge color="neutral" variant="outline" size="sm" icon="i-material-symbols-lock-outline">{{ running }}</UBadge>
-  </HintTip>
+       agent that job runs on, read and not chosen: the job keeps what it was launched with until it is stopped. It
+       stands as words among the item window's facts, the chooser with no edge until it is reached. -->
+  <HintTip v-if="running !== null" :text="$t('todo.label.agent_job_running')" class="min-w-0 wrap-anywhere">{{ running }}</HintTip>
   <ChoiceSelect
     v-else-if="props.editable"
     :model-value="chosen"
@@ -15,6 +14,7 @@
     :placeholder="$t('todo.label.agent_unnamed')"
     value-key="value"
     size="sm"
+    variant="ghost"
     class="max-w-full"
     :loading="props.busy || reading"
     :disabled="props.busy"
@@ -24,7 +24,7 @@
     @update:model-value="pick"
     @update:open="(open: boolean) => open && void read()"
   />
-  <UBadge v-else color="neutral" variant="outline" size="sm">{{ shown }}</UBadge>
+  <span v-else class="min-w-0 wrap-anywhere">{{ shown }}</span>
 </template>
 
 <script setup lang="ts">

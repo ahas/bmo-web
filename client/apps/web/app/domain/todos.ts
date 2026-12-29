@@ -825,30 +825,6 @@ export function boardAmong(board: TodoBoard, order: readonly number[], dragged: 
   };
 }
 
-// How long the item took, as the block beside its account reads it: the whole of the time, how
-// many runs went into it, and the bars that break it down.
-export interface TodoTime {
-  total: string;
-  attempts: string | null;
-}
-
-// How long the item took and what the time went to, for the block that stands under the
-// account of it. An item no run has finished has none of this — a nought would read as work
-// that took no time — and an item whose runs are older than the keeping of spans has the total
-// with no bar under it, which is an answer of its own.
-export function todoTimeline(t: Translate, item: TodoItem): TodoTime | null {
-  if (item.seconds === null) {
-    return null;
-  }
-
-  return {
-    total: t("todo.label.time_total", { time: spanClock(t, item.seconds) }),
-    // Every run of the item is in that total, the ones that failed included, so a total made of
-    // more than one says how many it is made of.
-    attempts: item.attempts > 1 ? t("todo.label.time_attempts", { n: item.attempts }) : null
-  };
-}
-
 // One thing said in the conversation an item was filed from: which side said it, where the words
 // came from, and the words.
 export interface InstructionEntry {
@@ -933,17 +909,6 @@ export function readableSource(source: string): string {
   return source.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, (stamp) =>
     formatStamp(toUnixSeconds(Date.parse(stamp)))
   );
-}
-
-// What the job record says where the time bars have nothing to draw yet: the run that is going,
-// counted among the runs, or that no job has run at all. A place that stays blank says nothing,
-// and the reader cannot tell a record that is empty from one that failed to load.
-export function jobRecordLine(t: Translate, item: TodoItem): string | null {
-  if (jobGoingOn(item.place.state)) {
-    return t("todo.status.running_attempt", { n: item.attempts });
-  }
-
-  return item.seconds === null ? t("todo.status.no_job_yet") : null;
 }
 
 /** One pair of an item's approval line, as the modal's head stands it. */

@@ -1331,6 +1331,7 @@ todo:
     agent_change_failed: "Couldn't change the agent."
     job_runs_on: "A Job (#{job}) is running on the {agent} agent, so it can't be changed.\nStop the Job to change it."
   action:
+    details: "Details"
     workspace_merge: "Merge"
     workspace_clean: "Clean up"
     workspace_diff: "Show changes"
@@ -1363,11 +1364,11 @@ todo:
     notices_on: Turn on notices
     job_log: Job log
   aria:
+    item_details: "Details"
     filter: TODO filter
     filter_of: "{name} filter"
     filters_set: "{n} filters"
     item_body: Item content
-    item_form: Approval box
     item_control: Item control
     item_view: Item view
     item_worker: Repository for this item
@@ -1487,12 +1488,10 @@ todo:
     held_stop: Stopped
     held_stopping: Stopping
     item_head: "#{id} {title}"
-    job_ended_at: "Ended {time}"
     job_looping: "The same check failed {runs} times with nothing changed"
     job_looping_changed: "checkout last changed {time}"
     job_looping_failed: "last run failed {failed}"
     job_stalled: No progress
-    job_started_at: "Started {time}"
     job_wait_answer: Waiting for an answer
     job_wait_answer_parked: Waiting for an answer, its checkout let go
     job_wait_background: Waiting for the work it left running
@@ -1597,6 +1596,7 @@ todo:
     head_tools: "Tool calls"
     head_total: "Total time"
     head_worked: "Worked"
+    answers_needed: "{n} to answer"
     stop_reason: Stop reason
     hold_reason: Reason for putting on hold
     drop_reason: Reason for discarding
@@ -1614,8 +1614,6 @@ todo:
     task_done: Done
     task_pending: Waiting
     task_running: Running
-    time_attempts: "Run {n} times"
-    time_total: "Total {time}"
     unassigned_builtin: Not assigned (empty work folder)
     unfinished_open: Open issues
     unfinished_remaining: Open issues remain
@@ -1670,7 +1668,6 @@ todo:
     workspace_diff_cut: "The changes are long, so only the first part is shown."
     workspace_overlap: "Item #{item} changes the same files in {repository}:"
     workspace_clash: "Merging with item #{item} conflicts in {repository}:"
-    approvals_loading: Loading approval history…
     deploy_hold_after: "Goes out after {items} end"
     deploy_hold_jobs: "Goes out after {n} Jobs end"
     deploy_hold_jobs_unread: "Couldn't read the Job list"
@@ -1695,7 +1692,6 @@ todo:
     notes_loading: Loading added instructions…
     order_loading: Loading instructions…
     paused_suffix: Paused
-    running_attempt: "Running attempt {n}"
     talk_loading: Loading conversation…
     unreadable: "Couldn't read"
   title:
@@ -1708,7 +1704,6 @@ todo:
     job_record: Jobs
     notes: Added instructions
     questions: "Job's questions"
-    run_log: Run history
 account:
   title:
     login: Sign-in details

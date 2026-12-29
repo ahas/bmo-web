@@ -1342,6 +1342,7 @@ todo:
     agent_change_failed: 에이전트를 바꾸지 못했습니다.
     job_runs_on: "{agent} 에이전트로 실행 중인 Job(#{job})이 있어 바꿀 수 없습니다.\nJob을 중지한 뒤 바꿀 수 있습니다."
   action:
+    details: "상세"
     workspace_merge: "병합"
     workspace_clean: "정리"
     workspace_diff: "변경 내용 보기"
@@ -1374,11 +1375,11 @@ todo:
     notices_on: 알림 켜기
     job_log: Job 로그
   aria:
+    item_details: "상세 정보"
     filter: TODO 필터
     filter_of: "{name} 필터"
     filters_set: "필터 {n}개"
     item_body: 항목 내용
-    item_form: 결재란
     item_control: 항목 제어
     item_view: 항목 보기
     item_worker: 이 항목의 저장소
@@ -1496,12 +1497,10 @@ todo:
     held_stop: 중지
     held_stopping: 중지 중
     item_head: "#{id} {title}"
-    job_ended_at: "끝 {time}"
     job_looping: "수정 없이 같은 검사 {runs}번 연속 실패"
     job_looping_changed: "체크아웃 마지막 변경 {time}"
     job_looping_failed: "마지막 실행 {failed}개 실패"
     job_stalled: 진행 없음
-    job_started_at: "시작 {time}"
     job_wait_answer: 답변 대기 중
     job_wait_answer_parked: 체크아웃 반납 후 답변 대기 중
     job_wait_background: 남은 작업 완료 대기 중
@@ -1606,6 +1605,7 @@ todo:
     head_tools: "툴"
     head_total: "총 시간"
     head_worked: "실행"
+    answers_needed: "답변 필요 {n}"
     stop_reason: 중지 사유
     hold_reason: 보류 사유
     drop_reason: 폐기 사유
@@ -1623,8 +1623,6 @@ todo:
     task_done: 완료
     task_pending: 대기
     task_running: 실행 중
-    time_attempts: "{n}번 실행"
-    time_total: "총 {time}"
     unassigned_builtin: 배정 없음 (빈 작업 폴더)
     unfinished_open: 미결
     unfinished_remaining: 미결 남음
@@ -1679,7 +1677,6 @@ todo:
     workspace_diff_cut: "변경 내용이 길어 앞부분만 보여 줍니다."
     workspace_overlap: "{repository}에서 #{item} 항목도 같은 파일을 수정 중입니다:"
     workspace_clash: "{repository}에서 #{item} 항목과 병합 충돌이 납니다:"
-    approvals_loading: 결재 기록 불러오는 중…
     deploy_hold_after: "{items} 종료 후 배포"
     deploy_hold_jobs: "Job {n}개 종료 후 배포"
     deploy_hold_jobs_unread: Job 목록을 불러오지 못함
@@ -1704,7 +1701,6 @@ todo:
     notes_loading: 추가 지시 불러오는 중…
     order_loading: 지시 불러오는 중…
     paused_suffix: 일시정지
-    running_attempt: "{n}번째 실행 중"
     talk_loading: 대화 불러오는 중…
     unreadable: 불러오지 못함
   title:
@@ -1717,7 +1713,6 @@ todo:
     job_record: Job 기록
     notes: 추가 지시
     questions: Job의 질문
-    run_log: 실행 기록
 
 account:
   title:

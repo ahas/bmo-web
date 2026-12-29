@@ -61,7 +61,6 @@ import {
   conditionQuery,
   conditionsOf,
   NO_CONDITIONS,
-  todoTimeline,
   todoSummary,
   todoFilters,
   unfinishedLabel,
@@ -76,7 +75,6 @@ import {
   waitingMoment,
   PLACE_CODES,
   placeFace,
-  jobRecordLine,
   readableSource,
 } from "../../../apps/web/app/domain/todos";
 import { todoModelPlan } from "../../../apps/web/app/domain/todo-models";
@@ -1560,32 +1558,6 @@ describe("an item merged into another", () => {
   });
 });
 
-describe("how long an item's work took, in the block beside its account", () => {
-
-  function timeline(over: Partial<TodoItem> = {}) {
-    return todoTimeline(wording, item(1, { seconds: 2000, ...over }));
-  }
-
-  // The total of the item below, 2000 seconds, as its block says it.
-  const total = wording("todo.label.time_total", { time: wording("common.label.minutes_seconds", { m: "33", s: "20" }) });
-
-  test("is the whole of it, and how many runs went into it once there is more than one", () => {
-    expect(timeline()?.total).toBe(total);
-    expect(timeline()?.attempts).toBeNull();
-    expect(timeline({ attempts: 3 })?.attempts).toBe(wording("todo.label.time_attempts", { n: "3" }));
-  });
-
-  test("is nothing at all for an item no run has finished", () => {
-    expect(todoTimeline(wording, item(1))).toBeNull();
-  });
-
-  test("reads a length of time the way the script's own --show reads it", () => {
-    // One item, one figure: an evening-long item that read 184 minutes 3 seconds here and 3 hours 4 minutes there
-    // was two answers to the same question.
-    expect(todoTimeline(wording, item(1, { seconds: 11_043 }))?.total).toBe(wording("todo.label.time_total", { time: wording("common.label.hours_minutes", { h: "3", m: "4" }) }));
-  });
-});
-
 // The dialog lays an instruction older than the item's three texts out part by part, as it was written: labelled
 // blocks, each fenced as `text` (docs/web.md, the TODO panel's section).
 describe("the parts of an item's instruction", () => {
@@ -1690,12 +1662,6 @@ describe("the approval line and the job record of an opened item", () => {
     expect(cells(item(3), [])[1]).toEqual({ key: "approve", who: wording("todo.label.approved"), at: null, tone: "quiet" });
     expect(cells(item(4, { approved: false, awaitingApproval: false }), [])[1]?.who).toBe(wording("todo.label.opened_unattended"));
     expect(cells(item(5), [{ ...approval, caller: null }])[1]?.who).toBe(wording("todo.label.approval_no_caller"));
-  });
-
-  test("say which run is going, that none has run, or nothing where the bars speak", () => {
-    expect(jobRecordLine(wording, item(1, { place: place(1, "working"), attempts: 2 }))).toBe(wording("todo.status.running_attempt", { n: "2" }));
-    expect(jobRecordLine(wording, item(1))).toBe(wording("todo.status.no_job_yet"));
-    expect(jobRecordLine(wording, item(1, { attempts: 1, seconds: 90 }))).toBeNull();
   });
 });
 

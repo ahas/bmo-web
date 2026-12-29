@@ -1201,7 +1201,7 @@ const ROW_VERBS: Record<RowVerb, { label: string; icon: string }> = {
 // so nothing the list draws reads the menu, and opening it, closing it or asking it over another row draws no row
 // again (docs/web.md, 「Floating things」).
 const menuSurface = useTemplateRef<HTMLElement>("menuSurface");
-const pointMenu = useTemplateRef<{ openAt: (acts: ContextMenuItem[][], at: { x: number; y: number }) => void }>("rowMenu");
+const pointMenu = useTemplateRef<{ openAt: (acts: ContextMenuItem[][], at: { x: number; y: number }) => void }>("pointMenu");
 
 // A right press over the list, or the held finger's: never the browser's own menu, and the row's menu where the
 // press landed on a row something can be done to. A press over no row opens none, nor does a finger resting on a

@@ -7152,7 +7152,7 @@ five seconds.
   band. Its rows stand under the screen's groups, and those under none under one heading the screen names; a group
   folds, the fold and the view kept per queue in the browser, and a search unfolds them all. A drag reorders the
   queue within one group. The screen's own acts stand at the head, in a group's menu and at the end of a row's menu.
-  It reads `GET /api/todos?queue=` and `GET /api/todos/rows?queue=`, where an item's group is its `group` label.
+  It reads `GET /api/todos?queue=` and `GET /api/todos/rows?queue=`, where an item's group is its `goal` label.
 - **A screen a unit brings may borrow the notices tab** under the key `bmo-console-notices` (bmo-ui's
   `docs/console-bundles.md`): the questions and checks the screen hands it and the held items of its queue
   (`GET /api/todos/held?queue=`), with no system notice. Its read and important marks are kept under the screen's own

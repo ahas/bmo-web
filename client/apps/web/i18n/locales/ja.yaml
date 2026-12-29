@@ -2607,6 +2607,12 @@ guide:
     road_local: ローカルAI
     road_local_line: OpenAI互換のアドレス
     road_local_member_line: "自分のPCから届くOpenAI互換アドレス"
+    default_supervisor: "スーパーバイザー"
+    persona_none: "なし"
+    persona_none_line: "特別な性格はなく、淡々と話します。"
+    persona_own: "自分で書く"
+    persona_own_line: "話し方と性格を文章で指定します。"
+    persona_text: "ペルソナ"
   action:
     next: 次へ
     back: 戻る
@@ -2619,6 +2625,12 @@ guide:
     send: 送信
     open_room: ルームを開く
     done: 完了
+    make: "作成"
+    make_default: "既定値で作成"
+    greet: "あいさつを聞く"
+    retry: "再試行"
+    connect_other: "別の供給を接続"
+    make_supervisor: "スーパーバイザーを作成"
   status:
     loading: はじめにを読み込み中…
     testing: 接続をテスト中…
@@ -2659,6 +2671,9 @@ guide:
     reason_withheld: "組織が個人のローカルAIを許可していません。"
     reason_no_pc: "ローカルAIは自分のPCから接続します。\n先に自分のPCを接続してください。"
     reason_unreachable: "自分のPCからこのアドレスに届きませんでした。\nPCが起動していてローカルAIが動いているか確認してください。"
+    persona_example: "例：落ち着いた丁寧語で、結論から短く話します。"
+    supervisor_missing: "スーパーバイザーがまだありません。作成すると、ルーム、メッセンジャー、予約した作業が動きます。"
+    supervisor_preparing: "管理者がスーパーバイザーを準備しています。"
   error:
     draft_incomplete: "先に名前とモデルを選んでください。"
     greeting_closed: "現在このモデルに接続できるログインがありません。プロバイダーを接続してからもう一度お試しください。"

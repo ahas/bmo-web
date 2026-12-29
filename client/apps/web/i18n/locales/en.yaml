@@ -2597,6 +2597,12 @@ guide:
     road_local: Local AI
     road_local_line: OpenAI-compatible address
     road_local_member_line: "An OpenAI-compatible address your PC reaches"
+    default_supervisor: "Supervisor"
+    persona_none: "None"
+    persona_none_line: "Speaks plainly, with no particular character."
+    persona_own: "Write your own"
+    persona_own_line: "Describe its tone and character."
+    persona_text: "Persona"
   action:
     next: Next
     back: Back
@@ -2609,6 +2615,12 @@ guide:
     send: Send
     open_room: Open chat
     done: Done
+    make: "Create"
+    make_default: "Create with defaults"
+    greet: "Hear a greeting"
+    retry: "Try again"
+    connect_other: "Connect another supply"
+    make_supervisor: "Create supervisor"
   status:
     loading: Loading getting started…
     testing: Testing the connection…
@@ -2649,6 +2661,9 @@ guide:
     reason_withheld: "Your organization does not allow a local AI of your own."
     reason_no_pc: "A local AI is reached from your own PC.\nConnect your PC first."
     reason_unreachable: "Your PC could not reach this address.\nCheck that your PC is on and the local AI is running."
+    persona_example: "For example: calm and polite, the answer first and kept short."
+    supervisor_missing: "There is no supervisor yet. Rooms, messengers and scheduled work start once you create one."
+    supervisor_preparing: "Your administrator is getting the supervisor ready."
   error:
     draft_incomplete: "Choose a name and a model first."
     greeting_closed: "No login can reach this model right now. Connect a provider and try again."

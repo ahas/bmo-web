@@ -111,6 +111,7 @@
          It stands above every screen because it is about something going on elsewhere, and it is
          nothing at all when there is nothing to say. -->
     <div class="flex min-w-0 flex-1 flex-col">
+      <SupervisorMissingBand />
       <QuestionBar />
 
       <!-- The page has a box of its own beside the task panel. The boundary between that box and the task

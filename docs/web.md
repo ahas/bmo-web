@@ -8532,20 +8532,23 @@ that arrives or changes later is followed by a screen that asks as it draws.
 ### The start guide
 
 `/start` is 시작 안내: what a person sets before their BMO can answer them, a step at a time, ending in their first
-words with it. It holds an invited member's first run and a self-hosting administrator's first sign-in on a deployment
-whose platform supply has no working source. It stands on no shell, as the join page does: one card in the middle of
+words with it. It holds an invited member's first run and the administrator's first sign-in on a deployment with no
+supervisor yet, or whose platform supply has no working source. It stands on no shell, as the join page does: one card in the middle of
 the screen, the screen's whole width on a phone, opened to every signed-in person whatever sections they hold.
 
 - **The console's server chooses the flow** (`GET /api/me/guide`), and answers its steps, the step reached and the
   choices the steps offer:
   - **A member's:** 환영, 공급, 공급자, 연결, 연결 시험, 기기 and 첫 대화, each standing only where it has something to
     do (below).
-  - **The administrator's:** 플랫폼 공급, 연결 시험, 기본 모델, 회사 이름 and 첫 대화. It begins only on a deployment
-    whose platform supply has no working source: no provider but Claude Code switched on and able to answer here (the
-    agency's `GET /providers`, `enabled` with no `reasonCode`), and no Claude account on whose login stands among those
-    no other person owns (the agency's `GET /fallback`). One begun goes on to its end whatever the platform comes to
-    hold meanwhile; with a working source and none begun, or one finished, the administrator has no flow and the page
-    leads home.
+  - **The administrator's while no supervisor stands** under the default answerer's name: 감독관 이름, 감독관 모델,
+    페르소나, 회사 이름 and 첫 대화, with 플랫폼 공급 and 연결 시험 ahead where the platform has no working source. It
+    stands whatever was finished or put aside before; a read that fails begins nothing.
+  - **The administrator's otherwise:** 플랫폼 공급, 연결 시험, 기본 모델, 회사 이름 and 첫 대화. It begins only on a
+    deployment whose platform supply has no working source: no provider but Claude Code switched on and able to answer
+    here (the agency's `GET /providers`, `enabled` with no `reasonCode`), and no Claude account on whose login stands
+    among those no other person owns (the agency's `GET /fallback`). One begun goes on to its end whatever the platform
+    comes to hold meanwhile; with a working source and none begun, or one finished, the administrator has no flow and
+    the page leads home.
   - A login with no user of the account service has neither.
 - **What 공급 is follows the delegation chain,** read of the agency in the person's name (`GET /supply-sources`;
   its `docs/supply.md`, 「The sources a person's chain leaves open」):
@@ -8607,6 +8610,22 @@ the screen, the screen's whole width on a phone, opened to every signed-in perso
   app already installed still connected by its sign-in.
 - **기본 모델** is the road of the supervisor that answers rooms naming none (기본 응답 감독관): 공급자, among those switched on that can answer, then 모델, among the models it holds, both
   opening on the road as it stands; 다음 writes it onto that supervisor's road as its row writes a road.
+- **The first supervisor is made in three steps,** registered under the default answerer's name, which no screen asks
+  for; the name the person gives is its label and its room's title.
+  - **감독관 이름:** the name, opening as 감독관, and its picture. A picture is shown in the guide only in the visit it
+    was saved in, since the receiver answers an agent's picture once the agent is registered. 기본값으로 만들기 makes the
+    supervisor at once, with no persona.
+  - **감독관 모델:** one of the providers that answer now, the one just connected first, then a model it holds;
+    다른 공급 연결 goes to the supply steps and back.
+  - **페르소나:** 없음, or 직접 쓰기 with its text.
+  - Under each, 인사 들어 보기 asks one greeting with the choices as they stand (`POST /api/me/guide/greeting`), which
+    leaves nothing behind; a change of a choice drops it, and a refusal is said with 다시 시도.
+  - 만들기 (`POST /api/me/guide/supervisor`) registers it, files it under the administrator and gives every member
+    with no supervisor of their own theirs; the guide goes on to 회사 이름 or 첫 대화 and never back to the making.
+  - The choices are kept with the progress as a step is left and before a greeting or the making, and dropped once
+    the supervisor stands. All three are changed later in the supervisor's settings.
+- **While no supervisor stands, every shell shows one band** over its screens: the administrator is led to `/start`,
+  anyone else is told it is being made ready, as a member's 첫 대화 is where no room stands.
 - **회사 이름** names the company: the first company unit renamed, or one made where none stands (「조직도」). It stands
   only where the deployment's features hold the organisation (「The console's features」).
 - **첫 대화** opens the reader's own BMO (`GET /api/me/guide/room`): their first own supervisor's private room, or, for
@@ -8623,7 +8642,8 @@ the screen, the screen's whole width on a phone, opened to every signed-in perso
   step but those of a supply that is required while none of the person's own is on; 완료 on the last step finishes it.
 - **Where it opens by itself:** a member whose own supply is required and holds none on is led here from every other
   page until one is on, the question read once for each login (「Access」) and an agency that does not answer asking
-  nothing; the administrator is led here once for each login while their flow stands neither finished nor put aside;
+  nothing; the administrator is led here once for each login while their flow stands neither finished nor put aside,
+  and while no supervisor stands until they close it in that login, the choices and the step kept for the next one;
   and the join page's way to the login leads a new account here. Otherwise it opens from 설정's 계정, 시작 안내 다시
   보기, at the step kept, or from its start once finished. `/agent-login` leads here.
 

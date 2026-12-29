@@ -2607,6 +2607,12 @@ guide:
     road_local: 本地 AI
     road_local_line: OpenAI 兼容地址
     road_local_member_line: "你的电脑能访问的 OpenAI 兼容地址"
+    default_supervisor: "主管"
+    persona_none: "无"
+    persona_none_line: "不带特定性格，平实地说话。"
+    persona_own: "自己编写"
+    persona_own_line: "用文字描述语气和性格。"
+    persona_text: "人设"
   action:
     next: 下一步
     back: 上一步
@@ -2619,6 +2625,12 @@ guide:
     send: 发送
     open_room: 打开会话
     done: 完成
+    make: "创建"
+    make_default: "按默认值创建"
+    greet: "听一句问候"
+    retry: "重试"
+    connect_other: "连接其他供应"
+    make_supervisor: "创建主管"
   status:
     loading: 正在加载入门指南…
     testing: 正在测试连接…
@@ -2659,6 +2671,9 @@ guide:
     reason_withheld: "你的组织不允许个人本地 AI。"
     reason_no_pc: "本地 AI 要从你自己的电脑访问。\n请先连接你的电脑。"
     reason_unreachable: "你的电脑无法访问这个地址。\n请确认电脑已开机且本地 AI 正在运行。"
+    persona_example: "例如：语气沉稳有礼，先说结论，简短作答。"
+    supervisor_missing: "还没有主管。创建后，会话、即时通讯和预约的工作才会运行。"
+    supervisor_preparing: "管理员正在准备主管。"
   error:
     draft_incomplete: "请先选择名称和模型。"
     greeting_closed: "目前没有可连接此模型的登录。请连接提供商后重试。"

@@ -5,7 +5,7 @@
     <ContentSkeleton v-if="room === undefined" :rows="2" :label="$t('guide.status.loading')">
       <SkeletonLine width="w-2/3" />
     </ContentSkeleton>
-    <UAlert v-else-if="room === null" color="neutral" variant="subtle" :description="$t('guide.message.no_room')" />
+    <UAlert v-else-if="room === null" color="neutral" variant="subtle" :description="$t(preparing ? 'guide.message.supervisor_preparing' : 'guide.message.no_room')" />
     <UFormField v-else :label="$t('guide.label.words')" name="words">
       <GrowingTextarea v-model="words" class="w-full" :rows="2" :maxlength="MAX_SAY_TEXT_LENGTH" />
     </UFormField>
@@ -20,6 +20,8 @@ import { MAX_SAY_TEXT_LENGTH } from "#shared/config";
 
 // The room the reader's own BMO answers them in: undefined while it is read, null where none stands.
 const room = defineModel<number | null | undefined>("room", { required: true });
+// Whether no supervisor stands yet, which is why a member has no room.
+defineProps<{ preparing: boolean }>();
 
 const { t } = useI18n();
 const words = ref(t("guide.message.first_words"));

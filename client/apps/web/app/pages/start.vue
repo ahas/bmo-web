@@ -44,9 +44,18 @@
         <GuideConnect v-else-if="step === 'connect' && road !== null" :key="road.road" v-model:done="stepDone" v-model:dirty="connectDirty" :flow="guide.flow ?? 'member'" :road="road" @registered="(name: string) => void registered(name)" />
         <GuideTest v-else-if="step === 'test' && road !== null" :key="tested.road + (tested.model ?? '')" v-model:done="stepDone" :road="tested.road" :model="tested.model" />
         <GuideMachine v-else-if="step === 'machine'" v-model:done="stepDone" />
+        <template v-else-if="making && draft !== null">
+          <GuideSupervisorName v-if="step === 'supervisor-name'" v-model:name="draft.name" v-model:holding="pictureHeld" :registration="registration" :face="face" @pictured="pictured" />
+          <GuideSupervisorModel v-else-if="step === 'supervisor-model'" v-model:provider="draft.provider" v-model:model="draft.model" :answering="guide.answering" @connect="void connectOther()" />
+          <GuideSupervisorPersona v-else v-model:persona="draft.persona" v-model:text="draft.personaText" />
+          <GuideGreeting :draft="draft" :face="face" :ready="complete" :keep="keepDraft" />
+        </template>
+        <ContentSkeleton v-else-if="making" :rows="3" :label="$t('guide.status.loading')">
+          <SkeletonLine width="w-2/3" />
+        </ContentSkeleton>
         <GuideDefaultModel v-else-if="step === 'model'" ref="committer" v-model:done="stepDone" />
         <GuideCompany v-else-if="step === 'company'" ref="committer" v-model:done="stepDone" />
-        <GuideTalk v-else-if="step === 'talk'" ref="talk" v-model:room="room" />
+        <GuideTalk v-else-if="step === 'talk'" ref="talk" v-model:room="room" :preparing="guide.supervisorMissing" />
 
         <p v-if="failure !== ''" role="alert" class="break-words text-sm text-error">{{ failure }}</p>
       </div>
@@ -66,6 +75,11 @@
             </template>
             <UButton v-else :label="$t('guide.action.done')" :loading="busy" :disabled="room === undefined" @click="void finish(false)" />
           </template>
+          <template v-else-if="making">
+            <UButton v-if="step === 'supervisor-name'" color="neutral" variant="subtle" :label="$t('guide.action.make_default')" :disabled="busy || !complete" @click="void makeWithDefaults()" />
+            <UButton v-if="step === 'supervisor-persona'" :label="$t('guide.action.make')" :loading="busy" :disabled="!complete || !forward" @click="void make()" />
+            <UButton v-else :label="$t('guide.action.next')" :loading="busy" :disabled="!forward" @click="void next()" />
+          </template>
           <template v-else>
             <UButton v-if="laterHere" color="neutral" variant="subtle" :label="$t('guide.action.later')" :disabled="busy" @click="void putOff()" />
             <UButton :label="$t('guide.action.next')" :loading="busy" :disabled="!forward" @click="void next()" />
@@ -80,13 +94,15 @@
 import { failureText } from "bmo-ui/app/domain/errors";
 
 import { useConfirm } from "~/domain/confirm";
+import { draftComplete, filledDraft } from "~/domain/first-supervisor";
 import { guideOpensAgain } from "~/domain/guide";
 import { roadLabel } from "~/domain/supply";
 import { useVisibleShell } from "~/domain/overlay";
 
 import { REGISTRY_ROAD, guideProgress, stepBeside } from "#shared/guide";
 
-import type { GuideRoad, GuideStep, GuideView } from "#shared/guide";
+import type { DefaultAnswererView, ProviderModelsView } from "#shared/axes";
+import type { GuideDraft, GuideRoad, GuideStep, GuideView } from "#shared/guide";
 
 definePageMeta({ layout: false, everyLogin: true });
 
@@ -108,6 +124,73 @@ const connectDirty = ref(false);
 const confirm = useConfirm();
 const committer = ref<{ commit: () => Promise<boolean> } | null>(null);
 const talk = ref<{ say: () => Promise<boolean>; sayable: boolean } | null>(null);
+
+// The choices of the supervisor still to be made, held here as they are typed and kept as a step is left.
+const draft = ref<GuideDraft | null>(null);
+const registration = ref<string | null>(null);
+const pictureHeld = ref(false);
+// The picture saved in this visit: the receiver answers an agent's picture only once the agent is registered.
+const picture = ref<string | null>(null);
+const making = computed(() => step.value === "supervisor-name" || step.value === "supervisor-model" || step.value === "supervisor-persona");
+const complete = computed(() => guide.value !== null && draftComplete(draft.value, guide.value.answering));
+const face = computed(() => ({ alt: draft.value?.name.trim() ?? "", ...(picture.value === null ? {} : { src: picture.value }) }));
+
+function pictured(file: File | null): void {
+  if (picture.value !== null) URL.revokeObjectURL(picture.value);
+  picture.value = file === null ? null : URL.createObjectURL(file);
+}
+
+onBeforeUnmount(() => pictured(null));
+
+async function fillDraft(view: GuideView): Promise<void> {
+  try {
+    registration.value ??= (await $fetch<DefaultAnswererView>("/api/default-answerer")).supervisor;
+
+    const held = draft.value ?? view.draft;
+
+    draft.value = draftComplete(held, view.answering)
+      ? held
+      : await filledDraft(held, { name: t("guide.label.default_supervisor"), answering: view.answering, road: view.road }, async (provider) =>
+          (await $fetch<ProviderModelsView>(`/api/provider-models/${encodeURIComponent(provider)}`)).models.map((one) => one.id)
+        );
+  } catch (error) {
+    failure.value = failureText(error, t("guide.error.read_failed"));
+  }
+}
+
+// What a change of the progress carries of the choices while a making step is open.
+function draftBody(): { draft?: GuideDraft } {
+  return making.value && draft.value !== null ? { draft: draft.value } : {};
+}
+
+async function keepDraft(): Promise<boolean> {
+  return await change(draftBody());
+}
+
+async function connectOther(): Promise<void> {
+  await change({ step: "provider", ...draftBody() });
+}
+
+async function make(): Promise<void> {
+  if (!(await mayLeaveStep()) || !(await keepDraft())) return;
+
+  busy.value = true;
+  failure.value = "";
+  try {
+    stood(await $fetch<GuideView>("/api/me/guide/supervisor", { method: "POST" }));
+    await guideOpensAgain();
+  } catch (error) {
+    failure.value = failureText(error, t("guide.error.failed"));
+  } finally {
+    busy.value = false;
+  }
+}
+
+// The name standing, a model that answers and no persona: the way of a reader in a hurry.
+async function makeWithDefaults(): Promise<void> {
+  if (draft.value !== null) draft.value = { ...draft.value, persona: "none", personaText: "" };
+  await make();
+}
 
 const flowName = computed(() => guide.value?.flow ?? "member");
 const progress = computed(() => (guide.value === null || step.value === null ? { at: 0, of: 0, share: 0 } : guideProgress(guide.value.steps, step.value)));
@@ -206,6 +289,12 @@ const forward = computed(() => {
     case "model":
     case "company":
       return stepDone.value;
+    case "supervisor-name":
+      return draft.value !== null && draft.value.name.trim() !== "";
+    case "supervisor-model":
+      return draft.value !== null && draft.value.provider !== "" && draft.value.model !== "";
+    case "supervisor-persona":
+      return draft.value !== null && (draft.value.persona === "none" || draft.value.personaText.trim() !== "");
     default:
       return true;
   }
@@ -225,6 +314,7 @@ function stood(view: GuideView): void {
   step.value = view.step;
   stepDone.value = false;
   connectDirty.value = false;
+  if (making.value) void fillDraft(view);
   // A reader with no flow, the administrator on a platform that works among them, has nothing here.
   if (view.flow === null) void navigateTo("/");
 }
@@ -256,13 +346,14 @@ async function change(body: Record<string, unknown>): Promise<boolean> {
 }
 
 async function go(to: GuideStep): Promise<void> {
-  await change({ step: to });
+  await change({ step: to, ...draftBody() });
 }
 
 // The step after the open one: its own write first where it holds one, the road kept as it is chosen, and a test passed
 // asking the gate again, since a member whose own supply was required may now go anywhere.
 async function next(): Promise<void> {
   if (guide.value === null || step.value === null) return;
+  if (making.value && !(await mayLeaveStep())) return;
 
   if (committer.value !== null && (step.value === "model" || step.value === "company")) {
     busy.value = true;
@@ -332,9 +423,12 @@ async function finish(saying: boolean): Promise<void> {
   await navigateTo(to);
 }
 
-// Leaving the connect step with something typed asks first, as a form closing with a change does.
+// Leaving the connect step with something typed, or a picture picked and not saved, asks first, as a form closing with a
+// change does.
 async function mayLeaveStep(): Promise<boolean> {
-  if (step.value !== "connect" || !connectDirty.value) return true;
+  const unsaved = (step.value === "connect" && connectDirty.value) || (step.value === "supervisor-name" && pictureHeld.value);
+
+  if (!unsaved) return true;
 
   return await confirm({ title: t("common.title.discard_changes"), confirm: t("common.action.discard") });
 }
@@ -346,7 +440,7 @@ async function back(): Promise<void> {
 // The guide put aside, kept where it stands, and the reader taken home.
 async function leave(): Promise<void> {
   if (!(await mayLeaveStep())) return;
-  if (!(await change({ leave: true }))) return;
+  if (!(await change({ leave: true, ...draftBody() }))) return;
 
   await guideOpensAgain();
   await navigateTo("/");

@@ -6,7 +6,7 @@ import { roleLogAnswer } from "../role-log";
 import { usageItemsAnswer } from "../usage-items";
 import { ACTIVITY_AGENT, activityRun, activitySession, agencyRepositories, agencySettings, catalogueEntry, catalogueView, changeSupervisor, coversProvider, CREDENTIAL_AGENT, credentialRoads, credentialsAnswer, customProvider, customProviders, customRefusal, declarationsAnswer, entries, FIGURE_SETTINGS, filedUnderAdministrator, gatewayMembers, heldRepositories, heldSupervisor, localAiAnswers, localAiOwners, localAis, models, organisationSupplyAnswer, ownAgentsAnswer, ownerAsked, ownRolesAnswer, ownSupplyOnly, peakWrite, personalKeys, personAsking, personNodes, platformItems, provider, removalConfirmations, repository, restHoursAnswer, ROLES, subjectSupervisors, supervisor, unitRepositories, unitSpan, usageAccounts, usageFallback, uses, withheldModelsAnswer } from "./agency-answers";
 import { LINE_AT, OWNER_CHAT, PRIVATE_ACCOUNT, UNREAD_CHAT } from "./rooms";
-import { notFound, silentStream, state, type UnitAnswer } from "./state";
+import { notFound, silentStream, state, supervisorUnmade, type UnitAnswer } from "./state";
 
 export const agencyUnit: UnitAnswer = async (path, request) => {
   if (path === "/person-nodes") return Response.json({ items: personNodes, more: false });
@@ -145,6 +145,15 @@ export const agencyUnit: UnitAnswer = async (path, request) => {
   // repositories.
   // The deployment's own read, carrying no owner, holds as well the BMO of the private room's account, whose room a
   // reader only reads.
+  // One greeting of the supervisor about to be made (the agency's `POST /greeting-runs`).
+  if (path === "/greeting-runs" && request.method === "POST") {
+    const body = (await request.json()) as { label?: string };
+
+    return Response.json({ text: `Hello, I am ${body.label ?? ""}. How can I help?` });
+  }
+
+  if (supervisorUnmade() && path === "/supervisors/agent-a") return notFound();
+
   if (path === "/supervisors") {
     const said = ownerAsked(request);
 
@@ -168,7 +177,7 @@ export const agencyUnit: UnitAnswer = async (path, request) => {
           ]
         : [];
     const asker = request.headers.get("owner-key");
-    const deployment = [heldSupervisor("agent-a", request), heldSupervisor("agent-c", request)];
+    const deployment = [...(supervisorUnmade() ? [] : [heldSupervisor("agent-a", request)]), heldSupervisor("agent-c", request)];
 
     // The person-agents file's person's supervisors stand for the deployment's own read and an administrator's.
     const subjects = asker === null || state.adminUsers.includes(asker) ? subjectSupervisors() : [];

@@ -45,11 +45,15 @@
     <!-- The page beside the side panel, as the full console stands it (docs/web.md, 「The side panel」): its notices,
          the TODO of the reader's own items and its artifacts; the panel's own leading edge is the boundary, and on a
          narrow screen it is the drawer. -->
-    <div class="flex min-h-0 min-w-0 flex-1">
-      <BundleScreenFrame>
-        <slot />
-      </BundleScreenFrame>
-      <SidePanel place="aside" />
+    <div class="flex min-w-0 flex-1 flex-col">
+      <SupervisorMissingBand />
+
+      <div class="flex min-h-0 min-w-0 flex-1">
+        <BundleScreenFrame>
+          <slot />
+        </BundleScreenFrame>
+        <SidePanel place="aside" />
+      </div>
     </div>
 
     <SidePanelDrawer v-model:open="todoOpen" />

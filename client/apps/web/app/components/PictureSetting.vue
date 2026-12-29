@@ -67,7 +67,7 @@ const props = defineProps<Props>();
 // (docs/web.md, 「Forms」).
 const holding = defineModel<boolean>("holding", { default: false });
 // Told once a picture was saved or taken away, for a screen that reads its subject on its own to read it again.
-const emit = defineEmits<{ changed: [] }>();
+const emit = defineEmits<{ changed: [picture: File | null] }>();
 const { t } = useI18n();
 
 const chooser = useTemplateRef<HTMLInputElement>("chooser");
@@ -118,11 +118,11 @@ function refused(error: unknown): string {
 }
 
 // Every screen reads its pictures again, this one at once; the others as the receiver tells of the change.
-async function reread(): Promise<void> {
+async function reread(set: File | null): Promise<void> {
   const reads = pictureReads(props.kind);
 
   if (reads.length > 0) await refreshNuxtData(reads);
-  emit("changed");
+  emit("changed", set);
 }
 
 async function save(): Promise<void> {
@@ -136,7 +136,7 @@ async function save(): Promise<void> {
 
   try {
     await $fetch(pictureRoute(props.kind, props.subject), { method: "PUT", body: form });
-    await reread();
+    await reread(picked.value);
     letGo();
     said.value = t("picture.message.saved");
   } catch (error) {
@@ -153,7 +153,7 @@ async function clear(): Promise<void> {
 
   try {
     await $fetch(pictureRoute(props.kind, props.subject), { method: "DELETE" });
-    await reread();
+    await reread(null);
     said.value = t(words.value.cleared);
   } catch (error) {
     failure.value = refused(error);

@@ -2606,6 +2606,12 @@ guide:
     road_local: 로컬 AI
     road_local_line: OpenAI 호환 주소
     road_local_member_line: "내 PC에서 연결할 수 있는 OpenAI 호환 주소"
+    default_supervisor: "감독관"
+    persona_none: "없음"
+    persona_none_line: "특별한 성격 없이 담백하게 말합니다."
+    persona_own: "직접 쓰기"
+    persona_own_line: "말투와 성격을 글로 적습니다."
+    persona_text: "페르소나"
   action:
     next: 다음
     back: 이전
@@ -2618,6 +2624,12 @@ guide:
     send: 보내기
     open_room: 대화방 열기
     done: 완료
+    make: "만들기"
+    make_default: "기본값으로 만들기"
+    greet: "인사 들어 보기"
+    retry: "다시 시도"
+    connect_other: "다른 공급 연결"
+    make_supervisor: "감독관 만들기"
   status:
     loading: 시작 안내 불러오는 중…
     testing: 연결 시험 중…
@@ -2658,6 +2670,9 @@ guide:
     reason_withheld: "조직에서 개인 로컬 AI를 허용하지 않습니다."
     reason_no_pc: "로컬 AI는 내 PC에서 연결할 수 있어야 합니다.\n먼저 내 PC를 연결하세요."
     reason_unreachable: "내 PC에서 이 주소에 연결하지 못했습니다.\nPC가 켜져 있고 로컬 AI가 실행 중인지 확인하세요."
+    persona_example: "예: 차분한 존댓말을 쓰고, 결론부터 짧게 말합니다."
+    supervisor_missing: "아직 감독관이 없습니다. 감독관을 만들면 대화방, 메신저, 예약된 일이 동작합니다."
+    supervisor_preparing: "관리자가 감독관을 준비하고 있습니다."
   error:
     draft_incomplete: "이름과 모델을 먼저 선택해 주세요."
     greeting_closed: "지금 이 모델에 연결할 수 있는 로그인이 없습니다. 공급자를 연결한 뒤 다시 시도해 주세요."

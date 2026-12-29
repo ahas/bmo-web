@@ -18,9 +18,30 @@ export function guideOpensState(): Ref<boolean | null> {
   return useState<boolean | null>("guide-opens", () => null);
 }
 
+/** Whether no supervisor stands: null until it has been read. */
+export function supervisorMissingState(): Ref<boolean | null> {
+  return useState<boolean | null>("guide-supervisor-missing", () => null);
+}
+
+interface OpensAnswer {
+  opens: boolean;
+  supervisorMissing: boolean;
+}
+
+/** Whether no supervisor stands read again, leaving whether the guide opens by itself as it is. */
+export async function readSupervisorMissing(): Promise<void> {
+  const state = supervisorMissingState();
+  const forgotten = forgottenState();
+  const asked = forgotten.value;
+  const answer = await $fetch<OpensAnswer>("/api/me/guide/opens").catch(() => null);
+
+  if (answer !== null && asked === forgotten.value) state.value = answer.supervisorMissing;
+}
+
 /** Whether the guide opens by itself, read where it has not been yet; a read that fails asks nothing. */
 export async function guideOpens(): Promise<boolean> {
   const state = guideOpensState();
+  const missing = supervisorMissingState();
   const forgotten = forgottenState();
   const asked = forgotten.value;
 
@@ -28,12 +49,13 @@ export async function guideOpens(): Promise<boolean> {
 
   // Drawn on the server, the question carries the reader's own sign-in; a read that fails is asked again next time.
   const fetcher = useRequestFetch();
-  const opens = await fetcher<{ opens: boolean }>("/api/me/guide/opens").then(
-    (answer) => answer.opens,
-    () => null
-  );
+  const answer = await fetcher<OpensAnswer>("/api/me/guide/opens").catch(() => null);
+  const opens = answer?.opens ?? null;
 
-  if (asked === forgotten.value) state.value = opens;
+  if (asked === forgotten.value) {
+    state.value = opens;
+    if (answer !== null) missing.value = answer.supervisorMissing;
+  }
 
   return opens === true;
 }
@@ -42,6 +64,7 @@ export async function guideOpens(): Promise<boolean> {
 export function forgetGuideOpens(): void {
   forgottenState().value += 1;
   guideOpensState().value = null;
+  supervisorMissingState().value = null;
 }
 
 /** The guide's question asked again, as its page does once a step may have changed the answer. */

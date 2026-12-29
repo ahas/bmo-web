@@ -1,5 +1,5 @@
 import type { ExactMessageId, Judgement, JudgementMark, JudgementRoad } from "#shared/types";
-import { chatAgent } from "#shared/agent-names";
+import { bmoLabel } from "./agents";
 
 import type { Translate } from "#shared/wording";
 
@@ -69,7 +69,7 @@ export function judgesAnswer(judgement: JudgementMark): boolean {
 // (docs/web.md, 「A code the console has no word for」); `stageCode` hands the code on for the administrator's tooltip.
 export function stageLabel(t: Translate, stage: string): string {
   // The chat stage is the chat agent's own round, called by the label the deployment gives it.
-  if (stage === "chat") return chatAgent().label;
+  if (stage === "chat") return bmoLabel();
 
   const key = STAGE_LABELS.get(stage);
 

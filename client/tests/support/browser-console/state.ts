@@ -35,10 +35,22 @@ export const state = {
   platformPeaks: [] as Record<string, unknown>[],
   // The account service's port, which the agency's stand-in asks the chain at as the agency does.
   accountServicePort: 0,
+  // Stands the console as an install whose first supervisor is still to be made, until one is registered; a new value
+  // stands it so again. Set by `BMO_CONSOLE_TEST_NO_SUPERVISOR`, or in the state file while the console stands.
+  unmade: process.env.BMO_CONSOLE_TEST_NO_SUPERVISOR ?? null,
+};
+
+// The value of `unmade` the registered supervisor answers.
+let madeFor: string | null = null;
+
+export const supervisorUnmade = (): boolean => state.unmade !== null && state.unmade !== madeFor;
+
+export const supervisorMade = (): void => {
+  madeFor = state.unmade;
 };
 
 /** The part of `state` the harness sets, as far as it knows it. */
-export type HarnessState = Partial<Omit<typeof state, "peakIds" | "platformPeaks">>;
+export type HarnessState = Partial<Omit<typeof state, "peakIds" | "platformPeaks" | "unmade">>;
 
 /** How a unit's stand-in answers one request, null for a path it does not serve. */
 export type UnitAnswer = (path: string, request: Request) => Response | null | Promise<Response | null>;

@@ -194,6 +194,11 @@ export function heldSupervisor(name: string, request?: Request): Record<string, 
   return onItsRoad({ ...base, ownerAccount: administratorAsking(request), ...supervisorChanges.get(name) });
 }
 
+/** The first supervisor as it was registered, laid over the default answerer's row. */
+export function registeredSupervisor(name: string, chosen: Record<string, unknown>): void {
+  supervisorChanges.set(name, { ...supervisorChanges.get(name), label: chosen.label, provider: chosen.provider, model: chosen.model });
+}
+
 // The administrator a read is made for: the account its `Owner-Key` names, else the first fixture account.
 function administratorAsking(request?: Request): number | null {
   const key = request?.headers.get("owner-key") ?? null;

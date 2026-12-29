@@ -46,9 +46,14 @@ export class WatchedChildren {
     return child;
   }
 
-  /** Starts a process meant to end and waits for it, failing unless it exits with nought; `stop` ends it as any other. */
-  complete(one: Started): Promise<void> {
+  /**
+   * Starts a process meant to end and waits for it, failing unless it exits with nought; `stop` ends it as any other,
+   * and `end` ends it alone.
+   */
+  complete(one: Started, end?: AbortSignal): Promise<void> {
     const child = this.spawned(one);
+
+    end?.addEventListener("abort", () => void endAlone(child), { once: true });
 
     return new Promise((resolve, reject) => {
       child.once("exit", (code, signal) => {
@@ -90,6 +95,16 @@ export class WatchedChildren {
     for (const child of this.started) signalGroup(child, "SIGKILL");
     await gone;
   }
+}
+
+// The head is terminated with its group, which is killed once the grace has passed.
+async function endAlone(child: ChildProcess): Promise<void> {
+  const running = child.exitCode === null && child.signalCode === null;
+  const gone = running ? new Promise<void>((resolve) => child.once("exit", () => resolve())) : Promise.resolve();
+
+  signalGroup(child, "SIGTERM");
+  await Promise.race([gone, Bun.sleep(STOP_GRACE_MS)]);
+  signalGroup(child, "SIGKILL");
 }
 
 // A signal to the group the process heads, which is gone once every process in it has ended.

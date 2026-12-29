@@ -1,5 +1,5 @@
 // The builds a console stands on, kept under keys made from the source they were built of and shared by every
-// checkout of the machine (docs/checks.md, 「The account model on a scratch console」). Only Node's and Bun's own
+// checkout of the machine (docs/checks.md, 「The builds a console stands on」). Only Node's and Bun's own
 // modules are used here, so a deployed release, which holds no packages, can keep its builds too.
 
 import { spawn, spawnSync } from "node:child_process";
@@ -45,7 +45,7 @@ const UNUSED_MS = 7 * DAY_MS;
 const SAY_EVERY_MS = 60_000;
 
 export function buildStore(): string {
-  return join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "bmo-web");
+  return process.env.BMO_BUILD_STORE || join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "bmo-web");
 }
 
 /** A SHA-256 over named contents, each name and length stated so no two sets of them read alike. */

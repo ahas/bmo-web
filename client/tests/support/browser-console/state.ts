@@ -4,7 +4,7 @@
 export const TOKEN = "browser-console-token-0123456789";
 
 // The base path the console is served under; the tests read theirs off the address they are given.
-export const BASE = "/console/";
+export const BASE = "/bmo/";
 
 // An event stream that stays open, says what stands of the present where it is given, and nothing more.
 export function silentStream(present = ""): Response {

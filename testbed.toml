@@ -16,9 +16,9 @@ setup = ["cd client && bun install --frozen-lockfile"]
 
 [runner]
 # The console-driven browser files read the address of a console standing on this machine's loopback, so a run
-# naming one stays on this machine (docs/checks.md, 「Running the console-driven browser files」). So does the build
-# the browser console makes for itself, which it then serves from the folder the build wrote.
-local_variables = ["BMO_CONSOLE_TEST_URL", "BMO_CONSOLE_TEST_MAIL", "BMO_CONSOLE_TEST_BUILT"]
+# naming one stays on this machine (docs/checks.md, 「Running the console-driven browser files」). So does a build the
+# browser console asks for, which is placed in this machine's folders and kept in its store.
+local_variables = ["BMO_CONSOLE_TEST_URL", "BMO_CONSOLE_TEST_MAIL", "BMO_CONSOLE_TEST_BUILT", "BMO_BUILD_STORE"]
 
 [tools]
 # The hosted tool of the agent verbs, checked by the command its tool.toml names (docs/verbs.md).

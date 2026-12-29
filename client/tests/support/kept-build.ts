@@ -1,7 +1,7 @@
 // `bun tests/support/kept-build.ts <console|server> <place>`: places the checkout's console output or account server
 // at `place`, from the store where it is kept and else built and kept, with what it is of in `<place>.built.json`.
 
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { buildStore, builtOnce, type Placed } from "./build-store";
@@ -23,7 +23,7 @@ interface CargoMessage {
 }
 
 /** Builds the checkout's account server through the testbed's Cargo verb and answers where the binary stands. */
-export async function buildServer(): Promise<string> {
+async function buildServer(): Promise<string> {
   const build = Bun.spawn(
     ["bmo-testbed", "cargo", "build", "-p", SERVER, "--bin", SERVER, "--message-format=json-render-diagnostics"],
     { cwd: REPOSITORY, stdout: "pipe", stderr: "inherit" }
@@ -85,5 +85,6 @@ if (import.meta.main) {
 
   if (build === undefined || place === undefined) throw new Error("usage: kept-build.ts <console|server> <place>");
 
+  writeFileSync(`${resolve(place)}.started`, "");
   await build(resolve(place));
 }

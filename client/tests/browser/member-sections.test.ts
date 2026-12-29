@@ -59,7 +59,7 @@ async function opened(page: Page, address: string): Promise<{ status: number | n
 
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 30_000 });
 
-  return { status: answer?.status() ?? null, path: new URL(page.url()).pathname.replace(/^\/console/, "") };
+  return { status: answer?.status() ?? null, path: new URL(page.url()).pathname.replace(/^\/bmo/, "") };
 }
 
 describe.skipIf(!origin || !touchReady())("a member's own console screens", () => {

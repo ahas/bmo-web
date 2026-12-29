@@ -125,7 +125,7 @@ async function databaseStands(): Promise<void> {
 try {
   await databaseStands();
 
-  const binary = await serverBinary(folder);
+  const { binary } = await serverBinary(children, folder);
   const token = kept("server.token");
   const serverAddress = `http://127.0.0.1:${serverPort}`;
   const serverEnv = {

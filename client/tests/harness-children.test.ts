@@ -82,6 +82,21 @@ describe("the harness's watched processes", () => {
     expect(told).toEqual([]);
   });
 
+  test("one meant to end can be ended alone, the rest left standing and nothing told", async () => {
+    const told: Ended[] = [];
+
+    watched = new WatchedChildren((what) => told.push(what));
+
+    const server = watched.start(standing("server"));
+    const overtaken = new AbortController();
+    const waiting = watched.complete(standing("build"), overtaken.signal);
+
+    overtaken.abort();
+    await expect(waiting).rejects.toThrow("the build process ended (SIGTERM)");
+    expect(alive(server.pid!)).toBe(true);
+    expect(told).toEqual([]);
+  });
+
   test("a process the harness stops is told to nobody", async () => {
     const told: Ended[] = [];
 

@@ -1,5 +1,5 @@
 // What a console stood for checking needs of its account service before anything reads it (docs/checks.md,
-// 「The account model on a scratch console」): the service's binary, built of the checkout's source unless one is named,
+// 「The account model on a scratch console」): the service's binary, of the checkout's source unless one is named,
 // the console's own accounts cleared off the scratch database it stands on, and the account model brought into
 // force, so no organisation read answers `not-in-force`.
 
@@ -9,31 +9,27 @@ import { SQL } from "bun";
 
 import { modelState, runMove, type ServiceOptions } from "../../apps/web/server/utils/account-service";
 import { connectionOf } from "../../apps/web/server/utils/db";
-import { buildInto, buildStore, take } from "./build-store";
-import { buildServer } from "./kept-build";
-import { SERVER, SERVERS, serverKey, serverSource } from "./server-build";
+import type { Placed } from "./build-store";
+import type { WatchedChildren } from "./children";
+import { keptOrBuilt } from "./kept-place";
+import { serverKey } from "./server-build";
 import type { ScratchDatabase } from "./web-database";
 
 const REPOSITORY = new URL("../../..", import.meta.url).pathname;
 
 /**
- * The account service's binary a console stands on: the one `BMO_WEB_SERVER_BIN` names, else a copy in `folder`
- * of the build kept for the checkout's server source, else the checkout's server built through the testbed's Cargo
- * verb. A later build of the checkout leaves the running copy alone.
+ * The account service's binary a console stands on: the one `BMO_WEB_SERVER_BIN` names, else a copy in `folder` of
+ * the build of the checkout's server source, kept or built. A later build of the checkout leaves the running copy
+ * alone. `placed` says what the build is of, null for a named binary.
  */
-export async function serverBinary(folder: string): Promise<string> {
+export async function serverBinary(children: WatchedChildren, folder: string): Promise<{ binary: string; placed: Placed | null }> {
   const named = process.env.BMO_WEB_SERVER_BIN?.trim() ?? "";
 
-  if (named !== "") return named;
+  if (named !== "") return { binary: named, placed: null };
 
-  const kept = join(folder, SERVER);
-  const store = buildStore();
+  const { path, placed } = await keptOrBuilt(children, { what: "server", folder, key: serverKey(REPOSITORY) });
 
-  if (take(store, SERVERS, serverKey(REPOSITORY), kept) === null) {
-    await buildInto(store, SERVERS, serverSource(REPOSITORY), kept, buildServer);
-  }
-
-  return kept;
+  return { binary: path, placed };
 }
 
 // Empties the console's own account table of a scratch database, so the move finds the one account the script makes

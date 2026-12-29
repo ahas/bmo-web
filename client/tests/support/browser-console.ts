@@ -2,10 +2,11 @@
 // the account service on a scratch database of the test server, a stand-in for every unit the console reads in a
 // process of their own, the fixture account each of those tests signs in with, and the console's development server
 // on top of them; with `BMO_CONSOLE_TEST_BUILT=1`, the console's production build and its server in the development
-// server's place. It prints the console's address once the console answers, and stands until it is told to stop,
-// then stops everything it started and drops the database.
+// server's place, taken from the store where one is kept of the same source (「The builds a console stands on」). It
+// prints the console's address once the console answers, and stands until it is told to stop, then stops everything it
+// started and drops the database.
 //
-// Usage, from `client/`: `bun tests/support/browser-console.ts`, on the checkout's own server build, or on the
+// Usage, from `client/`: `bun tests/support/browser-console.ts`, on the build of the checkout's server, or on the
 // binary `BMO_WEB_SERVER_BIN` names. With `--run [file…]` it runs the browser tests (all of `tests/browser`, or the
 // files named) against the console, prints what preparing and running took, stops everything and ends with the tests'
 // exit code.
@@ -24,15 +25,19 @@ import { PICTURES_SENDER, SESSION_SENDER } from "./browser-console/rooms";
 import type { StandIns } from "./browser-console/stand-ins";
 import { BASE, TOKEN, type HarnessState } from "./browser-console/state";
 import { UNITS } from "./browser-console/units";
+import { git } from "./build-store";
 import { WatchedChildren } from "./children";
+import { consoleKey } from "./client-build";
 import { inMemoryScope } from "./dev-scope";
 import { HARNESS_NAMED_UNIT, HARNESS_SCREEN_UNITS } from "./harness-screens";
+import { buildLine, keptOrBuilt } from "./kept-place";
 import { addressOf, BROWSER_CONSOLE_PREFIX, dropScratchDatabase, ScratchDatabase, sweepScratchDatabases } from "./web-database";
 
 const started = performance.now();
 const CLIENT = new URL("../..", import.meta.url).pathname;
 const CONSOLE_DIR = join(CLIENT, "apps/web");
 const SERVER_DIR = join(CLIENT, "../server");
+const REPOSITORY = join(CLIENT, "..");
 
 // Held low for the database server the accounts are written to, which other work shares.
 const ACCOUNTS_AT_ONCE = 8;
@@ -423,33 +428,26 @@ try {
     BMO_WEB_SERVER_DIR: SERVER_DIR
   };
 
+  const production = process.env.BMO_CONSOLE_TEST_BUILT === "1";
+
   // The app's tsconfig.json refers to the project configs Nuxt generates into `.nuxt`, and the dev server's transform
   // reads them for every file it compiles: a tree holding none yet, as a new worktree does after its install, answers
   // every page with a 500 until one is prepared (docs/checks.md, 「The console's production build」).
-  if (!existsSync(join(CONSOLE_DIR, ".nuxt", "tsconfig.app.json"))) {
+  if (!production && !existsSync(join(CONSOLE_DIR, ".nuxt", "tsconfig.app.json"))) {
     await run("bun", ["--bun", "nuxi", "prepare"], { ...buildEnv, BMO_WEB_BUILD_DIR: ".nuxt" }, CONSOLE_DIR);
   }
 
-  // The production build runs beside the rest of the preparation and is waited for before the console starts. Its build
-  // folders are its own, so the change check's build and a development console keep theirs.
-  const output = ".check-build/browser/output";
-  const built =
-    process.env.BMO_CONSOLE_TEST_BUILT === "1"
-      ? children.complete({
-          command: "bmo-testbed",
-          args: ["run", "--", "bun", "run", "build"],
-          env: { ...buildEnv, BMO_WEB_BUILD_DIR: ".check-build/browser/nuxt", BMO_WEB_OUTPUT_DIR: output },
-          cwd: CONSOLE_DIR,
-          name: "build",
-          log: join(scratch, "build.log")
-        })
-      : null;
+  // The production build is asked for beside the server's and waited for before the console starts. It is shared by
+  // checkouts, so it is given nothing of this console but the base path.
+  const built = production
+    ? keptOrBuilt(children, { what: "console", folder: scratch, key: consoleKey(REPOSITORY, BASE), env: { BMO_WEB_BASE_URL: BASE } })
+    : null;
 
   // Its failure is read where it is waited for, so one that fails early still ends through `stop`.
   built?.catch(() => null);
 
   const binaryAsked = performance.now();
-  const binary = await serverBinary(scratch);
+  const { binary, placed: serverPlaced } = await serverBinary(children, scratch);
   const binaryMs = performance.now() - binaryAsked;
 
   await run(binary, ["migrate"], serverEnv, SERVER_DIR);
@@ -511,8 +509,9 @@ try {
 
       start(scoped.command, scoped.args, consoleEnv, CONSOLE_DIR, "console");
     } else {
-      await built;
-      start("bun", [`${output}/server/index.mjs`], { ...consoleEnv, PORT: String(consolePort), HOST: "127.0.0.1", BMO_SOCKET_DIR: join(scratch, "sockets") }, CONSOLE_DIR, "console");
+      const { path } = await built;
+
+      start("bun", [`${path}/server/index.mjs`], { ...consoleEnv, PORT: String(consolePort), HOST: "127.0.0.1", BMO_SOCKET_DIR: join(scratch, "sockets") }, CONSOLE_DIR, "console");
     }
 
     await answering("the console", `${origin}/login`, 240);
@@ -721,6 +720,12 @@ try {
 
   console.error(`the console was prepared in ${took(performance.now() - started)}s, ${took(binaryMs)}s of it for the server binary`);
 
+  const head = git(REPOSITORY, "rev-parse", "HEAD").trim();
+  const unkept = (what: string, why: string) => `${what}: ${why}, no kept build; this checkout is at ${head.slice(0, 12)}`;
+
+  console.error(built === null ? unkept("console", "the development server") : buildLine("console", (await built).placed, head));
+  console.error(serverPlaced === null ? unkept("server", "the binary BMO_WEB_SERVER_BIN names") : buildLine("server", serverPlaced, head));
+
   if (mode !== "--run") {
     console.log(origin);
     // The stand-in bmo-mail, whose `GET /sent` the account security files read the mails from.
@@ -738,7 +743,9 @@ try {
     const seconds = (from: number, to: number) => Math.round((to - from) / 1000);
     const ended = performance.now();
 
-    const waited = built === null ? undefined : readFileSync(join(scratch, "build.log"), "utf8").split("\n").findLast((line) => /^testbed: (ok|FAILED)/.test(line));
+    // A build taken from the store had no run.
+    const buildLog = join(scratch, "console-build.log");
+    const waited = existsSync(buildLog) ? readFileSync(buildLog, "utf8").split("\n").findLast((line) => /^testbed: (ok|FAILED)/.test(line)) : undefined;
 
     if (waited !== undefined) console.log(`the build's run: ${waited}`);
     console.log(`browser tests: prepared in ${seconds(started, ready)}s, ran in ${seconds(ready, ended)}s, ${seconds(started, ended)}s in all`);

@@ -119,10 +119,10 @@ its interrupt, which alone takes its own folder and scratch database away, leave
     플랫폼's 권한 tab writes them. The first account is the one the data move made, and the harness links the
     fixture's first sender to it the way any person's sender is linked, so a file that reads the owner's words as
     the reader's own signs in with it;
-  - the console, under the base path `/console/`: its development server, or with `BMO_CONSOLE_TEST_BUILT=1` its
-    production build, made into `client/apps/web/.check-build/browser` through the testbed beside the rest of the
-    preparation. The app's own type settings stand in `.nuxt`, so a checkout the app was never prepared in is
-    prepared first.
+  - the console, under the base path `/bmo/`, the app's default: its development server, or with
+    `BMO_CONSOLE_TEST_BUILT=1` its production build, a copy of the one kept for the checkout's source and else one
+    built through the testbed beside the rest of the preparation (「The builds a console stands on」). The app's own
+    type settings stand in `.nuxt`, so a checkout the app was never prepared in is prepared first.
 - **What it prints:** the console's address, once it answers, and `BMO_CONSOLE_TEST_MAIL=` with the stand-in
   bmo-mail's address, which `account-security` reads the mails from and skips without.
 - **When it stops:** on an interrupt, stopping everything it started, dropping the database and removing its scratch
@@ -190,12 +190,7 @@ and no job writes the move or the logins by hand (`docs/accounts.md`, 「The dat
 
 - **The server is the checkout's own.** Where `BMO_WEB_SERVER_BIN` names no binary, the script runs a copy, in its
   own folder, of a binary built from the checkout's server source, so a server change is checked on the console that
-  stands on it and a later build leaves the running one alone. Built binaries are kept for every checkout under
-  `${XDG_CACHE_HOME:-~/.cache}/bmo-web/servers/<key>/`, the three used last. The key is a SHA-256 of the names and
-  contents of the tracked and untracked, unignored files of `server` (its two `tests` folders aside), `Cargo.toml`,
-  `Cargo.lock` and `relations.toml`, and of each workspace dependency taken by a path outside the repository, with
-  its repository's root `Cargo.toml`. Where no binary is kept under the key, the server crate is built through the
-  testbed's Cargo verb, and the binary is kept if the key is the same after the build.
+  stands on it and a later build leaves the running one alone (「The builds a console stands on」).
 - **The console's own accounts are cleared before the first account is made.** Where the service answers that the
   move has not been written, the script first empties the console's own account table (`web_users`), because a
   database that outlives a run keeps a row there for every login an earlier run made, and the move carries one
@@ -231,6 +226,27 @@ the test server: its organisation read refused `not-in-force` before, answered a
 no account, no clear and no move; a scratch database holding a login an earlier run left beside the console's own,
 cleared to the one account the move carries; and an address that is no scratch database of this machine refused the
 declaration, including the database a deployment's settings name, held for the test in a data root of its own.
+
+### The builds a console stands on
+
+The server binary and the console's production output are kept for every checkout of the machine under
+`${XDG_CACHE_HOME:-~/.cache}/bmo-web/` (`BMO_BUILD_STORE` names another folder), in `servers/<key>/` and
+`consoles/<key>/`, each with a `built.json` naming the commit, whether the source had uncommitted changes, and when
+and where it was built. A console runs a copy of its own, hard-linked where the file system allows.
+
+- **The key is made of contents,** the tracked and the untracked, unignored files. The server's: `server` (its two
+  `tests` folders aside), `Cargo.toml`, `Cargo.lock`, `relations.toml`, and each workspace dependency taken by a path
+  outside the repository with its repository's root `Cargo.toml`. The console's: `client` (`client/tests` aside),
+  `server/lang`, `client/apps/web/.env` and the base path. A client that takes a package by a path outside `client`
+  has no key and is built every time. A build whose source changed while it was built serves that console alone.
+- **What is not kept is built in the testbed's turn** by `client/tests/support/kept-build.ts`. The turn is taken
+  first and the key's lock second, so of the runs asking for one key a single one builds and the rest take what it
+  kept. A run still waiting for its turn looks at the store every two seconds, and ends once the build stands there.
+- **The store prunes itself** whenever a build is put or taken: the ten consoles and six servers used last stay, and
+  none unused for seven days.
+- **The run says what it stands on,** beside 「the console was prepared in …」: for the console and for the server
+  whether the build came from the store or was built now, its key's first twelve characters, when and of which commit
+  it was built, whether with uncommitted changes, and the commit the checkout stands at.
 
 ### A standing dev console
 

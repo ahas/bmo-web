@@ -50,7 +50,8 @@ function signedInVisits(company: number): Visit[] {
     ...[...harnessScreens(), `/rooms/${ROOM}`, `/rooms/${RECORD_ROOM}`, "/agents/agent-a"].map((address) => ({ address, tails: address === "/monitor" })),
     { address: "/?settings=account", ready: '[role="dialog"]' },
     { address: "/?settings=sidebar", ready: '[role="dialog"]' },
-    ...organizationVisits(company)
+    ...organizationVisits(company),
+    { address: `${ORGANIZATION_PATH}?company=${PLATFORM_NODE}&tab=console-apps`, ready: "[data-organization-section] [data-app-switch]" }
   ];
 }
 

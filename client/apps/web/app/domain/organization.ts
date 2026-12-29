@@ -322,6 +322,8 @@ export const ORGANIZATION_TABS: readonly OrganizationTab[] = [
   { value: "apps", label: "apps.label.tab_list", page: "apps", icon: "i-material-symbols-apps", opens: everyReaderOpens, keys: ["item"], wide: false, load: () => import("~/components/OrganizationApps.vue"), links: { platform: () => import("~/components/OrganizationPlatformApps.vue"), me: () => import("~/components/OrganizationPersonApps.vue") } },
   // The requests to make a shared personal app a platform app, at the platform's own link.
   { value: "app-requests", label: "app_catalogue.label.promotions", page: "apps", icon: "i-material-symbols-move-to-inbox-outline", opens: platformNodeOnlyOpens, keys: [], wide: false, load: () => import("~/components/OrganizationAppRequests.vue"), links: { platform: () => import("~/components/OrganizationAppRequests.vue") } },
+  // The apps units bring to the console, switched off and on for the whole deployment at the platform's own link.
+  { value: "console-apps", label: "apps.label.console_tab", page: "apps", icon: "i-material-symbols-desktop-windows-outline", opens: platformNodeOnlyOpens, keys: [], wide: false, load: () => import("~/components/OrganizationConsoleApps.vue"), links: { platform: () => import("~/components/OrganizationConsoleApps.vue") } },
   // The platform's system mail, beside the servers it sends through. Its own content and its platform view are the
   // one component, since the tab stands nowhere else.
   { value: "system-mail", label: "security.label.mail_tab", page: "mail", icon: "i-material-symbols-outgoing-mail", opens: platformNodeOnlyOpens, keys: [], wide: false, load: () => import("~/components/OrganizationSystemMail.vue"), links: { platform: () => import("~/components/OrganizationSystemMail.vue") } },

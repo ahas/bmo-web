@@ -9160,7 +9160,7 @@ page of agent policies, for the administrator at the platform node.
   (「권한」); 직책·종류 — 직책 and 조직 종류; 초대 — 초대 링크 and 기기 공동 소유 요청; 에이전트 — 에이전트, 지침 and 자동 휴식 시간, the three at 나 alone, the reader's own agents in one table, whose
   supervisor's row menu opens the agent's own detail at `/agents/<name>` for a reader who reads the supervisors; 저장소 — 저장소, at 나 the reader's own, and 내 저장소 in its place for a reader
   the table does not stand for, then the unit's own repository list with its add at a company or a unit; 조직 기억 — 기억, 제안 (검토 at 전체), 상위 조직의 기억 and 읽기 범위; 모델·공급 — 로그인·키, 공급자, 등록 모델, 모델 파일 and 크레딧 (the credits and the plans), and at 나 로그인·키, 공급 순서, 로컬 AI, 등록 모델 and 사용량;
-  앱·도구·스킬 — 목록, and 플랫폼 앱 요청 at 전체; 메일 — 시스템 메일; 인증 — the second factor the people under the node must hold
+  앱·도구·스킬 — 목록, and 플랫폼 앱 요청 and 콘솔 앱 at 전체; 메일 — 시스템 메일; 인증 — the second factor the people under the node must hold
   (「보안」); 자격 증명 — 비밀 보관함 alone, no page at 전체; 로그인·키 stands on 모델·공급; 에이전트 정책 — 감독관 (those given at sign-up), 구성원 에이전트, 지침·권한, 감독관 설정 권한 at a company or a unit, 역할, 리서치 감독관 at 전체 and 기본 프롬프트, and at 나 받은 역할 and 내 역할; 사용 정책 — 모델 제공, 공급 규칙 (the organisation supply, the accounts' rule, the allowance and the platform's credit settings), 개인 앱, 조직 기억 쓰기 권한 and 비밀 종류; 배포·알림 — 배포, Job 알림 and 알림, at 전체 alone (「배포·알림」).
 - **The head row** stands over the page, as tall as a tab row: on a narrow screen the settings tree's button first,
   carrying the page's name, a name cut short reading whole in its tooltip; then the page's tabs where it holds two or
@@ -9172,7 +9172,7 @@ page of agent policies, for the administrator at the platform node.
   `unit-posts`, `unit-nodes`, `member-nodes`, `people`, `permissions`, `catalogue`, `unit-kinds`, `invites`,
   `share-asks`, `agents`, `own-instructions`, `rest-hours`, `repositories`, `own-repositories`, `unit-repositories`,
   `memory`, `memory-proposals`, `memory-review`, `memory-inherited`, `memory-layers`, `providers`, `supply-credentials`, `local-ai`, `supply-sources`, `models`, `model-files`, `credits`,
-  `supply-usage`, `apps`, `app-requests`, `storage`, `mail-servers`,
+  `supply-usage`, `apps`, `app-requests`, `console-apps`, `storage`, `mail-servers`,
   `system-mail`, `security`, `secrets`, `signup-supervisors`, `declarations`, `agent-rules`, `supervisor-permissions`,
   `roles`, `supplied-roles`, `own-roles`, `base-prompts`, `model-providers`, `supply-policy`, `personal-apps`,
   `memory-writers`, `secret-kinds`, `operations`, `job-notices` and `notice-kinds`, 조직 구성 being the node's own address. A page's key —
@@ -10277,6 +10277,11 @@ through routes of the same set naming the platform in the unit's place, the admi
   shared personal app a platform app (「App catalogue」), newest first, each a row of the app's title with the company,
   who asked and when under it, and the note they gave; 요청 없음 where none stands. The administrator reads the app's
   source and, where it is to ship, puts it as a platform tool (bmo-pocket's `docs/catalogue.md`, 「A promotion」).
+- **콘솔 앱** is the tab after it (`console-apps`): every app a unit brings that the menu lists, and every one
+  switched off (「Screens a unit brings」), each a row of its icon, its name, 켜짐 or 꺼짐 and a switch, those off
+  first. Switching one on is saved as it is made. Switching one off is asked first as a step the row grows, saying that
+  nobody sees it any more, that its records, settings and permissions are kept, and what stops with it: the screens
+  that use it, its panels elsewhere, the console's translation and its share links.
 - **The apps, tools and skills of a node are one read:** `GET /api/account/platform-items` for 나, `GET
   /api/organization/units/{unit}/platform-items` for a unit, its heads' and the administrator's, and `GET
   /api/organization/platform/platform-items`, the administrator's. Each answers the node's apps, the built-in apps and
@@ -12064,7 +12069,9 @@ title bar」), its people directory and the members of the reader's company.
   each time the tab's stream opens, and merges what it reads over what the same login read. A failed read, and one
   whose header names a screen or `my-`, is tried again a few times; `*` alone is not, since the console says the word
   when the last unit answers. In the merge a screen the answer does not name stays while the header says it may lack
-  it, and the screen the reader stands on stays until they leave it; a screen whose bundle is loaded keeps the module
+  it, and the screen the reader stands on stays until they leave it, unless it is switched off for the whole deployment: a
+  screen the `Screens-Off` header names leaves the list at once, its routes with it, and the tab standing on it goes to
+  `/`; a screen whose bundle is loaded keeps the module
   and stylesheet it was loaded from. A member's section permissions are read again where the list names a section they
   do not hold.
 - **An app can be switched off for the whole deployment,** kept in the console's table `web_apps_off` by its service.

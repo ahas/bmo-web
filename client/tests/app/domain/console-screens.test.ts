@@ -1,5 +1,6 @@
 import { beforeAll, expect, mock, test } from "bun:test";
 import { computed, ref } from "vue";
+import { createMemoryHistory, createRouter } from "vue-router";
 
 import { clock, settle } from "../../support/clock";
 import { globalsRestoredAfter } from "../../support/globals";
@@ -11,15 +12,15 @@ import type { ConsoleScreen } from "../../../apps/web/shared/console-bundles";
 
 mock.module("#console-shared", () => ({ shared: { vue: async () => ({ ref: 1 }) } }));
 
-const { mergedScreens, useScreensLacking, useScreensReader } = await import("../../../apps/web/app/domain/console-screens");
+const { mergedScreens, openScreen, screenOpened, useScreenTakenDown, useScreensLacking, useScreensReader } = await import("../../../apps/web/app/domain/console-screens");
 const { readWhole, rereading } = await import("../../../apps/web/app/domain/live-screens");
 
-globalsRestoredAfter(["computed", "useState", "useRequestFetch", "useRouter", "useUserSession", "useNuxtApp"]);
+globalsRestoredAfter(["computed", "useState", "useRequestFetch", "useRouter", "useUserSession", "useNuxtApp", "window", "fetch"]);
 
 const screen = (name: string, over: Partial<ConsoleScreen> = {}) =>
   ({ name, screenPath: `/${name}`, module: `/${name}.js`, stylesheet: null, words: {}, ...over }) as ConsoleScreen;
 const names = (screens: readonly ConsoleScreen[]) => screens.map((one) => one.name);
-const nothing = { unanswered: [], standing: null, loaded: () => false };
+const nothing = { unanswered: [], off: [], standing: null, loaded: () => false };
 
 test("a late app joins, and one the reading no longer names leaves", () => {
   expect(names(mergedScreens([screen("a"), screen("gone")], [screen("a"), screen("late")], nothing).screens)).toEqual(["a", "late"]);
@@ -54,6 +55,7 @@ const user = ref({ id: 1 });
 const asked: ((screens: ConsoleScreen[]) => void)[] = [];
 // The server could not hear from every unit, so an app missing from a reading stays for the same login.
 let header: string | null = "*";
+let offHeader: string | null = null;
 
 beforeAll(() => {
   const globals = globalThis as Record<string, unknown>;
@@ -67,7 +69,7 @@ beforeAll(() => {
   globals.useRequestFetch = () => (_: string, options: { onResponse: (got: { response: Response }) => void }) =>
     new Promise<ConsoleScreen[]>((resolve) =>
       asked.push((screens) => {
-        options.onResponse({ response: new Response(null, { headers: header === null ? {} : { "Screens-Unanswered": header } }) });
+        options.onResponse({ response: new Response(null, { headers: { ...(header === null ? {} : { "Screens-Unanswered": header }), ...(offHeader === null ? {} : { "Screens-Off": offHeader }) } }) });
         resolve(screens);
       })
     );
@@ -164,4 +166,53 @@ test("a screen still unanswered is read five more times, and a new word counts a
 
 test("an answer lacking only units yet to answer is not read again", async () => {
   expect((await followed("*")).reads()).toBe(1);
+});
+
+test("an app switched off leaves though a unit is unheard and the reader stands on it, its routes with it, and opens again once on", async () => {
+  const globals = globalThis as Record<string, unknown>;
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: {} }] });
+  const gates: (() => void)[] = [];
+
+  globals.useRouter = () => router;
+  globals.window = { location: { href: "http://console.invalid/" } };
+  globals.fetch = async (address: string) => {
+    if (address.includes("slow")) await new Promise<void>((resolve) => gates.push(resolve));
+
+    const name = new URL(address).pathname.slice(1).replace(".js", "");
+
+    return new Response(`export default{routes:[{path:"/${name}/page",name:"${name}-page",component:{}}]}`, { headers: { "content-type": "text/javascript" } });
+  };
+
+  const read = useScreensReader();
+  const answered = async (screens: ConsoleScreen[], off: string | null) => {
+    offHeader = off;
+    header = "*";
+
+    const listed = read("/");
+
+    asked.shift()!(screens);
+
+    return names((await listed)!);
+  };
+  const reread = async () => null;
+
+  asked.length = 0;
+  await answered([screen("open"), screen("slow")], null);
+  await openScreen(router, screen("open"), reread);
+  await router.push("/open/page");
+
+  const late = openScreen(router, screen("slow"), reread);
+
+  expect(await answered([], "open,slow")).not.toContain("open");
+  expect([router.hasRoute("open-page"), screenOpened(screen("open")), useScreenTakenDown().value]).toEqual([false, false, "open"]);
+
+  while (gates.length === 0) await settle();
+
+  gates.shift()!();
+  await late;
+  expect([router.hasRoute("slow-page"), screenOpened(screen("slow"))]).toEqual([false, false]);
+
+  expect(await answered([screen("open")], null)).toContain("open");
+  await openScreen(router, screen("open"), reread);
+  expect([router.hasRoute("open-page"), screenOpened(screen("open"))]).toEqual([true, true]);
 });

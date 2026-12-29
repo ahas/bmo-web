@@ -4645,6 +4645,15 @@ apps:
     field_used: 使用处
     field_contents: 包含内容
     no_description: 无说明
+    console_tab: 控制台应用
+    console_on: 已开启
+    console_off: 已关闭
+    console_none: 没有可关闭的应用
+    console_also: 同时停用的功能
+    console_callers: "使用该应用的界面：{names}"
+    console_panels: "其他界面上的面板：{names}"
+    console_translator: 控制台翻译
+    console_shares: 分享链接
   action:
     open_marketplace: 在市场中查看
     lock: 锁定下级组织
@@ -4654,15 +4663,18 @@ apps:
     recall_confirm: 收回
     lift: 解除收回
     unit_recall: "收回"
+    console_off: 关闭
   title:
     personal_apps: "个人应用"
     recall: "要在所有地方关闭 {app} 应用吗？"
     unit_recall: "要从该组织收回 {app} 应用吗？"
+    console_off: "要关闭 {app} 应用吗？"
   message:
     recall: '所有公司和人员将立即关闭该应用，在解除收回之前任何人都无法开启。
 
       公司、组织和人员设定的值会保留，解除收回后重新生效。'
     unit_recall: "该应用会从本组织及下级组织的所有电脑上移除，并在此保持关闭和锁定。"
+    console_off: "所有用户的控制台中都将不再显示该应用。\n应用的记录、设置和权限会保留，重新开启后恢复原样。"
   status:
     loading: 正在加载应用…
   error:

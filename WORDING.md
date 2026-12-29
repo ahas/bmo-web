@@ -272,6 +272,9 @@
   checked where the agent uses it; the organisation withholding the change → `스킬·MCP 변경: {decided}` with the lock line's
   words (below), its refusal 조직 설정으로 스킬·MCP를 바꿀 수 없습니다.; a declaration holding them → 빌트인: 조직에서 고정;
   an item installed there from its address → 저장소에서 설치, as the 마켓플레이스 says it.
+- an app a service brings to the console, switched off for the whole deployment → 콘솔 앱: the tab 콘솔 앱, switching
+  it 끄기 and 켜기, its state 꺼짐 and 켜짐, the question `<앱> 앱을 끌까요?`, what stops with it → 함께 중단되는 기능, none
+  to switch → 끌 수 있는 앱 없음. Never 켬 or 끔 (an app's own on and off, below), 숨기기 (a person's own sidebar), 비활성화.
 - the platform's word on an app at 전체 → 전역 설정, its choices 제공 or 제공 안 함 and 켬 or 끔; the platform's word for
   one company or unit → 회사별 제공; a row's line → 모든 회사에 제공 (`{n}곳 제외` after it), `{n}곳에 제공` or 제공하지
   않음, a company or a unit counted by 곳. Turning an app off everywhere at once → 긴급 회수, its question
@@ -1316,6 +1319,8 @@
   something else — 공급자 is a provider, 서비스 워커 the browser's service worker, 항목 a form's field — the
   translation writes that thing by its own word.
 - 감독관 → supervisor / スーパーバイザー / 主管.
+- 콘솔 앱 → console app / コンソールアプリ / 控制台应用; its 끄기 → Turn off / オフにする / 关闭; 꺼짐, 켜짐 → Off, On /
+  オフ, オン / 已关闭, 已开启.
 - 실시간 대화 → live talk / リアルタイム会話 / 实时对话.
 - 연결 불안정 → unstable connection / 接続が不安定 / 连接不稳定.
 - 프리셋 → preset / プリセット / 预设; 마인드맵 → mind map / マインドマップ / 思维导图.

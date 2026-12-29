@@ -1,6 +1,6 @@
 import { onScopeDispose, watch } from "vue";
 
-import { screenAt, useConsoleScreens, useLingeringScreen, useScreensLacking, useScreensReader } from "./console-screens";
+import { screenAt, useConsoleScreens, useLingeringScreen, useScreenTakenDown, useScreensLacking, useScreensReader } from "./console-screens";
 import { retryDelay, useConsoleBundlesEvents } from "./events";
 import { ensureSectionAccess, useSectionAccess, useSectionAccessReady } from "./section-access";
 import { coalesced } from "./sidebar-unread";
@@ -74,6 +74,7 @@ export function useLiveConsoleScreens(): void {
   const screens = useConsoleScreens();
   const lingering = useLingeringScreen();
   const lacking = useScreensLacking();
+  const takenDown = useScreenTakenDown();
   const access = useSectionAccess();
   const accessReady = useSectionAccessReady();
   const reader = useScreensReader();
@@ -93,6 +94,18 @@ export function useLiveConsoleScreens(): void {
 
   useConsoleBundlesEvents(reading.word);
   onScopeDispose(reading.stop);
+
+  // A tab standing on an app switched off goes to the front door, with no way back to the address that is gone.
+  watch(
+    takenDown,
+    (name) => {
+      if (name === null) return;
+
+      takenDown.value = null;
+      void router.replace("/");
+    },
+    { immediate: true }
+  );
 
   // A screen kept only because the reader stood on it leaves the list once they have left it.
   watch(

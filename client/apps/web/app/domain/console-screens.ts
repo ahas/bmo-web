@@ -3,9 +3,10 @@ import { shallowReactive } from "vue";
 import { BUNDLE_AREA, BundleUnanswered, bundleLoaded, loadBundle } from "./bundle-loader";
 import { screenWords } from "./own-screen-names";
 import { sameKept } from "./same-kept";
+import { unavailableRoute } from "./screen-unavailable";
 import { useSignedLogin } from "./signed-login";
 
-import { ANY_UNANSWERED, OWN_UNANSWERED, UNANSWERED_HEADER } from "#shared/console-bundles";
+import { ANY_UNANSWERED, OFF_HEADER, OWN_UNANSWERED, UNANSWERED_HEADER } from "#shared/console-bundles";
 
 import type { ConsoleScreen } from "#shared/console-bundles";
 import type { RouteLocationNormalizedLoaded, Router } from "vue-router";
@@ -32,10 +33,17 @@ export function useScreensLacking() {
   return useState<boolean>("console-screens-lacking", () => false);
 }
 
-/** What a list read again is merged by: what the answer says it may lack, the name of the screen the reader stands
- * on, and which screens' bundles the tab has loaded. */
+/** The screen the tab stood on as its app was switched off for the whole deployment, by name, until the shell has
+ * led the tab away. */
+export function useScreenTakenDown() {
+  return useState<string | null>("console-screens-taken-down", () => null);
+}
+
+/** What a list read again is merged by: what the answer says it may lack, the screens it says are switched off, the
+ * name of the screen the reader stands on, and which screens' bundles the tab has loaded. */
 export interface ScreensMerge {
   unanswered: readonly string[];
+  off: readonly string[];
   standing: string | null;
   loaded: (screen: ConsoleScreen) => boolean;
 }
@@ -44,9 +52,9 @@ export interface ScreensMerge {
  * The list read again merged over the list held for the same login. A screen whose bundle is loaded keeps the files
  * it was loaded from, since another address would open it anew. A screen the reading does not name stays, where it
  * stood, while the reading may lack it for want of an answer or the reader stands on it; `lingering` names the one
- * that stays for the latter alone.
+ * that stays for the latter alone. A screen switched off never stays.
  */
-export function mergedScreens(held: readonly ConsoleScreen[], read: readonly ConsoleScreen[], { unanswered, standing, loaded }: ScreensMerge): { screens: ConsoleScreen[]; lingering: string | null } {
+export function mergedScreens(held: readonly ConsoleScreen[], read: readonly ConsoleScreen[], { unanswered, off, standing, loaded }: ScreensMerge): { screens: ConsoleScreen[]; lingering: string | null } {
   const before = new Map(held.map((screen) => [screen.name, screen]));
   const screens = read.map((screen) => {
     const had = before.get(screen.name);
@@ -64,6 +72,8 @@ export function mergedScreens(held: readonly ConsoleScreen[], read: readonly Con
       at = found + 1;
       continue;
     }
+
+    if (off.includes(screen.name)) continue;
 
     const owed = unanswered.includes(ANY_UNANSWERED) || unanswered.includes(screen.name) || (screen.personal !== undefined && unanswered.includes(OWN_UNANSWERED));
 
@@ -90,6 +100,7 @@ export function useScreensReader(): ScreensReader {
   const screens = useConsoleScreens();
   const lingering = useLingeringScreen();
   const lacking = useScreensLacking();
+  const takenDown = useScreenTakenDown();
   const asked = useState<number>("console-screens-asked", () => 0);
   const answered = useState<number>("console-screens-answered", () => 0);
   const listedFor = useState<string | null>("console-screens-login", () => null);
@@ -104,10 +115,12 @@ export function useScreensReader(): ScreensReader {
     const ask = ++asked.value;
     const askedFor = login.value;
     let unanswered: string[] = [];
+    let off: string[] = [];
     const read = await fetching<ConsoleScreen[]>("/api/console-bundles", {
       query,
       onResponse: ({ response }) => {
         unanswered = response.headers.get(UNANSWERED_HEADER)?.split(",") ?? [];
+        off = response.headers.get(OFF_HEADER)?.split(",") ?? [];
       }
     }).catch(() => null);
 
@@ -117,7 +130,7 @@ export function useScreensReader(): ScreensReader {
 
     const held = listedFor.value === askedFor ? screens.value : [];
     const standing = screenAt(held, router.currentRoute.value.path)?.name ?? null;
-    const merged = mergedScreens(held, read, { unanswered, standing, loaded: bundleLoaded });
+    const merged = mergedScreens(held, read, { unanswered, off, standing, loaded: bundleLoaded });
     const next = sameKept(screens.value, merged.screens);
 
     answered.value = ask;
@@ -129,6 +142,10 @@ export function useScreensReader(): ScreensReader {
       screens.value = next;
       mergeWords((locale, words) => i18n.mergeLocaleMessage(locale, words), next);
     }
+
+    for (const name of off) takeDown(router, name);
+
+    if (standing !== null && off.includes(standing)) takenDown.value = standing;
 
     return screens.value;
   };
@@ -182,9 +199,12 @@ export function sharePath(screens: readonly ConsoleScreen[], path: string): bool
   return screens.some((screen) => path.startsWith(`${screen.screenPath}/share/`));
 }
 
-// Each bundle's loading, by its module's address, so a module is loaded once for the life of the tab.
+// Each bundle's loading, by its module's address, so a module is loaded once while its screen stands.
 const opening = new Map<string, Promise<void>>();
 const opened = new Set<string>();
+
+// What each screen, by name, has loading or standing: its module's address and what takes its routes down again.
+const stood = new Map<string, { module: string; remove: (() => void)[] }>();
 
 // The screens whose last load read the bundle and could not open it on this console.
 const unfit = shallowReactive(new Set<string>());
@@ -216,18 +236,26 @@ function standScreen(router: Router, screen: ConsoleScreen): Promise<void> {
   let held = opening.get(screen.module);
 
   if (held === undefined) {
+    const load = { module: screen.module, remove: [] as (() => void)[] };
+
+    stood.set(screen.name, load);
     held = loadBundle(screen).then(({ routes }) => {
+      // Taken down while it loaded: its routes are not stood.
+      if (stood.get(screen.name) !== load) return;
+
       for (const route of router.getRoutes()) {
         if (route.name !== undefined && under(route.path, screen.screenPath)) router.removeRoute(route.name);
       }
 
-      for (const route of routes) router.addRoute(route);
+      load.remove = routes.map((route) => router.addRoute(route));
 
       opened.add(screen.module);
       unfit.delete(screen.name);
     });
     opening.set(screen.module, held);
     held.catch((error: unknown) => {
+      if (stood.get(screen.name) !== load) return;
+
       opening.delete(screen.module);
 
       if (error instanceof BundleUnanswered) unfit.delete(screen.name);
@@ -238,6 +266,24 @@ function standScreen(router: Router, screen: ConsoleScreen): Promise<void> {
   }
 
   return held;
+}
+
+// Takes a screen's routes out of the router and forgets its loading, so the screen is loaded anew once listed again.
+function takeDown(router: Router, name: string): void {
+  const unavailable = unavailableRoute({ name });
+
+  if (router.hasRoute(unavailable)) router.removeRoute(unavailable);
+
+  const load = stood.get(name);
+
+  if (load === undefined) return;
+
+  stood.delete(name);
+  opening.delete(load.module);
+  opened.delete(load.module);
+  unfit.delete(name);
+
+  for (const remove of load.remove) remove();
 }
 
 /**

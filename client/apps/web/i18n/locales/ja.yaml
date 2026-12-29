@@ -4645,6 +4645,15 @@ apps:
     field_used: 使用先
     field_contents: 含まれる項目
     no_description: 説明なし
+    console_tab: コンソールアプリ
+    console_on: オン
+    console_off: オフ
+    console_none: オフにできるアプリなし
+    console_also: 一緒に使えなくなる機能
+    console_callers: "このアプリを使う画面: {names}"
+    console_panels: "他の画面のパネル: {names}"
+    console_translator: コンソールの翻訳
+    console_shares: 共有リンク
   action:
     open_marketplace: マーケットプレイスで見る
     lock: 下位組織をロック
@@ -4654,15 +4663,18 @@ apps:
     recall_confirm: 回収
     lift: 回収を解除
     unit_recall: "回収"
+    console_off: オフにする
   title:
     personal_apps: "個人アプリ"
     recall: "{app} アプリをすべての場所でオフにしますか？"
     unit_recall: "{app} アプリをこの組織から回収しますか？"
+    console_off: "{app} アプリをオフにしますか？"
   message:
     recall: 'すべての会社と人に対してすぐにオフになり、回収を解除するまで誰もオンにできません。
 
       会社、組織、人が設定した値は残り、回収を解除すると再び適用されます。'
     unit_recall: "この組織と下位組織のすべての PC からアプリを削除し、この組織でオフのままロックします。"
+    console_off: "すべてのユーザーのコンソールに表示されなくなります。\nアプリの記録、設定、権限は残り、オンに戻すとそのまま復元されます。"
   status:
     loading: アプリを読み込み中…
   error:

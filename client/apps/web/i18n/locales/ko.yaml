@@ -4639,6 +4639,15 @@ apps:
     field_used: 사용처
     field_contents: 구성 항목
     no_description: 설명 없음
+    console_tab: 콘솔 앱
+    console_on: 켜짐
+    console_off: 꺼짐
+    console_none: 끌 수 있는 앱 없음
+    console_also: 함께 중단되는 기능
+    console_callers: "이 앱을 사용하는 화면: {names}"
+    console_panels: "다른 화면의 패널: {names}"
+    console_translator: 콘솔 번역
+    console_shares: 공유 링크
   action:
     open_marketplace: 마켓플레이스에서 보기
     lock: 하위 조직 잠금
@@ -4648,13 +4657,16 @@ apps:
     recall_confirm: 회수
     lift: 회수 해제
     unit_recall: "회수"
+    console_off: 끄기
   title:
     personal_apps: "개인 앱"
     recall: "{app} 앱을 모든 곳에서 끌까요?"
     unit_recall: "{app} 앱을 이 조직에서 회수할까요?"
+    console_off: "{app} 앱을 끌까요?"
   message:
     recall: "모든 회사와 사용자에게서 바로 꺼지고, 회수를 해제할 때까지 아무도 켤 수 없습니다.\n회사와 조직, 사용자가 설정한 값은 유지되며 회수를 해제하면 다시 적용됩니다."
     unit_recall: "이 조직과 하위 조직의 모든 PC에서 앱을 삭제하고, 이 조직에서 꺼진 채로 잠급니다."
+    console_off: "모든 사용자의 콘솔에서 보이지 않게 됩니다.\n앱의 기록, 설정, 권한은 유지되며 다시 켜면 그대로 돌아옵니다."
   status:
     loading: 앱 불러오는 중…
   error:

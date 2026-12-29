@@ -4629,6 +4629,15 @@ apps:
     field_used: Used by
     field_contents: Contents
     no_description: No description
+    console_tab: Console apps
+    console_on: "On"
+    console_off: "Off"
+    console_none: No app to turn off
+    console_also: Also stops working
+    console_callers: "Screens that use this app: {names}"
+    console_panels: "Panels on other screens: {names}"
+    console_translator: Console translation
+    console_shares: Share links
   action:
     open_marketplace: Open in the marketplace
     lock: Lock for sub-organizations
@@ -4638,13 +4647,16 @@ apps:
     recall_confirm: Recall
     lift: Lift recall
     unit_recall: "Recall"
+    console_off: Turn off
   title:
     personal_apps: "Personal apps"
     recall: "Turn off the {app} app everywhere?"
     unit_recall: "Recall {app} from this unit?"
+    console_off: "Turn off the {app} app?"
   message:
     recall: "It turns off right away for every company and person, and no one can turn it on until the recall is lifted.\nValues set by companies, organizations and people are kept and apply again once the recall is lifted."
     unit_recall: "The app is taken off every PC under this unit and stays off, locked, here."
+    console_off: "It disappears from the console for everyone.\nThe app's records, settings and permissions are kept, and turning it on brings it back as it was."
   status:
     loading: Loading apps…
   error:

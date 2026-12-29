@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { wording } from "../../../apps/web/shared/wording";
+import { globalsRestoredAfter } from "../../support/globals";
 import { asked, routeOf } from "../../support/nitro";
 import { answer, standIn } from "../../support/units";
 
@@ -28,7 +29,9 @@ const agency = standIn("AGENCY", (call) => {
 
 const read = await routeOf<OverrunSettingsView>(import("../../../apps/web/server/api/overrun-settings.get"));
 const change = await routeOf<OverrunSettingsView>(import("../../../apps/web/server/api/overrun-settings.put"));
-const globals = globalThis as unknown as { requireAdministrator: () => Promise<unknown> };
+const globals: Record<string, unknown> = globalThis;
+
+globalsRestoredAfter(["requireAdministrator"]);
 
 describe("the overrun settings", () => {
   test("refuse anyone but the administrator, reading and writing, before the agency is asked", async () => {

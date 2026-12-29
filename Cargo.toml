@@ -22,8 +22,8 @@ bmo-app-openapi = { path = "../../base/app-sdk/crates/openapi" }
 bmo-app-testing = { path = "../../base/app-sdk/crates/testing", features = ["postgres"] }
 # A wording line's marks filled in.
 bmo-text = { path = "../../base/text" }
-reqwest = { version = "0.13.5", features = ["json", "query", "stream"] }
-tokio = { version = "1.53.3", features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "test-util", "time"] }
+reqwest = { version = "0.13.5", features = ["form", "json", "query", "stream"] }
+tokio = { version = "1.54.1", features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "test-util", "time"] }
 
 # The build output is kept small (bmo-chat's docs/conventions.md, 「Rust builds」): debug information down to line
 # numbers beside the objects, no incremental state, and none kept in a test binary or a release.

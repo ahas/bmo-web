@@ -149,7 +149,7 @@ describe("the console's icons", () => {
     expect(Object.fromEntries(faults)).toEqual({});
   });
 
-  test("every mark a Nuxt UI component draws of its own is named by the console", async () => {
+  test("every mark a Nuxt UI component draws of its own is named by the console or its layer", async () => {
     const library = dirname(Bun.resolveSync("@nuxt/ui/package.json", APP));
     const drawnByLibrary = new Set<string>();
 
@@ -159,7 +159,7 @@ describe("the console's icons", () => {
       for (const match of source.matchAll(/\bui\.icons\.(\w+)/g)) drawnByLibrary.add(match[1]!);
     }
 
-    const config = sources.get("app/app.config.ts")!;
+    const config = sources.get("app/app.config.ts")! + (await Bun.file(join(LAYER, "app/app.config.ts")).text());
     const unnamed = [...drawnByLibrary].filter((key) => !new RegExp(`\\b${key}: "i-`).test(config));
 
     expect(drawnByLibrary.size).toBeGreaterThan(20);

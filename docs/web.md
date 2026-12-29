@@ -1090,7 +1090,7 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   - **No icon is asked of an outside service.** A name that arrives as data, from a listing, an agent, a
     repository or a unit's manifest, is drawn only from Material Symbols and Simple Icons, and another set's
     gives way to the default mark of its place. The marks Nuxt UI draws of its own are each named by the
-    console.
+    console or by bmo-ui.
   - **Every mark shows on both screens.** An item's own SVG whose colours would be lost on a background is
     drawn in the text's colour; many-coloured file marks keep their colours.
   - **The work-in-progress mark turns only where the screen drawing it spins it,** for as long as the work it

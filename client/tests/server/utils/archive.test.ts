@@ -14,6 +14,7 @@ import { answer, standIn } from "../../support/units";
 
 // The marks the service's own lines opened with in rows kept before such a line was kept as a fixed line.
 const NOTICE_MARKS = (marks as { marks: { notice: string[] } }).marks.notice;
+const VOICE_MARK = (marks as { marks: { voice: string[] } }).marks.voice[0];
 
 const message = (id: number, over: Record<string, unknown> = {}) => ({
   id,
@@ -248,7 +249,8 @@ const takenRoom = [
     files: [{ kind: "document", source: "unsaid words.pdf", storedPath: null, summary: TAKEN, collectedAt: 1 }]
   }),
   message(131, { room: -42, replyToMessageId: 130, quotedPassage: "unsaid" }),
-  message(132, { room: -42, text: "a person's deleted words", deletedAt: 1_790_000_100_000 })
+  message(132, { room: -42, text: "a person's deleted words", deletedAt: 1_790_000_100_000 }),
+  message(133, { room: -42, senderId: 22, senderName: "agent-a", agentName: "agent-a", kind: "live-taken-back", text: `[${VOICE_MARK}] dropped aloud`, deletedAt: 1_790_000_100_000 })
 ];
 const sharedPlaces = [
   message(95, { room: -33, text: "[Venue] A venue", place: sharedVenue }),
@@ -904,12 +906,14 @@ describe("a page of a room", () => {
     expect(read[0]!.text).toBe("[Venue] A venue");
   });
 
-  test("a line taken back hands on none of its words, and no reply quotes it", async () => {
+  test("a line taken back hands on its words apart and nothing else of it, and no reply quotes it", async () => {
     const read = (await readMessagePage(-42, null, 50)).messages;
-    const [taken, reply, deleted] = read;
+    const [taken, reply, deleted, aloud] = read;
 
-    expect(JSON.stringify(read)).not.toContain("unsaid");
-    expect(taken).toMatchObject({ takenBack: true, text: "", imagePath: null, attachments: [], replyQuote: null, deletedAt: 1_790_000_100 });
+    expect(JSON.stringify(read.map(({ takenBackText, ...rest }) => rest))).not.toContain("unsaid");
+    expect(taken).toMatchObject({ takenBack: true, takenBackText: TAKEN, text: "", imagePath: null, attachments: [], replyQuote: null, deletedAt: 1_790_000_100 });
+    expect(aloud).toMatchObject({ takenBackText: "dropped aloud", text: "" });
+    expect(deleted!.takenBackText).toBeUndefined();
     expect(reply!.replyQuote).toBeNull();
     expect(deleted).toMatchObject({ text: "a person's deleted words", deletedAt: 1_790_000_100 });
     expect(deleted!.takenBack).toBeUndefined();

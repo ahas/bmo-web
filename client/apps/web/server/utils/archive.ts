@@ -1,5 +1,5 @@
 import { PAGING, roomLabel, TAKEN_BACK_KIND } from "#shared/config";
-import { mediaMark, noticeWords } from "#shared/text-marks";
+import { mediaMark, noticeWords, withoutMark } from "#shared/text-marks";
 import { spokenLanguage, wording } from "#shared/wording";
 
 import { renderedLine, senderLinks } from "./account-service";
@@ -101,6 +101,7 @@ interface ReceivedMessage {
   sounds: HeardSound[] | null;
   // The part a sound was heard inside, and where in its words.
   within: ArchivedMessage["within"] | null;
+  takenBackText?: string;
   // What the record keeps done to it, in unix seconds, and its reactions as the record keeps them, unnamed.
   editedAt: number | null;
   deletedAt: number | null;
@@ -170,12 +171,13 @@ function receivedOf(message: ExactMessage): ReceivedMessage {
   return read.kind === TAKEN_BACK_KIND ? withheld(read) : read;
 }
 
-// A line taken back keeps its place, its sender and its times, and nothing of what it said or carried: the receiver
-// keeps its words for the talk's own review.
+// A line taken back keeps its place, its sender and its times, and of what it said or carried its words alone, apart
+// from its text, so that nothing reading a message's text reads them.
 function withheld(message: ReceivedMessage): ReceivedMessage {
   return {
     ...message,
     text: "",
+    takenBackText: withoutMark(message).words,
     imagePath: null,
     pictures: 0,
     files: [],
@@ -558,6 +560,7 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
         heardUnknown: message.heardUnknown,
         ...(message.sounds === null ? {} : { sounds: message.sounds }),
         ...(message.kind === TAKEN_BACK_KIND ? { takenBack: true } : {}),
+        ...(message.takenBackText ? { takenBackText: message.takenBackText } : {}),
         ...(message.within === null ? {} : { within: message.within }),
         editedAt: message.editedAt,
         deletedAt: message.deletedAt,

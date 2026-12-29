@@ -414,6 +414,13 @@ export interface FeedItem {
   deleted?: boolean;
   // An agent's line taken back in a live talk before it was heard, which stands as a faint mark in no bubble.
   takenBack?: boolean;
+  // The words such a line said, which nothing but its own unfolding reads.
+  takenBackText?: string;
+  // The sounds and taken back lines standing at the head and the foot of this row's bubble, in the order of time.
+  before?: FeedItem[];
+  after?: FeedItem[];
+  // A bubble standing only to hold its sender's sounds and taken back lines of a day that has none of theirs.
+  carrier?: true;
   // The words a message deleted on its messenger still holds, which the row opens on a press; none where the delete
   // took them, as the console's own delete does.
   deletedText?: string;
@@ -1691,6 +1698,108 @@ function withInnerSounds(items: FeedItem[], messages: readonly ArchivedMessage[]
   });
 }
 
+// Whether a row is a bubble that sounds and taken back lines can stand in.
+function canHost(row: FeedItem): boolean {
+  return !row.notice && !row.thinking && row.deleted !== true && row.look.variant !== "naked" && !standsBetween(row);
+}
+
+// One person for placing an aside: an agent's line may stand under no number, so its name joins it too.
+function samePerson(one: FeedItem, other: FeedItem): boolean {
+  if (one.look.role !== other.look.role || one.look.side !== other.look.side) return false;
+
+  return senderIdentity(one) === senderIdentity(other) || (one.look.role === "assistant" && one.senderName === other.senderName);
+}
+
+// The bubble of the aside's own sender and day that holds it, and at which end; none where that day has no bubble of
+// theirs (docs/web.md, the room screen's sounds).
+function hostOf(aside: FeedItem, earlier: readonly FeedItem[], later: readonly FeedItem[]): { host: FeedItem; end: "before" | "after" } | null {
+  const theirs = (row: FeedItem): boolean => samePerson(row, aside) && dayOf(row) === dayOf(aside);
+  const previous = earlier.findLast(theirs);
+  const next = later.find(theirs);
+  const gapBefore = previous === undefined ? Infinity : aside.sentAt - previous.sentAt - (previous.voiceSeconds ?? 0);
+  const gapAfter = next === undefined ? Infinity : next.sentAt - aside.sentAt;
+
+  if (previous?.voiceSeconds !== undefined && gapBefore <= 0) return { host: previous, end: "after" };
+  if (next !== undefined && next === later[0] && gapAfter <= RUN_JOIN_SECONDS) return { host: next, end: "before" };
+  if (next !== undefined && gapAfter <= gapBefore) return { host: next, end: "before" };
+
+  return previous === undefined ? null : { host: previous, end: "after" };
+}
+
+// The bubble standing for a sender who has none that day, where their first aside stood.
+function carrierOf(first: FeedItem): FeedItem {
+  return {
+    key: `aside:${first.key}`,
+    messageId: null,
+    senderId: first.senderId,
+    senderName: first.senderName,
+    ...(first.personKey === undefined ? {} : { personKey: first.personKey }),
+    sentAt: first.sentAt,
+    text: "",
+    shownText: "",
+    quote: null,
+    imageUrl: null,
+    look: { ...first.look, variant: "soft" },
+    parts: [{ type: "text", text: "" }],
+    judgements: [],
+    pending: null,
+    notice: false,
+    thinking: false,
+    carrier: true,
+    before: []
+  };
+}
+
+// The rows with every sound and taken back line held inside a bubble of its sender's, none standing as its own row.
+export function withAsides(items: readonly FeedItem[]): FeedItem[] {
+  const rows: FeedItem[] = [];
+  const hosts = items.filter(canHost);
+  const held = new Map<FeedItem, Pick<FeedItem, "before" | "after">>();
+  const carriers: FeedItem[] = [];
+  let passed = 0;
+
+  for (const item of items) {
+    if (!standsBetween(item)) {
+      if (canHost(item)) passed += 1;
+      rows.push(item);
+      continue;
+    }
+
+    const placed = hostOf(item, hosts.slice(0, passed), hosts.slice(passed));
+
+    if (placed !== null) {
+      const ends = held.get(placed.host) ?? {};
+
+      ends[placed.end] = [...(ends[placed.end] ?? []), item];
+      held.set(placed.host, ends);
+      continue;
+    }
+
+    let carrier = carriers.find((one) => samePerson(one, item) && dayOf(one) === dayOf(item));
+
+    if (carrier === undefined) {
+      carrier = carrierOf(item);
+      carriers.push(carrier);
+      rows.push(carrier);
+    }
+
+    carrier.before!.push(item);
+  }
+
+  return rows.map((row) => {
+    const ends = held.get(row);
+
+    return ends === undefined ? row : { ...row, ...ends };
+  });
+}
+
+// Every sound a row holds, in the order it shows them.
+export function soundsIn(item: FeedItem): FeedItem[] {
+  const inner = (item.innerSounds ?? []).map((one) => one.item);
+
+  return [...(item.before ?? []), ...inner, ...(item.after ?? [])].filter((row) => row.sounds !== undefined);
+}
+
 // The archive's rows, each a message the owner sent wearing the key its line stood under while it went.
 export function withLives(rows: readonly FeedItem[], lives: ReadonlyMap<ExactMessageId, string>): FeedItem[] {
   return rows.map((row) => {
@@ -1875,6 +1984,7 @@ function feedItemOf(
     judgements: deleted ? [] : (judgements.get(message.messageId) ?? []),
     deleted,
     ...(message.takenBack === true ? { takenBack: true } : {}),
+    ...(message.takenBackText === undefined ? {} : { takenBackText: message.takenBackText }),
     ...(deleted || message.forwardedFrom == null ? {} : { forwarded: message.forwardedFrom }),
     ...(deleted || message.situation == null ? {} : { situation: message.situation }),
     ...(deleted || (message.transcript ?? "").trim() === "" ? {} : { transcript: message.transcript! }),

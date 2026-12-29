@@ -285,9 +285,11 @@ export interface ArchivedMessage {
   heardUnknown?: number | null;
   // What was heard in a sound of a live talk that is no speech; absent on any other message.
   sounds?: HeardSound[] | null;
-  // An agent's line taken back in a live talk before it was heard, handed on with none of its words; absent on any
-  // other message.
+  // An agent's line taken back in a live talk before it was heard, handed on with an empty `text` and nothing it
+  // carried; absent on any other message.
   takenBack?: boolean;
+  // The words such a line said, without the media mark; absent on any other message and on one with no words.
+  takenBackText?: string;
   // On a sound heard inside a part's words, the part's message and the place in its `transcript` in UTF-16 code
   // units; absent on any other message.
   within?: { messageId: ExactMessageId; at: number };

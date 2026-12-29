@@ -12037,7 +12037,8 @@ title bar」), its people directory and the members of the reader's company.
   its module's folder — is answered 404 by the unit, the console asks that unit for its manifest again before it
   hands the 404 on, and attaches what the answer brings, so the list read after that 404 names the release the
   unit serves. Two such reads at once share one ask, and a unit whose ask is still out is waited on rather than
-  asked twice.
+  asked twice. Any other relayed call of a bundle's service answered 404 or 405, whatever its method, has the unit
+  asked again too, at most once in five seconds for one service, and its answer does not wait on that ask.
 - **What the console left out, and why, is in its log.** A manifest that does not read through bmo-ui's
   `consoleManifest`, one built on a layer outside the console's range, one whose words do not answer, one whose
   service bears the name the console answers its company's members under (below), and two that clash are each

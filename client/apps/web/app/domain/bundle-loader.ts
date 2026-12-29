@@ -126,7 +126,10 @@ function standPage(): void {
   standProcess();
 }
 
-const stylesheets = new Set<string>();
+// The style elements standing for each linked stylesheet, by its address.
+const stylesheets = new Map<string, HTMLStyleElement[]>();
+// The layers' order is stated once, whatever is unlinked after.
+let layersOrdered = false;
 
 // The module addresses this tab has loaded a bundle from.
 const loaded = new Set<string>();
@@ -149,7 +152,7 @@ export const BUNDLE_AREA = "data-console-bundle";
 
 // The bundle's variant rules laid in the layer above the console's utilities, scoped to the page area where the
 // browser scopes styles. A stylesheet that cannot be read again keeps the one layer it stands in.
-async function liftVariants(address: string): Promise<void> {
+async function liftVariants(address: string, elements: HTMLStyleElement[]): Promise<void> {
   try {
     const answer = await fetch(address, { credentials: "same-origin" });
 
@@ -161,13 +164,15 @@ async function liftVariants(address: string): Promise<void> {
 
     const rules = variantRules(sheet).join("\n");
 
-    if (rules === "") return;
+    // Unlinked while it was read, even if linked anew since.
+    if (rules === "" || stylesheets.get(address) !== elements) return;
 
     const scoped = typeof CSSScopeRule === "undefined" ? rules : `@scope ([${BUNDLE_AREA}]) {\n${rules}\n}`;
     const lifted = document.createElement("style");
 
     lifted.textContent = `@layer ${VARIANT_LAYER} {\n${scoped}\n}`;
     document.head.append(lifted);
+    elements.push(lifted);
   } catch {
     // The variants stay in the bundles' layer alone.
   }
@@ -177,20 +182,30 @@ async function liftVariants(address: string): Promise<void> {
 function linkStylesheet(address: string): void {
   if (stylesheets.has(address)) return;
 
-  if (stylesheets.size === 0) {
+  if (!layersOrdered) {
     const order = document.createElement("style");
 
     order.textContent = `@layer theme, base, ${BUNDLE_LAYER}, components, utilities, ${VARIANT_LAYER};`;
     document.head.prepend(order);
+    layersOrdered = true;
   }
-
-  stylesheets.add(address);
 
   const sheet = document.createElement("style");
 
   sheet.textContent = `@import url(${JSON.stringify(address)}) layer(${BUNDLE_LAYER});`;
   document.head.append(sheet);
-  void liftVariants(address);
+
+  const elements = [sheet];
+
+  stylesheets.set(address, elements);
+  void liftVariants(address, elements);
+}
+
+/** Takes a bundle's stylesheet off the page, its variant rules with it, so it can be linked anew. */
+export function unlinkStylesheet(address: string): void {
+  for (const element of stylesheets.get(address) ?? []) element.remove();
+
+  stylesheets.delete(address);
 }
 
 /** A bundle's module loaded, its stylesheet linked; what it exports as its default. One that was read and does not

@@ -22,6 +22,11 @@ export function useConsoleScreens() {
   return useState<ConsoleScreen[]>("console-screens", () => []);
 }
 
+/** The loaded screens the list last read names at other files, each as it was read, by name. */
+export function useNewerScreens() {
+  return useState<Record<string, ConsoleScreen>>("console-screens-newer", () => ({}));
+}
+
 /** The screen kept in the list for no other reason than that the reader stands on it, by name. */
 export function useLingeringScreen() {
   return useState<string | null>("console-screens-lingering", () => null);
@@ -50,16 +55,21 @@ export interface ScreensMerge {
 
 /**
  * The list read again merged over the list held for the same login. A screen whose bundle is loaded keeps the files
- * it was loaded from, since another address would open it anew. A screen the reading does not name stays, where it
- * stood, while the reading may lack it for want of an answer or the reader stands on it; `lingering` names the one
+ * it was loaded from, since another address would open it anew, and `newer` holds it as read where the reading names
+ * other files. A screen the reading does not name stays, where it stood, while the reading may lack it for want of an answer or the reader stands on it; `lingering` names the one
  * that stays for the latter alone. A screen switched off never stays.
  */
-export function mergedScreens(held: readonly ConsoleScreen[], read: readonly ConsoleScreen[], { unanswered, off, standing, loaded }: ScreensMerge): { screens: ConsoleScreen[]; lingering: string | null } {
+export function mergedScreens(held: readonly ConsoleScreen[], read: readonly ConsoleScreen[], { unanswered, off, standing, loaded }: ScreensMerge): { screens: ConsoleScreen[]; lingering: string | null; newer: Record<string, ConsoleScreen> } {
   const before = new Map(held.map((screen) => [screen.name, screen]));
+  const newer: Record<string, ConsoleScreen> = {};
   const screens = read.map((screen) => {
     const had = before.get(screen.name);
 
-    return had !== undefined && loaded(had) ? { ...screen, module: had.module, stylesheet: had.stylesheet } : screen;
+    if (had === undefined || !loaded(had)) return screen;
+
+    if (had.module !== screen.module || had.stylesheet !== screen.stylesheet) newer[screen.name] = screen;
+
+    return { ...screen, module: had.module, stylesheet: had.stylesheet };
   });
   let lingering: string | null = null;
   // Where the next screen kept goes: after the last held screen that stands in the merged list.
@@ -85,7 +95,7 @@ export function mergedScreens(held: readonly ConsoleScreen[], read: readonly Con
     at += 1;
   }
 
-  return { screens, lingering };
+  return { screens, lingering, newer };
 }
 
 /** Reads the list of screens the reader may open, at the address a page stands at. */
@@ -100,6 +110,7 @@ export function useScreensReader(): ScreensReader {
   const screens = useConsoleScreens();
   const lingering = useLingeringScreen();
   const lacking = useScreensLacking();
+  const newer = useNewerScreens();
   const takenDown = useScreenTakenDown();
   const asked = useState<number>("console-screens-asked", () => 0);
   const answered = useState<number>("console-screens-answered", () => 0);
@@ -136,6 +147,7 @@ export function useScreensReader(): ScreensReader {
     answered.value = ask;
     listedFor.value = askedFor;
     lingering.value = merged.lingering;
+    newer.value = merged.newer;
     lacking.value = unanswered.some((name) => name !== ANY_UNANSWERED);
 
     if (next !== screens.value) {

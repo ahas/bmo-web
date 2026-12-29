@@ -41,12 +41,18 @@ test("the screen the reader stands on stays and is marked as staying for that al
   expect(mergedScreens([screen("open")], [], { ...nothing, standing: "open", unanswered: ["*"] }).lingering).toBeNull();
 });
 
-test("a loaded app keeps the files it was loaded from, and one not loaded takes the new ones", () => {
-  const held = [screen("loaded"), screen("unopened")];
-  const read = [screen("loaded", { module: "/new-1.js", stylesheet: "/new.css" }), screen("unopened", { module: "/new-2.js" })];
-  const merged = mergedScreens(held, read, { ...nothing, loaded: (one) => one.name === "loaded" }).screens;
+test("a loaded app keeps the files it was loaded from and is named newer, and one not loaded takes the new ones", () => {
+  const held = [screen("loaded"), screen("restyled"), screen("same"), screen("unopened")];
+  const read = [
+    screen("loaded", { module: "/new-1.js", stylesheet: "/new.css" }),
+    screen("restyled", { stylesheet: "/restyled.css" }),
+    screen("same"),
+    screen("unopened", { module: "/new-2.js" })
+  ];
+  const { screens, newer } = mergedScreens(held, read, { ...nothing, loaded: (one) => one.name !== "unopened" });
 
-  expect(merged.map((one) => [one.module, one.stylesheet])).toEqual([["/loaded.js", null], ["/new-2.js", null]]);
+  expect(screens.map((one) => [one.module, one.stylesheet])).toEqual([["/loaded.js", null], ["/restyled.js", null], ["/same.js", null], ["/new-2.js", null]]);
+  expect(newer).toEqual({ loaded: read[0]!, restyled: read[1]! });
 });
 
 // The reader over stand-ins for the app's state and its one request, each request answered when the test says.

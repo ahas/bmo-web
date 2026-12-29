@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 
 import { globalsRestoredAfter } from "../../support/globals";
 
-import { attachBundles, attachedService, readManifests, standAppsOff } from "../../../apps/web/server/utils/console-manifests";
+import { attachBundles, attachedService, onBundlesRead, readManifests, standAppsOff } from "../../../apps/web/server/utils/console-manifests";
 import { manifestFields, manifestOf } from "../../support/console-manifest";
 import { routeOf } from "../../support/nitro";
 import { answer, standIn } from "../../support/units";
@@ -641,7 +641,8 @@ describe("the relay of a share read", () => {
 // A unit released between two reads of its manifest: its bundle's files carry their content in their names, and the
 // new release no longer serves the old ones. The read of an old file the unit answers 404 has the console ask that
 // unit for its manifest again before the 404 goes back, so the list read next names the new release without waiting
-// for the next minute's reading (docs/web.md, 「Screens a unit brings」).
+// for the next minute's reading. A call of its API answered 404 has it asked too, without the answer waiting
+// (docs/web.md, 「Screens a unit brings」).
 describe("a bundle's file its unit no longer serves", () => {
   let release = 1;
   const asked: string[] = [];
@@ -686,11 +687,25 @@ describe("a bundle's file its unit no longer serves", () => {
     expect(await read(files(2).module)).toBe(200);
   });
 
-  test("asks nothing again for a path of the service's API that is no file of its bundle", async () => {
+  test("has the manifest read again after a call of its API answered absent, once for calls close together", async () => {
     const before = manifestAsks();
+    const stood = Promise.withResolvers<void>();
+
+    release = 3;
+
+    const unheard = onBundlesRead(() => {
+      if (attachedService("released")?.manifest.bundle === files(3).module) stood.resolve();
+    });
 
     expect(await read("/items/7")).toBe(404);
-    expect(manifestAsks()).toBe(before);
+    await stood.promise;
+    unheard();
+    expect(manifestAsks()).toBe(before + 1);
+
+    expect(await read("/items/8")).toBe(404);
+    // A round trip to the unit, so an ask wrongly sent has reached it.
+    expect(await read(files(3).module)).toBe(200);
+    expect(manifestAsks()).toBe(before + 1);
   });
 });
 

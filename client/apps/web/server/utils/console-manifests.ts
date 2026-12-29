@@ -428,6 +428,23 @@ export async function readManifestAgain(bundle: AttachedBundle): Promise<void> {
   }
 }
 
+const MISSED_READ_EVERY_MS = 5_000;
+// When a call answered as absent last had each service's manifest asked again.
+const readForMissed = new Map<string, number>();
+
+/** `readManifestAgain` for a call of a service's API its unit answered as absent, at most once in five seconds for
+ * one service. */
+export function readManifestAfterMissed(bundle: AttachedBundle): Promise<void> {
+  const service = bundle.manifest.serviceName;
+  const now = Date.now();
+
+  if (now - (readForMissed.get(service) ?? 0) < MISSED_READ_EVERY_MS) return Promise.resolve();
+
+  readForMissed.set(service, now);
+
+  return readManifestAgain(bundle);
+}
+
 /** What a reader holds, as a bundle's role and owner key are read against it. */
 export interface Reader {
   role: ConsoleRole;

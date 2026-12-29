@@ -9,7 +9,7 @@ import { shareRead } from "bmo-ui/shared/console-manifest";
 
 import { APP_OFF, appGateOf } from "../utils/app-gate";
 import { relayedRest, socketRelay } from "../utils/bundle-relay";
-import { attachedService, bundleFile, bundleFiles, bundleOfPage, pageReaches, pageTranslates, readManifestAgain, readerMay, readerOf, relayedCall, sectionAllows, serviceOff, translatorAsk } from "../utils/console-manifests";
+import { attachedService, bundleFile, bundleFiles, bundleOfPage, pageReaches, pageTranslates, readManifestAfterMissed, readManifestAgain, readerMay, readerOf, relayedCall, sectionAllows, serviceOff, translatorAsk } from "../utils/console-manifests";
 import { ACTING_ACCOUNT_HEADER, actingAccountOf } from "../utils/job";
 import { bodyToReplay } from "../utils/old-token";
 import { ownerHeaders } from "../utils/owner-key";
@@ -221,8 +221,13 @@ async function relayed(event: H3Event): Promise<Response> {
   // stream open on the unit.
   event.node.res?.on("close", () => waiting.abort());
 
-  if (reading && attached !== null && response.status === 404 && bundleFiles(attached.manifest, `/${rest}`)) {
-    await readManifestAgain(attached).catch((error: unknown) => console.error("console bundles: the manifest was not read again:", error));
+  // A call the unit answers as absent may be an older release's: a missing file is waited on, so the list read
+  // after its 404 names the new release, and any other call goes back at once.
+  if (attached !== null && (response.status === 404 || response.status === 405)) {
+    const unread = (error: unknown) => console.error("console bundles: the manifest was not read again:", error);
+
+    if (reading && response.status === 404 && bundleFiles(attached.manifest, `/${rest}`)) await readManifestAgain(attached).catch(unread);
+    else void readManifestAfterMissed(attached).catch(unread);
   }
 
   const answered = new Headers();

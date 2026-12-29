@@ -12,8 +12,8 @@
     "typecheck": "NODE_OPTIONS=--max-old-space-size=4096 bun scripts/typecheck.ts"
   },
   "dependencies": {
-    "@agency/client": "file:../../vendor/agency-client-0.0.0-26be4dff.tgz",
-    "@bmo/receiver-client": "file:../../vendor/bmo-receiver-client-0.0.0-44bd005.tgz",
+    "@agency/client": "file:../../vendor/agency-client-0.0.0-4efc5d92.tgz",
+    "@bmo/receiver-client": "file:../../vendor/bmo-receiver-client-0.0.0-ec20f7b0.tgz",
     "@internationalized/date": "3.12.4",
     "@nuxt/ui": "4.13.3",
     "@ricky0123/vad-web": "0.0.31",

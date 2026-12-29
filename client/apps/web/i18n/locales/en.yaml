@@ -659,6 +659,7 @@ room:
     receiver_not_ready: "The receiver unit isn't ready to answer yet."
     receiver_unauthorized: "The token shared with the receiver unit doesn't match."
     receiver_unit_failed: The receiver unit failed while calling another unit.
+    supervisor_missing: "There is no supervisor yet, so this could not be done. An administrator can create one in the start guide."
     receiver_unreachable: "This room's chat service isn't answering."
     removal_chat: "That isn't a room number."
     removal_infrastructure: "This is an operations room named in the configuration, so it can't be deleted."
@@ -2572,6 +2573,9 @@ guide:
     platform: Platform supply
     connect: Connect
     test: Connection test
+    supervisor_name: "Supervisor name"
+    supervisor_model: "Supervisor model"
+    supervisor_persona: "Persona"
     machine: Machine
     model: Default model
     company: Company name
@@ -2628,6 +2632,9 @@ guide:
     step_connect_key: Enter the provider's key once to keep it in your secrets.
     step_connect_local: Register a local AI by its OpenAI-compatible address.
     step_test: Test whether the chosen supply answers now.
+    step_supervisor_name: "Give your supervisor a name and a picture."
+    step_supervisor_model: "Choose the model your supervisor uses."
+    step_supervisor_persona: "Set how your supervisor speaks. You can also start with none."
     step_machine: Connect your PC so the supervisor can run commands and move files on it.
     step_model: Choose the provider and model of the supervisor that answers rooms naming no one.
     step_company: Name the company at the top of the organization chart.
@@ -2643,6 +2650,9 @@ guide:
     reason_no_pc: "A local AI is reached from your own PC.\nConnect your PC first."
     reason_unreachable: "Your PC could not reach this address.\nCheck that your PC is on and the local AI is running."
   error:
+    draft_incomplete: "Choose a name and a model first."
+    greeting_closed: "No login can reach this model right now. Connect a provider and try again."
+    greeting_unanswered: "The model did not answer with a greeting. Try again or choose another model."
     failed: Could not save getting started.
     read_failed: Could not load getting started.
     local_fields: Enter a name, an address and a model.
@@ -3258,6 +3268,7 @@ agents:
     supervisor_model: Choose a model from the registered models that have an address.
     supervisor_name: "Enter a name of up to 40 lowercase letters, digits and hyphens, starting with a lowercase letter."
     supervisor_name_taken: "The name {name} is already used by another supervisor."
+    supervisor_persona: "The persona is too long. Shorten the text."
     supervisor_provider: "The {provider} provider can't serve as a supervisor."
     supervisor_repository: "There's no repository {repository}."
     supervisor_room: Enter a room name.

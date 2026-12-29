@@ -659,6 +659,7 @@ room:
     receiver_not_ready: 接收单元尚未准备好响应。
     receiver_unauthorized: 与接收单元约定的令牌不匹配。
     receiver_unit_failed: 接收单元在调用其他单元时失败。
+    supervisor_missing: "还没有主管，无法处理。请管理员在开始引导中创建。"
     receiver_unreachable: 此房间的聊天服务无响应。
     removal_chat: 这不是房间编号。
     removal_infrastructure: 这是配置中写明的运维房间，无法删除。
@@ -2582,6 +2583,9 @@ guide:
     platform: 平台供给
     connect: 连接
     test: 连接测试
+    supervisor_name: "主管名称"
+    supervisor_model: "主管模型"
+    supervisor_persona: "人设"
     machine: 设备
     model: 默认模型
     company: 公司名称
@@ -2638,6 +2642,9 @@ guide:
     step_connect_key: 输入一次提供方密钥，保存到密钥库。
     step_connect_local: 通过 OpenAI 兼容地址注册本地 AI。
     step_test: 测试所选供给现在是否响应。
+    step_supervisor_name: "为主管设置名称和头像。"
+    step_supervisor_model: "选择主管使用的模型。"
+    step_supervisor_persona: "设置主管的说话方式和性格，也可以不设置。"
     step_machine: 连接你的电脑，让主管可以在上面运行命令并收发文件。
     step_model: 选择回答未指定对象的会话的主管的提供方和模型。
     step_company: 设置组织架构最上层的公司名称。
@@ -2653,6 +2660,9 @@ guide:
     reason_no_pc: "本地 AI 要从你自己的电脑访问。\n请先连接你的电脑。"
     reason_unreachable: "你的电脑无法访问这个地址。\n请确认电脑已开机且本地 AI 正在运行。"
   error:
+    draft_incomplete: "请先选择名称和模型。"
+    greeting_closed: "目前没有可连接此模型的登录。请连接提供商后重试。"
+    greeting_unanswered: "模型没有回复问候。请重试或换一个模型。"
     failed: 无法保存入门指南。
     read_failed: 无法加载入门指南。
     local_fields: 请填写名称、地址和模型。
@@ -3270,6 +3280,7 @@ agents:
     supervisor_model: 请从有地址的注册模型中选择模型。
     supervisor_name: 名称须以小写字母开头，由小写字母、数字和连字符组成，不超过 40 个字符。
     supervisor_name_taken: "名称 {name} 已被其他主管使用。"
+    supervisor_persona: "人设文字过长，请缩短。"
     supervisor_provider: "{provider} 提供商不能担任主管。"
     supervisor_repository: "没有仓库 {repository}。"
     supervisor_room: 请输入房间名称。

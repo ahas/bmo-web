@@ -5,7 +5,8 @@ rest_begins:
   today: "{hour}:{minute}"
   another_day: "{month}{day}日 {hour}:{minute}"
   months: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"]
-chat_denied: "此房间已被屏蔽。这里的话我以后既不听也不保存了。"
+supervisor_missing: "还没有主管。管理员在控制台的开始引导中创建后即可回答。"
+chat_denied: "此房间已被屏蔽。这里的内容今后不再接收，也不再保存。"
 still_working: "还在准备回答，请稍等。"
 supervisor_cut: "已中断 {name} 的本次回答。{reason} 从下一条消息起将在新会话中回答。"
 memory_tidying: "正在整理记忆，完成后回答。请稍等。"

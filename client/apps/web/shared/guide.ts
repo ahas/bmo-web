@@ -2,16 +2,49 @@
 // it stands and whether it opens by itself. Every rule here is a pure function of what the console's server read,
 // so the server and the page agree on it and the tests read it alone.
 
-/** The two flows: an invited member's first run, and the administrator's first sign-in with no working platform source. */
+/** The two flows: an invited member's first run, and the administrator's while no supervisor or no working platform source stands. */
 export type GuideFlow = "member" | "platform";
 
 /** What the supply step is for a member, by what their chain leaves open. */
 export type SupplyNeed = "supplied" | "optional" | "required";
 
 /** Every step a flow may hold, in the one order they stand in. */
-export const GUIDE_ORDER = ["welcome", "supply", "provider", "connect", "test", "machine", "model", "company", "talk"] as const;
+export const GUIDE_ORDER = [
+  "welcome",
+  "supply",
+  "provider",
+  "connect",
+  "test",
+  "supervisor-name",
+  "supervisor-model",
+  "supervisor-persona",
+  "machine",
+  "model",
+  "company",
+  "talk"
+] as const;
 
 export type GuideStep = (typeof GUIDE_ORDER)[number];
+
+/** The steps the first supervisor is made in. */
+const MAKING_STEPS = ["supervisor-name", "supervisor-model", "supervisor-persona"] as const satisfies readonly GuideStep[];
+
+/** Whether a supervisor about to be made speaks plainly or in a persona typed by hand. */
+export type GuidePersonaKind = "none" | "own";
+
+/** What has been chosen of the first supervisor before it is made. */
+export interface GuideDraft {
+  name: string;
+  provider: string;
+  model: string;
+  persona: GuidePersonaKind;
+  personaText: string;
+}
+
+export const EMPTY_DRAFT: GuideDraft = { name: "", provider: "", model: "", persona: "none", personaText: "" };
+
+/** The most characters a draft keeps of each text; the persona's is the agency's own bound. */
+const DRAFT_MOST = { name: 200, provider: 64, model: 200, personaText: 100_000 } as const;
 
 /** How a road is brought: a Claude sign-in, a key typed once, or a local AI's address. */
 export type GuideRoadKind = "login" | "key" | "local";
@@ -42,6 +75,9 @@ export interface GuideKept {
   road: string | null;
   finished: boolean;
   left: boolean;
+  draft: GuideDraft | null;
+  // Whether this flow made the supervisor, so only what comes after the making stands.
+  made: boolean;
 }
 
 /** The guide as the console's server answers it to the page. */
@@ -56,6 +92,10 @@ export interface GuideView {
   finished: boolean;
   opens: boolean;
   leavable: boolean;
+  supervisorMissing: boolean;
+  draft: GuideDraft | null;
+  // The providers the first supervisor can be made on; none where no supervisor is to be made.
+  answering: string[];
 }
 
 /** A change of the progress the page writes as a step is passed. */
@@ -66,6 +106,7 @@ export interface GuideChange {
   finish?: true;
   leave?: true;
   restart?: true;
+  draft?: Partial<GuideDraft>;
 }
 
 /** What a source's test answered: whether it answered, and the agency's reason where it did not. */
@@ -90,15 +131,39 @@ export function supplyNeedOf(sources: SupplySourcesRead | null): SupplyNeed {
 
 /**
  * The flow a reader is shown: a member's for every person with a user who is not the administrator; the
- * administrator's where one is begun and not finished, or where the platform has no working source. A platform whose
- * sources could not be read begins nothing.
+ * administrator's while no supervisor stands, where one is begun and not finished, or where the platform has no
+ * working source. What could not be read, null, begins nothing.
  */
-export function guideFlowFor(reader: { administrator: boolean; account: boolean }, kept: GuideKept | null, platformWorks: boolean | null): GuideFlow | null {
+export function guideFlowFor(
+  reader: { administrator: boolean; account: boolean },
+  kept: GuideKept | null,
+  platformWorks: boolean | null,
+  supervisorMissing: boolean | null
+): GuideFlow | null {
   if (!reader.account) return null;
   if (!reader.administrator) return "member";
+  if (supervisorMissing === true) return "platform";
   if (kept !== null && kept.flow === "platform" && !kept.finished) return "platform";
 
   return platformWorks === false ? "platform" : null;
+}
+
+/** The progress still standing: a finished one begins anew once no supervisor stands. */
+export function standingKept(kept: GuideKept | null, supervisorMissing: boolean | null): GuideKept | null {
+  return supervisorMissing === true && kept?.finished === true ? null : kept;
+}
+
+/** Whether the flow under way made the supervisor; a finished guide shown again holds every step of its own. */
+export function madeHere(kept: GuideKept | null): boolean {
+  return kept !== null && kept.made && !kept.finished;
+}
+
+/** The step a reader left off at: none once finished, and the first of the making while the supervisor it led past is missing. */
+export function resumedStep(kept: GuideKept | null, supervisorMissing: boolean | null): GuideStep | null {
+  if (kept === null || kept.finished) return null;
+  if (supervisorMissing === true && GUIDE_ORDER.indexOf(kept.step) > GUIDE_ORDER.indexOf("supervisor-persona")) return MAKING_STEPS[0];
+
+  return kept.step;
 }
 
 /** The need the steps stand on: the one kept as the flow began, required while the person must bring their own now. */
@@ -114,11 +179,22 @@ export interface StepFacts {
   supplyLater: boolean;
   machineAttached: boolean;
   organisations: boolean;
+  supervisorMissing: boolean | null;
+  // Whether the platform's supply stood as the flow began, so it asks for none.
+  supplied: boolean;
+  made: boolean;
 }
 
 /** The steps a flow holds for the reader, in order; a step with nothing to do stands as none. */
 export function guideSteps(flow: GuideFlow, facts: StepFacts): GuideStep[] {
-  if (flow === "platform") return ["provider", "connect", "test", "model", ...(facts.organisations ? (["company"] as const) : []), "talk"];
+  if (flow === "platform") {
+    const closing = [...(facts.organisations ? (["company"] as const) : []), "talk"] as const;
+    const supply = ["provider", "connect", "test"] as const;
+
+    if (facts.supervisorMissing === true) return [...(facts.supplied ? [] : supply), ...MAKING_STEPS, ...closing];
+
+    return facts.made ? [...closing] : [...supply, "model", ...closing];
+  }
 
   const supplied = facts.need === "required" || (facts.need === "optional" && !facts.supplyLater);
 
@@ -155,13 +231,21 @@ export function guideLeavable(flow: GuideFlow | null, requiredNow: boolean): boo
 
 /**
  * Whether the guide opens by itself: for a member while their own supply is required and none is on; for the
- * administrator while their flow stands neither finished nor put aside.
+ * administrator while no supervisor stands, unless put aside in this login, and else while their flow stands neither
+ * finished nor put aside.
  */
-export function guideOpens(flow: GuideFlow | null, kept: GuideKept | null, requiredNow: boolean): boolean {
+export function guideOpens(
+  flow: GuideFlow | null,
+  kept: GuideKept | null,
+  requiredNow: boolean,
+  supervisorMissing: boolean | null,
+  putAsideNow: boolean
+): boolean {
   if (flow === "member") return requiredNow;
-  if (flow === "platform") return kept === null || (!kept.finished && !kept.left);
+  if (flow !== "platform") return false;
+  if (supervisorMissing === true) return !putAsideNow;
 
-  return false;
+  return kept === null || (!kept.finished && !kept.left);
 }
 
 /** Where a step stands in its flow, counted from one, and the share of the flow it reaches. */
@@ -174,6 +258,28 @@ export function guideProgress(steps: readonly GuideStep[], step: GuideStep): { a
 /** Whether a name is a step of the guide. */
 export function isGuideStep(value: unknown): value is GuideStep {
   return typeof value === "string" && (GUIDE_ORDER as readonly string[]).includes(value);
+}
+
+/** The fields of a draft a body names, each of its own shape; null where one is not. */
+export function guideDraftChange(value: unknown): Partial<GuideDraft> | null {
+  if (typeof value !== "object" || value === null) return null;
+
+  const held = value as Record<string, unknown>;
+  const change: Partial<GuideDraft> = {};
+
+  for (const field of ["name", "provider", "model", "personaText"] as const) {
+    const text = held[field];
+
+    if (text === undefined) continue;
+    if (typeof text !== "string" || text.length > DRAFT_MOST[field]) return null;
+    change[field] = text;
+  }
+  if (held.persona !== undefined) {
+    if (held.persona !== "none" && held.persona !== "own") return null;
+    change.persona = held.persona;
+  }
+
+  return change;
 }
 
 /**
@@ -209,6 +315,18 @@ export interface GuideAccount {
   userId: number | null;
 }
 
+// Whether the Claude Code road holds a login: an account switched on whose login stands among those no other person owns.
+function claudeLogin(accounts: readonly GuideAccount[], administrator: number | null): boolean {
+  return accounts.some((one) => one.enabled && (one.login === "standing" || one.login === "ending") && (one.userId === null || one.userId === administrator));
+}
+
+/** The providers a supervisor can be made on: switched on, able to answer, and Claude Code only with a login. */
+export function answeringProviders(providers: readonly GuideProvider[], accounts: readonly GuideAccount[], administrator: number | null): string[] {
+  return providers
+    .filter((one) => one.enabled && one.reasonCode === null && (one.name !== CLAUDE_ROAD || claudeLogin(accounts, administrator)))
+    .map((one) => one.name);
+}
+
 /**
  * Whether the platform holds a working source: a provider other than Claude Code switched on and able to answer, or
  * a Claude account on whose login stands among those no other person owns.
@@ -216,10 +334,7 @@ export interface GuideAccount {
 export function platformWorks(providers: readonly GuideProvider[], accounts: readonly GuideAccount[], administrator: number | null): boolean {
   const claude = providers.find((one) => one.name === CLAUDE_ROAD);
   const other = providers.some((one) => one.name !== CLAUDE_ROAD && one.enabled && one.reasonCode === null);
-  const login =
-    claude !== undefined &&
-    claude.enabled &&
-    accounts.some((one) => one.enabled && (one.login === "standing" || one.login === "ending") && (one.userId === null || one.userId === administrator));
+  const login = claude !== undefined && claude.enabled && claudeLogin(accounts, administrator);
 
   return other || login;
 }

@@ -1901,6 +1901,19 @@
             "type": "object"
           },
           {
+            "description": "No supervisor stands yet to answer the room's words.",
+            "properties": {
+              "code": {
+                "const": "supervisor-missing",
+                "type": "string"
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "type": "object"
+          },
+          {
             "properties": {
               "code": {
                 "const": "chat-denied",

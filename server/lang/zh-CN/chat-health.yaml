@@ -25,11 +25,11 @@ last_resort:
   speaking: "{subject}接手了这件事却一直没能回答，所以由机器人直接发送。"
 
 rest:
-  outage: "{chat_agent} 的脑子连不上了… 服务器不听话，我先歇一会儿再回来。"
+  outage: "无法连接 {chat_agent} 的模型服务器。稍后将重新回答。"
 
 fold:
-  going: "呜呜，脑子塞满了… 我去睡一小会儿。"
-  failed: "呃，没睡着… 脑子折叠不了，那我就继续醒着吧。"
+  going: "正在整理对话上下文，请稍等。"
+  failed: "未能整理对话上下文，将按当前状态继续。"
   failed_owner: "{room} 房间的上下文折叠失败了: {reason}"
   woken: "上下文折叠"
   deferred: "推迟上下文折叠。"

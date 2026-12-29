@@ -61,7 +61,7 @@ macro_rules! step {
 }
 
 /// The migrations after the baseline, in the order they run.
-pub const LATER: [Step; 25] = [
+pub const LATER: [Step; 26] = [
   step!("m20261201_000004_user_nodes_many", "user_nodes_many"),
   step!("m20261201_000005_user_nodes_co_owned", "user_nodes_co_owned"),
   step!("m20261201_000006_item_talk", "item_talk"),
@@ -87,6 +87,7 @@ pub const LATER: [Step; 25] = [
   step!("m20261228_000026_sidebar_layouts", "sidebar_layouts"),
   step!("m20261228_000027_push_voice", "push_voice"),
   step!("m20261229_000028_apps_off", "apps_off"),
+  step!("m20261229_000029_guide_draft", "guide_draft"),
 ];
 
 /// What the baseline no longer makes, taken from an install that still holds it.

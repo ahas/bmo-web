@@ -659,6 +659,7 @@ room:
     receiver_not_ready: 受信ユニットはまだ応答する準備ができていません。
     receiver_unauthorized: 受信ユニットと共有したトークンが一致しません。
     receiver_unit_failed: 受信ユニットが別のユニットを呼び出す途中で失敗しました。
+    supervisor_missing: "スーパーバイザーがまだいないため処理できませんでした。管理者が開始ガイドで作成してください。"
     receiver_unreachable: このルームのチャットサービスが応答しません。
     removal_chat: ルーム番号ではありません。
     removal_infrastructure: 設定に記載された運用ルームのため削除できません。
@@ -2582,6 +2583,9 @@ guide:
     platform: プラットフォーム供給
     connect: 接続
     test: 接続テスト
+    supervisor_name: "スーパーバイザーの名前"
+    supervisor_model: "スーパーバイザーのモデル"
+    supervisor_persona: "ペルソナ"
     machine: デバイス
     model: 既定のモデル
     company: 会社名
@@ -2638,6 +2642,9 @@ guide:
     step_connect_key: プロバイダーのキーを一度入力してシークレットに保管します。
     step_connect_local: OpenAI互換のアドレスでローカルAIを登録します。
     step_test: 選んだ供給がいま応答するかをテストします。
+    step_supervisor_name: "スーパーバイザーの名前と写真を決めてください。"
+    step_supervisor_model: "スーパーバイザーが使うモデルを選んでください。"
+    step_supervisor_persona: "スーパーバイザーの話し方と性格を決めてください。なしでも始められます。"
     step_machine: PCを接続して、スーパーバイザーがそのPCでコマンドを実行し、ファイルをやり取りできるようにします。
     step_model: 担当が決まっていないルームに答えるスーパーバイザーのプロバイダーとモデルを選びます。
     step_company: 組織図の最上位に置く会社名を決めます。
@@ -2653,6 +2660,9 @@ guide:
     reason_no_pc: "ローカルAIは自分のPCから接続します。\n先に自分のPCを接続してください。"
     reason_unreachable: "自分のPCからこのアドレスに届きませんでした。\nPCが起動していてローカルAIが動いているか確認してください。"
   error:
+    draft_incomplete: "先に名前とモデルを選んでください。"
+    greeting_closed: "現在このモデルに接続できるログインがありません。プロバイダーを接続してからもう一度お試しください。"
+    greeting_unanswered: "モデルから挨拶の回答がありませんでした。もう一度試すか、別のモデルを選んでください。"
     failed: はじめにを保存できませんでした。
     read_failed: はじめにを読み込めませんでした。
     local_fields: 名前、アドレス、モデルをすべて入力してください。
@@ -3270,6 +3280,7 @@ agents:
     supervisor_model: モデルは、アドレスのある登録モデルの中から選択してください。
     supervisor_name: 名前は英小文字で始まる小文字・数字・ハイフンの 40 文字以内で入力してください。
     supervisor_name_taken: "名前 {name} はすでに別のスーパーバイザーが使っています。"
+    supervisor_persona: "ペルソナが長すぎます。文章を短くしてください。"
     supervisor_provider: "{provider} プロバイダーはスーパーバイザーを担当できません。"
     supervisor_repository: "リポジトリ {repository} がありません。"
     supervisor_room: ルーム名を入力してください。

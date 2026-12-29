@@ -8,8 +8,11 @@ import {
   guideProgress,
   guideRoads,
   guideSteps,
+  madeHere,
   needOf,
   platformWorks,
+  resumedStep,
+  standingKept,
   stepAt,
   supplyNeedOf,
   testReasonKey
@@ -21,8 +24,8 @@ import type { GuideKept, GuideProvider } from "../../apps/web/shared/guide";
 
 const member = { administrator: false, account: true };
 const administrator = { administrator: true, account: true };
-const kept = (over: Partial<GuideKept>): GuideKept => ({ flow: "member", step: "welcome", need: null, supplyLater: false, road: null, finished: false, left: false, ...over });
-const facts = { supplyLater: false, machineAttached: true, organisations: true };
+const kept = (over: Partial<GuideKept>): GuideKept => ({ flow: "member", step: "welcome", need: null, supplyLater: false, road: null, finished: false, left: false, draft: null, made: false, ...over });
+const facts = { supplyLater: false, machineAttached: true, organisations: true, supervisorMissing: false, supplied: false, made: false };
 
 describe("a member's supply step by their chain", () => {
   test("stands as no step where the organisation or the platform supplies everything", () => {
@@ -62,16 +65,16 @@ describe("a member's supply step by their chain", () => {
 
 describe("whether the guide opens and may be left", () => {
   test("a member is held to it while their own is required and none is on, and may leave it otherwise", () => {
-    expect(guideOpens("member", null, true)).toBe(true);
+    expect(guideOpens("member", null, true, false, false)).toBe(true);
     expect(guideLeavable("member", true)).toBe(false);
-    expect(guideOpens("member", kept({}), false)).toBe(false);
+    expect(guideOpens("member", kept({}), false, false, false)).toBe(false);
     expect(guideLeavable("member", false)).toBe(true);
   });
 
   test("the administrator is led to it until the flow is finished or put aside", () => {
-    expect(guideOpens("platform", null, false)).toBe(true);
-    expect(guideOpens("platform", kept({ flow: "platform", left: true }), false)).toBe(false);
-    expect(guideOpens("platform", kept({ flow: "platform", finished: true }), false)).toBe(false);
+    expect(guideOpens("platform", null, false, false, false)).toBe(true);
+    expect(guideOpens("platform", kept({ flow: "platform", left: true }), false, false, false)).toBe(false);
+    expect(guideOpens("platform", kept({ flow: "platform", finished: true }), false, false, false)).toBe(false);
     expect(guideLeavable("platform", false)).toBe(true);
   });
 });
@@ -83,7 +86,7 @@ describe("the administrator's flow", () => {
     const providers = [provider("claude-code"), provider("deepseek", { gateway: true, reasonCode: "deepseek-key-unset", keyFile: "deepseek.key" })];
 
     expect(platformWorks(providers, [], 7)).toBe(false);
-    expect(guideFlowFor(administrator, null, false)).toBe("platform");
+    expect(guideFlowFor(administrator, null, false, false)).toBe("platform");
     expect(guideSteps("platform", { ...facts, need: "supplied" })).toEqual(["provider", "connect", "test", "model", "company", "talk"]);
   });
 
@@ -91,7 +94,7 @@ describe("the administrator's flow", () => {
     expect(platformWorks([provider("claude-code"), provider("registered", { registered: true, gateway: true })], [], 7)).toBe(true);
     expect(platformWorks([provider("claude-code")], [{ enabled: true, login: "standing", userId: null }], 7)).toBe(true);
     expect(platformWorks([provider("claude-code")], [{ enabled: true, login: "standing", userId: 7 }], 7)).toBe(true);
-    expect(guideFlowFor(administrator, null, true)).toBe(null);
+    expect(guideFlowFor(administrator, null, true, false)).toBe(null);
   });
 
   test("passes over a login that is off, gone, or another person's", () => {
@@ -102,9 +105,9 @@ describe("the administrator's flow", () => {
   });
 
   test("goes on to its end once begun, and is gone once finished on a working platform", () => {
-    expect(guideFlowFor(administrator, kept({ flow: "platform", step: "model" }), true)).toBe("platform");
-    expect(guideFlowFor(administrator, kept({ flow: "platform", finished: true }), true)).toBe(null);
-    expect(guideFlowFor(administrator, null, null)).toBe(null);
+    expect(guideFlowFor(administrator, kept({ flow: "platform", step: "model" }), true, false)).toBe("platform");
+    expect(guideFlowFor(administrator, kept({ flow: "platform", finished: true }), true, false)).toBe(null);
+    expect(guideFlowFor(administrator, null, null, false)).toBe(null);
   });
 
   test("leaves out the company where the deployment holds no organisation", () => {
@@ -114,8 +117,8 @@ describe("the administrator's flow", () => {
 
 describe("the flow chosen for a reader", () => {
   test("is a member's for everyone with a user who is not the administrator, and none without a user", () => {
-    expect(guideFlowFor(member, null, false)).toBe("member");
-    expect(guideFlowFor({ administrator: true, account: false }, null, false)).toBe(null);
+    expect(guideFlowFor(member, null, false, false)).toBe("member");
+    expect(guideFlowFor({ administrator: true, account: false }, null, false, false)).toBe(null);
   });
 });
 
@@ -175,5 +178,41 @@ describe("where the guide stands", () => {
   test("reads a local AI's base address as its chat completions address", () => {
     expect(completionsAddress("http://engine.example:8000/v1/")).toBe("http://engine.example:8000/v1/chat/completions");
     expect(completionsAddress("http://engine.example:8000/v1/chat/completions")).toBe("http://engine.example:8000/v1/chat/completions");
+  });
+});
+
+const making = ["supervisor-name", "supervisor-model", "supervisor-persona"] as const;
+
+describe("the first supervisor still to be made", () => {
+  test("is made even where a source works already, asking for no supply then", () => {
+    expect(guideFlowFor(administrator, null, true, true)).toBe("platform");
+    expect(guideSteps("platform", { ...facts, need: "supplied", supervisorMissing: true, supplied: true })).toEqual([...making, "company", "talk"]);
+    expect(guideSteps("platform", { ...facts, need: "supplied", supervisorMissing: true })).toEqual(["provider", "connect", "test", ...making, "company", "talk"]);
+  });
+
+  test("opens again in a later login whether it was put aside or finished, and not in the login that put it aside", () => {
+    expect(guideOpens("platform", kept({ flow: "platform", left: true }), false, true, false)).toBe(true);
+    expect(guideOpens("platform", kept({ flow: "platform", finished: true }), false, true, false)).toBe(true);
+    expect(guideOpens("platform", null, false, true, true)).toBe(false);
+  });
+
+  test("asks nothing once a supervisor stands, or where the supervisors could not be read", () => {
+    expect(guideFlowFor(administrator, null, true, false)).toBe(null);
+    expect(guideFlowFor(administrator, null, true, null)).toBe(null);
+  });
+
+  test("resumes where it stopped, and from the first of the making where the supervisor it led past is gone", () => {
+    expect(resumedStep(kept({ flow: "platform", step: "supervisor-model" }), true)).toBe("supervisor-model");
+    expect(resumedStep(kept({ flow: "platform", step: "company" }), true)).toBe("supervisor-name");
+    expect(resumedStep(standingKept(kept({ flow: "platform", step: "talk", finished: true }), true), true)).toBe(null);
+  });
+
+  test("leads on past the making once this flow made it", () => {
+    const steps = guideSteps("platform", { ...facts, need: "supplied", made: true });
+
+    expect(steps).toEqual(["company", "talk"]);
+    expect(stepAt(steps, "supervisor-persona")).toBe("company");
+    expect(madeHere(kept({ flow: "platform", made: true }))).toBe(true);
+    expect(madeHere(kept({ flow: "platform", made: true, finished: true }))).toBe(false);
   });
 });

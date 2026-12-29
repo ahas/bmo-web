@@ -666,6 +666,7 @@ room:
     receiver_not_ready: 수신 서비스가 아직 준비되지 않았습니다.
     receiver_unauthorized: 수신 서비스의 토큰이 일치하지 않습니다.
     receiver_unit_failed: 수신 서비스가 다른 서비스를 호출하지 못했습니다.
+    supervisor_missing: "아직 감독관이 없어 처리하지 못했습니다. 관리자가 시작 안내에서 만들면 됩니다."
     receiver_unreachable: 이 대화방의 채팅 서비스가 응답하지 않습니다.
     removal_chat: 대화방 번호가 아닙니다.
     removal_infrastructure: 설정에 등록된 운영 대화방이라 삭제할 수 없습니다.
@@ -2581,6 +2582,9 @@ guide:
     platform: 플랫폼 공급
     connect: 연결
     test: 연결 시험
+    supervisor_name: "감독관 이름"
+    supervisor_model: "감독관 모델"
+    supervisor_persona: "페르소나"
     machine: 기기
     model: 기본 모델
     company: 회사 이름
@@ -2637,6 +2641,9 @@ guide:
     step_connect_key: 공급자 키를 한 번만 입력하면 비밀 보관함에 저장됩니다.
     step_connect_local: OpenAI 호환 주소로 로컬 AI를 등록합니다.
     step_test: 선택한 공급이 지금 응답하는지 시험합니다.
+    step_supervisor_name: "감독관의 이름과 사진을 정해 주세요."
+    step_supervisor_model: "감독관이 사용할 모델을 선택해 주세요."
+    step_supervisor_persona: "감독관이 말하고 행동하는 방식인 페르소나를 정해 주세요. 없이 시작해도 됩니다."
     step_machine: 내 PC를 연결해 감독관이 그 PC에서 명령을 실행하고 파일을 주고받을 수 있게 합니다.
     step_model: 대화방에 공급자와 모델이 지정되지 않은 감독관이 사용할 공급자와 모델을 선택하세요.
     step_company: 조직도 맨 위에 표시할 회사 이름을 입력하세요.
@@ -2652,6 +2659,9 @@ guide:
     reason_no_pc: "로컬 AI는 내 PC에서 연결할 수 있어야 합니다.\n먼저 내 PC를 연결하세요."
     reason_unreachable: "내 PC에서 이 주소에 연결하지 못했습니다.\nPC가 켜져 있고 로컬 AI가 실행 중인지 확인하세요."
   error:
+    draft_incomplete: "이름과 모델을 먼저 선택해 주세요."
+    greeting_closed: "지금 이 모델에 연결할 수 있는 로그인이 없습니다. 공급자를 연결한 뒤 다시 시도해 주세요."
+    greeting_unanswered: "모델이 인사에 답하지 않았습니다. 다시 시도하거나 다른 모델을 선택해 주세요."
     failed: 시작 안내를 저장하지 못했습니다.
     read_failed: 시작 안내를 불러오지 못했습니다.
     local_fields: 이름, 주소, 모델을 모두 입력해야 합니다.
@@ -3267,6 +3277,7 @@ agents:
     supervisor_model: 모델은 주소가 있는 등록 모델 중에서 선택해 주세요.
     supervisor_name: 이름은 영문 소문자로 시작하는 소문자·숫자·하이픈 40자 이내로 입력해 주세요.
     supervisor_name_taken: "{name}은(는) 다른 감독관이 이미 사용 중인 이름입니다."
+    supervisor_persona: "페르소나가 너무 깁니다. 글을 줄여 주세요."
     supervisor_provider: "{provider} 공급자는 감독관에 사용할 수 없습니다."
     supervisor_repository: "{repository} 저장소를 찾을 수 없습니다."
     supervisor_room: 대화방 이름을 입력해 주세요.

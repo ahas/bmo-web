@@ -8,6 +8,8 @@ use serde::Deserialize;
 pub struct FixedLines {
   /// A usage limit begins.
   pub rest_begins: RestBegins,
+  /// No supervisor stands yet to answer a room.
+  pub supervisor_missing: String,
   /// The owner shut the room.
   pub chat_denied: String,
   /// A supervisor's answer its guard cut short.

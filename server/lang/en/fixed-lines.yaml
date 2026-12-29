@@ -5,7 +5,8 @@ rest_begins:
   today: "{hour}:{minute}"
   another_day: "{month} {day}, {hour}:{minute}"
   months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-chat_denied: "This room is blocked. I won't listen to or save anything said here anymore."
+supervisor_missing: "There is no supervisor yet. An administrator can create one in the start guide of the console."
+chat_denied: "This room is blocked. Nothing said here is listened to or saved anymore."
 still_working: "Still preparing an answer. Please wait a moment."
 supervisor_cut: "Cut {name}'s answer short. {reason} From the next message on, it answers in a new session."
 memory_tidying: "Tidying up memory. I'll answer once it's done. Please wait a moment."

@@ -50,10 +50,17 @@ export async function actOnMessage(acted_: ActedMessage, method: "PUT" | "PATCH"
   return await receiverRoute<ExactMessage>(path, { method, headers: acted_.headers, body: { ...body, ...account } }, CHANGES);
 }
 
+// The receiver's schema types the state of a send still owed as any string.
+type ReceiverNotCarried = Omit<NotCarried, "state"> & { state?: string | null };
+
+function isSendState(state: string | null | undefined): state is NonNullable<NotCarried["state"]> {
+  return state === "waiting" || state === "sending" || state === "held";
+}
+
 // The number of the message an act answered with. The receiver answers the message as it now stands, and the screen
 // reads that row again through the same path the record's `message-changed` news takes, so an act is never drawn from
 // what the browser sent. The chat services the act did not reach are answered beside it, for the screen to say.
-export function acted(message: { id: ExactMessageId; notCarried?: readonly NotCarried[] | null }): MessageAct {
+export function acted(message: { id: ExactMessageId; notCarried?: readonly ReceiverNotCarried[] | null }): MessageAct {
   const held = notCarriedOf(message.notCarried);
 
   return { messageId: message.id, ...(held.length === 0 ? {} : { notCarried: held }) };
@@ -61,12 +68,12 @@ export function acted(message: { id: ExactMessageId; notCarried?: readonly NotCa
 
 /** The chat services the receiver names as not having taken a message or an act, without the services' own
  * sentences: what did not go is held as data — each file named and measured — so a screen words it itself. */
-export function notCarriedOf(held: readonly NotCarried[] | null | undefined): NotCarried[] {
+export function notCarriedOf(held: readonly ReceiverNotCarried[] | null | undefined): NotCarried[] {
   return (held ?? []).map(({ provider, reason, code, files, state, unsure, resend }) => ({
     provider,
     reason,
     code: code ?? null,
-    ...(state === undefined ? {} : { state }),
+    ...(isSendState(state) ? { state } : {}),
     ...(unsure ? { unsure } : {}),
     ...(resend ? { resend } : {}),
     ...(files === undefined || files.length === 0 ? {} : { files })

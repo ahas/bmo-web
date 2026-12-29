@@ -43,6 +43,8 @@ pub enum FixedLine {
     record: Option<String>,
   },
   ChatDenied,
+  /// No supervisor stands yet to answer the room's words.
+  SupervisorMissing,
   GoingDownForUpdate {
     items: Vec<i64>,
   },
@@ -448,6 +450,7 @@ impl FixedLine {
         record,
       } => run_broken(agent, cause.as_deref(), record.as_deref()),
       Self::ChatDenied => FIXED_LINES.chat_denied.clone(),
+      Self::SupervisorMissing => FIXED_LINES.supervisor_missing.clone(),
       Self::GoingDownForUpdate { items } => going_down(Some(items)),
       Self::GoingDown => going_down(None),
       Self::SupervisorEngineError { kind } => {

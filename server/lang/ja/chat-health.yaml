@@ -1,35 +1,35 @@
 # Translation of server/lang/ko/chat-health.yaml; that file says what each line is for.
 causes:
-  exit: "実行が異常終了したよ (終了コード {code})"
-  signal: "外から実行が切られたよ (シグナル {signal})"
-  error_result: "実行は最後まで行ったけど、答えの代わりにエラーが返ってきたよ"
-  silent: "実行自体は問題なかったけど、答える番に待つって言っただけだったよ"
-  transport: "実行を立てるペインを取れなかったよ"
-  unknown: "実行がどう終わったのか読み取れなかったよ"
+  exit: "実行が異常終了しました (終了コード {code})"
+  signal: "外部から実行が中断されました (シグナル {signal})"
+  error_result: "実行は最後まで進みましたが、回答の代わりにエラーが返りました"
+  silent: "実行自体に問題はありませんでしたが、回答する番に待つとだけ返しました"
+  transport: "実行を開始するペインを取得できませんでした"
+  unknown: "実行がどう終了したのか読み取れませんでした"
 
 account:
   line: "{opening}{room}。{cause}。{said}\n{rest}"
-  broke: "{agent} の実行が失敗したよ"
-  silent: "{subject}今回の番に答えを出せなかったよ"
+  broke: "{agent} の実行が失敗しました"
+  silent: "{subject}今回の番で回答を出せませんでした"
   room: " ({room})"
-  said: " 返ってきた言葉: {said}"
-  action: "最後に {tool} ツールを使っていたよ{detail}。"
+  said: " 返ってきた内容: {said}"
+  action: "最後に {tool} ツールを使っていました{detail}。"
   detail: " ({detail})"
-  record: "記録は {record} にあるよ。"
+  record: "記録は {record} にあります。"
   run_log: "{agent} 実行ログ {run}"
   unnamed_tool: "名前のないツール"
 
 last_resort:
   journal: "ジャーナル (韓国時間): {windows}"
-  repeated: "同じ原因で {count} 回目だよ。"
-  speaking: "{subject}この件を引き継いだのに答えられずにいるから、ボットが直接送るね。"
+  repeated: "同じ原因で {count} 回目です。"
+  speaking: "{subject}この件を引き継いだものの回答できていないため、ボットが直接送ります。"
 
 rest:
-  outage: "{chat_agent} の頭がつながらない… サーバーが言うことを聞かないから、ちょっと休んでくるね。"
+  outage: "{chat_agent} のモデルサーバーに接続できません。少し時間をおいてからまた回答します。"
 
 fold:
-  going: "うう、頭がいっぱい… ちょっとだけ寝てくるね。"
-  failed: "あれ、眠れなかった… 頭をたためないから、このまま起きてるね。"
+  going: "会話の文脈を整理しています。少々お待ちください。"
+  failed: "会話の文脈を整理できませんでした。このまま続けます。"
   failed_owner: "{room} ルームの文脈の折りたたみに失敗しました: {reason}"
   woken: "文脈の折りたたみ"
   deferred: "文脈の折りたたみを延期します。"

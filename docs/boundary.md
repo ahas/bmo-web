@@ -659,6 +659,7 @@ last; a source a layer closed names it by `blocked-by-organisation` or `blocked-
   | `compacting` | none | `chat-health.fold.going` |
   | `compact-failed` | none | `chat-health.fold.failed` |
   | `run-broken` | `agent`, `cause`, `record` | `chat-health.account.line` opened by `account.broke`, its cause `causes.unknown` where none was read and its record line where one is kept; then `last_resort.speaking` with the agent and its subject particle |
+  | `supervisor-missing` | none | `fixed-lines.supervisor_missing`, a system notice that names no agent |
   | `chat-denied` | none | `fixed-lines.chat_denied` |
   | `going-down-for-update` | `items` | `roads.service.stopping.deploying` with the items as `#n` where any, opening with no mark: the receiver keeps it as a fixed line, which the console draws as a system line |
   | `going-down` | none | `roads.service.stopping.restarting`, opening with no mark as the deployment's |

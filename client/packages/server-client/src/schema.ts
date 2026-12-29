@@ -3313,6 +3313,9 @@ export interface components {
             record?: string | null;
         } | {
             /** @constant */
+            code: "supervisor-missing";
+        } | {
+            /** @constant */
             code: "chat-denied";
         } | {
             /** @constant */

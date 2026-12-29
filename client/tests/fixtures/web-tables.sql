@@ -59,6 +59,8 @@ CREATE TABLE public.web_guides (
     updated_at bigint NOT NULL
 );
 
+ALTER TABLE public.web_guides ADD COLUMN draft jsonb;
+
 CREATE TABLE public.web_languages (
     user_name text NOT NULL,
     language text NOT NULL,

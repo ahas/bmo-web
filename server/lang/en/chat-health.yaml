@@ -25,11 +25,11 @@ last_resort:
   speaking: "{subject} took this over but still hasn't answered, so the bot is sending it directly."
 
 rest:
-  outage: "{chat_agent}'s head can't connect... the server isn't listening, so I'll rest a bit and come back."
+  outage: "The model server of {chat_agent} cannot be reached. It will answer again after a short rest."
 
 fold:
-  going: "Ugh, my head's full... gonna take a quick nap."
-  failed: "Uh, couldn't sleep... folding my head didn't work, so I'll just stay awake."
+  going: "Tidying up the conversation context. Please wait a moment."
+  failed: "The conversation context could not be tidied up. Carrying on as it is."
   failed_owner: "Context folding failed in room {room}: {reason}"
   woken: "Context fold"
   deferred: "Deferring the context fold."

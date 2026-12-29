@@ -13,8 +13,11 @@ rest_begins:
   another_day: "{month} {day}일 {hour}:{minute}"
   months: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"]
 
+# What a room is told where no supervisor stands yet to answer it.
+supervisor_missing: "아직 감독관이 없어요. 관리자가 콘솔의 시작 안내에서 만들면 답할 수 있어요."
+
 # What a room the owner shut is told: the receiver no longer listens to it nor keeps its words.
-chat_denied: "이 대화방 차단됨. 여기 이야기는 이제 듣지도 저장하지도 않을게."
+chat_denied: "이 대화방은 차단되었습니다. 여기서 나눈 이야기는 이제 듣지도 저장하지도 않습니다."
 
 # What a room is told once in a round whose draft ran past its bound, still going on, said as the
 # chat agent.

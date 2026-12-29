@@ -1565,6 +1565,8 @@ pub enum FixedLineAsk {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     record: Option<String>,
   },
+  /// No supervisor stands yet to answer the room's words.
+  SupervisorMissing,
   ChatDenied,
   GoingDownForUpdate {
     items: Vec<i64>,

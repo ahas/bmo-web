@@ -1,3 +1,4 @@
+import { agency } from "./agency";
 import { receiver, receiverCall, receiverRoute } from "./receiver";
 import { privateRoomsOf } from "./room-privacy";
 
@@ -31,6 +32,24 @@ export async function defaultAnswerer(): Promise<string | null> {
     const held = await receiverCall(receiver().GET("/default-answerer"));
 
     return held.supervisor === "" ? null : held.supervisor;
+  } catch {
+    return null;
+  }
+}
+
+// Whether no supervisor stands under the default answerer's name, as on an install whose first one is still to be made;
+// null where either read fails, which says nothing.
+export async function defaultSupervisorMissing(): Promise<boolean | null> {
+  const name = await defaultAnswerer();
+
+  if (name === null) return null;
+
+  try {
+    const answer = await agency().GET("/supervisors/{supervisorName}", { params: { path: { supervisorName: name } } });
+
+    if (answer.response.status === 404) return true;
+
+    return answer.data === undefined ? null : false;
   } catch {
     return null;
   }

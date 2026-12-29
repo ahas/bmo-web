@@ -43,7 +43,7 @@
     <div
       class="group/row -mx-3 scroll-mt-10 rounded-lg px-3 py-[calc(var(--chat-message-gap)/4)] transition-colors"
       :class="[
-        props.selecting ? 'cursor-pointer' : '',
+        props.selecting && choosable ? 'cursor-pointer' : '',
         letters,
         props.quoting ? 'bg-primary/5' : '',
         props.flashed && !props.selected ? 'bg-primary/10 ring-1 ring-primary/40' : ''
@@ -54,7 +54,7 @@
       :data-row="props.item.key"
       :data-mine="props.item.look.side === 'right' ? '' : undefined"
       :data-pending="props.item.pending === null ? undefined : ''"
-      :data-choosable="props.item.pending === null ? '' : undefined"
+      :data-choosable="choosable ? '' : undefined"
       :tabindex="props.roving ? 0 : -1"
       :aria-haspopup="menuOff ? undefined : 'menu'"
       @pointerdown="onPointerDown"
@@ -85,7 +85,7 @@
               class="flex size-(--chat-choose-mark) items-center justify-center rounded-sm border transition-[translate,visibility]"
               :class="[
                 choosingMotion,
-                props.selecting ? '' : 'invisible -translate-x-(--chat-choose-room)',
+                props.selecting && choosable ? '' : 'invisible -translate-x-(--chat-choose-room)',
                 props.selected
                   ? 'border-primary bg-primary text-inverted group-hover/row:bg-primary/85 group-active/row:bg-primary/75'
                   : 'border-accented text-transparent group-hover/row:border-primary group-active/row:bg-primary/10'
@@ -233,34 +233,16 @@
                          the last line without taking a line in the flow. Over a picture with nothing under
                          it, it stands on the picture's foot instead. -->
                     <div :class="bodyLook">
+                      <RoomTakenBackLines v-if="ends.before.takenBack.length > 0" class="basis-full" :lines="ends.before.takenBack" :selecting="props.selecting" />
+
                       <!-- A sticker sent alone stands as the picture alone in its fixed box, its time beside its foot. -->
                       <MessageSticker v-if="bare && stuck" :src="stickerPicture" :attachment="stickerFile" :emoji="stickerEmoji" :chat-id="props.chatId" :message-id="archivedId" :alt="$t('room.label.sticker_preview')" />
 
                       <!-- A voice note stands the words heard in it, or one line that it could not be heard or made out; its play chip
                            stands beside the time (docs/web.md, the room screen's sound messages). -->
                       <div v-if="said" class="flex min-w-0 basis-full flex-col gap-1">
-                        <template v-if="transcript !== null">
-                          <template v-for="(piece, at) in pieces" :key="at">
-                            <p v-if="piece.text !== ''" data-transcript class="min-w-0 break-words whitespace-pre-wrap">{{ piece.text }}</p>
-                            <RoomSounds
-                              v-if="piece.sounds.length > 0"
-                              inside
-                              :sounds="piece.sounds"
-                              :playing="props.playing"
-                              :flashed="props.flashedSound"
-                              :talking="props.talking"
-                              :selecting="props.selecting"
-                              :administrator="props.administrator"
-                              :governs="props.governs"
-                              :writable="props.writable"
-                              :live="props.speaks"
-                              :restoring="props.restoring"
-                              @voice="emit('voice', $event)"
-                              @remove="emit('remove', $event)"
-                              @restore="emit('restore', $event)"
-                            />
-                          </template>
-                        </template>
+                        <!-- The sound chips stand between the letters, so no space is left between the pieces. -->
+                        <p v-if="transcript !== null" data-transcript class="min-w-0 break-words whitespace-pre-wrap"><template v-for="(piece, at) in pieces" :key="at"><template v-if="'text' in piece">{{ piece.text }}</template><RoomSoundChips v-else v-bind="chips" :sounds="piece.sounds" v-on="chipActs" /></template></p>
                         <p v-else-if="unheard !== null" data-voice-unheard class="text-sm text-dimmed">{{ $t(unheard) }}</p>
                       </div>
 
@@ -292,7 +274,10 @@
                             @jump="emit('jump', $event)"
                           />
                         </template>
-                        <MessageText v-else-if="props.item.shownText" :text="props.item.shownText" :expressions="props.item.expressions" :formats="props.item.formats" :markdown="props.item.look.markdown" :chat-id="props.chatId" :message-id="archivedId" />
+                        <MessageText v-else-if="props.item.shownText" :text="props.item.shownText" :expressions="props.item.expressions" :formats="props.item.formats" :markdown="props.item.look.markdown" :chat-id="props.chatId" :message-id="archivedId">
+                          <template v-if="typed && ends.before.sounds.length > 0" #lead><RoomSoundChips v-bind="chips" :sounds="ends.before.sounds" v-on="chipActs" /></template>
+                          <template v-if="typed && ends.after.sounds.length > 0" #trail><RoomSoundChips v-bind="chips" :sounds="ends.after.sounds" v-on="chipActs" /></template>
+                        </MessageText>
 
                         <!-- A deleted message keeps its place as one quiet line (docs/web.md, 「What was done to a message」);
                              one deleted on its messenger still holds its words, its picture or its sticker, which a press
@@ -422,6 +407,11 @@
                         <a v-for="(button, at) in buttonLinks" :key="at" :href="button.url" target="_blank" rel="noopener noreferrer" class="break-all text-primary underline underline-offset-2 hover:text-primary/80">{{ button.text }}</a>
                       </div>
 
+                      <!-- The sounds of a row with no words to stand them in. -->
+                      <p v-if="loose.length > 0" data-asides class="min-w-0 basis-full"><RoomSoundChips v-bind="chips" :sounds="loose" v-on="chipActs" /></p>
+
+                      <RoomTakenBackLines v-if="ends.after.takenBack.length > 0" class="basis-full" :lines="ends.after.takenBack" :selecting="props.selecting" />
+
                       <!-- The meta line's row under a box, 8px clear of it with the gap above. -->
                       <div v-if="boxLast" class="h-6 w-full shrink-0" />
 
@@ -533,7 +523,7 @@ import { mineReaction } from "~/domain/message-acts";
 import { mediaUrl } from "~/domain/player";
 import { chipStanding } from "~/domain/voice-chip-player";
 import type { ChipState } from "~/domain/voice-chip-player";
-import { asideSlide, bubbleLook, choosingMotion, nameColour, playable, sendMark, sideLayout, transcriptPieces, wordsWrap } from "~/domain/room";
+import { asideSlide, bubbleLook, choosingMotion, nameColour, playable, sendMark, sideLayout, endAsides, soundPieces, soundsIn, wordsWrap } from "~/domain/room";
 import { secretRequestsOf, useConsoleBases, useSecretRequest } from "~/domain/secret-form";
 import { releaseFocusOutside } from "~/domain/tapfocus";
 import { playClock } from "bmo-ui/app/domain/player";
@@ -574,20 +564,22 @@ interface Props {
   writable?: boolean;
   // Where this row's voice stands as its chip plays it; null where it does not sound.
   chip?: ChipState | null;
-  // The voice now sounding and the row flashed, which the sounds inside this row's words read.
+  // The voice now sounding and the row flashed, which the sounds inside this row's bubble read.
   playing?: { key: string; state: ChipState } | null;
   flashedSound?: string | null;
   // Whether a live talk is on or opening, whose microphone would hear a line played.
   talking?: boolean;
   // Whether the room has a live talk, whose voice says again an agent's line that kept no recording.
   speaks?: boolean;
-  // The sounds inside this row's words that are being restored.
+  // The sounds inside this row's bubble that are being restored.
   restoring?: ReadonlySet<string>;
 }
 
 const props = withDefaults(defineProps<Props>(), { photoFits: false, arriving: false, quoting: false, administrator: false, governs: false, writable: false, chip: null, playing: null, flashedSound: null, talking: false, speaks: false, restoring: undefined });
 const ownPhoto = useOwnPhoto();
 const ownPhotoStands = computed(() => ownPhoto.value || props.photoFits);
+// A row still on its way, or one standing only to hold what nobody's words could, is neither chosen nor acted on.
+const choosable = computed<boolean>(() => props.item.pending === null && props.item.carrier !== true);
 
 // The archived message the row stands for, which a picture, a file, a sound, a link and the words' expressions are
 // read by; each of them stands only on an archived message's row, and that row always names its message.
@@ -643,7 +635,7 @@ const showingDeleted = ref(false);
 // What the record heard in a voice note: the words, how long the recording ran in seconds, and whether it could be
 // heard at all or was too unsure to write down (the receiver's `docs/messages.md`). All nothing on a sound that is not a voice note.
 const transcript = computed<string | null>(() => ((props.item.transcript ?? "").trim() === "" ? null : props.item.transcript!));
-const pieces = computed(() => transcriptPieces(transcript.value ?? "", props.item.innerSounds));
+const pieces = computed(() => soundPieces(transcript.value ?? "", props.item));
 const voiceSeconds = computed<number | null>(() => props.item.voiceSeconds ?? null);
 const unheard = computed<string | null>(() => {
   if (props.item.voiceState === "failed") return "room.label.voice_failed";
@@ -673,6 +665,7 @@ const chipLabel = computed<string>(() => {
 
 const empty = computed<boolean>(
   () =>
+    props.item.carrier !== true &&
     !props.item.shownText &&
     props.item.imageUrl === null &&
     (props.item.attachments ?? []).length === 0 &&
@@ -684,6 +677,31 @@ const empty = computed<boolean>(
 // Whether the row's message stands as the card of the place it shares.
 const placed = computed<boolean>(() => props.item.place !== undefined);
 const worded = computed<boolean>(() => !placed.value && (props.item.shownText !== "" || empty.value));
+// What the two ends of the bubble hold: the sounds against its first and last letter, the lines taken back at its
+// head and foot.
+const ends = computed(() => ({ before: endAsides(props.item.before), after: endAsides(props.item.after) }));
+const takenBack = computed<boolean>(() => ends.value.before.takenBack.length > 0 || ends.value.after.takenBack.length > 0);
+// Whether the row's words are typed text, whose two ends take the chips.
+const typed = computed<boolean>(() => worded.value && quoted.value === null && props.item.shownText !== "" && !props.item.look.markdown);
+// The end sounds neither a transcript nor typed words take.
+const loose = computed<FeedItem[]>(() => (transcript.value !== null || typed.value ? [] : [...ends.value.before.sounds, ...ends.value.after.sounds]));
+const sounded = computed<boolean>(() => soundsIn(props.item).length > 0);
+const chips = computed(() => ({
+  playing: props.playing,
+  flashed: props.flashedSound,
+  talking: props.talking,
+  selecting: props.selecting,
+  administrator: props.administrator,
+  governs: props.governs,
+  writable: props.writable,
+  live: props.speaks,
+  restoring: props.restoring
+}));
+const chipActs = {
+  voice: (item: FeedItem) => emit("voice", item),
+  remove: (key: string) => emit("remove", key),
+  restore: (key: string) => emit("restore", key)
+};
 
 // Whether the bubble holds only its words, with no link card, secret request, file, inline button or
 // reaction that would set its width rather than the words.
@@ -695,7 +713,8 @@ const wordsOnly = computed<boolean>(
     filed.value.length === 0 &&
     buttonLinks.value.length === 0 &&
     reactions.value.length === 0 &&
-    !said.value
+    !said.value &&
+    !takenBack.value
 );
 // How wide the meta line stands at the bubble's trailing foot, which the words keep clear at the right
 // of their last line and the sound player keeps clear at its trailing end.
@@ -709,7 +728,7 @@ const carded = computed<boolean>(() => props.item.pending === null && links.valu
 const playerLast = computed<boolean>(() => {
   const last = filed.value.at(-1);
 
-  return last !== undefined && heard(last) && reactions.value.length === 0;
+  return last !== undefined && heard(last) && reactions.value.length === 0 && loose.value.length === 0 && ends.value.after.takenBack.length === 0;
 });
 // Whether a box the meta line may not stand on closes the bubble: a card, a file's line or inline buttons. The
 // bubble then keeps a row under it for the meta line. Reactions keep their own room, and a player keeps its own.
@@ -717,9 +736,10 @@ const boxLast = computed<boolean>(
   () =>
     !bare.value &&
     reactions.value.length === 0 &&
-    (buttonLinks.value.length > 0 ||
-      (transcript.value !== null && (pieces.value.at(-1)?.sounds.length ?? 0) > 0) ||
-      (filed.value.length > 0 ? !playerLast.value : placed.value || carded.value || secretRequests.value.length > 0))
+    (ends.value.after.takenBack.length > 0 ||
+      (loose.value.length === 0 &&
+        (buttonLinks.value.length > 0 ||
+          (filed.value.length > 0 ? !playerLast.value : placed.value || carded.value || secretRequests.value.length > 0))))
 );
 // Whether the play chip is all the bubble holds besides its head, so the meta line itself gives the bubble its size.
 const metaAlone = computed<boolean>(
@@ -734,7 +754,9 @@ const metaAlone = computed<boolean>(
     links.value.length === 0 &&
     secretRequests.value.length === 0 &&
     buttonLinks.value.length === 0 &&
-    reactions.value.length === 0
+    reactions.value.length === 0 &&
+    !sounded.value &&
+    !takenBack.value
 );
 
 // The times a row shows, read once per message rather than on every redraw: choosing redraws every
@@ -869,7 +891,9 @@ const overPicture = computed<boolean>(
     filed.value.length === 0 &&
     links.value.length === 0 &&
     buttonLinks.value.length === 0 &&
-    reactions.value.length === 0
+    reactions.value.length === 0 &&
+    !sounded.value &&
+    !takenBack.value
 );
 
 // The words and the meta line under a head or a picture: in the bubble's inner room, a small step
@@ -885,7 +909,7 @@ const bodyLook = computed<string>(() => {
   // A body that stands a player, a link card, inline buttons or a place's card stacks its parts, so the bubble is as
   // wide as the widest of them — the words or a card's least width — rather than all of them laid end to end, as a
   // wrapping row is measured (docs/web.md, the link previews rule).
-  const flow = placed.value || buttonLinks.value.length > 0 || voiced.value || said.value || carded.value ? "relative flex flex-col gap-y-(--chat-meta-gap)" : "relative flex flex-wrap items-end gap-x-2 gap-y-(--chat-meta-gap)";
+  const flow = placed.value || buttonLinks.value.length > 0 || voiced.value || said.value || carded.value || takenBack.value ? "relative flex flex-col gap-y-(--chat-meta-gap)" : "relative flex flex-wrap items-end gap-x-2 gap-y-(--chat-meta-gap)";
 
   if (bare.value) {
     return "relative flex flex-wrap items-end gap-x-1 gap-y-(--chat-meta-gap)";
@@ -1021,7 +1045,7 @@ const MENU_INSET_PX = 16;
 // nothing to choose — and while choosing, the tap on a row is the choosing itself. A row the reader
 // asked to quote is mid-flow the same way: its words take the browser's own hold to be chosen, and a
 // menu that hold raised would only cover the box the chosen words open.
-const menuOff = computed<boolean>(() => props.selecting || props.quoting || props.item.pending !== null);
+const menuOff = computed<boolean>(() => props.selecting || props.quoting || !choosable.value);
 
 // A menu holds the keyboard while it is open and gives it back to the row it was opened on as it
 // closes, which is right for everything it offers but reply: that one hands the keyboard to the box
@@ -1209,7 +1233,7 @@ function onEnter(event: KeyboardEvent): void {
   event.preventDefault();
 
   if (props.selecting) {
-    if (props.item.pending === null) {
+    if (choosable.value) {
       emit("pick", props.item.key, event.shiftKey);
     }
 
@@ -1247,7 +1271,7 @@ function onClick(event: MouseEvent): void {
   }
 
   if (props.selecting) {
-    if (props.item.pending === null) {
+    if (choosable.value) {
       emit("pick", props.item.key, event.shiftKey);
     }
 

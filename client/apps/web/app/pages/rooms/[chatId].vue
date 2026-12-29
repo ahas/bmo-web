@@ -299,27 +299,6 @@
               <RoomDayPicker :label="entry.day.label" :day="entry.day.key" @pick="jumpToDay" />
             </div>
 
-            <!-- What stands before the day's first words, which no run holds. -->
-            <template v-for="line in faintLines(entry.leading)" :key="line[0]!.takenBack ? 'taken' : 'sounds'">
-              <RoomTakenBack v-if="line[0]!.takenBack" />
-              <RoomSounds
-                v-else
-                :sounds="line"
-                :playing="sounding"
-                :flashed="flashKey"
-                :talking="liveOn"
-                :selecting="selecting"
-                :administrator="manages"
-                :governs="governs"
-                :writable="writable"
-                :live="sessionActs?.live === true"
-                :restoring="restoring"
-                @voice="pressVoice"
-                @remove="removeMessage"
-                @restore="restoreSound"
-              />
-            </template>
-
             <RoomSenderRun
               v-for="run in entry.runs"
               :key="run.key"
@@ -348,9 +327,9 @@
                   :chip="voiceRow === item.key ? voiceState : null"
                   :talking="liveOn"
                   :speaks="sessionActs?.live === true"
-                  :playing="item.innerSounds === undefined ? null : sounding"
-                  :flashed-sound="item.innerSounds === undefined ? null : flashKey"
-                  :restoring="item.innerSounds === undefined ? undefined : restoring"
+                  :playing="soundsIn(item).length === 0 ? null : sounding"
+                  :flashed-sound="soundsIn(item).length === 0 ? null : flashKey"
+                  :restoring="soundsIn(item).length === 0 ? undefined : restoring"
                   @voice="pressVoice"
                   @select="startAt"
                   @pick="pick"
@@ -373,25 +352,6 @@
                   @remove="removeMessage"
                   @restore="restoreSound"
                 />
-                <template v-for="line in faintLines(run.between.get(item.key) ?? [])" :key="line[0]!.takenBack ? 'taken' : 'sounds'">
-                  <RoomTakenBack v-if="line[0]!.takenBack" />
-                  <RoomSounds
-                    v-else
-                    :sounds="line"
-                    :playing="sounding"
-                    :flashed="flashKey"
-                    :talking="liveOn"
-                    :selecting="selecting"
-                    :administrator="manages"
-                    :governs="governs"
-                    :writable="writable"
-                    :live="sessionActs?.live === true"
-                    :restoring="restoring"
-                    @voice="pressVoice"
-                    @remove="removeMessage"
-                    @restore="restoreSound"
-                  />
-                </template>
               </template>
             </RoomSenderRun>
           </template>
@@ -623,9 +583,7 @@ import {
   runPlace,
   senderIdentity,
   senderRuns,
-  leadingBetween,
-  faintLines,
-  standsBetween,
+  soundsIn,
   roundAnswer,
   useRoomFeed,
   withLives,
@@ -1314,8 +1272,8 @@ watch(
 
 // The days as the feed stands them, each as its senders' runs (docs/web.md, 「One sender's run is one
 // block」).
-const dayRuns = computed<{ key: string; day: DayGroup; leading: FeedItem[]; runs: SenderRun[] }[]>(() =>
-  days.value.map((day) => ({ key: day.key, day, leading: leadingBetween(day.items), runs: senderRuns(day.items, `day:${day.key}`) }))
+const dayRuns = computed<{ key: string; day: DayGroup; runs: SenderRun[] }[]>(() =>
+  days.value.map((day) => ({ key: day.key, day, runs: senderRuns(day.items, `day:${day.key}`) }))
 );
 
 const sounding = computed(() => (voiceRow.value === null || voiceState.value === null ? null : { key: voiceRow.value, state: voiceState.value }));
@@ -1391,7 +1349,7 @@ watch(
 
     // A message arriving while the reader stands away is counted on the way down.
     if (awayFromEnd.value) {
-      unseen.value += rising.filter((key) => rows.has(key)).length;
+      unseen.value += rising.filter((key) => rows.has(key) && rows.get(key)!.carrier !== true).length;
     }
 
     // A row rises once, as it first stands.
@@ -1432,8 +1390,8 @@ watch(secretSaved, (saved) => {
   void send({ text: handedLines(t, [saved.handed], true), files: [] }, false);
 });
 
-// Every message row the feed is showing, in the order they stand; a faint line between them is none.
-const rowKeys = computed<string[]>(() => days.value.flatMap((day) => day.items).filter((item) => !standsBetween(item)).map((item) => item.key));
+// Every row the feed is showing, in the order they stand.
+const rowKeys = computed<string[]>(() => days.value.flatMap((day) => day.items).map((item) => item.key));
 
 const rovingKey = computed<string | null>(() => {
   const held = focusedKey.value;
@@ -1459,10 +1417,10 @@ const items = computed<FeedItem[]>(() =>
   days.value.flatMap((day) => day.items).filter((item) => item.pending === null)
 );
 // The messages that are chosen, quoted and copied: every one said.
-const spoken = computed<FeedItem[]>(() => items.value.filter((item) => !standsBetween(item)));
+const spoken = computed<FeedItem[]>(() => items.value.filter((item) => item.carrier !== true));
 const itemKeys = computed<string[]>(() => spoken.value.map((item) => item.key));
-// Every line standing, the sounds inside a row's words after that row.
-const heardItems = computed<FeedItem[]>(() => items.value.flatMap((item) => [item, ...(item.innerSounds ?? []).map((inner) => inner.item)]));
+// Every line standing, the sounds inside the bubbles among them, in the order they were said.
+const heardItems = computed<FeedItem[]>(() => items.value.flatMap((item) => [item, ...soundsIn(item)]).sort((one, other) => one.sentAt - other.sentAt));
 
 // The last line standing when a talk began, which its own lines follow.
 const liveSince = ref<string | null>(null);
@@ -1536,8 +1494,7 @@ useReadMarks({
   chatId,
   viewport: scroller,
   messages: roomFeed.messages,
-  // A mark carries no message id, so the read place passes over the lines it stands for.
-  rows: () => new Set(items.value.flatMap((item) => (item.messageId === null || item.takenBack === true ? [] : [item.messageId]))),
+  rows: () => new Set(items.value.flatMap((item) => (item.messageId === null ? [] : [item.messageId]))),
   newer: roomFeed.newer,
   away: awayFromEnd,
   // A saved copy in view is not yet the room being read.

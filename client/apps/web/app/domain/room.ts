@@ -206,8 +206,6 @@ export interface SenderRun {
   notice: boolean;
   // What was said.
   rows: FeedItem[];
-  // What stands after a row and before the next in no bubble, by that row's key.
-  between: Map<string, FeedItem[]>;
 }
 
 // How long after one message the next of the same sender still joins its run.
@@ -229,41 +227,18 @@ function sameSender(before: FeedItem, next: FeedItem): boolean {
   return senderIdentity(before) === senderIdentity(next);
 }
 
-// Whether a row is no message said, a sound that is no speech or a line taken back, and stands between the rows.
-export function standsBetween(row: Pick<FeedItem, "sounds" | "takenBack">): boolean {
+// Whether a row is no message said, a sound that is no speech or a line taken back, and stands inside a bubble.
+function standsBetween(row: Pick<FeedItem, "sounds" | "takenBack">): boolean {
   return row.sounds !== undefined || row.takenBack === true;
 }
 
-// One gap's faint lines: its sounds on one and one mark for its lines taken back, the earlier first.
-export function faintLines(gap: readonly FeedItem[]): FeedItem[][] {
-  const sounds = gap.filter((row) => row.sounds !== undefined);
-  const taken = gap.filter((row) => row.takenBack === true);
-
-  return (gap[0]?.takenBack === true ? [taken, sounds] : [sounds, taken]).filter((line) => line.length > 0);
-}
-
-// What stands before the day's first spoken row, which no run holds.
-export function leadingBetween(rows: readonly FeedItem[]): FeedItem[] {
-  const spoken = rows.findIndex((row) => !standsBetween(row));
-
-  return rows.slice(0, spoken === -1 ? rows.length : spoken);
-}
-
-// One day's rows as runs. `opening` names the place the day's first run follows. What stands between rows neither joins nor parts a run.
+// One day's rows as runs. `opening` names the place the day's first run follows.
 export function senderRuns(rows: readonly FeedItem[], opening: string): SenderRun[] {
   const runs: SenderRun[] = [];
   let previous: FeedItem | null = null;
 
   for (const row of rows) {
     const current = runs.at(-1);
-
-    if (standsBetween(row)) {
-      if (current !== undefined && previous !== null) {
-        current.between.set(previous.key, [...(current.between.get(previous.key) ?? []), row]);
-      }
-
-      continue;
-    }
 
     if (current !== undefined && previous !== null && sameSender(previous, row)) {
       current.rows.push(row);
@@ -274,8 +249,7 @@ export function senderRuns(rows: readonly FeedItem[], opening: string): SenderRu
         senderName: row.senderName,
         avatar: row.look.avatar,
         notice: row.notice,
-        rows: [row],
-        between: new Map()
+        rows: [row]
       });
     }
 
@@ -472,37 +446,6 @@ export interface FeedItem {
 export interface InnerSound {
   at: number;
   item: FeedItem;
-}
-
-// A stretch of a row's transcript and the sounds heard after it.
-export interface TranscriptPiece {
-  text: string;
-  sounds: FeedItem[];
-}
-
-// A row's transcript cut where its inner sounds were heard; sounds with no words between them stand together.
-export function transcriptPieces(transcript: string, inner: readonly InnerSound[] = []): TranscriptPiece[] {
-  if (inner.length === 0) return [{ text: transcript, sounds: [] }];
-
-  const pieces: TranscriptPiece[] = [];
-  let from = 0;
-
-  for (const { at, item } of inner) {
-    const to = Math.min(Math.max(at, from), transcript.length);
-    const text = transcript.slice(from, to).trim();
-    const last = pieces.at(-1);
-
-    if (last !== undefined && text === "") last.sounds.push(item);
-    else pieces.push({ text, sounds: [item] });
-
-    from = to;
-  }
-
-  const rest = transcript.slice(from).trim();
-
-  if (rest !== "") pieces.push({ text: rest, sounds: [] });
-
-  return pieces;
 }
 
 // What one end of a row's bubble holds, each kind drawn its own way.
@@ -1721,7 +1664,7 @@ export function archivedRows(
     item.reactions = reactionViews((item.messageId === null ? undefined : reacted.get(item.messageId)) ?? [], names, mine, avatars);
   }
 
-  return withInnerSounds(items, messages);
+  return withAsides(withInnerSounds(items, messages));
 }
 
 // A sound heard inside the words of a row standing here goes into that row and stands nowhere else.
@@ -1795,7 +1738,7 @@ function carrierOf(first: FeedItem): FeedItem {
 }
 
 // The rows with every sound and taken back line held inside a bubble of its sender's, none standing as its own row.
-export function withAsides(items: readonly FeedItem[]): FeedItem[] {
+function withAsides(items: readonly FeedItem[]): FeedItem[] {
   const rows: FeedItem[] = [];
   const hosts = items.filter(canHost);
   const held = new Map<FeedItem, Pick<FeedItem, "before" | "after">>();

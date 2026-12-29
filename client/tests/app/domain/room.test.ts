@@ -32,10 +32,6 @@ import {
   withoutMediaMark,
   atFoot,
   messageSenderName,
-  leadingBetween,
-  faintLines,
-  transcriptPieces,
-  withAsides,
   soundsIn,
   soundPieces,
   endAsides
@@ -1460,14 +1456,11 @@ describe("a sound heard in a live talk", () => {
   const rows = (messages: ArchivedMessage[]) => archivedRows(messages, new Map(), imageUrl, avatars, [owner]);
   const ids = (items: readonly { messageId: string | null }[]) => items.map((item) => item.messageId);
 
-  test("parts no run, and gathers after the row it follows", () => {
+  test("takes no row and parts no run", () => {
     const said = rows([sound(1), archived(2, "a"), sound(3), sound(4), archived(5, "b")]);
-    const runs = senderRuns(said, "day:1");
 
-    expect(runs.map((run) => ids(run.rows))).toEqual([["2", "5"]]);
-    expect([...runs[0]!.between].map(([key, sounds]) => [key, ids(sounds)])).toEqual([["m2", ["3", "4"]]]);
-    expect(ids(leadingBetween(said))).toEqual(["1"]);
-    expect(ids(leadingBetween(rows([sound(1), sound(3)])))).toEqual(["1", "3"]);
+    expect(senderRuns(said, "day:1").map((run) => ids(run.rows))).toEqual([["2", "5"]]);
+    expect(said.flatMap((row) => ids(soundsIn(row)))).toEqual(["1", "3", "4"]);
   });
 
   test("goes into the part it was heard inside, in the order of its places", () => {
@@ -1479,23 +1472,18 @@ describe("a sound heard in a live talk", () => {
     expect(said[0]!.innerSounds?.map((inner) => [inner.at, inner.item.messageId])).toEqual([[4, "3"], [9, "2"]]);
   });
 
-  test("cuts the part's words at its places, losing none of them", () => {
-    const [one, two] = rows([sound(2), sound(3)]);
-    const pieces = transcriptPieces("One. Two.", [{ at: 5, item: one! }, { at: 5, item: two! }]);
-
-    expect(pieces.map((piece) => [piece.text, ids(piece.sounds)])).toEqual([["One.", ["2", "3"]], ["Two.", []]]);
-    expect(transcriptPieces("One.", [{ at: 99, item: one! }]).map((piece) => piece.text)).toEqual(["One."]);
-  });
-
-  test("stands on its own where its part is not on the screen or was deleted", () => {
+  test("goes into a bubble of its sender's where its part is not on the screen or was deleted", () => {
     const within = { within: { messageId: "1", at: 4 } };
 
-    expect(ids(rows([sound(2, within)]))).toEqual(["2"]);
-    expect(ids(rows([{ ...part(1), deletedAt: 1_788_000_001 }, sound(2, within)]))).toEqual(["1", "2"]);
+    expect(rows([sound(2, within)]).map((row) => [row.carrier, ids(soundsIn(row))])).toEqual([[true, ["2"]]]);
+    expect(rows([{ ...part(1), deletedAt: 1_788_000_001 }, sound(2, within)]).map((row) => [row.carrier, ids(soundsIn(row))])).toEqual([[undefined, []], [true, ["2"]]]);
   });
 
-  test("leaves no row once deleted", () => {
-    expect(ids(rows([archived(1, "a"), sound(2, { deletedAt: 1_788_000_001 })]))).toEqual(["1"]);
+  test("leaves nothing once deleted", () => {
+    const said = rows([archived(1, "a"), sound(2, { deletedAt: 1_788_000_001 })]);
+
+    expect(ids(said)).toEqual(["1"]);
+    expect(soundsIn(said[0]!)).toEqual([]);
   });
 
   test("is named by what was heard where it is quoted or deleted", () => {
@@ -1504,41 +1492,21 @@ describe("a sound heard in a live talk", () => {
     const name = soundName(wording, heard);
 
     expect(quote).toEqual({ name: "owner", words: name, media: null });
-    expect(deletedBody(wording, rows([sound(2)])[0]!)).toBe(name);
+    expect(deletedBody(wording, soundsIn(rows([sound(2)])[0]!)[0]!)).toBe(name);
   });
 });
 
 describe("a line taken back in a live talk", () => {
   const taken = (id: number): ArchivedMessage => ({ ...archived(id, ""), takenBack: true, deletedAt: 1 });
-  const sound = (id: number): ArchivedMessage => ({ ...archived(id, "sound: Knock"), sounds: [{ code: "knock" }] });
-  const rows = (messages: ArchivedMessage[]) => archivedRows(messages, new Map(), imageUrl, avatars, [owner]);
-  const lines = (gap: ReturnType<typeof rows>) => faintLines(gap).map((line) => line.map((row) => row.messageId));
-  const between = (messages: ArchivedMessage[]) => {
-    const runs = senderRuns(rows(messages), "day:1");
+  const said = (messages: ArchivedMessage[]) =>
+    senderRuns(archivedRows(messages, new Map(), imageUrl, avatars, [owner]), "day:1").map((run) => run.rows.map((row) => row.messageId));
 
-    return { said: runs.map((run) => run.rows.map((row) => row.messageId)), gaps: runs.flatMap((run) => [...run.between].map(([key, gap]) => [key, lines(gap)])) };
-  };
-
-  test("stands as one mark to a gap and parts no run", () => {
-    expect(between([archived(1, "a"), taken(2), taken(3), archived(4, "b"), taken(5), archived(6, "c")])).toEqual({
-      said: [["1", "4", "6"]],
-      gaps: [["m1", [["2", "3"]]], ["m4", [["5"]]]]
-    });
-  });
-
-  test("stands beside the sounds of its gap, whichever came first ahead", () => {
-    expect(between([archived(1, "a"), taken(2), sound(3), taken(4)]).gaps).toEqual([["m1", [["2", "4"], ["3"]]]]);
-    expect(between([archived(1, "a"), sound(2), taken(3)]).gaps).toEqual([["m1", [["2"], ["3"]]]]);
-  });
-
-  test("before a day's first words, or alone in a day, stands in no run", () => {
-    expect(lines(leadingBetween(rows([taken(1), taken(2), archived(3, "a")])))).toEqual([["1", "2"]]);
-    expect(lines(leadingBetween(rows([taken(1)])))).toEqual([["1"]]);
-    expect(senderRuns(rows([taken(1)]), "day:1")).toEqual([]);
+  test("takes no row and parts no run", () => {
+    expect(said([archived(1, "a"), taken(2), taken(3), archived(4, "b"), taken(5), archived(6, "c")])).toEqual([["1", "4", "6"]]);
   });
 
   test("leaves a message somebody deleted its own row", () => {
-    expect(between([archived(1, "a"), { ...archived(2, "b"), deletedAt: 1 }])).toEqual({ said: [["1", "2"]], gaps: [] });
+    expect(said([archived(1, "a"), { ...archived(2, "b"), deletedAt: 1 }])).toEqual([["1", "2"]]);
   });
 });
 
@@ -1548,7 +1516,7 @@ describe("sounds and lines taken back held inside bubbles", () => {
   const said = (id: number, at: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => ({ ...archived(id, "words", "agent-a"), sentAt: START + at, ...over });
   const sound = (id: number, at: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => said(id, at, { text: "sound: Knock", sounds: [{ code: "knock" }], ...over });
   const taken = (id: number, at: number): ArchivedMessage => said(id, at, { text: "", takenBack: true, takenBackText: "dropped", deletedAt: START });
-  const placed = (messages: ArchivedMessage[]) => withAsides(archivedRows(messages, new Map(), imageUrl, avatars, [owner]));
+  const placed = (messages: ArchivedMessage[]) => archivedRows(messages, new Map(), imageUrl, avatars, [owner]);
   const ids = (items: readonly { messageId: string | null }[] | undefined) => (items ?? []).map((item) => item.messageId);
   const shape = (messages: ArchivedMessage[]) => placed(messages).map((row) => [row.messageId, ids(row.before), ids(row.after)]);
 
@@ -1607,7 +1575,7 @@ describe("sounds and lines taken back held inside bubbles", () => {
   });
 
   const heard = placed([sound(1, 0), taken(2, 0), sound(3, 0), said(4, 0), sound(5, 0), taken(6, 0)]);
-  const asides = withAsides(archivedRows([sound(7, 0), sound(8, 0)], new Map(), imageUrl, avatars, [owner]))[0]!.before!;
+  const asides = placed([sound(7, 0), sound(8, 0)])[0]!.before!;
   const inner = (...places: number[]) => places.map((at, index) => ({ at, item: asides[index]! }));
   const read = (transcript: string, row: Parameters<typeof soundPieces>[1]) =>
     soundPieces(transcript, row).map((piece) => ("text" in piece ? piece.text : ids(piece.sounds)));

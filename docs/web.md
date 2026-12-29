@@ -4536,20 +4536,23 @@ Four bounds keep it from growing forever.
   the shown name of the account it sounded like, or 알 수 없는 사람 with its number among several voices. The receiver sets
   `heardSpeaker` and `heardUnknown` on the message; a `heardSpeaker` that is the sender's own draws no chip. The name
   above stays the sender's, and a recognised voice grants nothing.
-- **A sound that is no speech** (`sounds` on its message) stands in no bubble: a faint line of its name, the pack's
-  `room.label.sound_<code>`, between the rows (`RoomSounds`), sounds heard one after another sharing one line. One
-  heard between the sentences of a part (`within`) stands there inside the part's bubble. A sound that kept its
-  recording is pressed to play it and again to stop; its own menu holds the delete. It joins and parts no run,
-  counts as no unread message, is neither chosen, quoted nor marked by the find, and leaves no line once deleted.
-- **A device's speech** (the sound code `speech`) stands folded after the other sounds of its line, one count under
-  기기에서 나온 말; opened, each is named by its time and length and played like any sound. A recorded one of the
-  reader's own also offers 내가 한 말로 되살리기 in its menu, where the reader may write the room and can hold a live talk
-  there, during a talk too.
+- **A sound that is no speech** (`sounds` on its message) takes no row: it is a chip of its name, the pack's
+  `room.label.sound_<code>`, between the letters of a bubble of its sender's (`RoomSoundChips`). One with a place
+  (`within`) stands there in that part's words; one without stands against the first or last letter of the nearest
+  bubble of its sender's that day, and where the sender has none that day, a bubble of its own holds them. A sound that
+  kept its recording is pressed to play it and again to stop; its own menu holds the delete. It joins and parts no
+  run, counts as no unread message, is neither chosen, quoted, copied nor marked by the find, and leaves no chip once
+  deleted.
+- **A device's speech** (the sound code `speech`) is folded under one chip of 기기에서 나온 말 with its count; opened,
+  a chip each follows, named by its time and length and played like any sound. A recorded one of the reader's own also
+  offers 내가 한 말로 되살리기 in its menu, where the reader may write the room and can hold a live talk there, during a
+  talk too.
 - **A line taken back** (an agent's message of kind `live-taken-back`) reaches the screen as `takenBack` with its
-  sender and times and none of its words or files; no reply quotes it, it counts as no unread message and it rings
-  no notification, being checked once more as the gathered notification goes. It stands as a faint 취소된 메시지
-  between the rows (`RoomTakenBack`), one to a gap, beside the gap's sounds with the earlier first, and like them
-  joins and parts no run and is neither chosen nor quoted.
+  sender, its times and its words apart as `takenBackText`, never as its text, and none of its files; no reply quotes
+  it, it counts as no unread message and it rings no notification, being checked once more as the gathered notification
+  goes. It is one small 취소된 메시지 button at the head or foot of a bubble placed as a sound is
+  (`RoomTakenBackLines`), lines taken back together sharing it with their count; a press opens their words right below
+  it and another folds them. It is neither chosen, quoted nor read aloud.
 - **The talk's list of lines names each by its voice** (`lineName`): the name it is known by, else 분석 중 while it is
   still being told apart, else 알 수 없는 사람 with its number; a line with no voice stands under its sender, and a sound
   under its own name. The talk holds each voice by its number in the talk, with its name, unknown number and whether

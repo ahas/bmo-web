@@ -8,6 +8,35 @@ import { AGENTS_SUBJECT_SUPERVISORS, supervisorsGone } from "./agency-answers";
 import { AGENT_FACE, ANSWERED_ROOMS, CHAT_B_FILE_BYTES, EMOTICON, EMOTICON_MESSAGES, FILE_LINES, formatEntities, GATHERING_EMOJI, GATHERING_STICKER, high, HIGH_SPEAKER, LINE_AT, LONE_CHAT, LONE_PICTURES, MEDIA_CHAT, numbered, NUMBERED_CHAT, OVERLAY_CHAT, OWN_BMO, OWN_BMO_CHAT, OWN_BMO_PERSON, OWNER_CHAT, OWNER_SENDER, PAGED_CHAT, pagedRoom, PAST_CHAT, PICTURES_SENDER, PIXEL, PLACE_CHAT, presence, privacyOf, PRIVATE_ACCOUNT, PRIVATE_CHAT, privateRefusal, QUIET_CHAT, RECORD_CHAT, roomKeeping, serviceKeeping, SESSION_SENDER, SQUARE, SQUARE_PICTURES, STICKER, STICKER_CHAT, STICKER_FILES, STICKERS_SENDER, TALL, UNREAD_CHAT, VIDEOS } from "./rooms";
 import { silentStream, state, type UnitAnswer } from "./state";
 
+const CHIME_NAME = "chime.wav";
+
+// Three seconds of a made tone, eight thousand samples a second of one byte each, so a sound pressed is heard going.
+function chime(): Uint8Array<ArrayBuffer> {
+  const rate = 8_000;
+  const samples = rate * 3;
+  const bytes = new Uint8Array(44 + samples);
+  const view = new DataView(bytes.buffer);
+  const word = (at: number, text: string) => bytes.set(new TextEncoder().encode(text), at);
+
+  word(0, "RIFF");
+  view.setUint32(4, 36 + samples, true);
+  word(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  word(36, "data");
+  view.setUint32(40, samples, true);
+  for (let at = 0; at < samples; at++) bytes[44 + at] = 128 + Math.round(40 * Math.sin((2 * Math.PI * 440 * at) / rate));
+
+  return bytes;
+}
+
+const CHIME = chime();
+
 export const receiverUnit: UnitAnswer = async (path, request) => {
   const now = Date.now();
   const refused = await privateRefusal(path, request);
@@ -48,11 +77,54 @@ export const receiverUnit: UnitAnswer = async (path, request) => {
   });
   // What the record keeps done to its messages: a pin and two reactions, the owner's own among them, an edit, and a
   // delete that cleared the words and kept the row.
+  // A made-up live talk ahead of those lines: two parts and the sounds inside, between and around their words, a
+  // device's speech, a sound of somebody who said nothing, and two lines taken back.
+  const talked = (id: number, ago: number, over: Record<string, unknown>) => kept(id, LINE_AT - ago * 1000, { senderId: 7, senderName: "person-b", ...over });
+  const heardFile = { kind: "audio", source: CHIME_NAME, storedPath: "kept", collectedAt: LINE_AT };
+  const part = (id: number, ago: number, transcript: string, over: Record<string, unknown> = {}) =>
+    talked(id, ago, { kind: "live", text: "[Voice]", transcript, voiceSeconds: 8, voiceState: "heard", files: [heardFile], ...over });
+  const sound = (id: number, ago: number, code: string, over: Record<string, unknown> = {}) =>
+    talked(id, ago, { kind: "live-sound", text: `[Sound] ${code}`, sounds: [{ name: code, code, score: 0.9 }], files: [heardFile], voiceSeconds: 1, ...over });
+  const mine = { senderId: OWNER_SENDER, senderName: "owner" };
+  const spokenWords = "The shuttle leaves at nine, so pack the small bag tonight. Bring a coat as well.";
+  const inside = (at: number) => ({ within: { messageId: -29, at } });
+  const taken = (id: number, ago: number, text: string) => talked(id, ago, { ...mine, kind: "live-taken-back", text, deletedAt: LINE_AT - ago * 1000 });
+  const talk = [
+    sound(-30, 600, "music", inside(0)),
+    part(-29, 598, spokenWords),
+    sound(-28, 595, "cough", inside(spokenWords.indexOf("so pack"))),
+    sound(-27, 592, "bird", inside(spokenWords.indexOf("Bring"))),
+    sound(-26, 589, "clap", inside(spokenWords.length)),
+    part(-25, 560, "I will set the alarm for seven.", mine),
+    sound(-24, 540, "speech", mine),
+    sound(-23, 535, "speech", mine),
+    sound(-22, 500, "dog", { senderId: 9, senderName: "person-d", files: [] }),
+    taken(-21, 470, "No, make that six."),
+    taken(-20, 468, "Never mind, seven is fine."),
+    part(-19, 440, "Then we are all set.", mine)
+  ];
   const record = [
+    ...talk,
     kept(-1, LINE_AT - 6_000, { pinnedAt: LINE_AT - 500, reactions: [{ emoji: "\u{1F44D}", by: "1" }, { emoji: "\u{1F44D}", by: "agent-a" }] }),
     kept(-2, LINE_AT - 5_000, { senderId: null, senderName: "Agent A", agentName: "agent-a", answerSeconds: 3, editedAt: LINE_AT - 4_500 }),
     kept(-3, LINE_AT - 4_000, { text: "", deletedAt: LINE_AT - 3_000 })
   ];
+
+  const talkAsked = new RegExp(`^/rooms/${RECORD_CHAT}/messages/(-\\d+)(/[a-z0-9/]+)?$`).exec(path);
+  const talkLine = talk.find((one) => one.id === Number(talkAsked?.[1]));
+
+  if (talkLine !== undefined) {
+    switch (talkAsked![2] ?? "") {
+      case "/files":
+        return Response.json({ items: talkLine.files.length === 0 ? [] : [{ place: 0, kind: "audio", name: CHIME_NAME, size: CHIME.byteLength, type: "audio/wav", kept: true }], more: false });
+      case "/files/0":
+        return new Response(CHIME, { headers: { "content-type": "audio/wav" } });
+      case "/metadata":
+        return Response.json({ metadata: null });
+      default:
+        return Response.json(talkLine);
+    }
+  }
 
   // The receiver's stream stands open and says nothing but the presence it tells as it opens (the presence fixture), so
   // a tab's stream stays open and carries the console's own words between the units' silences.

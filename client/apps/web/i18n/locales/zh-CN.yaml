@@ -805,6 +805,8 @@ room:
     loop_tool: "正在使用工具"
     loop_working: "正在工作"
     loop_figures: "{time} · {tokens} 令牌"
+    call_held: "正在查看收到的消息"
+    call_stopped: "已停止，未发送"
     room_open_title: 房间名称
     avatar_of: "{name}的头像"
     situation_updated: "更新于{time}"

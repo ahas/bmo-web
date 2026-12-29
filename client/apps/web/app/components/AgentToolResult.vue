@@ -3,6 +3,7 @@
        standing, the rest a press away, coloured by the chat's own code highlighter in the language the call's target
        names. A search's result is coloured line by line, each by its own path, the path and the number apart. -->
   <div ref="root" class="flex min-w-0 flex-col gap-1 border-t border-default px-2 py-1" data-tool-result>
+    <slot />
     <template v-if="look.kind === 'lines'">
       <div v-for="(line, index) in lines" :key="index" class="flex min-w-0 flex-wrap items-baseline">
         <template v-if="line.path !== null">

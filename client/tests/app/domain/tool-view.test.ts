@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { callCommand, callTopLine, contentLanguage, planOf, resultLook, resultParts, searchLines, singleFileRead } from "../../../apps/web/app/domain/tool-view";
+import { callCommand, callTopLine, contentLanguage, heldBack, planOf, resultLook, resultParts, searchLines, singleFileRead } from "../../../apps/web/app/domain/tool-view";
 
 // A tool call as the log draws it (docs/web.md, 「A tool call」): the top line, the command, the result's colouring
 // and its fold, and the plan a call lays out.
@@ -80,5 +80,15 @@ describe("a plan a session laid out", () => {
     ]);
     expect(planOf(args({ plan: [{ step: "one", status: "completed" }] }))).toEqual([{ title: "one", state: "done" }]);
     expect(planOf(args({ command: "ls" }))).toBeNull();
+  });
+});
+
+describe("a result stopped on purpose", () => {
+  test("is read from the mark it opens with alone", () => {
+    expect(heldBack("[held back: new-words] Nothing went out.")).toBe("held");
+    expect(heldBack("[held back: held-line] Nothing went out.")).toBe("held");
+    expect(heldBack("[held back: quiet] Nothing went out.")).toBe("stopped");
+    expect(heldBack("The log quotes [held back: quiet] in passing.")).toBeNull();
+    expect(heldBack("Sent.")).toBeNull();
   });
 });

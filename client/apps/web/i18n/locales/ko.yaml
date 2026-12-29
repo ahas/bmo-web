@@ -812,6 +812,8 @@ room:
     loop_tool: "툴 사용 중"
     loop_working: "작업 중"
     loop_figures: "{time} · {tokens} 토큰"
+    call_held: "받은 메시지 확인 중"
+    call_stopped: "보내지 않고 멈춤"
     room_open_title: 대화방 이름
     avatar_of: "{name} 프로필 사진"
     situation_updated: "{time}에 갱신"

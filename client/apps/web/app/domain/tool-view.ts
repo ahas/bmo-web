@@ -198,6 +198,22 @@ export function resultParts(result: string): { shown: string; hiddenCount: numbe
   return { shown, hiddenCount: lines.length - whole };
 }
 
+// The mark a send stopped on purpose opens its result with, as the receiver writes it.
+const HELD_BACK = /^\[held back: ([a-z-]+)\] /;
+
+/** The words the console has for a call stopped on purpose, by the state it stands in. */
+export const HELD_BACK_WORDS = { held: "room.label.call_held", stopped: "room.label.call_stopped" } as const;
+
+/** The state of a call whose result was stopped on purpose, by the mark it opens with: held where words wait to be
+ * read, stopped for any other code; null for a result with no mark. */
+export function heldBack(result: string): keyof typeof HELD_BACK_WORDS | null {
+  const code = HELD_BACK.exec(result)?.[1];
+
+  if (code === undefined) return null;
+
+  return code === "new-words" || code === "held-line" ? "held" : "stopped";
+}
+
 /** One step of a plan a session laid out with its plan tool: its words and its state. */
 export interface PlanStep {
   title: string;

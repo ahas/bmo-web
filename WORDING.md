@@ -453,6 +453,8 @@
   or 이름 점검.
 - the check of the words that arrived while a round worked → 도착 확인. Never
   새 말 확인 or 추가 메시지 점검.
+- a send held back on purpose, as the thinking line's call and the result in an agent's log say it → 받은 메시지 확인 중
+  where words wait to be read, 보내지 않고 멈춤 for any other stop. Never 실패 or 거절 for either.
 - how a send of a round's pipeline ended, in its 드래프트 line → 답변함, 보냄, 넘김, 실패, and 사유 없이 넘김 for a skip that
   named no reason and was asked once more; how the 호칭 확인 or a stage ended → 통과 where the message went on as it stood,
   수정됨 where it rewrote it, 실패. Never 다시 질문, 패스 or 리비전 for a send.
@@ -1342,6 +1344,8 @@
 - 콘솔 앱 → console app / コンソールアプリ / 控制台应用; its 끄기 → Turn off / オフにする / 关闭; 꺼짐, 켜짐 → Off, On /
   オフ, オン / 已关闭, 已开启.
 - 실시간 대화 → live talk / リアルタイム会話 / 实时对话.
+- 받은 메시지 확인 중 → Checking received messages / 受信したメッセージを確認中 / 正在查看收到的消息; 보내지 않고 멈춤 →
+  Stopped without sending / 送信せずに停止 / 已停止，未发送.
 - 연결 불안정 → unstable connection / 接続が不安定 / 连接不稳定.
 - 프리셋 → preset / プリセット / 预设; 마인드맵 → mind map / マインドマップ / 思维导图.
 - 노드 → node / ノード / 节点; 링크 → link / リンク / 链接.

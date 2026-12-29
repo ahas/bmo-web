@@ -275,7 +275,8 @@ export interface LoopWork {
 export interface LoopTool {
   name: string | null;
   text: string;
-  state: "succeeded" | "failed" | null;
+  // `held` and `stopped` are calls stopped on purpose, which are no failure.
+  state: "succeeded" | "failed" | "held" | "stopped" | null;
 }
 
 // A supervisor's loop as the stream tells it in each room the supervisor answers: on from `since` while its program
@@ -471,7 +472,7 @@ export interface RunAction {
   text: string;
   // How a call ended, once its result came back, and null while it is still out. On what was
   // handed over, whether a reference document went in full or as an already-loaded mark.
-  state: "succeeded" | "failed" | AgentLogContextState | null;
+  state: "succeeded" | "failed" | "held" | "stopped" | AgentLogContextState | null;
 }
 
 // A line a running round wrote and then went on working, shown as its words in progress: the words, run into one

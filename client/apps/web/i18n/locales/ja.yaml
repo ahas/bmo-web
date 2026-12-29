@@ -805,6 +805,8 @@ room:
     loop_tool: "ツールを使用中"
     loop_working: "作業中"
     loop_figures: "{time} · {tokens}トークン"
+    call_held: "受信したメッセージを確認中"
+    call_stopped: "送信せずに停止"
     room_open_title: ルーム名
     avatar_of: "{name}のプロフィール写真"
     situation_updated: "{time}に更新"

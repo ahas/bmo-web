@@ -103,6 +103,13 @@ describe("what the thinking line says of a loop", () => {
     ]);
   });
 
+  test("says a call held back on purpose is so in place of its arguments, which a failed one keeps", () => {
+    const text = JSON.stringify({ description: "Say it" });
+    const tools = (["held", "stopped", "failed"] as const).map((state) => ({ name: "say", text, state }));
+
+    expect(doing({ work: { said: null, tools } }).tools.map((tool) => tool.suffix)).toEqual(["room.label.call_held", "room.label.call_stopped", "Say it"]);
+  });
+
   test("counts its tokens beside the time only once there are some", () => {
     expect(loopFigures(t, 65, 0)).toBe("1:05");
     expect(loopFigures(t, 65, 1_200)).toBe("room.label.loop_figures");

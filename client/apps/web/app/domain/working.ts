@@ -1,6 +1,7 @@
 import { agentNameLabel, bmoLabel } from "./agents";
 import { GENERIC_TOOL_ICON, toolCall } from "./log";
 import { toolFace } from "./tool-face";
+import { HELD_BACK_WORDS } from "./tool-view";
 import { tokenText } from "./usage";
 import { subjectOf as joinedSubject } from "#shared/particles";
 import { timerClock } from "bmo-ui/app/domain/time";
@@ -98,12 +99,13 @@ const LOOP_WORDS: Readonly<Record<LoopState, string>> = {
   working: "room.label.loop_working"
 };
 
-// A call that names no tool wears the line's word for one, and a call whose arguments say nothing has no suffix.
+// A call that names no tool wears the line's word for one, and a call whose arguments say nothing has no suffix; a
+// call stopped on purpose says so in place of its arguments.
 function thinkingTool(t: Translate, { name, text, state }: LoopTool): ThinkingTool {
   const { description, head } = toolCall(name, text);
   const raw = text.trim() === "{}" ? "" : text;
 
-  return { text: name === null ? t(LOOP_WORDS.tool) : toolFace(t, name), suffix: description || head || raw, icon: GENERIC_TOOL_ICON, state };
+  return { text: name === null ? t(LOOP_WORDS.tool) : toolFace(t, name), suffix: state === "held" || state === "stopped" ? t(HELD_BACK_WORDS[state]) : description || head || raw, icon: GENERIC_TOOL_ICON, state };
 }
 
 // What one loop is doing, read from its own event alone (docs/web.md, 「Room screen」). A state the

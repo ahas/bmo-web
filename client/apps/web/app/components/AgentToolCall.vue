@@ -93,7 +93,10 @@
           <span v-if="result.settled.bytes !== null">{{ fileSizeText(result.settled.bytes) }}</span>
         </p>
 
-        <AgentToolResult v-else-if="result.line.text.trim() !== ''" :text="result.line.text" :look="lookOf(result.line)" :truncated="result.line.truncated" />
+        <AgentToolResult v-else-if="result.line.text.trim() !== ''" :text="result.line.text" :look="lookOf(result.line)" :truncated="result.line.truncated">
+          <!-- A call stopped on purpose says so over its result, which stays as it was written. -->
+          <p v-if="heldWords(result.line) !== null" class="font-sans text-sm text-muted">{{ $t(heldWords(result.line)!) }}</p>
+        </AgentToolResult>
       </template>
     </div>
   </div>
@@ -107,7 +110,7 @@ import { countText, secondsText } from "~/domain/numbers";
 import { changesView, shownPath } from "~/domain/patch";
 import { SHELL_COLOURS, shellTokens, writtenFiles } from "~/domain/shell-colour";
 import { clockTopLine, commandGist } from "~/domain/tool-clock";
-import { callArguments, callCommand, callDescription, callTopLine, isShell, paneSettled, resultLook, toolName } from "~/domain/tool-view";
+import { callArguments, callCommand, callDescription, callTopLine, HELD_BACK_WORDS, heldBack, isShell, paneSettled, resultLook, toolName } from "~/domain/tool-view";
 import { fileSizeText } from "#shared/file-sizes";
 import { formatTime } from "bmo-ui/app/domain/time";
 
@@ -187,6 +190,13 @@ const results = computed<Array<{ line: AgentLogLine; changes: ChangesView | null
 
 function lookOf(result: AgentLogLine) {
   return resultLook(line.value.name, line.value.text, result.text);
+}
+
+// A failed call stays a failure, whatever its result opens with.
+function heldWords(result: AgentLogLine): string | null {
+  const state = result.state === "failed" ? null : heldBack(result.text);
+
+  return state === null ? null : HELD_BACK_WORDS[state];
 }
 
 // A file's head as the terminal writes it.

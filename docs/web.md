@@ -4137,7 +4137,8 @@ hidden, and the dialog says so in so many words (대화 기록은 그대로 남�
      command words, the options, the quoted strings, the variables, and the pipes, redirections and separators,
      each a colour of its own. A shell command that visibly writes a file — a redirection into it, `tee`, `sed -i`
      — names that file on its top line after its description.
-  3. **Under it, the result,** which folds as the change below does. Its first five lines always stand, cut at a
+  3. **Under it, the result,** which folds as the change below does, under a line saying so
+     where the send was held back on purpose. Its first five lines always stand, cut at a
      thousand characters where they run longer, so a result of a few very long lines folds as a result of many
      does; where it runs past that, the rest is not drawn at all until a press under it, which shows how many
      lines are hidden, the line the cut fell in among them, spreads them, and the same press folds them back. It is coloured by the console's one code highlighter, the chat's code blocks' own, in the language
@@ -6203,6 +6204,7 @@ five seconds.
     the word, 작업 중 where they do different things, the time since the earliest began and their tokens summed.
   - **Its body is what is being done now,** open until the reader folds it and then folded until they open it: the
     progress text the work says, and each tool it calls as Nuxt UI's tool row, with a passing light while it runs.
+    A call held back on purpose says so in place of its arguments, and is no error.
     A new text or call takes the old one's place, and nothing earlier stands. A line with neither has no arrow and
     does not open. The body stands whole at its own height, with no scroll and no fade over its edges.
   - **Who reads the text and the calls:** a room holding nobody but the supervisor and the person it serves reads

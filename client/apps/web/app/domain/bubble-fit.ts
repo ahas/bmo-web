@@ -345,14 +345,15 @@ function footOf(boxes: readonly DOMRect[], within: DOMRect): number {
 }
 
 // The boxes under the target that stand beside no float: each lays out its own content, and narrows where
-// a float stands next to it, and a box marked `data-meta-apart` holds a mark of its own at its corner.
+// a float stands next to it, and a box marked `data-meta-apart` holds a mark of its own at its corner. What
+// stands inside an inline box of its own, a chip in a line, is that box's and meets no float.
 function apartBoxes(target: HTMLElement): DOMRect[] {
   const boxes: DOMRect[] = [];
 
   for (const element of target.querySelectorAll<HTMLElement>("*")) {
     const look = getComputedStyle(element);
 
-    if (look.display.startsWith("inline") || look.position === "absolute" || look.position === "fixed") {
+    if (look.display.startsWith("inline") || look.position === "absolute" || look.position === "fixed" || inInlineBox(element, target)) {
       continue;
     }
 
@@ -363,6 +364,16 @@ function apartBoxes(target: HTMLElement): DOMRect[] {
   }
 
   return boxes;
+}
+
+function inInlineBox(element: HTMLElement, target: HTMLElement): boolean {
+  for (let box = element.parentElement; box !== null && box !== target; box = box.parentElement) {
+    if (getComputedStyle(box).display.startsWith("inline-")) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 // The reservation's float is as tall as the text it stands beside, so it never adds a line or height

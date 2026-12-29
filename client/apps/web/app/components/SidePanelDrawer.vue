@@ -12,7 +12,7 @@
     :description="$t('screens.label.todo_description')"
     :handle="false"
     :handle-only="true"
-    :ui="{ content: 'side-drawer flex-col w-4/5 max-w-sm xl:hidden' }"
+    :ui="{ content: 'side-drawer flex-col w-4/5 max-w-sm xl:not-has-[:fullscreen]:hidden' }"
   >
     <template #content>
       <SidePanel place="drawer" @close="open = false" />

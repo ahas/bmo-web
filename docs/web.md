@@ -7060,7 +7060,8 @@ five seconds.
 
 - **The panel beside the page holds three tabs:** notices, TODO and artifacts, over the same width, folding and drawer the
   TODO panel had, in the administrator's shell and a member's alike. Beside the page from 1280 pixels; below that it is the drawer the title bar's one panel button opens,
-  counting what waits. **The chosen tab is kept:** the panel opens on the tab as the reader last left it, the drawer's
+  counting what waits. While something inside the drawer is fullscreen, it stays drawn even in a window of 1280
+  pixels or more. **The chosen tab is kept:** the panel opens on the tab as the reader last left it, the drawer's
   button and a reloaded browser alike, and it is TODO until another is chosen. Folded beside the page, it
   is a strip of the three tabs as icons, the notices one counting what waits; a press opens the panel on that tab.
   Nothing of the panel stands in the title bar beside the page.

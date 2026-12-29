@@ -1002,6 +1002,7 @@ room:
     unreceivable: 받을 수 없음
     voice_message: 음성 메시지
     voice_failed: 음성 인식 실패
+    voice_unsure: 알아듣지 못한 짧은 말
     quote_send_hint: Ctrl+Enter
     invite_code: "초대 코드"
     shared_room: "공유 방"

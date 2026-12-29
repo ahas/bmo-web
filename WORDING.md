@@ -1392,6 +1392,7 @@
 - an agent's line taken back in a live talk before it was heard → 취소된 메시지 (Canceled message /
   取り消されたメッセージ / 已取消的消息). Never 삭제된 메시지, which stands for a message somebody deleted.
 - the chip that plays one message's voice beside its time → its names 음성 메시지 재생, 음성 메시지 일시정지, 음성 메시지 이어 듣기, and while the recording is made 음성 메시지 준비 중.
+- the muted line where a short spoken part was too unsure to write down → 알아듣지 못한 짧은 말 (Short words not made out / 聞き取れなかった短い言葉 / 未能听清的简短话语).
 - a talk held aloud with an agent, each side answering as the other stops → 실시간 대화: 실시간 대화, 실시간 대화 설정; its switch → 실시간 대화 사용; the model that answers it first → 답하는 모델, none of its own → 따로 두지 않음 (never 사용 안 함, which reads as the talk turned off), listed as 공급자 모델 and 로컬 모델. Never 음성 채팅, 통화, 라이브 토크.
 - the switch that has an agent look back over an ended live talk and fix what felt awkward in it → 자체 대화 개선 모드
   (Self-improving conversations / 会話の自己改善モード / 对话自我改进模式).

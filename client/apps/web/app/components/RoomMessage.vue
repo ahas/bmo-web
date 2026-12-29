@@ -236,7 +236,7 @@
                       <!-- A sticker sent alone stands as the picture alone in its fixed box, its time beside its foot. -->
                       <MessageSticker v-if="bare && stuck" :src="stickerPicture" :attachment="stickerFile" :emoji="stickerEmoji" :chat-id="props.chatId" :message-id="archivedId" :alt="$t('room.label.sticker_preview')" />
 
-                      <!-- A voice note stands the words heard in it, or the one line that it could not be heard; its play chip
+                      <!-- A voice note stands the words heard in it, or one line that it could not be heard or made out; its play chip
                            stands beside the time (docs/web.md, the room screen's sound messages). -->
                       <div v-if="said" class="flex min-w-0 basis-full flex-col gap-1">
                         <template v-if="transcript !== null">
@@ -261,7 +261,7 @@
                             />
                           </template>
                         </template>
-                        <p v-else-if="voiceFailed" data-voice-failed class="text-sm text-dimmed">{{ $t("room.label.voice_failed") }}</p>
+                        <p v-else-if="unheard !== null" data-voice-unheard class="text-sm text-dimmed">{{ $t(unheard) }}</p>
                       </div>
 
                       <!-- A message that shares a place stands as its card in place of the words the archive wrote for it. -->
@@ -641,17 +641,21 @@ const reactions = computed(() => (props.item.deleted ? [] : (props.item.reaction
 const showingDeleted = ref(false);
 
 // What the record heard in a voice note: the words, how long the recording ran in seconds, and whether it could be
-// heard at all (the receiver's `docs/messages.md`). All nothing on a sound that is not a voice note.
+// heard at all or was too unsure to write down (the receiver's `docs/messages.md`). All nothing on a sound that is not a voice note.
 const transcript = computed<string | null>(() => ((props.item.transcript ?? "").trim() === "" ? null : props.item.transcript!));
 const pieces = computed(() => transcriptPieces(transcript.value ?? "", props.item.innerSounds));
 const voiceSeconds = computed<number | null>(() => props.item.voiceSeconds ?? null);
-const voiceFailed = computed<boolean>(() => props.item.voiceState === "failed");
+const unheard = computed<string | null>(() => {
+  if (props.item.voiceState === "failed") return "room.label.voice_failed";
+
+  return props.item.voiceState === "unsure" ? "room.label.voice_unsure" : null;
+});
 
 // The chip of the row's voice: its recording, one being made, or an agent's live line the talk's voice can say again.
 const standing = computed(() => chipStanding(props.item, props.speaks));
 const chipped = computed<boolean>(() => standing.value !== null);
 const making = computed<boolean>(() => standing.value === "making");
-const said = computed<boolean>(() => transcript.value !== null || voiceFailed.value);
+const said = computed<boolean>(() => transcript.value !== null || unheard.value !== null);
 const chipIcon = computed<string>(() => {
   if (making.value) return "i-material-symbols-progress-activity";
   if (props.chip === null) return "i-material-symbols-play-arrow";

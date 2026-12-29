@@ -995,6 +995,7 @@ room:
     unreceivable: "Can't receive"
     voice_message: Voice message
     voice_failed: "Couldn't hear"
+    voice_unsure: "Short words not made out"
     quote_send_hint: Ctrl+Enter
     invite_code: "Invite code"
     shared_room: "Shared room"

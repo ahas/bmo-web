@@ -83,8 +83,8 @@ describe("the line on what an item waits for or is stuck on", () => {
   test("names a described command by its words and keeps the command for the unfolded list", () => {
     const shown = strip(item({ jobWaiting: wait({ waits: [thing({ description: "the album tests" })] }) }))!;
 
-    expect(shown).toMatchObject({ text: "the album tests", code: false, restated: false });
-    expect(shown.entries.map((one) => [one.text, one.command])).toEqual([[null, FULL]]);
+    expect(shown).toMatchObject({ text: "the album tests", code: false, restated: true });
+    expect(shown.entries.map((one) => [one.text, one.command])).toEqual([["the album tests", FULL]]);
   });
 
   test("has nothing to unfold where the line says all there is", () => {
@@ -141,6 +141,18 @@ describe("the line on what an item waits for or is stuck on", () => {
     expect(shown.entries[0]!.command).toBe(FULL);
     expect(shown.entries[0]!.detail).toContain(t("todo.label.job_wait_progress", { passed: 7, failed: 1 }));
     expect(shown.entries[0]!.detail).toContain(sinceSaid(SINCE));
+  });
+
+  test("hands the wait's head on where its first thing joins the failure", () => {
+    const shown = strip(
+      item({ jobLooping: looping, jobStalled: stalled, jobWaiting: wait({ waits: [thing(), thing({ id: "run-b", command: "bun run build" })] }) })
+    )!;
+
+    expect(shown.entries.map((one) => one.label)).toEqual([
+      t("todo.label.job_wait_background"),
+      t("todo.label.job_stalled"),
+      t("todo.label.job_wait_background")
+    ]);
   });
 
   test("keeps the count of the things waiting behind a warning", () => {
@@ -244,6 +256,24 @@ describe("the figures of the window's upper part", () => {
     expect(rowsOf(shown).last_run).toBe(
       [spanClock(t, 4_000), t("todo.label.step_time", { time: spanClock(t, 3_000) }), t("todo.label.step_waited", { time: spanClock(t, 120) })].join(" · ")
     );
+  });
+
+  test("says a wait only the last run had once", () => {
+    const shown = read({
+      item: item({ state: "held" }, { attempts: 2, seconds: 600 }),
+      lastJob: job({ startedAt: NOW - 100, finishedAt: NOW }),
+      lastJobTimes: { worked: 80, waited: 30 },
+      figures: figures(600, 30)
+    });
+
+    expect(rowsOf(shown).agent_wait).toBe(spanClock(t, 30));
+    expect(rowsOf(shown).last_run).not.toContain(t("todo.label.step_waited", { time: spanClock(t, 30) }));
+  });
+
+  test("says an ended item's time before its runs are read", () => {
+    const shown = read({ item: item({ state: "done" }, { done: true, doneAt: NOW, seconds: 600 }), lastJob: undefined });
+
+    expect(shown.time).toEqual({ text: spanClock(t, 600), value: null });
   });
 
   test("says no job has run only where none did", () => {

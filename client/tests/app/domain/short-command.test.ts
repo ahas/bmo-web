@@ -21,8 +21,15 @@ describe("a command in one short line", () => {
     expect(shortCommand("cd /srv || exit 1")).toBe("cd /srv || exit 1");
   });
 
+  test("takes the joining of errors off a group as off a command", () => {
+    expect(shortCommand("(bun test; bun run build) 2>&1 | tail -3")).toBe("(bun test; bun run build)");
+    expect(shortCommand("{ bun test; } 2>&1")).toBe("{ bun test; }");
+  });
+
   test("answers the command itself where nothing else would be left of it", () => {
     expect(shortCommand("cd /srv/work")).toBe("cd /srv/work");
+    expect(shortCommand("cd /srv && cd work")).toBe("cd /srv && cd work");
+    expect(shortCommand("cd /srv && cd work\nbun test")).toBe("bun test");
   });
 
   test("puts a command of several lines on one", () => {

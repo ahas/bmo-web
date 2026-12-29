@@ -25,16 +25,12 @@ function changesFolder(node: PipelineNode | undefined): boolean {
 
 // Where the command starts once the changes of folder it opens with are passed.
 function startPast(statements: readonly Statement[]): number {
-  for (const [at, statement] of statements.entries()) {
-    const { command } = statement;
+  for (const { pos, command } of statements) {
+    const chain = command.type === "AndOr" ? command : null;
+    const nodes = chain?.commands ?? [command as PipelineNode];
+    const past = nodes.findIndex((one, place) => !changesFolder(one) || chain?.operators[place] === "||");
 
-    if (command.type === "AndOr") {
-      const past = command.commands.findIndex((one, place) => !changesFolder(one) || command.operators[place] !== "&&");
-
-      return past > 0 ? command.commands[past]!.pos : statement.pos;
-    }
-
-    if (!changesFolder(command) || at === statements.length - 1) return statement.pos;
+    if (past !== -1) return past > 0 ? nodes[past]!.pos : pos;
   }
 
   return 0;
@@ -58,13 +54,14 @@ function endBefore(statements: readonly Statement[]): number | undefined {
   const kept = stages.at(-1)!;
   let end = kept.end;
 
-  if (kept.type === "Command") {
-    for (const part of [...kept.suffix].reverse()) {
-      if (part.type !== "Redirect" || !joinsErrors(part)) break;
+  // A command keeps its redirects among its words; a group or subshell has them beside it.
+  const trailing = kept.type === "Command" ? kept.suffix : kept.type === "Redirected" ? kept.redirects : [];
 
-      end = part.pos;
-      cut = true;
-    }
+  for (const part of [...trailing].reverse()) {
+    if (part.type !== "Redirect" || !joinsErrors(part)) break;
+
+    end = part.pos;
+    cut = true;
   }
 
   return cut ? end : undefined;

@@ -136,9 +136,9 @@ function jobTelling(t: Translate, item: TodoItem, now: number): (Telling & { cou
   const since = waiting.since ?? first?.since ?? null;
   const times = timed(t, since, now);
   const lone = things[0];
-  // A lone thing the line already names is not named again under it.
-  const rest = lone === undefined || !namesThing ? lone : { ...lone, text: null };
-  const own = many ? things : rest !== undefined && (rest.text !== null || rest.command !== null || rest.detail !== "") ? [rest] : [];
+  // A lone named thing with nothing beyond its words unfolds nothing: the line wraps them whole.
+  const unfolds = lone !== undefined && (lone.command !== null || lone.detail !== "" || (!namesThing && lone.text !== null));
+  const own = many ? things : unfolds ? [lone] : [];
   const head = namesThing ? words.head : joined([words.head, words.subject]);
   const behind =
     many ? things.map((one, at) => (at === 0 ? { ...one, label: head } : one))
@@ -150,7 +150,7 @@ function jobTelling(t: Translate, item: TodoItem, now: number): (Telling & { cou
       lead: words.head,
       text,
       code,
-      restated: code || (many && namesThing),
+      restated: namesThing && own.length > 0,
       ...times
     }),
     own,
@@ -168,6 +168,10 @@ function foldSameCommand(looping: Telling, waiting: Telling): void {
   if (at === -1) return;
 
   const [same] = waiting.behind.splice(at, 1);
+  const [next] = waiting.behind;
+
+  // The wait's head stands on the first thing listed for it, so the one moving up takes it over.
+  if (at === 0 && next !== undefined) waiting.behind[0] = { ...next, label: same!.label };
 
   looping.own[0] = { ...failing!, label: same!.label, text: same!.text, detail: joined([failing!.detail, same!.detail]) };
 }
@@ -293,13 +297,14 @@ function row(t: Translate, key: HeadRow["key"], value: string | null, over: Part
 }
 
 function headTime(t: Translate, { item, lastJob, now }: HeadFiguresInput): HeadFigures["time"] {
-  if (lastJob === undefined) return { text: null, value: null };
-
-  if (lastJob !== null && lastJob.finishedAt === null) {
+  if (lastJob !== undefined && lastJob !== null && lastJob.finishedAt === null) {
     const value = Math.max(0, now - lastJob.startedAt);
 
     return { text: uptimeClock(value).replace(/^0/, ""), value };
   }
+
+  // Unread runs may hold a running job's clock; an ended item's time is its own to say at once.
+  if (lastJob === undefined && (item.seconds === null || jobGoingOn(item.place.state))) return { text: null, value: null };
 
   return item.seconds === null ? null : { text: spanClock(t, item.seconds), value: null };
 }
@@ -358,11 +363,13 @@ export function headFigures(t: Translate, input: HeadFiguresInput): HeadFigures 
   if (lastJob !== null && item.attempts > 1) {
     const took = lastJob.finishedAt === null ? null : span(lastJob.finishedAt - lastJob.startedAt);
     const worked = span(lastJobTimes?.worked ?? null);
-    const waitedLast = lastJobTimes?.waited ?? 0;
+    const waitedLast = (lastJobTimes?.waited ?? 0) > 0 ? spanClock(t, lastJobTimes!.waited!) : null;
+    // Where only the last run waited, the item's own wait row has said it.
+    const waitedSaid = rows.some((one) => one.key === "agent_wait" && one.value === waitedLast);
     const last = joined([
       took,
       worked === null ? null : t("todo.label.step_time", { time: worked }),
-      waitedLast > 0 ? t("todo.label.step_waited", { time: spanClock(t, waitedLast) }) : null
+      waitedLast === null || waitedSaid ? null : t("todo.label.step_waited", { time: waitedLast })
     ]);
 
     if (last !== "") rows.push(row(t, "last_run", last));

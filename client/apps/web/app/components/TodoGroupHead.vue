@@ -11,7 +11,7 @@
     >
       <span class="min-w-0 flex-1">
         <span class="block truncate font-semibold text-highlighted">{{ props.title }}</span>
-        <span v-if="props.line" class="block truncate font-normal text-muted">{{ props.line }}</span>
+        <span v-if="props.line" class="block break-keep whitespace-normal font-normal text-muted">{{ props.line }}</span>
       </span>
       <span class="shrink-0 font-normal text-muted tabular-nums">{{ countText(props.count) }}</span>
     </UButton>

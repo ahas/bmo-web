@@ -16,6 +16,7 @@ import {
   boardAmong,
   boardInOrder,
   groupedSections,
+  headingCount,
   sameItemsKept,
   patchedBoard,
   busyBlocks,
@@ -2025,6 +2026,16 @@ describe("a queue's lines under the lender's headings", () => {
       { value: "b", ids: [] },
       { value: null, ids: [2, 3] }
     ]);
+  });
+
+  test("counts a heading's progress on the whole list, else the rows shown under it", () => {
+    const progress = { done: 1, all: 4 };
+
+    expect(headingCount(3, progress, DEFAULT_VIEW, false)).toBe("1/4");
+    expect(headingCount(3, undefined, DEFAULT_VIEW, false)).toBe("3");
+    expect(headingCount(3, progress, { ...DEFAULT_VIEW, filter: "waiting" }, false)).toBe("3");
+    expect(headingCount(3, progress, DEFAULT_VIEW, true)).toBe("3");
+    expect(headingCount(3, progress, { ...DEFAULT_VIEW, conditions: { ...NO_CONDITIONS, requester: "Owner" } }, false)).toBe("3");
   });
 
   test("stands an empty heading only on the whole list with nothing narrowing it", () => {

@@ -777,6 +777,13 @@ export function groupedSections(
     .filter((group) => group.count > 0 || (empties && group.value !== null));
 }
 
+/** What a heading counts: its progress while the whole list stands, else the rows shown under it. */
+export function headingCount(rows: number, progress: { done: number; all: number } | undefined, view: TodoView, searching: boolean): string {
+  const whole = view.filter === "all" && conditionCount(view.conditions) === 0 && !searching;
+
+  return whole && progress !== undefined ? `${countText(progress.done)}/${countText(progress.all)}` : countText(rows);
+}
+
 // The board with lines of the queue set in a new order among the places they already hold, as the order is written:
 // the line set down takes the priority of the one it now stands over, or of the one it stands under where it lands
 // last, and no other line's priority moves.

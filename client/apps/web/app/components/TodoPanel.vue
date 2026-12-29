@@ -270,6 +270,7 @@
             :detail="block.head.detail"
             :menu="block.head.menu"
             :count="block.head.count"
+            :progress="block.head.progress"
             :folded="block.folded"
             @toggle="setFold(block.head.group, !block.folded)"
           />
@@ -429,6 +430,7 @@ import {
   boardAmong,
   boardInOrder,
   groupedSections,
+  headingCount,
   doneTail,
   keptDoneLimit,
   nextDoneLimit,
@@ -755,7 +757,7 @@ const sections = computed(() => todoSections(t, board.value, view.value, hasPhra
 // unfolds every heading, so none hides what was found.
 interface ListBlock {
   key: string;
-  head: { group: string; title: string; line?: string; detail?: string; menu?: readonly LentAction[]; count: number } | null;
+  head: { group: string; title: string; line?: string; detail?: string; menu?: readonly LentAction[]; count: string; progress?: { done: number; all: number } } | null;
   folded: boolean;
   runs: TodoSection[];
 }
@@ -771,7 +773,7 @@ const blocks = computed<ListBlock[]>(() => {
 
     return {
       key: `group:${group}`,
-      head: { group, title: lender?.title ?? props.ungrouped ?? "", line: lender?.line, detail: lender?.detail, menu: lender?.menu, count: grouped.count },
+      head: { group, title: lender?.title ?? props.ungrouped ?? "", line: lender?.line, detail: lender?.detail, menu: lender?.menu, count: headingCount(grouped.count, lender?.progress, view.value, hasPhrase.value), progress: lender?.progress },
       folded: !hasPhrase.value && (folds.value[group] ?? lender?.folded === true),
       runs: grouped.runs
     };

@@ -10,6 +10,7 @@ import {
   useLentSharing,
   useLentTab,
   useLentTabs,
+  useLentActions,
   type ConsoleSidePanelOffer,
   type LentSideTab
 } from "../../../apps/web/app/domain/side-lend";
@@ -168,5 +169,15 @@ describe("the side panel's width", () => {
     expect(sideStandsWide(lent)).toBe(false);
     expect(sideStandsWide({ ...lent, sharing: true })).toBe(true);
     expect(sideStandsWide({ ...lent, shares: false, sharing: true })).toBe(false);
+  });
+
+  test("lends the screen's acts beside its tabs and takes them back with them", async () => {
+    const { offer } = await offered();
+    const act = { label: "Settings", icon: "i-x", onSelect: () => {} };
+    const release = offer.lend(tabs, () => [act]);
+
+    expect(useLentActions().value).toEqual([act]);
+    release();
+    expect(useLentActions().value).toEqual([]);
   });
 });

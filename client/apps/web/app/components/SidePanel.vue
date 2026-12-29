@@ -81,6 +81,9 @@
           <UBadge v-if="item.badge !== undefined" v-bind="item.badge" data-slot="trailingBadge" :class="ui.trailingBadge({ class: item.badge.class })" />
         </template>
       </UTabs>
+      <UTooltip v-for="act in acts" :key="act.label" :text="act.label">
+        <UButton :icon="act.icon" color="neutral" variant="ghost" size="sm" :aria-label="act.label" @click="act.onSelect()" />
+      </UTooltip>
       <UTooltip v-if="props.place === 'aside'" :text="$t('side.action.collapse')">
         <UButton
           icon="i-material-symbols-right-panel-close-outline"
@@ -125,7 +128,7 @@
 import { TAB_ROW_UI } from "bmo-ui/app/domain/tabs";
 import { todoOfQuery } from "#shared/paths";
 import { COUNT_BADGE } from "~/domain/numbers";
-import { SIDE_PLACE, sideStandsWide, useLentSharing, useLentTab, useLentTabs } from "~/domain/side-lend";
+import { SIDE_PLACE, sideStandsWide, useLentActions, useLentSharing, useLentTab, useLentTabs } from "~/domain/side-lend";
 import { useOwnerNotices, useSideShare, useSideTab, type SideTab } from "~/domain/side-panel";
 import { lentPanelMounted } from "~/domain/todo-lend";
 import { ARTIFACT_PANEL_MIN_WIDTH, useArtifactPanelWidth, useTodoPanelLayout } from "~/domain/todo-settings";
@@ -146,6 +149,7 @@ const { width: artifactWidth, max: artifactMax, setWidth: setArtifactWidth } = u
 // The tabs a standing screen lent, which stand in place of the console's own three while it does.
 const lent = useLentTabs();
 const lentTab = useLentTab();
+const acts = useLentActions();
 const sharing = useLentSharing();
 const lentShown = computed(() => lent.value?.find((one) => one.value === lentTab.value) ?? null);
 const route = useRoute();

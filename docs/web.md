@@ -7140,7 +7140,8 @@ five seconds.
   browser apart from the width the rest shares, from 360 pixels to all of the window but 360.
 - **A screen a unit brings may lend the panel tabs of its own** under the key `bmo-console-side-panel` (bmo-ui's
   `docs/console-bundles.md`): while it stands, its tabs take the place of the three, on the head, the folded strip
-  and in the drawer alike, each with its label, icon and count, and go when it does. The one marked as reading shares
+  and in the drawer alike, each with its label, icon and count, and go when it does. The acts the screen lends with
+  them stand as icon buttons at the right end of the head's tab row, beside the panel's closing button. The one marked as reading shares
   shows a share page a link opened over its own list, with a way back to it, in place of the artifacts tab. The lent
   tab each screen last chose is kept per screen in the browser, so a reload or a move to another screen and back opens
   it on that tab, and on its first tab where that one is no longer lent. The screen may choose a tab, which unfolds
@@ -7149,7 +7150,10 @@ five seconds.
 - **A screen a unit brings may borrow the TODO panel** under the key `bmo-console-todo-panel` (bmo-ui's
   `docs/console-bundles.md`), drawn in a tab it lends: the panel over one queue's items, with its search, state tabs,
   conditions, row menu, drag, item window, added words and job log. It has no title, collapse, pause or deployment
-  band. Its rows stand under the screen's groups, and those under none under one heading the screen names; a group
+  band. Its rows stand under the screen's groups, and those under none under one heading the screen names. A group's
+  heading is one line that stays at the top while its rows scroll: its name, a small bar of the progress the screen
+  handed and a count, `done/all` while the whole list stands and the rows shown on another tab or under a search or a
+  condition. A group
   folds, the fold and the view kept per queue in the browser, and a search unfolds them all. A drag reorders the
   queue within one group. The screen's own acts stand at the head, in a group's menu and at the end of a row's menu.
   It reads `GET /api/todos?queue=` and `GET /api/todos/rows?queue=`, where an item's group is its `goal` label.

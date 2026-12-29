@@ -1,6 +1,7 @@
 import { computed, provide, shallowRef } from "vue";
 
 import type { Component, ComputedRef, InjectionKey } from "vue";
+import type { LentAction } from "~/domain/todo-lend";
 
 /** The key a screen a unit brings borrows the console's side panel by (docs/web.md, 「The side panel」): where it is
  *  provided, the screen lends the panel tabs of its own, which stand in place of the console's three while the screen
@@ -20,10 +21,11 @@ export interface LentSideTab {
 }
 
 /** What the console offers a screen of its side panel. `lend` takes the screen's tabs, read again as they change,
+ *  and, where given, a read of the screen's acts, drawn as buttons at the end of the tab row,
  *  and answers the release the screen calls as it goes; `choose` shows one lent tab, the panel unfolded or its drawer
  *  opened; `openQuestions`, offered where the reader answers questions, opens the place they are answered in. */
 export interface ConsoleSidePanelOffer {
-  lend: (tabs: () => LentSideTab[]) => () => void;
+  lend: (tabs: () => LentSideTab[], actions?: () => LentAction[]) => () => void;
   choose: (value: string) => void;
   openQuestions?: () => void;
 }
@@ -33,6 +35,7 @@ export const SIDE_PLACE: InjectionKey<"aside" | "drawer"> = Symbol("side-place")
 
 // The tabs lent by the screen standing now, none while no screen lends any; one set at a time, the last lent.
 const lender = shallowRef<(() => LentSideTab[]) | null>(null);
+const lenderActs = shallowRef<(() => LentAction[]) | null>(null);
 // The lent tab shown, kept per screen in this browser, as the console panel's own tab is kept.
 const LENT_TAB_KEY = "bmo-web.lent-side-tab";
 // The scope of a screen that names none of its own, as a test's layout does.
@@ -88,6 +91,11 @@ export function useLentTabs(): ComputedRef<LentSideTab[] | null> {
   });
 }
 
+/** The acts lent beside the tabs. */
+export function useLentActions(): ComputedRef<LentAction[]> {
+  return computed(() => lenderActs.value?.() ?? []);
+}
+
 /** The lent tab shown: the one chosen where it is still lent, else the first. */
 export function useLentTab() {
   const tabs = useLentTabs();
@@ -137,7 +145,7 @@ export function sideStandsWide(shown: { lent: boolean; tab: string; shares: bool
  *  is kept apart from every other screen's. */
 export function provideConsoleSidePanel(reveal: () => void, openQuestions?: () => void, screenOf?: () => string): void {
   provide<ConsoleSidePanelOffer>(CONSOLE_SIDE_PANEL, {
-    lend: (tabs) => {
+    lend: (tabs, actions) => {
       const screen = screenOf?.() ?? DEFAULT_SCREEN;
 
       readChoices();
@@ -145,10 +153,12 @@ export function provideConsoleSidePanel(reveal: () => void, openQuestions?: () =
       lenderScreen = screen;
       chosen.value = choices.get(screen) ?? null;
       lender.value = tabs;
+      lenderActs.value = actions ?? null;
 
       return () => {
         if (lender.value === tabs) {
           lender.value = null;
+          lenderActs.value = null;
           lenderScreen = null;
         }
       };

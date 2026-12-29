@@ -30,6 +30,11 @@ export async function pinMessage(chatId: number, messageId: ExactMessageId, on: 
   return await $fetch<MessageAct>(`/api/rooms/${chatId}/messages/${messageId}/pin`, { method: "PUT", body: { on } });
 }
 
+/** A device's speech restored as the reader's own words, answered with the message the words are kept under. */
+export async function restoreSpeech(chatId: number, messageId: ExactMessageId): Promise<MessageAct> {
+  return await $fetch<MessageAct>(`/api/rooms/${chatId}/messages/${messageId}/spoken`, { method: "PUT" });
+}
+
 /** The reader's own message sent again to the chat services that did not take it. */
 export async function resendMessage(chatId: number, messageId: ExactMessageId): Promise<MessageAct> {
   return await $fetch<MessageAct>(`/api/rooms/${chatId}/messages/${messageId}/resend`, { method: "POST" });

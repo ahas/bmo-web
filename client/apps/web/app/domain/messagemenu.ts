@@ -64,6 +64,11 @@ export function mayDelete(item: Pick<MessageMenuState, "administrator" | "writab
   return (item.administrator === true || item.writable === true) && (item.mine === true || item.governs === true);
 }
 
+/** Whether the reader may restore a device's speech: the receiver takes it from the talk's own account alone. */
+export function mayRestore(item: Pick<MessageMenuState, "administrator" | "writable" | "mine"> & { recorded: boolean }): boolean {
+  return item.recorded && item.mine === true && (item.administrator === true || item.writable === true);
+}
+
 export function messageMenu(t: Translate, item: MessageMenuState, actions: MessageMenuActions): ContextMenuItem[][] {
   // A deleted message has nothing left to answer, act on, copy or choose but the line that points at it.
   if (item.deleted === true) {

@@ -4538,8 +4538,12 @@ Four bounds keep it from growing forever.
 - **A sound that is no speech** (`sounds` on its message) stands in no bubble: a faint line of its name, the pack's
   `room.label.sound_<code>`, between the rows (`RoomSounds`), sounds heard one after another sharing one line. One
   heard between the sentences of a part (`within`) stands there inside the part's bubble. A sound that kept its
-  recording is pressed to play it and again to stop; its own menu holds the delete alone. It joins and parts no run,
+  recording is pressed to play it and again to stop; its own menu holds the delete. It joins and parts no run,
   counts as no unread message, is neither chosen, quoted nor marked by the find, and leaves no line once deleted.
+- **A device's speech** (the sound code `speech`) stands folded after the other sounds of its line, one count under
+  기기에서 나온 말; opened, each is named by its time and length and played like any sound. A recorded one of the
+  reader's own also offers 내가 한 말로 되살리기 in its menu, where the reader may write the room and can hold a live talk
+  there, during a talk too.
 - **A line taken back** (an agent's message of kind `live-taken-back`) reaches the screen as `takenBack` with its
   sender and times and none of its words or files; no reply quotes it, it counts as no unread message and it rings
   no notification, being checked once more as the gathered notification goes. It stands as a faint 취소된 메시지

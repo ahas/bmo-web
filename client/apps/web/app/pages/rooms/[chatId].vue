@@ -299,7 +299,7 @@
             </div>
 
             <!-- What stands before the day's first words, which no run holds. -->
-            <template v-for="line in faintLines(entry.leading)" :key="line[0]!.key">
+            <template v-for="line in faintLines(entry.leading)" :key="line[0]!.takenBack ? 'taken' : 'sounds'">
               <RoomTakenBack v-if="line[0]!.takenBack" />
               <RoomSounds
                 v-else
@@ -311,8 +311,11 @@
                 :administrator="manages"
                 :governs="governs"
                 :writable="writable"
+                :live="sessionActs?.live === true"
+                :restoring="restoring"
                 @voice="pressVoice"
                 @remove="removeMessage"
+                @restore="restoreSound"
               />
             </template>
 
@@ -346,6 +349,7 @@
                   :speaks="sessionActs?.live === true"
                   :playing="item.innerSounds === undefined ? null : sounding"
                   :flashed-sound="item.innerSounds === undefined ? null : flashKey"
+                  :restoring="item.innerSounds === undefined ? undefined : restoring"
                   @voice="pressVoice"
                   @select="startAt"
                   @pick="pick"
@@ -366,8 +370,9 @@
                   @resend="resendMessageAsReader"
                   @edit="editMessageOf"
                   @remove="removeMessage"
+                  @restore="restoreSound"
                 />
-                <template v-for="line in faintLines(run.between.get(item.key) ?? [])" :key="line[0]!.key">
+                <template v-for="line in faintLines(run.between.get(item.key) ?? [])" :key="line[0]!.takenBack ? 'taken' : 'sounds'">
                   <RoomTakenBack v-if="line[0]!.takenBack" />
                   <RoomSounds
                     v-else
@@ -379,8 +384,11 @@
                     :administrator="manages"
                     :governs="governs"
                     :writable="writable"
+                    :live="sessionActs?.live === true"
+                    :restoring="restoring"
                     @voice="pressVoice"
                     @remove="removeMessage"
+                    @restore="restoreSound"
                   />
                 </template>
               </template>
@@ -913,7 +921,7 @@ const { current, outcome } = useRoomRun(chatId, {
   answered: (run: RunState) => roundAnswer(run, (otherAnswererOf(run.speaker) ?? botSpeaker(roomFeed.messages.value)).id, roomFeed.messages.value) !== undefined
 });
 
-const { pins, pinnedShown, pinnedLine, pinnedTip, readPins, stepPinned, itemOf, reactToMessage, pinMessageAsReader, resendMessageAsReader, editing, editingOpen, editMessageOf, saveEdit, editRow, removeMessage, forwardingOpen, forwardingRooms, forwardingDescription, forwardMessageOf, saveForward } = useRoomReaderActs({ chatId, island, askFirst, roomFeed, rooms, items: computed(() => heardItems.value), jumpTo: (messageId) => jumpTo(messageId) });
+const { pins, pinnedShown, pinnedLine, pinnedTip, readPins, stepPinned, itemOf, reactToMessage, pinMessageAsReader, resendMessageAsReader, editing, editingOpen, editMessageOf, saveEdit, editRow, removeMessage, restoring, restoreSound, forwardingOpen, forwardingRooms, forwardingDescription, forwardMessageOf, saveForward } = useRoomReaderActs({ chatId, island, askFirst, roomFeed, rooms, items: computed(() => heardItems.value), jumpTo: (messageId) => jumpTo(messageId) });
 
 // The room's verdicts by the message they stand under, wherever the gate filed it (docs/web.md, the room screen's
 // verdicts).

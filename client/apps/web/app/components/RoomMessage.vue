@@ -255,8 +255,11 @@
                               :administrator="props.administrator"
                               :governs="props.governs"
                               :writable="props.writable"
+                              :live="props.speaks"
+                              :restoring="props.restoring"
                               @voice="emit('voice', $event)"
                               @remove="emit('remove', $event)"
+                              @restore="emit('restore', $event)"
                             />
                           </template>
                         </template>
@@ -580,9 +583,11 @@ interface Props {
   talking?: boolean;
   // Whether the room has a live talk, whose voice says again an agent's line that kept no recording.
   speaks?: boolean;
+  // The sounds inside this row's words that are being restored.
+  restoring?: ReadonlySet<string>;
 }
 
-const props = withDefaults(defineProps<Props>(), { photoInMargin: false, arriving: false, quoting: false, administrator: false, governs: false, writable: false, chip: null, playing: null, flashedSound: null, talking: false, speaks: false });
+const props = withDefaults(defineProps<Props>(), { photoInMargin: false, arriving: false, quoting: false, administrator: false, governs: false, writable: false, chip: null, playing: null, flashedSound: null, talking: false, speaks: false, restoring: undefined });
 const ownPhoto = useOwnPhoto();
 const marginPhoto = computed(() => props.photoInMargin && !ownPhoto.value && props.item.look.side === "right" && !props.item.notice);
 
@@ -1004,6 +1009,7 @@ const emit = defineEmits<{
   pin: [key: string, on: boolean];
   edit: [key: string];
   remove: [key: string];
+  restore: [key: string];
 }>();
 
 // Where a menu opened from the keyboard stands: just inside the row it belongs to.

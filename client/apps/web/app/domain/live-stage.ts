@@ -57,6 +57,7 @@ export function spokenName(t: Translate, sender: string, voice: LiveVoice | unde
 
 // The voice engine's codes for what is heard, each with the pack's key.
 const SOUND_WORDS: Readonly<Record<string, string>> = {
+  speech: "room.label.sound_speech",
   shout: "room.label.sound_shout",
   laugh: "room.label.sound_laugh",
   cry: "room.label.sound_cry",
@@ -108,6 +109,11 @@ const SOUND_WORDS: Readonly<Record<string, string>> = {
   media: "room.label.sound_media",
   other: "room.label.sound_other"
 };
+
+/** Whether the sound is speech a device made, which its sender may restore as their own words. */
+export function deviceSpeech(sound: { sounds?: readonly HeardSound[] }): boolean {
+  return sound.sounds?.some((heard) => heard.code === "speech") === true;
+}
 
 /** What was heard in a sound that is no speech, by its codes. */
 export function soundWords(t: Translate, sounds: readonly HeardSound[]): string {

@@ -543,6 +543,7 @@ room:
     quote_choose_words: 请选择要引用的部分。
     invite_code: "正在生成邀请码"
   error:
+    restore_failed: "未能恢复。"
     resend_failed: 无法重新发送。
     carry_unsure: 无法确认是否已发送。消息可能已经发出，请先在通讯软件中确认。
     live_mic_failed: "无法打开麦克风。"
@@ -746,6 +747,7 @@ room:
     show_in_message: 在消息中查看
     voice_play: "播放语音消息"
     sound_play: "播放{name}"
+    sound_restore: "恢复为我说的话"
     sound_stop: "停止播放{name}"
     voice_pause: "暂停播放语音消息"
     voice_resume: "继续播放语音消息"
@@ -825,6 +827,7 @@ room:
     heard_unknown: "未知说话人 {number}"
     live_analysing: "分析中"
     sound: "声响: {name}"
+    sound_speech: "来自设备的话语"
     sound_shout: "喊叫"
     sound_laugh: "笑声"
     sound_cry: "哭声"

@@ -1,5 +1,5 @@
 import { countText } from "~/domain/numbers";
-import { deleteMessage as deleteOwnMessage, editMessage as editOwnMessage, forwardMessage as forwardCopy, mineReaction, pinMessage, reactTo, readPins as loadPins, resendMessage } from "~/domain/message-acts";
+import { deleteMessage as deleteOwnMessage, editMessage as editOwnMessage, forwardMessage as forwardCopy, mineReaction, pinMessage, reactTo, readPins as loadPins, resendMessage, restoreSpeech } from "~/domain/message-acts";
 import { actNotCarried, carryReason } from "#shared/not-carried";
 import { useRoadNames, useRoadRefusals } from "./attached";
 import { failureText } from "bmo-ui/app/domain/errors";
@@ -117,6 +117,27 @@ export function useRoomReaderActs(outer: {
     }
   }
 
+  // The device speech being heard again as words, which the recording is read for and so takes a while.
+  const restoring = ref<ReadonlySet<string>>(new Set());
+
+  async function restoreSound(key: string): Promise<void> {
+    const item = itemOf(key);
+
+    if (item === undefined || restoring.value.has(key)) return;
+
+    restoring.value = new Set([...restoring.value, key]);
+
+    try {
+      const { messageId } = await restoreSpeech(chatId, item.messageId);
+
+      await roomFeed.catchUp([item.messageId, messageId]);
+    } catch (error) {
+      island.fail(error, t("room.error.restore_failed"));
+    } finally {
+      restoring.value = new Set([...restoring.value].filter((held) => held !== key));
+    }
+  }
+
   // The message being edited, and the box it is edited in. The box is asked for the words it stands on and answers
   // whether the record took them, so a refusal is said inside it rather than over the room.
   const editing = ref<ArchivedItem | null>(null);
@@ -226,5 +247,5 @@ export function useRoomReaderActs(outer: {
     }
   }
 
-  return { pins, pinnedShown, pinnedLine, pinnedTip, readPins, stepPinned, itemOf, reactToMessage, pinMessageAsReader, resendMessageAsReader, editing, editingOpen, editMessageOf, saveEdit, editRow, removeMessage, forwardingOpen, forwardingRooms, forwardingDescription, forwardMessageOf, saveForward };
+  return { pins, pinnedShown, pinnedLine, pinnedTip, readPins, stepPinned, itemOf, reactToMessage, pinMessageAsReader, resendMessageAsReader, editing, editingOpen, editMessageOf, saveEdit, editRow, removeMessage, restoring, restoreSound, forwardingOpen, forwardingRooms, forwardingDescription, forwardMessageOf, saveForward };
 }

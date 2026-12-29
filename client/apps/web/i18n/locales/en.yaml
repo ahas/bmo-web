@@ -543,6 +543,7 @@ room:
     quote_choose_words: Select the part to quote.
     invite_code: "Creating an invite code"
   error:
+    restore_failed: "Couldn't restore it."
     resend_failed: Could not send it again.
     carry_unsure: Could not tell whether it was sent. It may already have gone, so check in the messenger first.
     live_mic_failed: "Could not open the microphone."
@@ -746,6 +747,7 @@ room:
     show_in_message: Show in message
     voice_play: "Play voice message"
     sound_play: "Play {name}"
+    sound_restore: "Restore as my words"
     sound_stop: "Stop {name}"
     voice_pause: "Pause voice message"
     voice_resume: "Resume voice message"
@@ -825,6 +827,7 @@ room:
     heard_unknown: "Unknown voice {number}"
     live_analysing: "Analysing"
     sound: "Sound: {name}"
+    sound_speech: "Speech from a device"
     sound_shout: "Shouting"
     sound_laugh: "Laughter"
     sound_cry: "Crying"

@@ -24,6 +24,21 @@ export function movedTo(position: BriefingPosition, side: BriefingSide): Briefin
   return { side, top: "top" in position ? position.top : null };
 }
 
+/**
+ * A top or bottom place set in percent from the edge's left end; an empty one is the middle. The percent the place
+ * already rounds to leaves it as it is, so a dragged fraction is not written over.
+ */
+export function slidTo(
+  position: Extract<BriefingPosition, { along: number }>,
+  percent: number | null | undefined
+): BriefingPosition {
+  if (percent === Math.round(position.along * 100)) {
+    return position;
+  }
+
+  return { side: position.side, along: Math.min(100, Math.max(0, percent ?? 50)) / 100 };
+}
+
 export function positionOf(raw: string | null): BriefingPosition {
   try {
     const parsed: unknown = raw === null ? null : JSON.parse(raw);

@@ -78,7 +78,7 @@
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useAdministrator, useSignedUser } from "~/domain/access";
 import { BRIEFING_TRIAL_KEY, briefingQueueState, briefingState, briefingSwitchesState, useTrialBriefing, useTrialBriefingDrop } from "~/domain/briefing";
-import { BRIEFING_POSITION_DEFAULT, movedTo, useBriefingPosition } from "~/domain/briefing-position";
+import { BRIEFING_POSITION_DEFAULT, movedTo, slidTo, useBriefingPosition } from "~/domain/briefing-position";
 import { SETTINGS_QUERY } from "~/domain/settings-dialog";
 
 import type { BriefingSwitches } from "#shared/types";
@@ -121,7 +121,7 @@ const along = computed({
   set: (next: number | null | undefined) => {
     const at = position.value;
 
-    if ("along" in at) keep({ side: at.side, along: Math.min(100, Math.max(0, next ?? 50)) / 100 });
+    if ("along" in at) keep(slidTo(at, next));
   }
 });
 

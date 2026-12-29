@@ -1,7 +1,5 @@
 import { expect, mock, test } from "bun:test";
 
-import type { RouteLocationNormalized } from "vue-router";
-
 // Whether a standing page may be drawn anew: only a screen staying across a move is held, and only by something that
 // drawing it anew would lose.
 
@@ -9,14 +7,14 @@ mock.module("#console-shared", () => ({ shared: {} }));
 
 const { pageHeld, screenStays } = await import("../../../apps/web/app/domain/page-held");
 
-const route = (path: string, key?: string | ((route: RouteLocationNormalized) => string)) => ({ path, meta: { key } }) as unknown as RouteLocationNormalized;
+const route = (path: string, key?: string | ((at: { path: string }) => string)) => ({ path, meta: { key } });
 const from = route("/unit-a/one", "unit-a");
 const to = route("/unit-a/two", "unit-a");
 const field = (over: object = {}) => ({ isConnected: true, isContentEditable: false, textContent: "", type: "text", value: "words", ...over });
 const nothing = { talking: false, fields: [], media: false };
 
 test("a screen stays only where both routes make one key", () => {
-  const perPage = (at: RouteLocationNormalized) => at.path;
+  const perPage = (at: { path: string }) => at.path;
 
   expect(screenStays(to, from)).toBe(true);
   expect(screenStays(route("/unit-a/two", perPage), route("/unit-a/one", perPage))).toBe(false);

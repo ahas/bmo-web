@@ -1,7 +1,5 @@
 import { BUNDLE_AREA } from "./bundle-loader";
 
-import type { RouteLocationNormalized } from "vue-router";
-
 // Whether the page standing is held against being drawn anew: it stays across the move and something on it would be
 // lost, a live talk, typed words not yet gone, or a bundle's video or audio.
 
@@ -12,6 +10,12 @@ export interface TypedField {
   textContent: string | null;
   type?: string;
   value?: string;
+}
+
+/** A route moved between, as far as it is judged. */
+export interface MovedRoute {
+  path: string;
+  meta: { key?: unknown };
 }
 
 /** What the page holds as it is judged. */
@@ -43,15 +47,15 @@ function remember(event: Event): void {
 
 if (typeof document !== "undefined") document.addEventListener("input", remember, true);
 
-function keyOf(route: RouteLocationNormalized): string | undefined {
-  const key: unknown = route.meta.key;
+function keyOf(route: MovedRoute): string | undefined {
+  const { key } = route.meta;
   const made: unknown = typeof key === "function" ? key(route) : key;
 
   return typeof made === "string" ? made : undefined;
 }
 
 /** Whether the screen standing stays across a move: both routes carry one page key. */
-export function screenStays(to: RouteLocationNormalized, from: RouteLocationNormalized): boolean {
+export function screenStays(to: MovedRoute, from: MovedRoute): boolean {
   const key = keyOf(to);
 
   return key !== undefined && key === keyOf(from);
@@ -66,7 +70,7 @@ function holdsWords(field: TypedField): boolean {
 }
 
 /** Whether the page is held on a move from one route to another. */
-export function pageHeld(to: RouteLocationNormalized, from: RouteLocationNormalized, { talking, fields, media }: PageHolds): boolean {
+export function pageHeld(to: MovedRoute, from: MovedRoute, { talking, fields, media }: PageHolds): boolean {
   return screenStays(to, from) && (talking || media || [...fields].some(holdsWords));
 }
 

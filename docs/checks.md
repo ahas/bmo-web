@@ -338,7 +338,7 @@ so a typecheck and a standing dev console in the same checkout keep their own. T
 to the project configs Nuxt generates into `client/apps/web/.nuxt`, and the build's transform reads them for every
 file it compiles, so a tree holding no `.nuxt` yet, as a new worktree or bench does after its install, has the step
 prepare one first with `nuxi prepare`; a tree that already holds one keeps it untouched. A deployment's gate
-leaves this step to the deployment's own build, which runs the same command in the same folder.
+leaves this step to the deployment's own build, which runs `bun run build` in the same folder.
 
 The build also refuses what its licence notices may not ship: a package whose licence is not allowed, an LGPL
 library not named, a package with no licence text and no author to fill one with, a supplement read from another

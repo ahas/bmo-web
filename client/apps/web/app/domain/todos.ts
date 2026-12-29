@@ -113,7 +113,7 @@ export function reportsTip(t: Translate, reports: readonly TodoReport[]): string
 
 // How long a wait has stood, in the shortest true figure: seconds under a minute, whole minutes after. `since` is the
 // moment the agency says the wait began, in epoch milliseconds, and `now` the panel's clock in epoch seconds.
-function stoodFor(t: Translate, since: number, now: number): string {
+export function stoodFor(t: Translate, since: number, now: number): string {
   const seconds = Math.max(0, Math.floor(now - since / 1000));
 
   return seconds < 60 ? t("common.label.seconds", { n: seconds }) : t("common.label.minutes", { m: Math.floor(seconds / 60) });

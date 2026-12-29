@@ -1588,6 +1588,15 @@ todo:
     step_waited: "エージェント待ち {time}"
     step_tokens: "新規トークン {tokens}"
     figures_total: 合計
+    head_agent_wait: "エージェント待ち"
+    head_ended: "終了"
+    head_last_run: "直近の実行"
+    head_run_number: "{n} 回目"
+    head_started: "開始"
+    head_tokens: "トークン"
+    head_tools: "ツール"
+    head_total: "合計時間"
+    head_worked: "実行"
     stop_reason: 停止理由
     hold_reason: 保留理由
     drop_reason: 破棄理由

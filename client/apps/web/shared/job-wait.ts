@@ -131,13 +131,15 @@ const WAIT_KIND_WORDS: Record<string, string> = {
 };
 
 /** The whole of a wait, thing by thing, for the screen that has room for it: what each one is — the words the program
- * launched it with, or its command line where it was launched with none — beside how far its runner says it has come,
- * when its log last grew, when it began and how long it has stood. `elapsed` and `ago` say a span of time in the
- * reader's own words and `moment` an instant, which is the screen's clock to supply; an `ago` of null leaves that saying
- * out. */
+ * launched it with, or its command line where it was launched with none — and its command line where those words
+ * stand for it. Beside them stand how far its runner says it has come, when its log last grew and, where the wait
+ * stands on more than one thing, when it began and how long it has stood: a lone thing's time is the wait's own.
+ * `elapsed` and `ago` say a span of time in the reader's own words and `moment` an instant, which is the screen's
+ * clock to supply; an `ago` of null leaves that saying out. */
 export interface JobWaitPart {
   key: string;
   what: string;
+  command: string | null;
   detail: string;
 }
 
@@ -148,13 +150,14 @@ export function jobWaitParts(
 ): JobWaitPart[] {
   if (!jobWaits(waiting)) return [];
 
+  const alone = waiting.waits.length === 1;
+
   return waiting.waits.map((one, at): JobWaitPart => {
     const wrote = one.lastWroteAt === null ? null : times.ago(one.lastWroteAt);
     const detail = [
       one.passed !== null && one.failed !== null ? t("todo.label.job_wait_progress", { passed: one.passed, failed: one.failed }) : null,
       wrote === null ? null : t("todo.label.job_wait_wrote", { time: wrote }),
-      t("todo.label.job_wait_since", { time: times.moment(one.since) }),
-      times.elapsed(one.since)
+      ...(alone ? [] : [t("todo.label.job_wait_since", { time: times.moment(one.since) }), times.elapsed(one.since)])
     ].filter((part): part is string => part !== null && part !== "");
 
     const named: Partial<Record<string, string>> = WAIT_KIND_WORDS;
@@ -163,6 +166,7 @@ export function jobWaitParts(
     return {
       key: one.id ?? `${waiting.for}-${at}`,
       what: one.description ?? one.command ?? (word === undefined ? one.kind : t(word)),
+      command: one.description === null ? null : one.command,
       detail: detail.join(" · ")
     };
   });

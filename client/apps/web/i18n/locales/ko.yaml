@@ -1597,6 +1597,15 @@ todo:
     step_waited: "에이전트 대기 {time}"
     step_tokens: "새 토큰 {tokens}"
     figures_total: 전체
+    head_agent_wait: "에이전트 대기"
+    head_ended: "끝"
+    head_last_run: "마지막 실행"
+    head_run_number: "{n}번째"
+    head_started: "시작"
+    head_tokens: "토큰"
+    head_tools: "툴"
+    head_total: "총 시간"
+    head_worked: "실행"
     stop_reason: 중지 사유
     hold_reason: 보류 사유
     drop_reason: 폐기 사유

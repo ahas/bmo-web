@@ -188,6 +188,7 @@ describe("every thing a wait stands on, for the screen with room for it", () => 
       {
         key: "run-a",
         what: "photo test of the album screen",
+        command: "bun run shot",
         detail: [
           wording("todo.label.job_wait_progress", { passed: 7, failed: 1 }),
           wording("todo.label.job_wait_wrote", { time: "wrote-1700000600000" }),
@@ -195,19 +196,30 @@ describe("every thing a wait stands on, for the screen with room for it", () => 
           "stood-1700000000000"
         ].join(" · ")
       },
-      { key: "run-b", what: "read the release notes", detail: `${BEGAN} · stood-1700000000000` }
+      { key: "run-b", what: "read the release notes", command: null, detail: `${BEGAN} · stood-1700000000000` }
     ]);
   });
 
   test("leaves the last saying out where the thing has written nothing yet, or where the screen has no word for how long ago", () => {
-    const silent = jobWaitParts(t, wait({ waits: [thing()] }), CLOCK);
+    const of = (over: Partial<JobWaitItem>, clock = CLOCK) => jobWaitParts(t, wait({ waits: [thing(over)] }), clock)[0]!.detail;
 
-    expect(silent[0]!.detail).toBe(`${BEGAN} · stood-1700000000000`);
-    expect(jobWaitParts(t, wait({ waits: [thing({ lastWroteAt: 1_700_000_600_000 })] }), { ...CLOCK, ago: () => null })[0]!.detail).toBe(
-      `${BEGAN} · stood-1700000000000`
-    );
+    expect(of({})).toBe("");
+    expect(of({ lastWroteAt: 1_700_000_600_000 }, { ...CLOCK, ago: () => null! })).toBe("");
     // A run that reports no figures says none: no count of passes and failures stands where nothing was counted.
-    expect(jobWaitParts(t, wait({ waits: [thing({ failed: null })] }), CLOCK)[0]!.detail).toBe(`${BEGAN} · stood-1700000000000`);
+    expect(of({ passed: 7, failed: null })).toBe("");
+  });
+
+  test("leaves a lone thing's start and elapsed time to the wait, which says them", () => {
+    const [lone] = jobWaitParts(t, wait({ waits: [thing({ passed: 7, failed: 1 })] }), CLOCK);
+
+    expect(lone!.detail).toBe(wording("todo.label.job_wait_progress", { passed: 7, failed: 1 }));
+  });
+
+  test("gives the command apart only where other words stand for the thing", () => {
+    const command = (over: Partial<JobWaitItem>) => jobWaitParts(t, wait({ waits: [thing(over)] }), CLOCK)[0]!.command;
+
+    expect(command({})).toBe("bun run shot");
+    expect(command({ description: null })).toBeNull();
   });
 
   test("calls a thing by the words it was launched with, its command where it has none, and its kind where it has neither", () => {

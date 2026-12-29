@@ -1982,11 +1982,10 @@ describe("what the job under way waits for", () => {
       {
         key: "run-a",
         what: "photo test of the album screen",
+        command: "bun run shot",
         detail: [
           wording("todo.label.job_wait_progress", { passed: 7, failed: 1 }),
-          wording("todo.label.job_wait_wrote", { time: wording("common.label.minutes", { m: 5 }) }),
-          began,
-          wording("common.label.minutes", { m: 40 })
+          wording("todo.label.job_wait_wrote", { time: wording("common.label.minutes", { m: 5 }) })
         ].join(" · ")
       }
     ]);

@@ -1588,6 +1588,15 @@ todo:
     step_waited: "等待智能体 {time}"
     step_tokens: "新令牌 {tokens}"
     figures_total: 总计
+    head_agent_wait: "等待智能体"
+    head_ended: "结束"
+    head_last_run: "最近一次运行"
+    head_run_number: "第 {n} 次"
+    head_started: "开始"
+    head_tokens: "令牌"
+    head_tools: "工具"
+    head_total: "总时间"
+    head_worked: "运行"
     stop_reason: 停止原因
     hold_reason: 暂缓原因
     drop_reason: 丢弃原因

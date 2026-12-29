@@ -4870,6 +4870,7 @@ app_catalogue:
     category_all: "所有类别"
     sort: "排序"
     sort_popular: "按热度"
+    sort_popular_public: "按热度"
     sort_newest: "按最新"
     sort_name: "按名称"
     part_tools: "工具"

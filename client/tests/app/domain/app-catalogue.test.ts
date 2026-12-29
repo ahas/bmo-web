@@ -91,7 +91,7 @@ function part(kind: CataloguePart["kind"], name: string, over: Partial<Catalogue
 }
 
 function listed(id: string, category: string | null, parts: CataloguePart[], installs = 0): CatalogueApp {
-  return { id, name: id, title: id, description: "", names: {}, titles: {}, descriptions: {}, machine: [], language: null, installs, sharedAt: null, withdrawn: null, parts, listing: { category, developer: null } as Partial<CatalogueListing> as CatalogueListing, extension: null } as Partial<CatalogueApp> as CatalogueApp;
+  return { id, name: id, title: id, description: "", names: {}, titles: {}, descriptions: {}, machine: [], language: null, installs, sharedAt: null, withdrawn: null, parts, memories: [], listing: { category, developer: null } as Partial<CatalogueListing> as CatalogueListing, extension: null } as Partial<CatalogueApp> as CatalogueApp;
 }
 
 test("the category and contents filters narrow the list together", () => {
@@ -107,6 +107,13 @@ test("the category and contents filters narrow the list together", () => {
   expect(shown("development", "skill")).toEqual(["both"]);
   expect(shown("other", "skill")).toEqual(["skill-elsewhere"]);
   expect(shown("development", "persona")).toEqual(["voiced"]);
+});
+
+test("a memory pack beside another item counts as held", () => {
+  const apps = [{ ...listed("beside", null, [part("skill", "a")]), memories: [{}] } as Partial<CatalogueApp> as CatalogueApp, listed("without", null, [part("skill", "a")])];
+  const shown = filteredApps(apps, { scope: "all", category: "all", content: "memory-pack", query: "", sort: "name" });
+
+  expect(shown.map((one) => one.id)).toEqual(["beside"]);
 });
 
 test("related plugins are those of the category first, then of a kind, by installs, at most four", () => {

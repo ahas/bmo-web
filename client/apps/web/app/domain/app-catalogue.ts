@@ -56,6 +56,9 @@ export const SORT_WORDS: Readonly<Record<CatalogueSort, string>> = {
   name: "app_catalogue.label.sort_name"
 };
 
+/** The public lists' orders, whose popularity is not counted by installs. */
+export const PUBLIC_SORT_WORDS: Readonly<Record<CatalogueSort, string>> = { ...SORT_WORDS, popular: "app_catalogue.label.sort_popular_public" };
+
 /** The pack's word for each category, `other` standing for none. */
 export const CATEGORY_WORDS: Readonly<Record<CatalogueCategory | "other" | "all", string>> = {
   all: "app_catalogue.label.category_all",
@@ -366,7 +369,8 @@ export interface CatalogueView {
 }
 
 function holds(app: CatalogueApp, content: ContentFilter): boolean {
-  return content === "all" || app.parts.some((part) => part.kind === content);
+  // A memory pack that comes beside an app or a skill stands in `memories` alone.
+  return content === "all" || app.parts.some((part) => part.kind === content) || (content === "memory-pack" && app.memories.length > 0);
 }
 
 /** The plugins a view leaves, in its order, ties by their titles as the reader's locale reads them; the search matches

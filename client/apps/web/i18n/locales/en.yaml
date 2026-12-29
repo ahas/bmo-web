@@ -4852,6 +4852,7 @@ app_catalogue:
     category_all: "All categories"
     sort: "Sort"
     sort_popular: "Most installed"
+    sort_popular_public: "Popular"
     sort_newest: "Newest"
     sort_name: "By name"
     part_tools: "Tools"

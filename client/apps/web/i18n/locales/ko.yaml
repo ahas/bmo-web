@@ -4863,6 +4863,7 @@ app_catalogue:
     category_all: "모든 카테고리"
     sort: "정렬"
     sort_popular: "인기순"
+    sort_popular_public: "인기순"
     sort_newest: "최신순"
     sort_name: "이름순"
     part_tools: "도구"

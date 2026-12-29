@@ -4870,6 +4870,7 @@ app_catalogue:
     category_all: "すべてのカテゴリー"
     sort: "並び替え"
     sort_popular: "人気順"
+    sort_popular_public: "人気順"
     sort_newest: "新しい順"
     sort_name: "名前順"
     part_tools: "ツール"

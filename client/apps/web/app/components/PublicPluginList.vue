@@ -73,7 +73,7 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { CATEGORY_FILTERS, CATEGORY_WORDS, CONTENT_FILTERS, CONTENT_WORDS, KIND_WORDS, SORTS, SORT_WORDS, localized } from "~/domain/app-catalogue";
+import { CATEGORY_FILTERS, CATEGORY_WORDS, CONTENT_FILTERS, CONTENT_WORDS, KIND_WORDS, PUBLIC_SORT_WORDS, SORTS, localized } from "~/domain/app-catalogue";
 import { languageTag, useLanguage } from "~/domain/language";
 import { heldKinds, publicQuery, repositoryKey } from "~/domain/public-plugins";
 
@@ -112,7 +112,7 @@ let typing: ReturnType<typeof setTimeout> | undefined;
 
 const categoryItems = computed(() => CATEGORY_FILTERS.map((value) => ({ value, label: t(CATEGORY_WORDS[value]) })));
 const contentItems = computed(() => CONTENT_FILTERS.map((value) => ({ value, label: t(CONTENT_WORDS[value]) })));
-const sortItems = computed(() => SORTS.map((value) => ({ value, label: t(SORT_WORDS[value]) })));
+const sortItems = computed(() => SORTS.map((value) => ({ value, label: t(PUBLIC_SORT_WORDS[value]) })));
 const unread = computed(() => sources.value.filter((source) => source.failure !== null));
 
 const sourceOf = (plugin: CataloguePublicPlugin) => sources.value.find((source) => source.address === plugin.source) ?? null;

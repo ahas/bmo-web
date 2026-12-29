@@ -308,6 +308,43 @@ fn the_step_fails_where_the_store_stands_and_the_pair_cannot_be_written() {
   assert!(said.contains("could not be written"), "the reason is named: {said}");
 }
 
+/// Keeping a release's builds runs after the flip, where a failing step rolls the deployment back: it ends well
+/// on a release holding no keeper, and where the keeper's run fails.
+#[test]
+fn keeping_the_test_builds_never_fails_a_deployment() {
+  let scratch = Scratch::new();
+  let release = scratch.home.path();
+  let run = || {
+    let out = Command::new("sh")
+      .args(["-c", &declared_step("keep-test-builds")])
+      .env_clear()
+      .current_dir(release)
+      .env("HOME", release)
+      .env("PATH", std::env::var_os("PATH").expect("the suite runs on a path"))
+      .output()
+      .expect("the step runs");
+
+    (out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned())
+  };
+
+  assert_eq!(run(), (Some(0), String::new()), "a release without the keeper");
+
+  scratch.put(&release.join("client/tests/support/keep-release.ts"), "");
+  let (code, said) = run();
+
+  assert_eq!(code, Some(0), "no console environment to read: {said}");
+  assert!(said.contains("were not kept"), "the failure is said: {said}");
+
+  scratch.put(&scratch.env_dir().join("web-console.env"), "BMO_WEB_BASE_URL=/bmo/\n");
+  let bun = release.join("runtime/bun/bun");
+  scratch.put(&bun, "#!/bin/sh\nexit 1\n");
+  fs::set_permissions(&bun, fs::Permissions::from_mode(0o755)).expect("the fake bun runs");
+  let (code, said) = run();
+
+  assert_eq!(code, Some(0), "bun failing: {said}");
+  assert!(said.contains("were not kept"), "the failure is said: {said}");
+}
+
 /// The data root the deployment names by `BMO_DATA_DIR` is the one written to; a copy standing under
 /// the home alone is left as it is.
 #[test]

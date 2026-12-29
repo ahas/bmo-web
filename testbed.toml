@@ -463,6 +463,21 @@ $HOME/.local/share/bmo-pocket/deploy/bin/bmo-pocket put --service web --placed -
 $HOME/.local/share/bmo-pocket/deploy/bin/bmo-pocket put --service web --placed --allow room.tools tools/own-instructions/.placed
 '''
 
+# The console output and the server the release built, put in the store the test consoles of this machine's checkouts
+# read, so main's console needs no second build (docs/checks.md, 「The builds a console stands on」). It never fails:
+# a step failing here would roll the deployment back. A release installed from the artifact holds no client/tests.
+[[deploy.step]]
+id = "keep-test-builds"
+phase = "after-health"
+command = '''
+[ -f client/tests/support/keep-release.ts ] || exit 0
+(
+  environment="${BMO_DATA_DIR:-$HOME/.local/share/bmo/data}/env/web-console.env"
+  base="$(set -a && . "$environment" && printf '%s' "${BMO_WEB_BASE_URL:-}")" &&
+    BMO_WEB_BASE_URL="$base" PATH="$PWD/runtime/bun:$PATH" bun client/tests/support/keep-release.ts
+) || echo "the release's builds were not kept for the test consoles"
+'''
+
 # The server's database brought up to date before the flip; every migration only adds, or takes away only what no
 # caller of the release still serving asks it for, so that release reads on through it.
 [[deploy.step]]

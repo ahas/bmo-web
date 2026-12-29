@@ -242,6 +242,8 @@ and where it was built. A console runs a copy of its own, hard-linked where the 
 - **What is not kept is built in the testbed's turn** by `client/tests/support/kept-build.ts`. The turn is taken
   first and the key's lock second, so of the runs asking for one key a single one builds and the rest take what it
   kept. A run still waiting for its turn looks at the store every two seconds, and ends once the build stands there.
+- **A deployment keeps what it built.** Its `keep-test-builds` step puts the release's console output and server in
+  the store under their keys, where the machine already has one.
 - **The store prunes itself** whenever a build is put or taken: the ten consoles and six servers used last stay, and
   none unused for seven days.
 - **The run says what it stands on,** beside 「the console was prepared in …」: for the console and for the server

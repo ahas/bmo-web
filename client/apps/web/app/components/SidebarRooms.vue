@@ -31,10 +31,11 @@
     <!-- Each row carries its room's number, which a right press or a held finger on it asks the room's menu for. -->
     <RoomRowMenu v-if="stood.rooms.length > 0 || (!listInitial && stood.groups.length > 0)">
       <!-- The pinned run. The reader's own list stays mounted while empty, taking no room, so a first pin unfolds and a
-           last one folds; the group, its name and the line under it stand only where the run holds something. -->
+           last one folds; the group, its name and the line under it stand only where the run holds something, the
+           line's room closing and opening in the rows' own movement. -->
       <div
-        class="flex flex-col"
-        :class="parted ? 'mb-2 border-b-2 border-default pb-2' : ''"
+        class="flex flex-col border-default transition-[margin,padding,border-width] duration-(--bmo-motion-unfold) ease-(--bmo-ease-move) motion-reduce:transition-none"
+        :class="parted ? 'mb-2 border-b-2 pb-2' : ''"
         :role="pinnedStands ? 'group' : undefined"
         :aria-label="pinnedStands ? $t('screens.label.pinned_rooms') : undefined"
       >

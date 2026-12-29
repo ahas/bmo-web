@@ -5,7 +5,7 @@
     <UCollapsible v-if="words.length > 0" v-model:open="open">
       <button
         type="button"
-        class="group relative flex max-w-full items-center gap-1 rounded-sm transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-default active:text-highlighted"
+        class="group relative flex max-w-full items-center gap-1 rounded-sm transition-colors before:absolute before:-inset-x-1.5 before:-inset-y-0.5 before:content-[''] hover:text-default active:text-highlighted"
         :class="props.selecting ? 'pointer-events-none' : ''"
         @click.stop
       >

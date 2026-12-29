@@ -6,7 +6,7 @@
     <span v-if="devices.length > 0" data-device-speech>
       <button
         type="button"
-        class="relative mx-0.5 inline-flex max-w-full items-center gap-0.5 rounded-full align-middle text-sm leading-5 transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']"
+        class="relative mx-0.5 inline-flex max-w-full items-center gap-0.5 rounded-full align-middle text-sm leading-5 transition-colors before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-['']"
         :class="[chipLook(true), props.selecting ? 'pointer-events-none' : '']"
         :aria-expanded="open"
         @click.stop="open = !open"

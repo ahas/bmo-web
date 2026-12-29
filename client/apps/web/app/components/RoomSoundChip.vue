@@ -11,12 +11,12 @@
       @pointerdown="held = false"
       @keydown="held = false"
     >
-      <!-- Only a sound that kept its recording is pressed. The press area reaches past the chip for a finger, and a
+      <!-- Only a sound that kept its recording is pressed. The press area reaches the height of its text line and no further, and a
            disabled one takes no pointer, so the menu still opens over it. -->
       <button
         v-if="props.sound.voiceNote !== undefined"
         type="button"
-        class="relative inline-flex min-w-0 items-center gap-0.5 rounded-full transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] disabled:pointer-events-none"
+        class="relative inline-flex min-w-0 items-center gap-0.5 rounded-full transition-colors before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] disabled:pointer-events-none"
         :class="[chipLook(true), props.selecting ? 'pointer-events-none' : '']"
         :aria-label="$t(props.state === null ? 'room.action.sound_play' : 'room.action.sound_stop', { name: spokenAs })"
         :disabled="props.talking"

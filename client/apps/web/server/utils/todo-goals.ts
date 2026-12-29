@@ -27,7 +27,7 @@ function goalRow(goal: Goal, account: number): TodoGoal {
 }
 
 function ownRow(goal: Goal): TodoGoal {
-  if (goal.account === null || goal.account === undefined) throw fail(404, wording("job.error.item_absent"));
+  if (goal.account === null || goal.account === undefined) throw fail(404, wording("job.error.unknown_goal"));
 
   return goalRow(goal, goal.account);
 }
@@ -103,11 +103,19 @@ export async function createTodoGoal(body: unknown, setBy: string): Promise<Todo
   return ownRow(await jobCall(job().POST("/goals", { body: { title, why, dueAt, repositories, setBy } }), REFUSED));
 }
 
+// Refuses a scope's goal before a write reaches it.
+async function requireAccountGoal(id: string): Promise<void> {
+  ownRow(await jobCall(job().GET("/goals/{goalId}", { params: { path: { goalId: id } } }), REFUSED));
+}
+
 export async function changeTodoGoal(id: string, body: unknown): Promise<TodoGoal> {
+  await requireAccountGoal(id);
+
   return ownRow(await jobCall(job().PATCH("/goals/{goalId}", { params: { path: { goalId: id } }, body: goalFieldsOf(body) }), REFUSED));
 }
 
 export async function deleteTodoGoal(id: string): Promise<void> {
+  await requireAccountGoal(id);
   await done(job().DELETE("/goals/{goalId}", { params: { path: { goalId: id } } }), { ...REFUSED, codes: JOB_CODES });
 }
 

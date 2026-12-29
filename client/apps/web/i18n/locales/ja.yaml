@@ -4180,7 +4180,7 @@ job:
     goal_done: "完了した目標にはJobを追加できません"
     not_in_goal: "この目標に含まれないリポジトリです"
     placed_by_person: "人が決めた位置です"
-    unknown_goal: "削除された目標です"
+    unknown_goal: "この項目の一覧にない目標です"
     item_absent: そのような項目はありません。
     item_closed_already: すでに終了した項目のため、追記は誰にも届きません。
     item_frozen: '実行中の Job が開始時に読み込んだ値のため、変更できません。

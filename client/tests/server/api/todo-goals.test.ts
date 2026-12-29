@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import "../../support/nitro";
-import { moveTodoGoals, readTodoGoals } from "../../../apps/web/server/utils/todo-goals";
+import { deleteTodoGoal, moveTodoGoals, readTodoGoals } from "../../../apps/web/server/utils/todo-goals";
 
 // The global queue's goal calls on bmo-job (docs/web.md, the TODO panel's section), against a stand-in of it.
 
@@ -19,6 +19,7 @@ beforeAll(() => {
 
       asked.push({ path: `${url.pathname}${url.search}`, body: request.method === "POST" ? await request.json() : null });
 
+      if (url.pathname === "/goals/goal-of-a-project") return Response.json(goal("goal-of-a-project", null, "project:1"));
       if (url.pathname === "/goal-moves") return Response.json({ changed: [], refused: [{ itemId: 8, code: "goal-done", error: "The goal is done." }] });
 
       return Response.json({ items: [goal("goal-own", 2, null), goal("goal-of-a-project", null, "project:1")], more: false });
@@ -38,6 +39,13 @@ describe("the global queue's goals", () => {
 
     expect((await readTodoGoals(2)).map((one) => one.id)).toEqual(["goal-own"]);
     expect(asked.map((one) => one.path)).toEqual(["/goals?account=2"]);
+  });
+
+  test("a scope's goal is not deleted here", async () => {
+    asked = [];
+
+    await expect(deleteTodoGoal("goal-of-a-project")).rejects.toMatchObject({ statusCode: 404 });
+    expect(asked).toHaveLength(1);
   });
 
   test("a move is sent as a person's, a null goal kept, and each refusal said", async () => {

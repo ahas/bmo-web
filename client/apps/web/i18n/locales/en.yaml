@@ -4166,7 +4166,7 @@ job:
     goal_done: "A done goal takes no new job"
     not_in_goal: "The goal does not concern this repository"
     placed_by_person: "A person placed it there"
-    unknown_goal: "That goal has been deleted"
+    unknown_goal: "That goal isn't in this item's list"
     item_absent: No such item.
     item_closed_already: "The item is already finished, so the note wouldn't reach anyone."
     item_frozen: "This value can't be changed because the running Job read it when it started.\nStop the Job to change it."

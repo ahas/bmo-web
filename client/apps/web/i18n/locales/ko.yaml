@@ -4173,7 +4173,7 @@ job:
     goal_done: "완료된 목표에는 Job을 넣을 수 없습니다"
     not_in_goal: "이 목표에 포함되지 않은 저장소입니다"
     placed_by_person: "사람이 정한 위치입니다"
-    unknown_goal: "삭제된 목표입니다"
+    unknown_goal: "이 항목의 목록에 없는 목표입니다"
     item_absent: 항목을 찾을 수 없습니다.
     item_closed_already: 이미 끝난 항목이라 추가한 메시지가 전달되지 않습니다.
     item_frozen: "실행 중인 Job이 사용하는 값이라 변경할 수 없습니다.\nJob을 중지한 뒤 변경할 수 있습니다."

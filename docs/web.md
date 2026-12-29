@@ -7242,6 +7242,13 @@ that arrives or changes later is followed by a screen that asks as it draws.
   no other: the board, its lines and its items narrowed to them by the console's server, no turn in the testbed's
   queue and no other item's notes. What they may do on an item stays what their sections open, and they mark the
   checks of their own items done, one or all at once (`POST /api/todos/checks`, 「The side panel」).
+- **The global queue's goals are bmo-job's, one list for each account** (bmo-job's `docs/api.md`, 「Goals」). The
+  console's server lists, sets, changes, deletes and moves items between them under `/api/todos/goals`, each call
+  made for the signed-in person, so a goal is seen by whoever bmo-job lets view it; a project's goals are neither
+  listed nor written there. A new goal joins that person's own list. A member who does not read the live section
+  lists their own account's goals alone and changes or deletes no other's. A goal's repositories are chosen from
+  `GET /api/todos/goal-repositories`, the reader's own and those filed under a unit. bmo-job's goal events reach
+  every open tab as `todo-goals`, which carries nothing: each tab reads its goals again.
 - **The panel holds no project's work.** An item filed under a `project:` scope stands on none of its lists, counts
   or note choices. A board asked for one queue (`?queue=`, the lent panel above) is the exception: it holds that queue's
   items alone, whatever their scope, narrowed to a member's own as every board is. A drag there trades the queue

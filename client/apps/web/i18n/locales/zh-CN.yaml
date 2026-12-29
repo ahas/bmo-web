@@ -4180,7 +4180,7 @@ job:
     goal_done: "已完成的目标不能再加入 Job"
     not_in_goal: "该仓库不在此目标范围内"
     placed_by_person: "这是由人指定的位置"
-    unknown_goal: "该目标已删除"
+    unknown_goal: "该目标不在此条目的列表中"
     item_absent: 没有该条目。
     item_closed_already: 该条目已结束，追加的内容不会送达任何人。
     item_frozen: '这是运行中的 Job 启动时读取的值，无法更改。

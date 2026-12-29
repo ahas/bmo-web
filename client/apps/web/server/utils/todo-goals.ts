@@ -3,6 +3,7 @@ import { done } from "./unit-answer";
 import { job, jobCall } from "./job";
 import { JOB_CODES } from "./job-codes";
 import { fail } from "./fail";
+import { shownName, userOf } from "./account-service";
 import { recordOrEmpty } from "#shared/answer-values";
 import { wording } from "#shared/wording";
 
@@ -23,7 +24,7 @@ const STATES: readonly GoalState[] = ["planned", "active", "done"];
 function goalRow(goal: Goal, account: number): TodoGoal {
   const { id, title, why, dueAt, state, position, repositories, progress } = goal;
 
-  return { id, account, title, why, dueAt: dueAt ?? null, state, position, repositories, progress };
+  return { id, account, accountName: null, title, why, dueAt: dueAt ?? null, state, position, repositories, progress };
 }
 
 function ownRow(goal: Goal): TodoGoal {
@@ -32,11 +33,23 @@ function ownRow(goal: Goal): TodoGoal {
   return goalRow(goal, goal.account);
 }
 
-/** The accounts' goals the reader views, in their lists' order: one account's where named. */
-export async function readTodoGoals(account: number | null): Promise<TodoGoal[]> {
-  const page = await jobCall(job().GET("/goals", { params: { query: account === null ? {} : { account } } }), REFUSED);
+// Each account's name as the console shows it, empty where the account service holds none it can say.
+async function namesOf(accounts: readonly number[]): Promise<Map<number, string>> {
+  return new Map(await Promise.all(accounts.map(async (account) => {
+    const user = await userOf(account).catch(() => null);
 
-  return page.items.flatMap((goal) => (goal.account === null || goal.account === undefined ? [] : [goalRow(goal, goal.account)]));
+    return [account, user === null ? "" : shownName(user)] as const;
+  })));
+}
+
+/** The accounts' goals the reader views, in their lists' order: one account's where named. Another's goal says whose
+ * it is. */
+export async function readTodoGoals(account: number | null, reader: number | null): Promise<TodoGoal[]> {
+  const page = await jobCall(job().GET("/goals", { params: { query: account === null ? {} : { account } } }), REFUSED);
+  const goals = page.items.flatMap((goal) => (goal.account === null || goal.account === undefined ? [] : [goalRow(goal, goal.account)]));
+  const names = await namesOf([...new Set(goals.flatMap((goal) => (goal.account === reader ? [] : [goal.account])))]);
+
+  return goals.map((goal) => ({ ...goal, accountName: names.get(goal.account) ?? null }));
 }
 
 /** The goal of an account's list, or null where there is none the reader views. */

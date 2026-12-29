@@ -14,7 +14,6 @@ import {
   reportsTip,
   itemModelTip,
   boardAmong,
-  boardInOrder,
   boardStanding,
   groupedSections,
   headingCount,
@@ -37,7 +36,6 @@ import {
   doneTail,
   dragBlocked,
   filterCount,
-  queueSection,
   canBottom,
   filterLabel,
   isTodoFilter,
@@ -56,7 +54,6 @@ import {
   todoSearchFields,
   waitConditionText,
   todoSections,
-  todoWaitingSections,
   conditionCount,
   conditionQuery,
   conditionsOf,
@@ -179,6 +176,10 @@ function summary(queue: number, pending = 0): string {
   return (pending > 0 ? [...parts, wording("todo.label.summary_pending", { n: String(pending) })] : parts).join(" · ");
 }
 
+// The queue's lines in the order the panel's waiting and running sections are read from.
+const shownQueue = (board: TodoBoard): number[] =>
+  ["running", "waiting"].flatMap((key) => todoSections(wording, board).find((section) => section.key === key)?.items.map((one) => one.id) ?? []);
+
 describe("the panel's sections", () => {
   test("the whole list stands one section for every tab, in the tabs' order, under the tabs' names", () => {
     expect(todoSections(wording, board).map((section) => section.key)).toEqual(["pending", "waiting", "running", "deploying", "held", "merged", "done"]);
@@ -224,27 +225,6 @@ describe("the panel's sections", () => {
     expect(whole.find((section) => section.key === "running")?.items.map((one) => one.id).sort()).toEqual([104, 105, 107, 108, 109, 110, 150]);
   });
 
-  test("the titles stand before the rows do, and only the rows are waited for", () => {
-    expect(todoWaitingSections(wording).map((section) => section.label)).toEqual(SECTION_TITLES);
-    expect(todoWaitingSections(wording).map((section) => section.rows)).toEqual([1, 3, 1, 1, 2, 2, 3]);
-  });
-
-  test("a filter stands the titles it names, and a search reaches what is set aside", () => {
-    expect(todoWaitingSections(wording, { ...DEFAULT_VIEW, filter: "pending" }).map((one) => one.key)).toEqual(["pending"]);
-    expect(todoWaitingSections(wording, { ...DEFAULT_VIEW, filter: "running" }).map((one) => one.key)).toEqual(["running"]);
-    expect(todoWaitingSections(wording, { ...DEFAULT_VIEW, filter: "all" }).map((one) => one.key))
-      .toEqual(["pending", "waiting", "running", "deploying", "held", "merged", "done"]);
-    expect(todoWaitingSections(wording, { ...DEFAULT_VIEW, filter: "waiting" }, true).map((one) => one.key))
-      .toEqual(["pending", "waiting", "running", "deploying", "held", "merged", "dropped", "done"]);
-  });
-
-  test("under a condition nothing can be said about which sections will stand, so none is named", () => {
-    const conditioned = todoWaitingSections(wording, { ...DEFAULT_VIEW, conditions: { ...NO_CONDITIONS, worker: WORKER } });
-
-    expect(conditioned.map((one) => one.label)).toEqual([null]);
-    expect(conditioned[0]?.rows).toBe(4);
-  });
-
   test("a discarded item stands apart from what was done, under its own chip, with the note it was discarded with", () => {
     const discarded = item(7, { done: true, status: "dropped", dropReason: "carried into another list" });
     const withDiscarded: TodoBoard = { ...board, dropped: [discarded], droppedTotal: 1 };
@@ -283,6 +263,32 @@ describe("the panel's sections", () => {
     // A search or a condition narrows the rows and not the count.
     expect(todoSummary(wording, { ...board, queue: [], pending: [] })).toBe(summary(3, 1));
   });
+
+  test("the pin lifts every row a job is still going on for, a wait for its seat among them, and leaves the rest in order", () => {
+    const rows = [
+      item(31, { place: place(31, "waiting") }),
+      item(32, { place: place(32, "waiting-seat") }),
+      item(33, { place: place(33, "unread") }),
+      item(34, { place: place(34, "working") }),
+      item(35, { place: place(35, "reviewing") })
+    ];
+
+    expect(shownQueue({ ...board, queue: rows })).toEqual([34, 35, 32, 31, 33]);
+  });
+
+  test("a row whose job is at work stands above one whose job waits, whatever their places in the queue", () => {
+    const resting = { for: "background-work" as const, since: null, resting: true, seat: null, checkout: null, service: null, question: null, parked: null, check: null, orderer: null, owes: null, reason: null, said: null, waits: [] };
+    const rows = [
+      item(41, { place: place(41, "working", { job: 410, jobWaiting: resting }) }),
+      item(42, { place: place(42, "reviewing", { job: 420 }) }),
+      item(43, { place: place(43, "waiting") }),
+      item(44, { place: place(44, "working", { job: 440 }) }),
+      item(45, { place: place(45, "closing", { job: 450 }) })
+    ];
+
+    expect(shownQueue({ ...board, queue: rows })).toEqual([44, 45, 41, 42, 43]);
+  });
+
 });
 
 describe("what a row shows", () => {
@@ -682,31 +688,6 @@ describe("where an item stands is the code the agency answers", () => {
         wording("todo.label.summary_held", { n: "1" })
       ].join(" · ")
     );
-  });
-
-  test("the pin lifts every row a job is still going on for, a wait for its seat among them, and leaves the rest in order", () => {
-    const rows = [
-      item(31, { place: place(31, "waiting") }),
-      item(32, { place: place(32, "waiting-seat") }),
-      item(33, { place: place(33, "unread") }),
-      item(34, { place: place(34, "working") }),
-      item(35, { place: place(35, "reviewing") })
-    ];
-
-    expect(queueSection({ ...board, queue: rows }).map((one) => one.id)).toEqual([34, 32, 35, 31, 33]);
-  });
-
-  test("a row whose job is at work stands above one whose job waits, whatever their places in the queue", () => {
-    const resting = { for: "background-work" as const, since: null, resting: true, seat: null, checkout: null, service: null, question: null, parked: null, check: null, orderer: null, owes: null, reason: null, said: null, waits: [] };
-    const rows = [
-      item(41, { place: place(41, "working", { job: 410, jobWaiting: resting }) }),
-      item(42, { place: place(42, "reviewing", { job: 420 }) }),
-      item(43, { place: place(43, "waiting") }),
-      item(44, { place: place(44, "working", { job: 440 }) }),
-      item(45, { place: place(45, "closing", { job: 450 }) })
-    ];
-
-    expect(queueSection({ ...board, queue: rows }).map((one) => one.id)).toEqual([44, 45, 41, 42, 43]);
   });
 });
 
@@ -1157,29 +1138,10 @@ describe("dragging a row to a place of its own", () => {
   });
 
   test("an order dropped under the waiting tab still names the running row it hid", () => {
-    const rows = queueSection(board);
+    const rows = todoSections(wording, board).filter((section) => section.key === "waiting" || section.key === "running").reverse().flatMap((section) => section.items);
 
     expect(rows.map((row) => row.id)).toEqual([2, 1, 3]);
     expect(reorderedQueue(rows, 3, 1)).toEqual([2, 3, 1]);
-  });
-
-  test("the rows stand in the saved order at once, numbered from the front", () => {
-    const moved = boardInOrder(board, [3, 1, 2]);
-
-    expect(moved.queue.map((entry) => entry.id)).toEqual([3, 1, 2]);
-    expect(moved.queue.map((entry) => entry.position)).toEqual([1, 2, 3]);
-
-    // Nothing outside the queue is touched, and neither is the board that was handed over.
-    expect(moved.pending).toEqual(board.pending);
-    expect(moved.done).toEqual(board.done);
-    expect(board.queue.map((entry) => entry.id)).toEqual([1, 2, 3]);
-  });
-
-  test("a row whose place the order leaves as it was stays the item it was", () => {
-    const moved = boardInOrder(board, [2, 1, 3]);
-
-    expect(moved.queue.find((entry) => entry.id === 3)).toBe(board.queue.find((entry) => entry.id === 3)!);
-    expect(moved.queue.find((entry) => entry.id === 1)).not.toBe(board.queue.find((entry) => entry.id === 1)!);
   });
 });
 
@@ -1274,6 +1236,19 @@ describe("the row a job is going on for standing first", () => {
     return queueRows(todoSections(wording, board, { ...DEFAULT_VIEW, filter: "all" }));
   }
 
+  test("what a drop saves is the list the section shows, drop after drop", () => {
+    let board = held;
+
+    for (const [dragged, over] of [[5, 3], [1, 4], [2, 5], [4, 3], [1, 2]] as const) {
+      const order = reorderedQueue(shownOf(board), dragged, over);
+
+      board = boardAmong(board, order, dragged);
+
+      expect(queueOrder(shownOf(board))).toEqual(order);
+      expect(board.queue.find((one) => one.id === 3)?.position).toBe(1);
+    }
+  });
+
   test("it stands at the head of the queue, whatever number it holds", () => {
     expect(shownOf(held).map((entry) => entry.id)).toEqual([3, 1, 2, 4, 5]);
 
@@ -1336,20 +1311,6 @@ describe("the row a job is going on for standing first", () => {
     expect(reorderedQueue(shown, 5, 1)).toEqual([3, 5, 1, 2, 4]);
     expect(reorderedQueue(shown, 1, 4)).toEqual([3, 2, 4, 1, 5]);
     expect(reorderedQueue(shown, 2, 2)).toEqual([3, 1, 2, 4, 5]);
-  });
-
-  test("what a drop saves is the list the section shows, drop after drop", () => {
-    let board = held;
-
-    for (const [dragged, over] of [[5, 3], [1, 4], [2, 5], [4, 3], [1, 2]] as const) {
-      const order = reorderedQueue(shownOf(board), dragged, over);
-
-      board = boardInOrder(board, order);
-
-      expect(queueOrder(shownOf(board))).toEqual(order);
-      expect(board.queue[0]?.id).toBe(3);
-      expect(board.queue[0]?.position).toBe(1);
-    }
   });
 });
 
@@ -2027,5 +1988,14 @@ describe("a queue's lines under the lender's headings", () => {
       [1, 0, 3],
       [4, 1, 4]
     ]);
+  });
+
+  test("leaves a line the new order does not move as the item it was, and writes over no line outside it", () => {
+    const board = { ...empty, queue: [item(1), item(2), item(3)] };
+    const moved = boardAmong(board, [2, 1, 3], 2);
+
+    expect(moved.queue.find((one) => one.id === 3)).toBe(board.queue[2]!);
+    expect(moved.queue.map((one) => one.id)).toEqual([2, 1, 3]);
+    expect(board.queue.map((one) => one.id)).toEqual([1, 2, 3]);
   });
 });

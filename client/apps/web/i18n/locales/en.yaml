@@ -1277,6 +1277,40 @@ screens:
     folder_delete: "Its apps go back to their default folders."
     group_delete: "Its rooms go back to the room list."
     sidebar_reset: "Folders, groups, hidden apps and shown agents go back to the start. Pinned rooms stay."
+goal:
+  action:
+    move: "Move to goal"
+    new: "Add goal"
+    new_job: "Add job"
+    remove: "Delete goal"
+    set_state: "Set status: {state}"
+  error:
+    failed: "The request did not go through"
+    load_failed: "The goals could not be loaded"
+  label:
+    all_repositories: "Every repository"
+    due: "Due"
+    goal: "Goal"
+    none: "Uncategorized"
+    repositories: "Repositories"
+    title: "Title"
+    why: "Why"
+  message:
+    due_hint: "The day the goal is to be reached"
+    left: "{n} jobs left standing"
+    no_repositories: "No repositories"
+    remove_effect: "Its jobs are kept and move to Uncategorized"
+    repositories_hint: "Left unchosen, the goal concerns every repository"
+  status:
+    active: "Under way"
+    done: "Done"
+    due_left: "{n} days left"
+    due_past: "Past due"
+    due_today: "Due today"
+    planned: "Planned"
+  title:
+    finish: "Set this goal done?"
+    remove: "Delete this goal?"
 todo:
   error:
     workspace_at_work: "A job is at work, so the workspace cannot be cleaned."

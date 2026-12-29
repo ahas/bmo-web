@@ -3,6 +3,7 @@ import { markRaw, provide, reactive } from "vue";
 import LentTodoPanel from "~/components/LentTodoPanel.vue";
 
 import type { Component } from "vue";
+import type { TodoGoalApi } from "~/domain/todo-goals";
 
 /** The key a screen a unit brings borrows the TODO panel by (docs/web.md, 「The side panel」). */
 export const CONSOLE_TODO_PANEL = "bmo-console-todo-panel";
@@ -14,30 +15,18 @@ export interface LentAction {
   onSelect: () => void;
 }
 
-/** One heading of the lender's: the lines whose group is `value` stand under it. `detail` shows while it is unfolded,
- *  and `folded` is how it stands until the reader says. */
-export interface LentGroup {
-  value: string;
-  title: string;
-  line?: string;
-  detail?: string;
-  folded?: boolean;
-  progress?: { done: number; all: number };
-  menu?: LentAction[];
-}
-
 /** A line as the lender is told of it. */
 export interface LentRow {
   id: number;
   group: string | null;
 }
 
-/** What the lent panel takes: the queue it stands, the lender's headings and the one for the lines under none, its
- *  acts, a heading to show with the call that says it stands, and the call made as a line changes where it stands. */
+/** What the lent panel takes: the queue it stands, the functions over the lender's goals, which are its headings, the
+ *  lender's acts, a goal to show with the call that says it stands, and the call made as a line changes where it
+ *  stands. */
 export interface LentTodoPanelProps {
   queue: string;
-  groups: LentGroup[];
-  ungrouped: string;
+  goals: TodoGoalApi;
   actions?: LentAction[];
   rowMenu?: (item: LentRow) => LentAction[];
   reveal?: string | null;

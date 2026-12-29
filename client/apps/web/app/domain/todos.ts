@@ -681,43 +681,16 @@ export function conditionQuery(conditions: TodoConditions): Record<string, strin
 // `waiting` is how many placeholders stand under a title while the board is still being read. It is
 // what that section ordinarily holds rather than a guess at the answer: a placeholder run longer
 // than the rows that land leaves the panel to collapse under the reader.
-const SECTIONS: { key: TodoSection["key"]; empty: string; waiting: number }[] = [
-  { key: "pending", empty: "todo.message.section_pending_empty", waiting: 1 },
-  { key: "waiting", empty: "todo.message.section_waiting_empty", waiting: 3 },
-  { key: "running", empty: "todo.message.section_running_empty", waiting: 1 },
-  { key: "deploying", empty: "todo.message.section_deploying_empty", waiting: 1 },
-  { key: "held", empty: "todo.message.section_held_empty", waiting: 2 },
-  { key: "merged", empty: "todo.message.section_merged_empty", waiting: 2 },
-  { key: "dropped", empty: "todo.message.section_dropped_empty", waiting: 2 },
-  { key: "done", empty: "todo.message.section_done_empty", waiting: 3 }
+const SECTIONS: { key: TodoSection["key"]; empty: string }[] = [
+  { key: "pending", empty: "todo.message.section_pending_empty" },
+  { key: "waiting", empty: "todo.message.section_waiting_empty" },
+  { key: "running", empty: "todo.message.section_running_empty" },
+  { key: "deploying", empty: "todo.message.section_deploying_empty" },
+  { key: "held", empty: "todo.message.section_held_empty" },
+  { key: "merged", empty: "todo.message.section_merged_empty" },
+  { key: "dropped", empty: "todo.message.section_dropped_empty" },
+  { key: "done", empty: "todo.message.section_done_empty" }
 ];
-
-// One section's title standing before its rows have arrived, and how many placeholder rows stand
-// under it.
-export interface TodoWaitingSection {
-  key: TodoSection["key"];
-  // Null where nothing can be said about which section the rows will fall into, and the run of
-  // placeholders stands on its own.
-  label: string | null;
-  rows: number;
-}
-
-// What the panel stands while the board is being read for the first time. A section's title says
-// nothing that has to be fetched, so it is drawn at once and only the rows under it are
-// placeholders; which titles stand is what the filter already decides.
-//
-// Under a condition it is the board that decides which sections stand at all, and that cannot be
-// known before it arrives. Standing every title and taking most of them away again would move the
-// panel under the reader, so one run of placeholders stands unnamed instead.
-export function todoWaitingSections(t: Translate, view: TodoView = DEFAULT_VIEW, searching: boolean = false): TodoWaitingSection[] {
-  if (conditionCount(view.conditions) > 0) {
-    return [{ key: "waiting", label: null, rows: 4 }];
-  }
-
-  return SECTIONS
-    .filter((section) => holdsFilter(section.key, view.filter, searching))
-    .map((section) => ({ key: section.key, label: filterLabel(t, section.key), rows: section.waiting }));
-}
 
 export function todoSections(
   t: Translate,
@@ -1076,12 +1049,6 @@ export function dragBlocked(view: TodoView, searching: boolean = false): boolean
   return (view.filter !== "all" && view.filter !== "waiting") || conditionCount(view.conditions) > 0 || searching;
 }
 
-// The whole queue section as the order is saved from, whatever tab is showing: the rows a tab hides
-// are still part of the order the bot is asked to write.
-export function queueSection(board: TodoBoard): TodoItem[] {
-  return queueWith(board.queue, reportingOf(board));
-}
-
 // The queue's ids in the order a drop leaves them in: dragging a row up puts it ahead of the row
 // it was dropped on, dragging it down puts it behind that row, and dropping it on itself moves
 // nothing. The pin is applied last, so a row aimed at the pinned one, or anywhere above it,
@@ -1111,25 +1078,6 @@ export function reorderedQueue(rows: TodoItem[], draggedId: number, overId: numb
 // so it is no part of the bot's open queue.
 export function queueOrder(rows: TodoItem[]): number[] {
   return openOf(pinned(rows));
-}
-
-// The board as it stands once that order is written: the queue numbered from the front, which
-// is what the bot writes over it. Nothing outside the open queue is touched, so a row that is
-// only reporting keeps the number it had and the place that number gives it.
-export function boardInOrder(board: TodoBoard, order: number[]): TodoBoard {
-  const places = new Map(order.map((id, at) => [id, at + 1]));
-
-  return {
-    ...board,
-    queue: board.queue
-      .map((item) => {
-        const position = places.get(item.id) ?? item.position;
-
-        // A row whose place the order leaves as it was stays the item its row was drawn from.
-        return position === item.position ? item : { ...item, position };
-      })
-      .sort(byQueueOrder)
-  };
 }
 
 // The queue's own order, the one bmo-job answers a list in and the one the agency's free seats ask for work in:

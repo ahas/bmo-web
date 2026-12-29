@@ -27,7 +27,7 @@ export const UNITS: Record<string, UnitAnswer> = {
 
     if (ownNumber !== undefined && Number(ownNumber) > OWN_ITEM_BASE) return Response.json(ownItem(Number(ownNumber) - OWN_ITEM_BASE));
 
-    if (path === "/items" || path === "/questions" || path === "/queues") return Response.json({ items: [], more: false });
+    if (path === "/items" || path === "/goals" || path === "/questions" || path === "/queues") return Response.json({ items: [], more: false });
     if (path === "/queue/holds") return Response.json({ paused: false });
 
     return null;

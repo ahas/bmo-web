@@ -80,7 +80,7 @@
              a disabled control with an aria-hidden icon, so assistive technology would hear
              nothing at all. This carries that and takes no room on the screen. -->
         <span v-if="pending && loaded" role="status" class="sr-only">{{ $t("todo.status.list_refreshing") }}</span>
-        <UTooltip v-for="action in props.actions ?? []" :key="action.label" :text="action.label">
+        <UTooltip v-for="action in headActions" :key="action.label" :text="action.label">
           <UButton :icon="action.icon" color="neutral" variant="ghost" size="sm" :aria-label="action.label" @click="action.onSelect()" />
         </UTooltip>
         <!-- The pause and the deployment's hold are the whole console's, so a queue's own panel stands neither. -->
@@ -103,7 +103,7 @@
             size="sm"
             :aria-label="$t('common.action.refresh')"
             :loading="pending"
-            @click="reload"
+            @click="refresh"
           />
         </UTooltip>
         <UTooltip v-if="props.place === 'aside' && !props.inTab" :text="$t('todo.action.panel_collapse')">
@@ -241,20 +241,17 @@
     <TabSlide :at="filterIndex" class="min-h-0 flex-1">
       <div :key="listKey" ref="listRoot" :aria-busy="pending || loadingMore" class="h-full overflow-y-auto px-3 py-3">
         <ReadFailure :failure="boardRead" :message="boardFailure" :reading="pending" class="mb-3" @retry="reload()" />
+        <ReadFailure :failure="goalRead" :message="goalFailure" :reading="goalReading" class="mb-3" @retry="loadGoals()" />
 
         <!-- The board before it has arrived. A section's title and the frame of a row say nothing
              that had to be fetched, so they stand at once and only the words inside a row are kept
              waiting: the placeholder is the row the filter is about to fill, at its own height, with
              its own handle column, its own number and title line and its own run of marks under
              them. -->
-        <ContentSkeleton v-if="!loaded && boardFailure === ''" :label="$t('todo.status.loading')">
-          <section v-for="section in waitingSections" :key="section.key" class="mb-4 last:mb-0">
-            <p v-if="section.label !== null" class="px-1 pb-1 text-sm font-medium text-muted">{{ section.label }}</p>
-
-            <div class="flex flex-col gap-1">
-              <ItemRowSkeleton v-for="n in section.rows" :key="n" :narrow="narrow" />
-            </div>
-          </section>
+        <ContentSkeleton v-if="(!loaded && boardFailure === '') || (goals === null && goalFailure === '' && !props.itemOnly)" :label="$t('todo.status.loading')">
+          <div class="flex flex-col gap-1">
+            <ItemRowSkeleton v-for="n in 4" :key="n" :narrow="narrow" />
+          </div>
         </ContentSkeleton>
 
         <!-- A right press or a held finger on a row stands that row's own menu: the acts its state allows,
@@ -262,9 +259,8 @@
              from the list; which row it was asked over is read off the press, which hands it that row's acts. -->
         <PointMenu ref="pointMenu" @update:open="onRowMenu" />
         <div ref="menuSurface" @pointerdown.capture="notePointer" @contextmenu="askRowMenu" @click.capture="swallowLift">
-        <section v-for="block in blocks" :key="block.key" class="mb-4 last:mb-0" :data-group="block.head?.group">
+        <section v-for="block in blocks" :key="block.key" class="mb-4 last:mb-0" :data-group="block.head.group">
           <TodoGroupHead
-            v-if="block.head !== null"
             :title="block.head.title"
             :line="block.head.line"
             :detail="block.head.detail"
@@ -274,7 +270,6 @@
             :folded="block.folded"
             @toggle="setFold(block.head.group, !block.folded)"
           />
-          <p v-else class="px-1 pb-1 text-sm font-medium text-muted">{{ block.runs[0]!.label }}</p>
 
           <!-- Every section is the layer's sortable list, and in the waiting queue a line that waits is carried by its
                handle: lifted where it stands, following the pointer while the lines it passes slide to make room, the
@@ -317,12 +312,12 @@
           </template>
         </section>
 
-        <EmptyState v-if="lent && loaded && blocks.length === 0 && emptyLine !== null" class="px-1" :text="emptyLine" />
+        <EmptyState v-if="loaded && goals !== null && blocks.length === 0 && emptyLine !== null" class="px-1" :text="emptyLine" />
 
         <!-- The foot of the finished list. Reaching it is what asks for the next page, so the
              list carries on for as long as he keeps scrolling; when there is no more, it says
              how many there were rather than leaving him wondering whether it stopped early. -->
-        <template v-if="loaded && sections.some((section) => section.key === 'done')">
+        <template v-if="loaded && goals !== null && sections.some((section) => section.key === 'done')">
           <div ref="listFoot" class="h-px" />
 
           <!-- The next page of finished rows, in the shape of the rows already above it. -->
@@ -396,6 +391,9 @@
 
   <!-- One row's detail, over the list rather than inside it. Every panel holds one, so what is
        typed into it lives as long as the panel does; only the panel a person is reading draws it. -->
+  <TodoGoalDialog v-if="showsDetail" v-model:open="goalDialogOpen" :api="goalApi" :goal="editedGoal" @saved="showSaved" />
+  <TodoMoveGoalDialog v-if="showsDetail" v-model:open="moveOpen" :goals="moveChoices" :standing="moveStanding" @move="moveToGoal" />
+
   <TodoItemDetail ref="detail" :shows="showsDetail" :item="readingItem" :panel="shared" @close="dismiss" @chat="leaveForChat" @log="(item) => void openJobLog(item)" @job-log="openItemJobLog" />
 
 </template>
@@ -405,7 +403,7 @@ import { useChoiceLooks } from "~/domain/room-choices";
 import { APPEND_LIMIT, DONE_PAGE_SIZE, HOLD_REASON_LIMIT, WORKSPACE_OVERLAP_POLL_MS } from "#shared/config";
 import { todoOfQuery } from "#shared/paths";
 import { todoClosed, useAskedTodo } from "~/domain/todo-address";
-import { useAdministrator } from "~/domain/access";
+import { useAdministrator, useSignedUser } from "~/domain/access";
 import { useAgentCatalogue } from "~/domain/catalogue";
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useHoldMenu } from "bmo-ui/app/domain/holdmenu";
@@ -413,7 +411,7 @@ import { useOpenings } from "bmo-ui/app/domain/openings";
 import { usePromptEnter } from "bmo-ui/app/domain/prompt";
 import { usePolling } from "~/domain/polling";
 import { useTodoModelPlan } from "~/domain/todo-models";
-import { useBotEvents, useLiveRefresh, useReadFailure, useTestbedEvents } from "~/domain/events";
+import { useBotEvents, useLiveRefresh, useReadFailure, useTestbedEvents, useTodoGoalEvents } from "~/domain/events";
 import { useNarrow } from "bmo-ui/app/domain/screen";
 import { TAB_ROW_LINE, TAB_ROW_UI } from "bmo-ui/app/domain/tabs";
 import { COUNT_BADGE } from "~/domain/numbers";
@@ -428,7 +426,6 @@ import { useConfirm } from "~/domain/confirm";
 import { matchFields } from "bmo-ui/shared/search";
 import {
   boardAmong,
-  boardInOrder,
   boardStanding,
   groupedSections,
   headingCount,
@@ -443,13 +440,11 @@ import {
   PANEL_MAX_WIDTH,
   PANEL_MIN_WIDTH,
   queueOrder,
-  queueSection,
   reorderedQueue,
   rowVerbs,
   todoFilters,
   todoSearchFields,
   todoSections,
-  todoWaitingSections,
   todoSummary,
   AWAITING_VIEW,
   DEFAULT_VIEW,
@@ -476,7 +471,12 @@ import type {
 import type { SearchMatch } from "bmo-ui/shared/search";
 import type { RowOverlap, WorkspaceOverlaps } from "#shared/workspace";
 import type { RowVerb, TodoActFields, TodoConditions, TodoFilter, TodoSection } from "~/domain/todos";
-import type { LentAction, LentGroup, LentRow } from "~/domain/todo-lend";
+import type { LentAction, LentRow } from "~/domain/todo-lend";
+import { consoleGoals, goalHeadings, mayChange, movableGoals } from "~/domain/todo-goals";
+import type { PanelGoal, TodoGoalApi } from "~/domain/todo-goals";
+import { useTodoGoals } from "~/domain/todo-goal-panel";
+import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access";
+import { mayWrite } from "#shared/sections";
 import { jobRunNameOf } from "#shared/run-name";
 import type { RunIdentity } from "#shared/run-name";
 import type { LogPlace } from "~/domain/log";
@@ -489,15 +489,14 @@ interface Props {
   place: "aside" | "drawer";
   // Whether it stands as a tab of the side panel, which holds the frame, the width and the closing itself.
   inTab?: boolean;
-  // A queue's own panel, lent to a unit's screen: the lines of that queue alone, under the lender's headings.
+  // A queue's own panel, lent to a unit's screen: the lines of that queue alone, under the lender's goals.
   queue?: string;
-  groups?: readonly LentGroup[];
-  // The heading of the lines under none of them.
-  ungrouped?: string;
+  // The lender's goals; the global queue's own where none is handed.
+  goals?: TodoGoalApi;
   // Buttons of the lender's in the head, and the acts it adds to the end of a row's menu.
   actions?: readonly LentAction[];
   rowMenu?: (item: LentRow) => readonly LentAction[];
-  // A heading to unfold and scroll to, and what is called once it stands there.
+  // A goal to unfold and scroll to, and what is called once it stands there.
   reveal?: string | null;
   onRevealed?: () => void;
   onChanged?: () => void;
@@ -659,6 +658,14 @@ const busy = ref(new Set<string>());
 
 const { width, collapsed, setWidth, setCollapsed } = useTodoPanelLayout();
 const { view, setView } = useTodoView(props.queue);
+
+const sectionAccess = useSectionAccess();
+const sectionAccessReady = useSectionAccessReady();
+const signedUser = useSignedUser();
+const ownGoals = computed(() => consoleGoals(signedUser.value, administrator.value || (sectionAccessReady.value && mayWrite(sectionAccess.value, "live"))));
+// A lent panel reads and changes its lender's goals alone.
+const goalApi = computed(() => (props.queue === undefined ? ownGoals.value : props.goals!));
+const { goals, failure: goalFailure, reading: goalReading, load: readGoals, attempt, setState: setGoalState, remove: removeGoal } = useTodoGoals(() => goalApi.value);
 const { folds, setFold } = useTodoFolds(props.queue);
 
 // Whether a line is being carried by its handle, and whether an order is on its way to the bot.
@@ -761,28 +768,91 @@ const sections = computed(() => todoSections(t, board.value, view.value, hasPhra
 // unfolds every heading, so none hides what was found.
 interface ListBlock {
   key: string;
-  head: { group: string; title: string; line?: string; detail?: string; menu?: readonly LentAction[]; count: string; progress?: { done: number; all: number } } | null;
+  head: { group: string; title: string; line?: string; detail?: string; menu?: readonly LentAction[]; count: string; progress?: { done: number; all: number } };
   folded: boolean;
   runs: TodoSection[];
 }
 
-const groupValues = computed(() => (props.groups ?? []).map((group) => group.value));
+const headings = computed(() =>
+  goalHeadings(goals.value ?? [], {
+    t: (key, named) => (named === undefined ? t(key) : t(key, named)),
+    now: Date.now(),
+    acts: goalApi.value.editable
+      ? { changes: goalApi.value.changes, raise: goalApi.value.raise, edit: openGoal, setState: (goal, state) => void setGoalState(goal, state), remove: (goal) => void removeGoal(goal) }
+      : null
+  })
+);
+const groupValues = computed(() => headings.value.map((heading) => heading.value));
 const blocks = computed<ListBlock[]>(() => {
-  if (!loaded.value) return [];
-  if (!lent.value) return sections.value.map((section) => ({ key: section.key, head: null, folded: false, runs: [section] }));
+  if (!loaded.value || goals.value === null) return [];
 
   return groupedSections(sections.value, groupValues.value, view.value, hasPhrase.value).map((grouped) => {
-    const lender = props.groups?.find((group) => group.value === grouped.value);
+    const heading = headings.value.find((one) => one.value === grouped.value);
     const group = grouped.value ?? "";
 
     return {
       key: `group:${group}`,
-      head: { group, title: lender?.title ?? props.ungrouped ?? "", line: lender?.line, detail: lender?.detail, menu: lender?.menu, count: headingCount(grouped.count, lender?.progress, t), progress: lender?.progress },
-      folded: !hasPhrase.value && (folds.value[group] ?? lender?.folded === true),
+      head: { group, title: heading?.title ?? t("goal.label.none"), line: heading?.line, detail: heading?.detail, menu: heading?.menu, count: headingCount(grouped.count, heading?.progress, t), progress: heading?.progress },
+      folded: !hasPhrase.value && (folds.value[group] ?? heading?.folded === true),
       runs: grouped.runs
     };
   });
 });
+
+// The acts at the head: a new goal and, where the screen raises items, a new one, then the lender's own.
+const headActions = computed<readonly LentAction[]>(() => {
+  const { editable, raise } = goalApi.value;
+
+  return [
+    ...(editable ? [{ label: t("goal.action.new"), icon: "i-material-symbols-flag-outline", onSelect: () => openGoal(null) }] : []),
+    ...(editable && raise !== undefined ? [{ label: t("goal.action.new_job"), icon: "i-material-symbols-add", onSelect: () => raise(null) }] : []),
+    ...(props.actions ?? [])
+  ];
+});
+
+// The goal form, which sets a new one where none is named.
+const goalDialogOpen = ref(false);
+const editedGoal = ref<PanelGoal | null>(null);
+
+function openGoal(goal: PanelGoal | null): void {
+  editedGoal.value = goal;
+  goalDialogOpen.value = true;
+}
+
+// A goal just saved, shown as one an address asked for is.
+const savedGoal = ref<string | null>(null);
+
+async function showSaved(goal: PanelGoal): Promise<void> {
+  await readGoals();
+  savedGoal.value = goal.id;
+}
+
+// The item being moved, and the goals it may stand under.
+const moveOpen = ref(false);
+const movedItem = ref<TodoItem | null>(null);
+const moveChoices = computed(() => movableGoals(goals.value ?? [], movedItem.value?.account ?? null));
+const moveStanding = computed(() => moveChoices.value.find((goal) => goal.id === movedItem.value?.group)?.id ?? null);
+
+async function moveToGoal(goal: string | null): Promise<void> {
+  const item = movedItem.value;
+
+  if (item === null) return;
+
+  if (await attempt(() => goalApi.value.move(item.id, goal))) await Promise.all([readGoals(), reload()]);
+}
+
+function loadGoals(): void {
+  void readGoals();
+}
+
+async function refresh(): Promise<void> {
+  await Promise.all([reload(), readGoals()]);
+}
+
+useTodoGoalEvents(() => {
+  if (!props.itemOnly) loadGoals();
+});
+
 // What a queue's own panel says where it stands no heading and no line.
 const emptyLine = computed(() => {
   if (hasPhrase.value || conditionsSet.value > 0) return null;
@@ -825,11 +895,6 @@ const rowMatches = computed(() => {
 const listKey = computed(() => view.value.filter);
 const filterIndex = computed(() => todoFilters().indexOf(view.value.filter));
 
-// The titles that stand while the board is still being read, with how many placeholder rows go
-// under each.
-const waitingSections = computed(() =>
-  lent.value ? [{ key: "waiting", label: null, rows: 4 }] : todoWaitingSections(t, view.value, hasPhrase.value)
-);
 const doneTailLine = computed(() =>
   doneTail(t, { shown: board.value.done.length, total: board.value.doneTotal, searching: hasPhrase.value })
 );
@@ -851,7 +916,7 @@ function moveLine(run: TodoSection, from: number, to: number): Promise<void> | u
   const moved = run.items[from];
   const onto = run.items[to];
 
-  return moved === undefined || onto === undefined ? undefined : saveOrder(moved.id, onto.id, lent.value ? run.items : null);
+  return moved === undefined || onto === undefined ? undefined : saveOrder(moved.id, onto.id, run.items);
 }
 
 // One read of the whole board. The finished list comes as far back as it is asked for, and what
@@ -895,8 +960,11 @@ async function reload(): Promise<void> {
 
   await read(keptDoneLimit(board.value.done.length));
 
-  // A narrowed board does not show every line that moves the lender's progress, so each read of it is news.
-  if (lent.value && narrowed.value) props.onChanged?.();
+  // A narrowed board does not show every line that moves a goal's progress, so each read of it is news.
+  if (narrowed.value) {
+    if (!props.itemOnly) loadGoals();
+    props.onChanged?.();
+  }
 }
 
 // The lines of the items a word named, put in where they stand. A search or a condition narrows the board by what a
@@ -932,6 +1000,7 @@ function queueQuery(): { queue?: string } {
 }
 
 const boardRead = useReadFailure({ failed: () => boardFailure.value !== "", reading: () => pending.value, reread: () => void reload() });
+const goalRead = useReadFailure({ failed: () => goalFailure.value !== "", reading: () => goalReading.value, reread: loadGoals });
 
 // The next page of finished items, asked for as he reaches the end of the ones he has. One read
 // at a time: the sentinel at the foot of the list can come into view again while a read for it
@@ -958,7 +1027,7 @@ async function loadMore(): Promise<void> {
 
   // A page that landed under folded headings leaves the foot in view, which says nothing again until it is watched
   // afresh.
-  if (lent.value && board.value.done.length + board.value.dropped.length > reached) watchFoot();
+  if (board.value.done.length + board.value.dropped.length > reached) watchFoot();
 }
 
 // The row at the top of the view and how far below the top it stands. The discarded tab and the finished section both grow
@@ -1248,8 +1317,22 @@ function rowActs(item: TodoItem): ContextMenuItem[][] {
     verbs.filter(takesAway)
   ]
     .map((group) => group.map(entry))
-    .concat([[...(props.rowMenu?.({ id: item.id, group: item.group }) ?? [])]])
+    .concat([[...moveActs(item), ...(props.rowMenu?.({ id: item.id, group: item.group }) ?? [])]])
     .filter((group) => group.length > 0);
+}
+
+// The move to another goal, where the reader may change goals and the item has somewhere to go.
+function moveActs(item: TodoItem): ContextMenuItem[] {
+  if (!mayChange(goalApi.value, item.account) || (movableGoals(goals.value ?? [], item.account).length === 0 && item.group === null)) return [];
+
+  return [{
+    label: t("goal.action.move"),
+    icon: "i-material-symbols-drive-file-move-outline",
+    onSelect: () => {
+      movedItem.value = item;
+      moveOpen.value = true;
+    }
+  }];
 }
 
 // A held finger opens the menu through the console's one long press; the finger's lift that follows
@@ -1422,10 +1505,8 @@ async function sendAppend(): Promise<void> {
 // the queue having moved under the drag — puts them back exactly where they were. A drop that
 // leaves the rows standing as they already stood saves nothing, so a stored priority only ever
 // moves when the owner has actually moved a row.
-async function saveOrder(dragged: number, onto: number, among: readonly TodoItem[] | null): Promise<void> {
-  // The whole queue, whatever the tab hides of it: the order the bot is asked to write is the
-  // whole of its queue, and the waiting tab leaves out rows that are still part of it.
-  const rows = among === null ? queueSection(board.value) : [...among];
+async function saveOrder(dragged: number, onto: number, among: readonly TodoItem[]): Promise<void> {
+  const rows = [...among];
   const order = reorderedQueue(rows, dragged, onto);
   const before = board.value;
 
@@ -1433,13 +1514,13 @@ async function saveOrder(dragged: number, onto: number, among: readonly TodoItem
     return;
   }
 
-  board.value = among === null ? boardInOrder(before, order) : boardAmong(before, order, dragged);
+  board.value = boardAmong(before, order, dragged);
   // A read sent before this order must not put the old one back.
   boardGeneration++;
   saving.value = true;
 
   try {
-    await $fetch("/api/todos", { method: "POST", body: { action: "reorder", id: dragged, order, ...(among === null ? {} : { among: true }) } });
+    await $fetch("/api/todos", { method: "POST", body: { action: "reorder", id: dragged, order, among: true } });
     await reload();
   } catch (error) {
     board.value = before;
@@ -1564,30 +1645,54 @@ async function openAsked(): Promise<void> {
 // what turns that into the row opening.
 watch(() => route.query.todo, () => void openAsked());
 
-// The lender counts its headings' progress from its own read, so it is told when a line changes where it stands.
+// The headings count their goals' progress from their own read, so they are read again when a line changes where it
+// stands, and the lender is told.
 watch(
-  () => (lent.value && loaded.value && !narrowed.value ? boardStanding(board.value) : null),
+  () => (loaded.value && !narrowed.value ? boardStanding(board.value) : null),
   (now, before) => {
-    if (now !== null && before !== null) props.onChanged?.();
+    if (now === null || before === null) return;
+
+    if (!props.itemOnly) loadGoals();
+    props.onChanged?.();
   }
 );
 
-// The heading the lender asks for is unfolded and stood at the top, on every state where the tab shown does not
-// hold it. Only the panel being read answers, so the hidden copy does not let go of the address first.
+const wantedGoal = computed(() => savedGoal.value ?? props.reveal ?? null);
+const holds = (id: string): boolean => groupValues.value.includes(id);
+
+function revealed(): void {
+  if (savedGoal.value !== null) savedGoal.value = null;
+  else props.onRevealed?.();
+}
+
+// The goal asked for is unfolded and stood at the top, on every state where the tab shown does not hold it. Only the
+// panel being read answers, so the hidden copy does not let go of the address first.
 watch(
-  () => [props.reveal, loaded.value, showsDetail.value, groupValues.value.join()] as const,
+  () => [wantedGoal.value, loaded.value, showsDetail.value, groupValues.value.join()] as const,
   async () => {
-    const group = props.reveal;
+    const group = wantedGoal.value;
 
-    if (group === undefined || group === null || !loaded.value || !showsDetail.value || !groupValues.value.includes(group)) return;
+    if (group === null || !loaded.value || !showsDetail.value || !holds(group)) return;
 
-    if (!blocks.value.some((block) => block.head?.group === group)) setView(DEFAULT_VIEW);
+    if (!blocks.value.some((block) => block.head.group === group)) setView(DEFAULT_VIEW);
     setFold(group, false);
     await nextTick();
     listRoot.value?.querySelector(`[data-group="${CSS.escape(group)}"]`)?.scrollIntoView({ block: "start" });
-    props.onRevealed?.();
+    revealed();
   },
   { immediate: true, flush: "post" }
+);
+
+// A goal the panel does not hold is let go of once a fresh read says so: the list standing may be older than the goal
+// asked for.
+watch(
+  () => [wantedGoal.value, showsDetail.value] as const,
+  async ([group, shown]) => {
+    if (group === null || !shown || holds(group)) return;
+
+    if ((await readGoals()) && wantedGoal.value === group && !holds(group)) revealed();
+  },
+  { immediate: true }
 );
 
 // The foot of the list coming into view is what asks for the next page. It is watched rather
@@ -1616,6 +1721,7 @@ function watchFoot(): void {
 
 onMounted(() => {
   void reload().then(openAsked);
+  if (!props.itemOnly) loadGoals();
 
   // The foot appears with the finished section and goes when a filter hides it, so the watch is
   // set again whenever the list is redrawn around it.

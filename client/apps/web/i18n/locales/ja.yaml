@@ -1277,6 +1277,40 @@ screens:
     folder_delete: "中のアプリは元のフォルダに戻ります。"
     group_delete: "グループ内のルームはルーム一覧に戻ります。"
     sidebar_reset: "フォルダ、グループ、非表示のアプリ、エージェントの表示が初期状態に戻ります。固定したルームはそのままです。"
+goal:
+  action:
+    move: "目標に移動"
+    new: "目標を追加"
+    new_job: "Jobを追加"
+    remove: "目標を削除"
+    set_state: "状態を変更: {state}"
+  error:
+    failed: "リクエストを処理できませんでした"
+    load_failed: "目標を読み込めませんでした"
+  label:
+    all_repositories: "すべてのリポジトリ"
+    due: "期限"
+    goal: "目標"
+    none: "未分類"
+    repositories: "リポジトリ"
+    title: "タイトル"
+    why: "理由"
+  message:
+    due_hint: "目標の達成予定日"
+    left: "残りのJob {n}件"
+    no_repositories: "リポジトリなし"
+    remove_effect: "Jobは削除されず未分類に移ります"
+    repositories_hint: "選択しない場合はすべてのリポジトリが対象です"
+  status:
+    active: "進行中"
+    done: "完了"
+    due_left: "残り{n}日"
+    due_past: "期限超過"
+    due_today: "本日締切"
+    planned: "計画中"
+  title:
+    finish: "この目標を完了にしますか？"
+    remove: "この目標を削除しますか？"
 todo:
   error:
     workspace_at_work: "Job が作業中のため、整理できません。"

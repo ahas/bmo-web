@@ -7181,14 +7181,14 @@ five seconds.
 - **A screen a unit brings may borrow the TODO panel** under the key `bmo-console-todo-panel` (bmo-ui's
   `docs/console-bundles.md`), drawn in a tab it lends: the panel over one queue's items, with its search, state tabs,
   conditions, row menu, drag, item window, added words and job log. It has no title, collapse, pause or deployment
-  band. Its rows stand under the screen's groups, and those under none under one heading the screen names. A group's
-  heading is one line that stays at the top while its rows scroll: its name, a small bar of the progress the screen
-  handed and that progress as `done/all`, on every state tab and under any search or condition. A heading with
-  no items says so and has no bar; one handed no progress counts its rows with a unit. The panel tells the
-  screen when a line changes its state or group, and under a search or a condition on every read of the board,
-  so that progress is read again. A group folds, the fold and the view kept per queue in the browser, and a
-  search unfolds them all. A drag reorders the queue within one group. The screen's own acts stand at the
-  head, in a group's menu and at the end of a row's menu.
+  band. It heads its rows by the screen's goals as the console's own panel heads the global queue's (「TODO panel」),
+  over the functions the screen hands it for listing, setting, changing, removing and moving them; the console's
+  routes take no part. A heading is one line that stays at the top while its rows scroll: its name, a small bar of
+  the goal's progress and that progress as `done/all`, on every state tab and under any search or condition. A goal
+  with no items says so and has no bar; the heading of the items under no goal counts its rows with a unit. The
+  panel tells the screen when a line changes its state or goal, and under a search or a condition on every read of
+  the board. A goal folds, the fold and the view kept per queue in the browser, and a search unfolds them all. A drag
+  reorders the queue within one goal. The screen's own acts stand at the head and at the end of a row's menu.
   It reads `GET /api/todos?queue=` and `GET /api/todos/rows?queue=`, where an item's group is its `goal` label.
 - **A screen a unit brings may borrow the notices tab** under the key `bmo-console-notices` (bmo-ui's
   `docs/console-bundles.md`): the questions and checks the screen hands it and the held items of its queue
@@ -7242,6 +7242,15 @@ that arrives or changes later is followed by a screen that asks as it draws.
   no other: the board, its lines and its items narrowed to them by the console's server, no turn in the testbed's
   queue and no other item's notes. What they may do on an item stays what their sections open, and they mark the
   checks of their own items done, one or all at once (`POST /api/todos/checks`, 「The side panel」).
+- **The panel's rows stand under goals,** on the global queue and on a lent panel alike; an item under none stands
+  under 미분류 at the foot. The reader's own goals come first, each group those under way, then the planned, then the
+  done ones folded. A goal's heading is one line that stays at the top while its rows scroll: its name, its state and
+  due day, whose it is where not the reader's, a bar of its progress, and a count, `done/all` while the whole list
+  stands and the rows shown under a tab, a search or a condition; unfolded it shows why it stands and its
+  repositories. Folds are kept per queue in the browser and a search unfolds them all. Where the reader may change
+  goals, the panel's head adds one, a heading's menu edits it, sets its state or deletes it, and a row's menu moves
+  its item among the goals of that item's account. A goal set done while items still stand is asked about first, and
+  a deletion is asked about. A drag reorders within one heading. The global queue's panel raises no item.
 - **The global queue's goals are bmo-job's, one list for each account** (bmo-job's `docs/api.md`, 「Goals」). The
   console's server lists, sets, changes, deletes and moves items between them under `/api/todos/goals`, each call
   made for the signed-in person, so a goal is seen by whoever bmo-job lets view it; a project's goals are neither

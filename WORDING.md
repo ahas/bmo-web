@@ -486,7 +486,7 @@
 - a project, the space one undertaking is carried on in → 프로젝트: 프로젝트, 새 프로젝트, 내 프로젝트, 참여 중, 조직 프로젝트;
   its people → 멤버 (멤버 추가, 멤버 제거), a unit joined whole → 참여 조직; what it links → 항목 (항목 연결, 연결 해제), its
   groups → 구역; what it is → 맥락; a goal it holds → 목표: 목표, its states 계획 중, 진행 중, 완료, a heading over its Jobs in
-  the project's TODO tab, those under no goal standing under 미분류; its state changed from the heading's menu →
+  the project's TODO tab and in the global queue's TODO panel alike, those under no goal standing under 미분류; its state changed from the heading's menu →
   `상태 변경: {state}`; how far it has gone → 진척도; its queue's items → Job (above), raised with Job 추가; the agents
   a member keeps for it alone → 에이전트, set by 지정 and taken back by 지정 해제; a role the reader keeps none of there,
   worked by their global agents → 전역, one they keep their own for → 전용. Retiring one → 보관, bringing it back →

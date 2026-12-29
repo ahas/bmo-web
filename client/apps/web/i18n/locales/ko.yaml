@@ -1288,6 +1288,40 @@ screens:
     group_delete: "그룹 내 채팅방은 방 목록으로 돌아갑니다."
     sidebar_reset: "폴더, 그룹, 숨긴 앱, 에이전트 표시가 처음대로 돌아갑니다. 고정된 방은 그대로입니다."
 
+goal:
+  action:
+    move: "목표로 옮기기"
+    new: "목표 추가"
+    new_job: "Job 추가"
+    remove: "목표 삭제"
+    set_state: "상태 변경: {state}"
+  error:
+    failed: "요청을 처리하지 못했습니다"
+    load_failed: "목표를 불러오지 못했습니다"
+  label:
+    all_repositories: "전체 저장소"
+    due: "기한"
+    goal: "목표"
+    none: "미분류"
+    repositories: "저장소"
+    title: "제목"
+    why: "이유"
+  message:
+    due_hint: "목표 완료일"
+    left: "남은 Job {n}건"
+    no_repositories: "저장소 없음"
+    remove_effect: "Job은 삭제되지 않고 미분류로 이동합니다"
+    repositories_hint: "선택하지 않으면 모든 저장소가 대상입니다"
+  status:
+    active: "진행 중"
+    done: "완료"
+    due_left: "{n}일 남음"
+    due_past: "기한 지남"
+    due_today: "오늘 마감"
+    planned: "계획 중"
+  title:
+    finish: "이 목표를 완료로 바꿀까요?"
+    remove: "이 목표를 삭제할까요?"
 todo:
   error:
     workspace_at_work: "Job이 작업 중이라 정리할 수 없습니다."

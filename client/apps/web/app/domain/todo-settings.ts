@@ -126,12 +126,12 @@ function readPanel(): { width: number; collapsed: boolean } {
   }
 }
 
-// Which headings of a queue's panel stand folded, where the reader has said; the rest stand as their lender asks.
+// Which headings of a panel stand folded, where the reader has said; the rest stand as their goal's state asks.
 export function useTodoFolds(queue: string | undefined): { folds: Ref<Record<string, boolean>>; setFold: (group: string, folded: boolean) => void } {
   const key = `${TODO_FOLDS_KEY}.${queue ?? ""}`;
   const folds = useState<Record<string, boolean>>(`bmo-todo-folds.${queue ?? ""}`, () => ({}));
 
-  if (import.meta.client && queue !== undefined) {
+  if (import.meta.client) {
     afterMount(() => {
       folds.value = readFolds(key);
     });

@@ -1277,6 +1277,40 @@ screens:
     folder_delete: "其中的应用将回到默认文件夹。"
     group_delete: "分组内的房间将回到房间列表。"
     sidebar_reset: "文件夹、分组、隐藏的应用和智能体显示将恢复初始状态。固定的房间保持不变。"
+goal:
+  action:
+    move: "移到目标"
+    new: "添加目标"
+    new_job: "添加 Job"
+    remove: "删除目标"
+    set_state: "更改状态：{state}"
+  error:
+    failed: "请求未能处理"
+    load_failed: "无法加载目标"
+  label:
+    all_repositories: "全部仓库"
+    due: "期限"
+    goal: "目标"
+    none: "未分类"
+    repositories: "仓库"
+    title: "标题"
+    why: "原因"
+  message:
+    due_hint: "目标的完成日期"
+    left: "剩余 Job {n} 个"
+    no_repositories: "没有仓库"
+    remove_effect: "Job 不会删除，将移到未分类"
+    repositories_hint: "不选择时适用于全部仓库"
+  status:
+    active: "进行中"
+    done: "已完成"
+    due_left: "还剩 {n} 天"
+    due_past: "已过期"
+    due_today: "今天到期"
+    planned: "计划中"
+  title:
+    finish: "将此目标设为已完成？"
+    remove: "删除此目标？"
 todo:
   error:
     workspace_at_work: "Job 正在工作，无法清理。"

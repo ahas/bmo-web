@@ -368,6 +368,8 @@ export interface TodoWord {
 export interface TodoGoal {
   id: string;
   account: number;
+  // Whose it is, where that is not the reader; empty where the account service says no name.
+  accountName: string | null;
   title: string;
   why: string;
   dueAt: number | null;

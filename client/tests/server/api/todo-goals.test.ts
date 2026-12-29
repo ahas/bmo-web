@@ -37,7 +37,7 @@ describe("the global queue's goals", () => {
   test("the list asks for a member's account alone and holds no scope's goal", async () => {
     asked = [];
 
-    expect((await readTodoGoals(2)).map((one) => one.id)).toEqual(["goal-own"]);
+    expect((await readTodoGoals(2, 2)).map((one) => one.id)).toEqual(["goal-own"]);
     expect(asked.map((one) => one.path)).toEqual(["/goals?account=2"]);
   });
 

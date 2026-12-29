@@ -36,7 +36,9 @@ import {
   faintLines,
   transcriptPieces,
   withAsides,
-  soundsIn
+  soundsIn,
+  soundPieces,
+  endAsides
 } from "../../../apps/web/app/domain/room";
 import { typingWords } from "../../../apps/web/app/domain/presence";
 import { soundName } from "../../../apps/web/app/domain/live-stage";
@@ -1594,5 +1596,45 @@ describe("sounds and lines taken back held inside bubbles", () => {
 
     expect(ids(soundsIn(row!))).toEqual(["1", "3", "5"]);
     expect(row!.after?.map((one) => one.takenBackText ?? null)).toEqual(["dropped", null]);
+  });
+
+  test("a sound placed inside its part's words stays there, never at the foot", () => {
+    const part = said(2, 0, { transcript: "One. Two.", voiceSeconds: 10 });
+    const [row] = placed([part, sound(3, 5, { within: { messageId: "2", at: 5 } })]);
+
+    expect(row!.innerSounds?.map((inner) => inner.item.messageId)).toEqual(["3"]);
+    expect(row!.after).toBeUndefined();
+  });
+
+  const heard = placed([sound(1, 0), taken(2, 0), sound(3, 0), said(4, 0), sound(5, 0), taken(6, 0)]);
+  const asides = withAsides(archivedRows([sound(7, 0), sound(8, 0)], new Map(), imageUrl, avatars, [owner]))[0]!.before!;
+  const inner = (...places: number[]) => places.map((at, index) => ({ at, item: asides[index]! }));
+  const read = (transcript: string, row: Parameters<typeof soundPieces>[1]) =>
+    soundPieces(transcript, row).map((piece) => ("text" in piece ? piece.text : ids(piece.sounds)));
+
+  test("a row's taken back lines are read apart from its sounds at each end", () => {
+    const [row] = heard;
+
+    expect([row!.before, row!.after].map((end) => endAsides(end)).map((end) => [ids(end.sounds), ids(end.takenBack)])).toEqual([
+      [["1", "3"], ["2"]],
+      [["5"], ["6"]]
+    ]);
+  });
+
+  test("words are cut where their sounds were heard, the ends' sounds against the first and last letter", () => {
+    const words = "One two.\n Three.";
+
+    expect(read(words, { ...heard[0]!, innerSounds: inner(4) })).toEqual([["1", "3"], "One ", ["7"], "two.\n Three.", ["5"]]);
+    expect(read(words, { innerSounds: inner(9, 9) })).toEqual(["One two.\n", ["7", "8"], " Three."]);
+  });
+
+  test("a place outside the words or inside a character moves to its boundary", () => {
+    expect(read("One.", { innerSounds: inner(-1, 99) })).toEqual([["7"], "One.", ["8"]]);
+    expect(read("a👩‍🚀b", { innerSounds: inner(2, 4) })).toEqual(["a", ["7", "8"], "👩‍🚀b"]);
+  });
+
+  test("a bubble with no words holds its sounds in one group", () => {
+    expect(read("", { before: heard[0]!.before, after: heard[0]!.after })).toEqual([["1", "3", "5"]]);
+    expect(read("One.", {})).toEqual(["One."]);
   });
 });

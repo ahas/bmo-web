@@ -5,6 +5,7 @@ import { agentNameLabel, agentRowName, bmoLabel, otherAnswererOf, defaultAnswere
 import { agentKey, avatarFor, hueOf, pictureMark } from "./avatars";
 import { failureText } from "bmo-ui/app/domain/errors";
 import { soundName } from "./live-stage";
+import { graphemes } from "./word-fill";
 import { whoKey } from "./presence";
 import { dayKey, formatDay } from "bmo-ui/app/domain/time";
 import { roomMissing } from "./room-move";
@@ -500,6 +501,48 @@ export function transcriptPieces(transcript: string, inner: readonly InnerSound[
   const rest = transcript.slice(from).trim();
 
   if (rest !== "") pieces.push({ text: rest, sounds: [] });
+
+  return pieces;
+}
+
+// What one end of a row's bubble holds, each kind drawn its own way.
+export interface EndAsides {
+  sounds: FeedItem[];
+  takenBack: FeedItem[];
+}
+
+export function endAsides(rows: readonly FeedItem[] = []): EndAsides {
+  return { sounds: rows.filter((row) => row.sounds !== undefined), takenBack: rows.filter((row) => row.takenBack === true) };
+}
+
+export type SoundPiece = { text: string } | { sounds: FeedItem[] };
+
+// A row's transcript and all its sounds in reading order. The texts join back to the transcript untouched, and a
+// place inside a character moves ahead of it.
+export function soundPieces(transcript: string, row: Pick<FeedItem, "before" | "innerSounds" | "after">): SoundPiece[] {
+  const characters = graphemes.segment(transcript);
+  const placed = [
+    ...endAsides(row.before).sounds.map((item) => ({ at: 0, item })),
+    ...(row.innerSounds ?? []).map(({ at, item }) => ({ at: characters.containing(Math.max(at, 0))?.index ?? transcript.length, item })),
+    ...endAsides(row.after).sounds.map((item) => ({ at: transcript.length, item }))
+  ];
+  const pieces: SoundPiece[] = [];
+  let from = 0;
+
+  for (const { at, item } of placed) {
+    const last = pieces.at(-1);
+
+    if (at === from && last !== undefined && "sounds" in last) {
+      last.sounds.push(item);
+      continue;
+    }
+
+    if (at > from) pieces.push({ text: transcript.slice(from, at) });
+    pieces.push({ sounds: [item] });
+    from = at;
+  }
+
+  if (from < transcript.length) pieces.push({ text: transcript.slice(from) });
 
   return pieces;
 }
@@ -1719,6 +1762,7 @@ function hostOf(aside: FeedItem, earlier: readonly FeedItem[], later: readonly F
   const gapBefore = previous === undefined ? Infinity : aside.sentAt - previous.sentAt - (previous.voiceSeconds ?? 0);
   const gapAfter = next === undefined ? Infinity : next.sentAt - aside.sentAt;
 
+  // A temporary place for a sound heard during speech, until the receiver gives it a `within`.
   if (previous?.voiceSeconds !== undefined && gapBefore <= 0) return { host: previous, end: "after" };
   if (next !== undefined && next === later[0] && gapAfter <= RUN_JOIN_SECONDS) return { host: next, end: "before" };
   if (next !== undefined && gapAfter <= gapBefore) return { host: next, end: "before" };

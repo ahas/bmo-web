@@ -5,7 +5,7 @@ import type { WordMark } from "#shared/word-marks";
 
 type Span = { from: number; to: number } | null;
 
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+export const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const LETTER = /[\p{L}\p{N}]/u;
 
 // Where the word stands with nothing but marks and spaces between it and the cursor.

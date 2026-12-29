@@ -264,7 +264,10 @@
                              as a quote with the words put on it (docs/web.md, the room screen's section on quoting
                              passages). -->
                         <template v-if="quoted !== null">
-                          <MessageText v-if="quoted.words !== ''" :text="quoted.words" :chat-id="props.chatId" :message-id="archivedId" class="mb-2" />
+                          <MessageText v-if="quoted.words !== ''" :text="quoted.words" :chat-id="props.chatId" :message-id="archivedId" class="mb-2">
+                            <template v-if="typed && ends.before.sounds.length > 0" #lead><RoomSoundChips v-bind="chips" :sounds="ends.before.sounds" v-on="chipActs" /></template>
+                            <template v-if="typed && ends.after.sounds.length > 0" #trail><RoomSoundChips v-bind="chips" :sounds="ends.after.sounds" v-on="chipActs" /></template>
+                          </MessageText>
                           <RoomQuote
                             v-for="group in readQuotes"
                             :key="group.messageId"
@@ -682,7 +685,7 @@ const worded = computed<boolean>(() => !placed.value && (props.item.shownText !=
 const ends = computed(() => ({ before: endAsides(props.item.before), after: endAsides(props.item.after) }));
 const takenBack = computed<boolean>(() => ends.value.before.takenBack.length > 0 || ends.value.after.takenBack.length > 0);
 // Whether the row's words are typed text, whose two ends take the chips.
-const typed = computed<boolean>(() => worded.value && quoted.value === null && props.item.shownText !== "" && !props.item.look.markdown);
+const typed = computed<boolean>(() => worded.value && transcript.value === null && (quoted.value === null ? props.item.shownText !== "" && !props.item.look.markdown : quoted.value.words !== ""));
 // The end sounds neither a transcript nor typed words take.
 const loose = computed<FeedItem[]>(() => (transcript.value !== null || typed.value ? [] : [...ends.value.before.sounds, ...ends.value.after.sounds]));
 const sounded = computed<boolean>(() => soundsIn(props.item).length > 0);

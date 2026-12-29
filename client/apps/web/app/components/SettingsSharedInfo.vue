@@ -2,7 +2,7 @@
   <!-- The shared information section (docs/web.md, 「Settings」): what the reader's organisation may know of them, the
        shared memories about them in their home unit's org memory, one row each with its delete, and the form one add
        opens. A reader who stands in no unit is told so. -->
-  <EmptyState v-if="view !== null && view.unit === null" :text="$t('org_memory.label.shared_mine_no_unit')" />
+  <BodyLine v-if="view !== null && view.unit === null"><EmptyState :text="$t('org_memory.label.shared_mine_no_unit')" /></BodyLine>
   <SettingsGroup v-else>
     <template #aside>
       <UButton color="neutral" variant="outline" icon="i-material-symbols-add" :label="$t('org_memory.action.add_info')" :disabled="view === null || working !== ''" @click="adding = true" />

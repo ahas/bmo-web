@@ -16,11 +16,11 @@
       <UButton color="neutral" variant="subtle" icon="i-material-symbols-refresh" :label="$t('common.action.refresh')" :loading="refreshingUnits" @click="refreshUnitsNow" />
     </div>
 
-    <EmptyState v-else-if="units.length === 0" :text="$t('org_memory.label.no_units')" />
+    <BodyLine v-else-if="units.length === 0"><EmptyState :text="$t('org_memory.label.no_units')" /></BodyLine>
 
     <template v-else>
       <!-- The unit is the node chosen in the organisation tree; one whose memory the reader does not write says so. -->
-      <EmptyState v-if="unit === 0" :text="$t('org_memory.label.choose_unit')" />
+      <BodyLine v-if="unit === 0"><EmptyState :text="$t('org_memory.label.choose_unit')" /></BodyLine>
 
       <BrainLayersGroup v-else-if="part === 'layers'" :unit="unit" />
 

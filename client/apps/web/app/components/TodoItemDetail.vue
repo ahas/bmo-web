@@ -42,9 +42,9 @@
               <div class="min-w-0 grow basis-1/2 self-center">
                 <TranslatedText :text="openedItem?.title ?? ''">
                   <template #default="{ text }">
-                    <div class="flex min-w-0 items-baseline gap-2">
-                      <span class="shrink-0 text-sm tabular-nums text-muted">#{{ openedItem?.id }}</span>
-                      <h2 class="min-w-0 flex-1 text-xl font-semibold break-words text-highlighted">{{ text }}</h2>
+                    <div class="min-w-0">
+                      <span class="me-2 text-sm tabular-nums text-muted">#{{ openedItem?.id }}</span>
+                      <h2 class="inline text-xl font-semibold break-words text-highlighted">{{ text }}</h2>
                     </div>
                   </template>
                 </TranslatedText>

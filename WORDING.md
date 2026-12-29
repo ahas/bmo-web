@@ -612,6 +612,9 @@
   different kinds. The settings dialog keeps the same rule: the account's own settings → 계정; the email's
   verification, the second factor and the devices signed in → 인증; the sign-ins tried → 로그인 기록; the shared
   memories about the reader → 조직에 공유한 내 정보. Never 현황, 묶음 or 그룹 for a branch, nor 탭 for a page.
+- the platform administrator's tab of options for developing the deployment → 개발자 옵션; the watch for work past its
+  time → 초과 감시; the time a kind of work is meant to take → 기준 시간: 종류별 기준 시간, 저장소별 기준 시간; the stage
+  of a job → Job 단계. Never 제한 시간 or 상한 for 기준 시간, since passing it stops nothing.
 - the chart page's sections → 조직 구성, where units are added, renamed, moved and deleted (하위 조직 추가, 이름 변경,
   이동, 영구 삭제), and 조직 정보, the unit chosen with its heads and people; a unit whose own heads may edit the units under
   it → 하위 조직 편집 허용, the switch its parent's head or the administrator holds, marked 편집 허용 where the reader
@@ -1437,6 +1440,8 @@
 - the supply page's section of those services → 듣기·목소리; one with none chosen → 기본값 사용, a chosen one since deleted → 삭제된 등록; trying one before saving → 시험.
 - the live talk's two waits → 말 끝 대기 (end of speech) and 덜 끝난 말 대기 (unfinished speech), in 초.
 - `{n}명 읽음` (a sent message's mark) → Read by {n} / {n}人が既読 / {n} 人已读.
+- 개발자 옵션 → Developer options / 開発者オプション / 开发者选项; 초과 감시 → Overrun watch / 超過の監視 / 超时监视; 기준 시간 →
+  target time / 基準時間 / 基准时间.
 
 ## Banned terms
 

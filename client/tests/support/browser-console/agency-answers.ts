@@ -472,7 +472,12 @@ export const agencySettings: Record<string, unknown> = {
   downgradeReturn: null,
   deepseekCardSecret: null,
   deepseekLoginSecret: null,
-  ...Object.fromEntries(Object.entries(FIGURE_SETTINGS).map(([field, { byDefault }]) => [field, byDefault]))
+  ...Object.fromEntries(Object.entries(FIGURE_SETTINGS).map(([field, { byDefault }]) => [field, byDefault])),
+  overrunWatch: false,
+  overrunLimits: [
+    { kind: "test", defaultMinutes: 15, minutes: null, repositories: {} },
+    { kind: "stage", defaultMinutes: 40, minutes: 60, repositories: { "repo-b": 90 } }
+  ]
 };
 export const entries = new Map<string, Record<string, unknown>>([
   ["entry-a", catalogueEntry("entry-a", "engine-a", "model-a")],

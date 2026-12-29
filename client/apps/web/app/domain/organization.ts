@@ -377,6 +377,7 @@ export const ORGANIZATION_TABS: readonly OrganizationTab[] = [
   { value: "operations", label: "agents.title.deploy", page: "operations", icon: "i-material-symbols-rocket-launch-outline", opens: platformNodeOnlyOpens, keys: [], wide: false, props: { part: "deploy" }, load: operations, links: { platform: operations } },
   { value: "job-notices", label: "agents.title.job_notices", page: "operations", icon: "i-material-symbols-timer-outline", opens: platformNodeOnlyOpens, keys: [], wide: false, props: { part: "job" }, load: operations, links: { platform: operations } },
   { value: "notice-kinds", label: "agents.title.notices", page: "operations", icon: "i-material-symbols-notifications-outline", opens: platformNodeOnlyOpens, keys: [], wide: false, props: { part: "kinds" }, load: operations, links: { platform: operations } },
+  { value: "developer-options", label: "agents.title.developer_options", page: "operations", icon: "i-material-symbols-code-blocks-outline", opens: platformNodeOnlyOpens, keys: [], wide: false, props: { part: "developer" }, load: operations, links: { platform: operations } },
 ];
 
 // Where a section that once stood here as a tab stands now, by the key its tab had, so a link made before it moved

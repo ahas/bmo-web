@@ -3182,6 +3182,7 @@ secrets:
     unreachable: 无法连接到账号服务。
 agents:
   action:
+    overrun_repository_delete: "删除{name}"
     peak_add: "添加自动休息时间"
     provider_address_add: "添加地址"
     provider_address_remove: "删除地址 {number}"
@@ -3228,6 +3229,8 @@ agents:
     search_depth: 搜索深度
     vitals: 智能体指标
   error:
+    overrun_settings_read_failed: "无法加载开发者选项。"
+    overrun_minutes_refused: "请输入不小于 1 的整数，且每个仓库只登记一次。"
     research_supervisor_read_failed: 无法读取研究主管。
     memory_reviewer_read_failed: "无法读取记忆审核设置。"
     output_language_read_failed: "无法读取输出语言设置。"
@@ -3338,6 +3341,18 @@ agents:
     notice_setting_refused: 请输入不小于最小值的整数。
     workspace_failed: "无法保存工作区。"
   label:
+    overrun_watch: "超时监视"
+    overrun_watch_note: "超过基准时间时警告主管。超时也不会停止。"
+    overrun_default: "默认 {n} 分钟"
+    overrun_repository_none: "没有按仓库的时间"
+    overrun_repository: "仓库"
+    overrun_kind: "类型"
+    overrun_time: "时间"
+    overrun_kind_merge_check: "合并检查"
+    overrun_kind_build: "构建"
+    overrun_kind_test: "测试"
+    overrun_kind_stage: "Job 阶段"
+    overrun_kind_deploy: "部署"
     research_supervisor: 研究主管
     memory_reviewer: "记忆审核"
     reviewer: "审核智能体"
@@ -3788,6 +3803,7 @@ agents:
     registry_name: 小写字母、数字、连字符
     token_path: 令牌文件的绝对路径
   status:
+    overrun_settings_loading: "正在加载开发者选项…"
     research_supervisor_loading: 正在加载研究主管
     memory_reviewer_loading: "正在加载记忆审核设置"
     reviewer_unknown_agent: "找不到该智能体，审核已暂停。"
@@ -3884,6 +3900,10 @@ agents:
     deploy_flush_loading: 正在加载批量部署间隔…
     notice_settings_loading: 正在加载 Job 通知设置…
   title:
+    developer_options: "开发者选项"
+    overrun_repository_add: "添加仓库时间"
+    overrun_kind_times: "按类型的基准时间"
+    overrun_repository_times: "按仓库的基准时间"
     output_language: "输出语言"
     peak_add: "添加自动休息时间"
     peak_edit: "编辑自动休息时间"

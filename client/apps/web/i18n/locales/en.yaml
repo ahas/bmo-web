@@ -3170,6 +3170,7 @@ secrets:
     unreachable: "Couldn't reach the account service."
 agents:
   action:
+    overrun_repository_delete: "Delete {name}"
     peak_add: "Add automatic rest hours"
     provider_address_add: "Add address"
     provider_address_remove: "Remove address {number}"
@@ -3216,6 +3217,8 @@ agents:
     search_depth: Search depth
     vitals: Agent metrics
   error:
+    overrun_settings_read_failed: "Couldn't load the developer options."
+    overrun_minutes_refused: "Enter a whole number of at least 1, and name each repository once."
     research_supervisor_read_failed: "Couldn't read the research supervisor."
     memory_reviewer_read_failed: "Couldn't read the memory review setting."
     output_language_read_failed: "Couldn't load the output language settings."
@@ -3326,6 +3329,18 @@ agents:
     notice_setting_refused: Enter a whole number at or above the minimum.
     workspace_failed: "The workspace could not be saved."
   label:
+    overrun_watch: "Overrun watch"
+    overrun_watch_note: "Warns the supervisor past the target time. Nothing is stopped."
+    overrun_default: "Default {n} min"
+    overrun_repository_none: "No repository times"
+    overrun_repository: "Repository"
+    overrun_kind: "Kind"
+    overrun_time: "Time"
+    overrun_kind_merge_check: "Merge check"
+    overrun_kind_build: "Build"
+    overrun_kind_test: "Test"
+    overrun_kind_stage: "Job stage"
+    overrun_kind_deploy: "Deployment"
     research_supervisor: Research supervisor
     memory_reviewer: "Memory review"
     reviewer: "Reviewing agent"
@@ -3774,6 +3789,7 @@ agents:
     registry_name: "Lowercase letters, digits, hyphens"
     token_path: Absolute path of the token file
   status:
+    overrun_settings_loading: "Loading developer options…"
     research_supervisor_loading: Loading the research supervisor
     memory_reviewer_loading: "Loading the memory review setting"
     reviewer_unknown_agent: "The review is paused: the agent can't be found."
@@ -3870,6 +3886,10 @@ agents:
     deploy_flush_loading: Loading batch deploy interval…
     notice_settings_loading: Loading job notice settings…
   title:
+    developer_options: "Developer options"
+    overrun_repository_add: "Add a repository time"
+    overrun_kind_times: "Target times by kind"
+    overrun_repository_times: "Target times by repository"
     output_language: "Output language"
     peak_add: "Add automatic rest hours"
     peak_edit: "Edit automatic rest hours"

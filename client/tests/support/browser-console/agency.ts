@@ -521,6 +521,19 @@ export const agencyUnit: UnitAnswer = async (path, request) => {
 
     if (refused) return Response.json({ code: "bad-request", error: `${refused[0]} is refused`, field: refused[0] }, { status: 400 });
 
+    const limits = body.overrunLimits as { kind: string; minutes: number | null; repositories: Record<string, number> }[] | undefined;
+    const minutes = (limits ?? []).flatMap((limit) => [limit.minutes, ...Object.values(limit.repositories)]);
+
+    if (minutes.some((one) => one !== null && !(Number.isSafeInteger(one) && one >= 1))) {
+      return Response.json({ code: "bad-request", error: "overrunLimits is refused", field: "overrunLimits" }, { status: 400 });
+    }
+    if (limits) {
+      body.overrunLimits = (agencySettings.overrunLimits as { kind: string; defaultMinutes: number }[]).map(({ kind, defaultMinutes }) => ({
+        defaultMinutes,
+        ...(limits.find((limit) => limit.kind === kind) ?? { kind, minutes: null, repositories: {} })
+      }));
+    }
+
     for (const [field, value] of Object.entries(body)) {
       agencySettings[field] = value === null && field in FIGURE_SETTINGS ? FIGURE_SETTINGS[field]!.byDefault : value;
     }

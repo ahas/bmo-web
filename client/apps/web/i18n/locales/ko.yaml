@@ -3178,6 +3178,7 @@ secrets:
     unreachable: 계정 서비스에 연결되지 않았습니다.
 agents:
   action:
+    overrun_repository_delete: "{name} 삭제"
     peak_add: "자동 휴식 시간 추가"
     provider_address_add: "주소 추가"
     provider_address_remove: "{number}번 주소 삭제"
@@ -3224,6 +3225,8 @@ agents:
     search_depth: 검색 깊이
     vitals: 에이전트 지표
   error:
+    overrun_settings_read_failed: "개발자 옵션을 불러오지 못했습니다."
+    overrun_minutes_refused: "1 이상의 정수를 입력하고, 같은 저장소는 한 번만 등록하세요."
     research_supervisor_read_failed: 리서치 감독관을 읽지 못했습니다.
     memory_reviewer_read_failed: "기억 검수 설정을 불러오지 못했습니다."
     output_language_read_failed: "출력 언어 설정을 불러오지 못했습니다."
@@ -3334,6 +3337,18 @@ agents:
     notice_setting_refused: 최솟값 이상의 정수로 입력해 주세요.
     workspace_failed: "워크스페이스를 저장하지 못했습니다."
   label:
+    overrun_watch: "초과 감시"
+    overrun_watch_note: "기준 시간을 넘으면 감독관에게 경고. 넘어도 멈추지 않음."
+    overrun_default: "기본 {n}분"
+    overrun_repository_none: "저장소별 시간 없음"
+    overrun_repository: "저장소"
+    overrun_kind: "종류"
+    overrun_time: "시간"
+    overrun_kind_merge_check: "병합 검사"
+    overrun_kind_build: "빌드"
+    overrun_kind_test: "테스트"
+    overrun_kind_stage: "Job 단계"
+    overrun_kind_deploy: "배포"
     research_supervisor: 리서치 감독관
     memory_reviewer: "기억 검수"
     reviewer: "검수 에이전트"
@@ -3780,6 +3795,7 @@ agents:
     registry_name: 영문 소문자·숫자·하이픈
     token_path: 토큰 파일의 절대 경로
   status:
+    overrun_settings_loading: "개발자 옵션 불러오는 중…"
     research_supervisor_loading: 리서치 감독관을 불러오는 중
     memory_reviewer_loading: "기억 검수 설정을 불러오는 중"
     reviewer_unknown_agent: "에이전트를 찾을 수 없어 검수가 일시 중지되었습니다."
@@ -3876,6 +3892,10 @@ agents:
     deploy_flush_loading: 일괄 배포 주기 불러오는 중…
     notice_settings_loading: Job 알림 설정 불러오는 중…
   title:
+    developer_options: "개발자 옵션"
+    overrun_repository_add: "저장소별 시간 추가"
+    overrun_kind_times: "종류별 기준 시간"
+    overrun_repository_times: "저장소별 기준 시간"
     output_language: "출력 언어"
     peak_add: "자동 휴식 시간 추가"
     peak_edit: "자동 휴식 시간 수정"

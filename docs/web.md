@@ -9292,7 +9292,7 @@ provider and model, or off — with why the review is paused under it.
   `supply-usage`, `apps`, `app-requests`, `console-apps`, `plugin-indexes`, `storage`, `mail-servers`,
   `system-mail`, `security`, `secrets`, `signup-supervisors`, `declarations`, `agent-rules`, `supervisor-permissions`,
   `roles`, `supplied-roles`, `own-roles`, `memory-reviewer`, `base-prompts`, `model-providers`, `supply-policy`, `personal-apps`,
-  `memory-writers`, `secret-kinds`, `operations`, `job-notices` and `notice-kinds`, 조직 구성 being the node's own address. A page's key —
+  `memory-writers`, `secret-kinds`, `operations`, `job-notices`, `notice-kinds` and `developer-options`, 조직 구성 being the node's own address. A page's key —
   `organization`, `supply`, `mail`, `credentials`, `agent-policies` and `use-policies` among them — opens the page's first tab. A shared link opens the
   same tab, moving between pages and tabs is a step of the history and keeps the node chosen, and a key naming nothing
   the reader may open there opens the first tab they may. A tab stays as the node changes where the new node holds it,
@@ -10934,9 +10934,9 @@ a row shows of a key is the secret's name, and of a login the path it is reached
 #### 배포·알림
 
 - **A page of its own at 전체, the platform's operations apart from its supply:** how often the agency puts the
-  waiting commits live and how it tells of the queue, in three tabs: 배포 (the flush, the delayed deploy's notice and
-  the failed log's lines), Job 알림 (the queue's other spans and sizes) and 알림 (the owner's switches). It stands at no
-  other node.
+  waiting commits live and how it tells of the queue, in four tabs: 배포 (the flush, the delayed deploy's notice and
+  the failed log's lines), Job 알림 (the queue's other spans and sizes), 알림 (the owner's switches) and 개발자 옵션 (the
+  overrun watch). It stands at no other node.
 - **The deployment's rest stands as a band at the page's head** while it rests: the whole deployment resting while the
   platform's own Claude logins are at their usage limit or the service is down (the agency's `docs/api.md`,
   「accounts, rest and usage」). The band holds a recharging battery in the warning tone, `휴식 중 · {until}까지`, the
@@ -10992,6 +10992,12 @@ a row shows of a key is the secret's name, and of a login the path it is reached
   they are first read the group stands a skeleton row, and a failed read stands its reason with 새로고침. The
   console's `GET /api/notice-switches` and `PUT /api/notice-switches/{kind}`, `kind` `restart` or `rest` and the body
   `on`, the administrator's alone, read both and set one, answering both.
+- **개발자 옵션** — the overrun watch (the agency's `docs/api.md`, 「settings」, `overrunWatch` and `overrunLimits`):
+  its switch, off by default; one box of minutes for each kind the agency answers, the agency's default as its
+  placeholder, emptied to return to it; and the minutes a repository has of its own for a kind, added in a dialog,
+  changed in their box and deleted by their row. A kind the pack has no name for shows as the agency names it. The
+  console's `GET` and `PUT /api/overrun-settings`, the administrator's alone, read the settings and change one figure
+  or the switch, writing a changed figure into the list the agency holds.
 - Every change here takes effect as it is made, as everything on this screen does.
 
 #### 보안

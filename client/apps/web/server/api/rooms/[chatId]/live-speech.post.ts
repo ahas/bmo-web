@@ -10,7 +10,7 @@ import { exactMessage, receiverRoute } from "../../../utils/receiver";
 import { requireWritableRoom } from "../../../utils/room-reach";
 
 // A person who pressed the button is waiting.
-const WORDS_WAIT_MS = 10_000;
+const WORDS_WAIT_MS = 22_000;
 
 // The answer the supervisor's own round gave to a handed turn, said in the talk's voice (docs/web.md, 「Live talk」): one
 // message of the room, and only one of the agent the talk is held with, never a line it took back.

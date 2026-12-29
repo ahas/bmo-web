@@ -4584,7 +4584,7 @@ Four bounds keep it from growing forever.
   socket」). `since` is when the talk was switched on and `at` where its sound starts in all the talk's.
 - **`POST /api/rooms/{chatId}/live-speech`** says one message of that agent's in the talk's voice, a sentence a
   request, all under one `passage` of that playback. The words and their language are the receiver's
-  (`POST /rooms/{roomId}/messages/{messageId}/spoken-words`, waited for up to 10 seconds); where it refuses or
+  (`POST /rooms/{roomId}/messages/{messageId}/spoken-words`, waited for up to 22 seconds); where it refuses or
   answers none, the message's own words are read, and the console holds no reading rule of its own. A sentence
   with no letter or digit is not asked for, one the engine answers 400 or `spoken-needed` is left out, and where
   nothing sounded the `failed` carries that refusal's code.

@@ -5719,7 +5719,7 @@ side:
     close: "パネルを閉じる"
     open_new: "新しいタブで開く"
     copy_address: "アドレスをコピー"
-    back: "戻る"
+    close_artifact: "アーティファクトを閉じる"
     check_done: "確認済み"
     check_done_all: "すべて確認済み"
     reply: "返信"

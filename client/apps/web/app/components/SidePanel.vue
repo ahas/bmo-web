@@ -102,10 +102,10 @@
     <!-- A tab once opened stays built behind the others, so going back to it draws what it held at once and its own
          polling keeps it current, instead of reading the whole board again on every switch. -->
     <!-- Lent tabs stand in place of the console's own while the screen that lent them stands; the one that reads
-         shares shows a share page a link opened over its own list, with a way back to it. -->
+         shares shows the place's open document over its own list, which closing the document brings back. -->
     <!-- In the drawer the head stands in the first frame and the body a frame later, so the slide starts at the press. -->
     <AfterFirstFrame>
-      <ArtifactPanel v-if="lent !== null && lentShown?.shares && sharing" back @back="sharing = false" />
+      <ArtifactPanel v-if="lent !== null && lentShown?.shares && share !== null" :seen="seen" />
       <div v-else-if="lent !== null" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <KeepAlive>
           <component :is="lentShown.component" v-if="lentShown" :key="`lent-${lentShown.value}`" v-bind="lentShown.props ?? {}" />
@@ -114,7 +114,7 @@
       <KeepAlive v-else>
         <NoticePanel v-if="tab === 'notices'" key="notices" :place="props.place" @opened="emit('close')" />
         <TodoPanel v-else-if="tab === 'todo'" key="todo" :place="props.place" in-tab @close="emit('close')" />
-        <ArtifactPanel v-else key="artifacts" />
+        <ArtifactPanel v-else key="artifacts" :seen="seen" />
       </KeepAlive>
       <!-- Lent tabs with no panel built leave nothing to read the address, so one standing no board opens its item window. -->
       <div v-if="itemUnread" class="hidden">
@@ -125,10 +125,11 @@
 </template>
 
 <script setup lang="ts">
+import { useNarrow } from "bmo-ui/app/domain/screen";
 import { TAB_ROW_UI } from "bmo-ui/app/domain/tabs";
 import { todoOfQuery } from "#shared/paths";
 import { COUNT_BADGE } from "~/domain/numbers";
-import { SIDE_PLACE, sideStandsWide, useLentActions, useLentSharing, useLentTab, useLentTabs } from "~/domain/side-lend";
+import { SIDE_PLACE, sideStandsWide, useLentActions, useLentTab, useLentTabs } from "~/domain/side-lend";
 import { useOwnerNotices, useSideShare, useSideTab, type SideTab } from "~/domain/side-panel";
 import { lentPanelMounted } from "~/domain/todo-lend";
 import { ARTIFACT_PANEL_MIN_WIDTH, useArtifactPanelWidth, useTodoPanelLayout } from "~/domain/todo-settings";
@@ -150,7 +151,6 @@ const { width: artifactWidth, max: artifactMax, setWidth: setArtifactWidth } = u
 const lent = useLentTabs();
 const lentTab = useLentTab();
 const acts = useLentActions();
-const sharing = useLentSharing();
 const lentShown = computed(() => lent.value?.find((one) => one.value === lentTab.value) ?? null);
 const route = useRoute();
 // Whether the address asks for an item no panel built in this copy of the panel would open.
@@ -167,8 +167,13 @@ const shownTab = computed<string>({
 
 const share = useSideShare();
 const wide = computed(() =>
-  sideStandsWide({ lent: lent.value !== null, tab: tab.value, shares: lentShown.value?.shares === true, opened: share.value !== null, sharing: sharing.value })
+  sideStandsWide({ lent: lent.value !== null, tab: tab.value, shares: lentShown.value?.shares === true, opened: share.value !== null })
 );
+
+// Both copies of the panel are built whatever the width, so a document loads only in the one the reader can see.
+const asideShown = useNarrow("(min-width: 1280px)");
+const drawerOpen = useState<boolean>("todo-open", () => false);
+const seen = computed(() => (props.place === "aside" ? asideShown.value && !collapsed.value : drawerOpen.value));
 
 // The width the panel stands at: the artifacts tab's own, or the one the notices and TODO share.
 const shownWidth = computed(() => (wide.value ? artifactWidth.value : width.value));

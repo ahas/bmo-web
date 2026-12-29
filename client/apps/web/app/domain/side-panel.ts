@@ -14,7 +14,7 @@ import {
   standAt,
   standEmpty
 } from "~/domain/side-documents";
-import { shareInLent, useLentTabs } from "~/domain/side-lend";
+import { useLentTabs } from "~/domain/side-lend";
 import { useSignedLogin } from "~/domain/signed-login";
 import { useSourceNotices, type NoticeSource } from "~/domain/source-notices";
 import { useSystemNotices, type SystemNotice } from "~/domain/system-notices";
@@ -244,7 +244,6 @@ export function useSideOpener(reveal: () => void): void {
 
   const open: SideOpener = (href, title) => {
     openSideDocument(href, title);
-    shareInLent();
     reveal();
   };
 

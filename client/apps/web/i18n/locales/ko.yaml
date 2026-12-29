@@ -5713,7 +5713,7 @@ side:
     close: "패널 닫기"
     open_new: "새 탭에서 열기"
     copy_address: "주소 복사"
-    back: "뒤로"
+    close_artifact: "아티팩트 닫기"
     check_done: "확인 완료"
     check_done_all: "모두 확인 완료"
     reply: "답하기"

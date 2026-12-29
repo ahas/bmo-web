@@ -6843,6 +6843,7 @@ five seconds.
     and the new room's screen sends on what had not been answered.
   - The files attached in the box, the secrets put in it and the message it answers stand in the new room's box. A
     recording under way does not.
+  - The document open in the side panel becomes the new room's, unless that already holds one.
   - The saved copy under the old number is let go of rather than moved.
   - Each is let go of under the old number only once it is kept under the new one, so moving it twice loses nothing
     and doubles nothing, and a move that could not be made leaves the screen where it was, to go at the next read
@@ -7091,8 +7092,9 @@ five seconds.
 - **The panel beside the page holds three tabs:** notices, TODO and artifacts, over the same width, folding and drawer the
   TODO panel had, in the administrator's shell and a member's alike. Beside the page from 1280 pixels; below that it is the drawer the title bar's one panel button opens,
   counting what waits. While something inside the drawer is fullscreen, it stays drawn even in a window of 1280
-  pixels or more. **The chosen tab is kept:** the panel opens on the tab as the reader last left it, the drawer's
-  button and a reloaded browser alike, and it is TODO until another is chosen. Folded beside the page, it
+  pixels or more. **The chosen tab is kept:** the panel opens on the notices or TODO tab as the reader last left it,
+  the drawer's button and a reloaded browser alike, and it is TODO until another is chosen; whether it stands on the
+  artifacts tab is kept with each place (below). Folded beside the page, it
   is a strip of the three tabs as icons, the notices one counting what waits; a press opens the panel on that tab.
   Nothing of the panel stands in the title bar beside the page.
 - **A tab once opened stays built behind the others, and the folded panel stays built behind its strip,** so a
@@ -7146,7 +7148,12 @@ five seconds.
 - **The artifacts tab shows a share page:** a press on a link to a console share page, `<base>/<bundle>/share/<key>`,
   opens it in this tab, the folded panel unfolded and the drawer opened for it on a narrow screen. A share page lets
   the console alone frame it (`frame-ancestors 'self'`), as an embedded page does. Its head loads that page again,
-  leaving the rest of the console as it stands, copies the page's address and opens the page in a new tab.
+  leaving the rest of the console as it stands, copies the page's address, opens the page in a new tab and closes it.
+- **Each place keeps its own open document.** A place is a login at a console path, so every room and every address a
+  screen stands at is one. A place shows the document last opened in it, or none, and whether it stood on that
+  document; both are kept in the browser, for 100 places, so a return and a reload show them again. The empty
+  artifacts tab, chosen by hand or left by closing a document, stands only until the reader goes to another place.
+- **A document loads once the panel it is in can be seen:** beside the page unfolded, or with the drawer open.
 - **A link marked `data-opens-side` to an address of the console opens in this tab the same way,** its page framed
   bare with `embed=1` (「A room embedded」), while the head copies and opens the plain address; the mark's value,
   where it has one, is the panel's title. So does an address
@@ -7160,7 +7167,8 @@ five seconds.
   `docs/console-bundles.md`): while it stands, its tabs take the place of the three, on the head, the folded strip
   and in the drawer alike, each with its label, icon and count, and go when it does. The acts the screen lends with
   them stand as icon buttons at the right end of the head's tab row, beside the panel's closing button. The one marked as reading shares
-  shows a share page a link opened over its own list, with a way back to it, in place of the artifacts tab. The lent
+  shows the place's open document over its own list, which closing the document brings back, in place of the
+  artifacts tab; a place standing on its document shows that tab. The lent
   tab each screen last chose is kept per screen in the browser, so a reload or a move to another screen and back opens
   it on that tab, and on its first tab where that one is no longer lent. The screen may choose a tab, which unfolds
   the panel or opens the drawer, and in the administrator's shell open the place the questions are answered in. An

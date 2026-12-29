@@ -4,10 +4,7 @@
   <div class="flex min-h-0 flex-1 flex-col">
     <p v-if="share === null" class="p-4 text-sm text-muted">{{ $t("side.status.no_artifact") }}</p>
     <template v-else>
-      <div class="flex h-10 shrink-0 items-center gap-1 border-b border-default pe-2" :class="props.back ? 'ps-1' : 'ps-4'">
-        <UTooltip v-if="props.back" :text="$t('side.action.back')">
-          <UButton icon="i-material-symbols-arrow-back" color="neutral" variant="ghost" size="sm" :aria-label="$t('side.action.back')" @click="emit('back')" />
-        </UTooltip>
+      <div class="flex h-10 shrink-0 items-center gap-1 border-b border-default ps-4 pe-2">
         <span class="min-w-0 flex-1 truncate text-sm text-highlighted">{{ share.title }}</span>
         <UTooltip :text="$t('common.action.refresh')">
           <UButton
@@ -41,8 +38,18 @@
             :aria-label="$t('side.action.open_new')"
           />
         </UTooltip>
+        <UTooltip :text="$t('side.action.close_artifact')">
+          <UButton
+            icon="i-material-symbols-tab-close-outline"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            :aria-label="$t('side.action.close_artifact')"
+            @click="closeSideDocument"
+          />
+        </UTooltip>
       </div>
-      <iframe :key="`${share.href} ${reloads}`" :src="framed" :title="share.title" class="min-h-0 w-full flex-1 border-0" />
+      <iframe v-if="loaded" :key="`${share.href} ${reloads}`" :src="framed" :title="share.title" class="min-h-0 w-full flex-1 border-0" />
     </template>
   </div>
 </template>
@@ -51,17 +58,26 @@
 import { useIsland } from "bmo-ui/app/domain/island";
 
 import { copyText } from "~/domain/copy";
+import { closeSideDocument } from "~/domain/side-lend";
 import { SHARE_LEAVES_SIDE, framedInSide, useSideShare } from "~/domain/side-panel";
 
-// `back` gives the head a way back, for a share read over the list of the lent tab it was opened from.
-const props = defineProps<{ back?: boolean }>();
-const emit = defineEmits<{ back: [] }>();
+// Whether the reader can see the panel this stands in.
+const props = defineProps<{ seen: boolean }>();
 
 const share = useSideShare();
 const { t } = useI18n();
 const island = useIsland(t);
 const base = useRuntimeConfig().app.baseURL;
 const framed = computed(() => (share.value === null ? undefined : framedInSide(share.value.href, window.location.origin, base)));
+// The frame stands from the first time the page is seen until another page takes its place.
+const loaded = ref(false);
+watch(
+  [() => props.seen, () => share.value?.href],
+  ([seen, href], [, before]) => {
+    loaded.value = seen || (loaded.value && href === before);
+  },
+  { immediate: true }
+);
 // A press of the refresh button makes the frame anew, loading its page alone.
 const reloads = ref(0);
 

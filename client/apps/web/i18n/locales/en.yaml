@@ -5699,7 +5699,7 @@ side:
     close: "Close panel"
     open_new: "Open in a new tab"
     copy_address: "Copy address"
-    back: "Back"
+    close_artifact: "Close artifact"
     check_done: "Checked"
     check_done_all: "Mark all checked"
     reply: "Reply"

@@ -5719,7 +5719,7 @@ side:
     close: "关闭面板"
     open_new: "在新标签页中打开"
     copy_address: "复制地址"
-    back: "返回"
+    close_artifact: "关闭制品"
     check_done: "已确认"
     check_done_all: "全部确认"
     reply: "回复"

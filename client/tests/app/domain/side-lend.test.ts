@@ -1,13 +1,14 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { createSSRApp, defineComponent, h, inject } from "vue";
 import { renderToString } from "vue/server-renderer";
 
+import { globalsRestoredAfter } from "../../support/globals";
+import { dropSideDocument, openSideDocument, sideDocument, sidePlace, standAt } from "../../../apps/web/app/domain/side-documents";
 import {
+  closeSideDocument,
   CONSOLE_SIDE_PANEL,
   provideConsoleSidePanel,
-  shareInLent,
   sideStandsWide,
-  useLentSharing,
   useLentTab,
   useLentTabs,
   useLentActions,
@@ -16,7 +17,23 @@ import {
 } from "../../../apps/web/app/domain/side-lend";
 
 // The side panel lent to a screen a unit brings (docs/web.md, 「The side panel」): the screen's tabs stand in place of
-// the console's own while it stands, and a share page a link opens goes to its tab that reads shares.
+// the console's own while it stands, and a place's open document is read in its tab that reads shares.
+
+const PLACE_A = sidePlace("user:lend", "/screen-a/1");
+const PLACE_B = sidePlace("user:lend", "/screen-a/2");
+const held = new Map<string, string>();
+
+globalsRestoredAfter(["window"]);
+(globalThis as Record<string, unknown>).window = {
+  location: { origin: "https://console.test" },
+  localStorage: { getItem: (key: string) => held.get(key) ?? null, setItem: (key: string, value: string) => held.set(key, value) }
+};
+afterAll(() => {
+  for (const place of [PLACE_A, PLACE_B]) {
+    standAt(place);
+    dropSideDocument();
+  }
+});
 
 const blank = defineComponent({ render: () => null });
 
@@ -102,14 +119,11 @@ describe("the side panel lent to a screen", () => {
     expect(shown.value).toBe("overview");
     shown.value = "notices";
     expect(shown.value).toBe("notices");
-    expect(shareInLent()).toBe(true);
-    expect(useLentSharing().value).toBe(true);
     releaseA();
 
     screen = "screen-b";
     const releaseB = offer.lend(tabs);
 
-    expect(useLentSharing().value).toBe(false);
     expect(shown.value).toBe("overview");
     offer.choose("artifacts");
     expect(shown.value).toBe("artifacts");
@@ -128,19 +142,38 @@ describe("the side panel lent to a screen", () => {
     backB();
   });
 
-  test("a share opened goes to the tab that reads shares, and choosing a tab leaves it", async () => {
-    const { offer } = await offered();
+  test("a place's document is read in the tab that reads shares, and another place shows the tab last chosen", async () => {
+    const { offer } = await offered(undefined, () => "screen-c");
+    const release = offer.lend(tabs);
+    const shown = useLentTab();
 
-    expect(shareInLent()).toBe(false);
+    standAt(PLACE_A);
+    shown.value = "notices";
+    openSideDocument("/share/a", "A");
+    expect(shown.value).toBe("artifacts");
 
+    standAt(PLACE_B);
+    expect(shown.value).toBe("notices");
+    standAt(PLACE_A);
+    expect(shown.value).toBe("artifacts");
+
+    offer.choose("overview");
+    expect(shown.value).toBe("overview");
+    shown.value = "artifacts";
+    standAt(PLACE_B);
+    expect(shown.value).toBe("overview");
+    release();
+  });
+
+  test("closing the document leaves the list of the tab that reads shares", async () => {
+    const { offer } = await offered(undefined, () => "screen-d");
     const release = offer.lend(tabs);
 
-    expect(shareInLent()).toBe(true);
+    standAt(PLACE_A);
+    openSideDocument("/share/a", "A");
+    closeSideDocument();
+    expect(sideDocument.value).toBeNull();
     expect(useLentTab().value).toBe("artifacts");
-    expect(useLentSharing().value).toBe(true);
-
-    useLentTab().value = "overview";
-    expect(useLentSharing().value).toBe(false);
     release();
   });
 
@@ -155,7 +188,7 @@ describe("the side panel lent to a screen", () => {
 });
 
 describe("the side panel's width", () => {
-  const shown = { lent: false, tab: "artifacts", shares: false, opened: false, sharing: false };
+  const shown = { lent: false, tab: "artifacts", shares: false, opened: false };
 
   test("the artifacts tab widens once a document is open in it", () => {
     expect(sideStandsWide(shown)).toBe(false);
@@ -163,12 +196,12 @@ describe("the side panel's width", () => {
     expect(sideStandsWide({ ...shown, tab: "notices", opened: true })).toBe(false);
   });
 
-  test("a lent tab widens only while it reads a share", () => {
-    const lent = { ...shown, lent: true, shares: true, opened: true };
+  test("a lent tab widens only where it reads shares and a document is open", () => {
+    const lent = { ...shown, lent: true, shares: true };
 
     expect(sideStandsWide(lent)).toBe(false);
-    expect(sideStandsWide({ ...lent, sharing: true })).toBe(true);
-    expect(sideStandsWide({ ...lent, shares: false, sharing: true })).toBe(false);
+    expect(sideStandsWide({ ...lent, opened: true })).toBe(true);
+    expect(sideStandsWide({ ...lent, shares: false, opened: true })).toBe(false);
   });
 
   test("lends the screen's acts beside its tabs and takes them back with them", async () => {

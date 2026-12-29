@@ -1,5 +1,7 @@
 import { computed, provide, shallowRef } from "vue";
 
+import { documentShown, dropSideDocument, showSideDocument, sideDocument, standEmpty } from "./side-documents";
+
 import type { Component, ComputedRef, InjectionKey } from "vue";
 import type { LentAction } from "~/domain/todo-lend";
 
@@ -41,8 +43,6 @@ const LENT_TAB_KEY = "bmo-web.lent-side-tab";
 // The scope of a screen that names none of its own, as a test's layout does.
 const DEFAULT_SCREEN = "";
 const chosen = shallowRef<string | null>(null);
-// Whether the lent sharing tab shows the share page a link opened rather than its own list.
-const sharing = shallowRef(false);
 // The choices each screen left on its lent tabs, kept in memory and in the browser it chose them in.
 const choices = new Map<string, string>();
 let choicesRead = false;
@@ -96,7 +96,38 @@ export function useLentActions(): ComputedRef<LentAction[]> {
   return computed(() => lenderActs.value?.() ?? []);
 }
 
-/** The lent tab shown: the one chosen where it is still lent, else the first. */
+// The lent tab that reads shares, where the screen standing now lends one.
+function sharingTab(): LentSideTab | undefined {
+  return lender.value?.().find((one) => one.shares === true);
+}
+
+// The place's open document is read in the tab that reads shares, so choosing that tab stands on the document and
+// leaves the screen's kept choice as it was.
+function choose(value: string): void {
+  if (sideDocument.value !== null && sharingTab()?.value === value) {
+    showSideDocument(true);
+
+    return;
+  }
+
+  chosen.value = value;
+  rememberChoice(lenderScreen ?? DEFAULT_SCREEN, value);
+  showSideDocument(false);
+}
+
+/** Closes the place's document: the lent tab that reads shares stays on its own list, else the artifacts tab stands
+ * empty. */
+export function closeSideDocument(): void {
+  const reading = sharingTab();
+
+  dropSideDocument();
+
+  if (reading === undefined) standEmpty();
+  else choose(reading.value);
+}
+
+/** The lent tab shown: the one that reads shares where this place stands on its document, else the one chosen where
+ * it is still lent, else the first. */
 export function useLentTab() {
   const tabs = useLentTabs();
 
@@ -106,38 +137,22 @@ export function useLentTab() {
 
       if (lent === null) return null;
 
+      const reading = documentShown.value ? lent.find((one) => one.shares === true) : undefined;
+
+      if (reading !== undefined) return reading.value;
+
       return lent.some((one) => one.value === chosen.value) ? chosen.value : (lent[0]?.value ?? null);
     },
     set: (next) => {
-      chosen.value = next;
-      if (next !== null) rememberChoice(lenderScreen ?? DEFAULT_SCREEN, next);
-      sharing.value = false;
+      if (next !== null) choose(next);
     }
   });
 }
 
-/** Whether the lent sharing tab shows the share page a link opened. */
-export function useLentSharing() {
-  return sharing;
-}
-
-/** Where a screen lends a tab that reads shares, a share page a link opened goes to it: that tab chosen and the page
- *  shown in it. Answers whether one took it. */
-export function shareInLent(): boolean {
-  const tab = lender.value?.().find((one) => one.shares === true);
-
-  if (tab === undefined) return false;
-
-  chosen.value = tab.value;
-  sharing.value = true;
-
-  return true;
-}
-
 /** Whether the side panel stands at the artifacts tab's wide width, which it does only for a document actually open:
- *  the console's own artifacts tab with a page in it, or a lent tab showing a share page. */
-export function sideStandsWide(shown: { lent: boolean; tab: string; shares: boolean; opened: boolean; sharing: boolean }): boolean {
-  return shown.lent ? shown.shares && shown.sharing : shown.tab === "artifacts" && shown.opened;
+ *  the console's own artifacts tab with a page in it, or the lent tab that reads shares with one. */
+export function sideStandsWide(shown: { lent: boolean; tab: string; shares: boolean; opened: boolean }): boolean {
+  return shown.opened && (shown.lent ? shown.shares : shown.tab === "artifacts");
 }
 
 /** Offers the side panel to every screen under the layout. `reveal` shows the panel wherever it stands: unfolded
@@ -149,7 +164,6 @@ export function provideConsoleSidePanel(reveal: () => void, openQuestions?: () =
       const screen = screenOf?.() ?? DEFAULT_SCREEN;
 
       readChoices();
-      if (lenderScreen !== screen) sharing.value = false;
       lenderScreen = screen;
       chosen.value = choices.get(screen) ?? null;
       lender.value = tabs;
@@ -164,9 +178,7 @@ export function provideConsoleSidePanel(reveal: () => void, openQuestions?: () =
       };
     },
     choose: (value) => {
-      chosen.value = value;
-      rememberChoice(lenderScreen ?? DEFAULT_SCREEN, value);
-      sharing.value = false;
+      choose(value);
       reveal();
     },
     ...(openQuestions === undefined ? {} : { openQuestions })

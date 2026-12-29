@@ -1001,6 +1001,8 @@
 - the card under a message showing the page a link leads to → 링크 미리보기: 링크 미리보기 불러오는 중…. Never 링크 카드,
   오픈그래프, OG.
 - collapse, expand a panel → 닫기, 열기; collapse, expand in place → 축소, 확장. Never 접기, 펴기, 펼치기.
+- the button that closes the document open in the side panel → 아티팩트 닫기, apart from 패널 닫기 which puts the
+  panel away.
 - the way back to the screen the reader came from → 뒤로. Never 돌아가기, 이전 화면.
 - a page the console cannot show → its case as the title: 페이지를 찾을 수 없습니다, 권한이 없습니다, 연결할 수 없습니다,
   오류가 발생했습니다, each with one line saying what happened; the way to the console's start → 홈으로, and loading

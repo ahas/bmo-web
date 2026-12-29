@@ -5,7 +5,8 @@
 - This is the guide to the Korean the console shows: the principle a sentence follows and the one Korean
   word each console concept is written as.
 - It is kept by hand. A worker writing or changing UI text reads it, follows it, and adds a line when a
-  concept first needs its word. No test reads it.
+  concept first needs its word. The `wording` quick check reads its 「Banned terms」 and 「Uses in the word's
+  own sense」 sections.
 - The words themselves stand in `client/apps/web/i18n/locales/ko.yaml`; this guide says which word is
   chosen and how the sentence is written. A change to a word in the guide and a change to the pack that
   shows it are made together.
@@ -56,7 +57,7 @@
   - A list's heading names the thing. Right: 구성 항목, 추가되는 항목, 사용처, 확인 사항. Wrong: 담긴 것, 추가되는 것,
     쓰는 곳, 확인할 점.
   - A program is no person. A service 응답하지 않습니다, 거부했습니다, 제공하지 않습니다, 지원하지 않습니다. Wrong: 답하지
-    않습니다, 받아들이지 않았습니다, 알려 주지 않습니다, 모르는 방입니다, 다른 유닛을 부르다 실패했습니다.
+    않습니다, 받아들이지 않았습니다, 알려 주지 않습니다, 모르는 대화방입니다, 다른 유닛을 부르다 실패했습니다.
   - A thing not found is `<thing>을 찾을 수 없습니다`, never 그런 <thing>이 없습니다. A list not loaded is 불러오지
     못했습니다, never 읽지 못했습니다, which stays for a file or a value that cannot be parsed.
   - An English verb's native twin is not used for it: reach → 연결하다 or 도달하다 (never 닿다), stand → 있다 or 표시되다
@@ -73,13 +74,15 @@
 - Each line is `<English concept> → <the Korean UI word>`, with the forms it takes and the forms it
   replaces. The word stands in every inflection: where the glossary says 삭제, a past tense is
   삭제했습니다 and a failure 삭제하지 못했습니다.
+- a room people and supervisors talk in → 대화방: 대화방, 개인 대화방, 공유 대화방, 대화방 이름, 대화방 정보. Never
+  방, 채팅방.
 - what every owner shares, beside an owner's own pipelines and presets → 공용: 공용, 공용 기본값. Never 전역, 글로벌.
 - what one service asked of another's right, as the administrator lists it → 서비스 권한 요청: 허용 and 회수, its states
   대기 중, 열려 있지 않음, 허용됨, 회수됨. Never 승인 요청, 거두기, 철회.
 - a browser's cookie → 쿠키: 쿠키 설정. Never 방문 기록 파일.
 - delete → 삭제: 삭제, 삭제했습니다, 삭제하지 못했습니다, 삭제된, 삭제할까요. Never 지우다, 지우기, 지운,
   지워진, 지움; taking one entry out of a list is 삭제 or 제거, never 빼기.
-- the picture a person, a room or a unit stands with → 사진: 프로필 사진, 방 사진, 조직 사진, 사진 선택; a unit's,
+- the picture a person, a room or a unit stands with → 사진: 프로필 사진, 대화방 사진, 조직 사진, 사진 선택; a unit's,
   an agent's or one's own taken away → 사진 삭제, 사진을 삭제했습니다, after which the unit stands as its icon and an
   agent or a person as its letter. Never 이미지, 로고, 아바타.
 - edit a message → 수정: 수정, 수정됨, 수정했습니다, 수정하지 못했습니다. A message's words are 수정 and never
@@ -93,7 +96,7 @@
     내 고정 해제. Their run in the sidebar has no heading, is named 고정됨 to a reader of the screen, and says nothing while empty. Never
     상단 고정, 즐겨찾기, 북마크.
 - how a reader arranged their own sidebar → 커스터마이즈, also the button that changes the order in the sidebar itself (ended by a check mark named 완료): 커스터마이즈 설정을 저장하지 못했습니다. A folder of apps or rooms → 폴더, a room
-  group → 그룹: 새 그룹, 그룹으로 이동, 그룹에서 빼기. The rooms inside a group, in the question before it is deleted, → 그룹 내 채팅방, never 안의 방. The settings section that edits it → 사이드바, its way in 설정에서 자세히 커스터마이즈, its way back 처음 상태로 되돌리기. Never 배치, 레이아웃, 서랍.
+  group → 그룹: 새 그룹, 그룹으로 이동, 그룹에서 빼기. The rooms inside a group, in the question before it is deleted, → 그룹 내 대화방, never 안의 대화방. The settings section that edits it → 사이드바, its way in 설정에서 자세히 커스터마이즈, its way back 처음 상태로 되돌리기. Never 배치, 레이아웃, 서랍.
 - the sidebar's apps → 앱: an app taken out of sight → 숨기기, 숨긴 앱 보기, back again → 다시 표시; 폴더로 이동,
   새 폴더, 이름·색상, a folder with no colour → 색 없음; how a folder orders its apps → 정렬: 이름순, 직접 정렬. Never 감추기, 보관, 수동 정렬.
 - sticker → 스티커: 스티커, 스티커 보내기, 스티커를 보내지 못했습니다. Never 씰, 붙임, 이모지 그림.
@@ -106,13 +109,13 @@
   시작합니다. Never 핸드오프, 세션 리셋, 세션 삭제 — neither deletes anything of a room, which every sentence about them
   keeps saying (대화 기록은 그대로 남습니다).
 - empty a room of its messages and files for everyone, the room and the sessions standing → 대화 기록 초기화: 대화 기록
-  초기화, 대화 기록을 초기화했습니다, 대화 기록을 초기화하지 못했습니다. Never 대화 삭제, 방 비우기, 리셋 — 세션 초기화
+  초기화, 대화 기록을 초기화했습니다, 대화 기록을 초기화하지 못했습니다. Never 대화 삭제, 대화방 비우기, 리셋 — 세션 초기화
   starts a supervisor's session afresh and touches no record, so the two stay apart.
-- the room a supervisor's addition stood under its own name → 기본 방: 기본 방은 삭제할 수 없습니다. 삭제하려면
-  감독관을 삭제해야 합니다. Never 메인 방, 개인 방 (개인 방 is a person's private room).
-- the room a project holds, which only deleting the project removes → 프로젝트 방: 프로젝트 방은 따로 삭제할 수
+- the room a supervisor's addition stood under its own name → 기본 대화방: 기본 대화방은 삭제할 수 없습니다. 삭제하려면
+  감독관을 삭제해야 합니다. Never 메인 대화방, 개인 대화방 (개인 대화방 is a person's private room).
+- the room a project holds, which only deleting the project removes → 프로젝트 대화방: 프로젝트 대화방은 따로 삭제할 수
   없습니다. 프로젝트를 삭제하면 함께 삭제됩니다.
-- forward a message → 전달: 전달, 전달됨, 전달했습니다, 전달하지 못했습니다, 전달할 방. Never 포워딩, 넘기기,
+- forward a message → 전달: 전달, 전달됨, 전달했습니다, 전달하지 못했습니다, 전달할 대화방. Never 포워딩, 넘기기,
   옮기기 — 옮기기 is moving a message's place, which this console does not do.
 - mention → 멘션: 멘션, 멘션 후보, 멘션할 이름. Never 호출, 부르기, 지칭.
 - a passage of a room's message quoted in the next message → 인용: the message menu's entry that starts it → 인용,
@@ -161,7 +164,7 @@
 - the kind beside an agent's name on a row of a picker that chooses people or agents → 에이전트, where a person's row
   shows their organisation: 에이전트 · `<name>`. The one place a supervisor is called 에이전트; its group heading stays
   감독관.
-- the people a console room could not let in as it opened → `방을 만들었지만 {count}명을 추가하지 못했습니다.`, then
+- the people a console room could not let in as it opened → `대화방을 만들었지만 {count}명을 추가하지 못했습니다.`, then
   one line each reason, `{names}: {reason}`. Never 실패한 사용자, 초대 실패.
 - the supervisor that answers every room naming none → 기본 응답 감독관; the supervisor a search or browse run no
   supervisor delegated writes its brain for → 리서치 감독관; the supervisor a group room is added with, one of the
@@ -177,7 +180,7 @@
 - what a live talk says in place of its state while what is said does not reach the server → 연결 불안정. Never 연결
   끊김 (a node's state), 네트워크 오류, 연결이 고르지 않음.
 - a supervisor's session kept for one room alone, its switch on the room's 대화상대 and in the dialogs that name it →
-  방 전용 세션. Never 별도 세션 (the live talk's), 전용 프로그램, 개별 세션.
+  대화방 전용 세션. Never 별도 세션 (the live talk's), 전용 프로그램, 개별 세션.
 - the supervisors a room names, which answer it → 부를 수 있는 감독관; the agents already answering in the room are never
   offered as choices. Never 호출할 수 있는 감독관; 호출 stays the mention's never-word.
 - a supervisor's own account on a chat service, one to a service → 봇 계정: 봇 계정, its 계정 번호 (the number a room's
@@ -451,7 +454,7 @@
 - how a send of a round's pipeline ended, in its 드래프트 line → 답변함, 보냄, 넘김, 실패, and 사유 없이 넘김 for a skip that
   named no reason and was asked once more; how the 호칭 확인 or a stage ended → 통과 where the message went on as it stood,
   수정됨 where it rewrote it, 실패. Never 다시 질문, 패스 or 리비전 for a send.
-- a room's situation note → 상황: 상황, 방의 상황, 방의 상황 보기, 이 방의 지금 상황, 갱신, 상황 노트 없음. Never 현황,
+- a room's situation note → 상황: 상황, 대화방의 상황, 대화방의 상황 보기, 이 대화방의 지금 상황, 갱신, 상황 노트 없음. Never 현황,
   상태 노트, 컨텍스트 노트.
 - the calendar → 캘린더 (the screen, and one calendar in it); an event → 일정, as in 내 일정, 조직 일정; a reminder → 알림; a recurrence → 반복.
 - a memory's schedule on the brain's screen, when it wakes for a promise → 알림 일정: 알림 일정, 다음 알림, 알림 기록,
@@ -498,9 +501,9 @@
   복원. The window holding its members and settings → 프로젝트 설정, opened by 설정, its section of name and picture →
   이름과 사진. Never 프로젝트 목표 or 단기목표 for its goal, nor 진행률 for 진척도, nor 워커 for its agents, 초대 for
   adding a member, 빼기 for taking one out.
-- another room a project's session also answers in → 연결한 방: 연결한 방, 연결한 방 없음; linked and unlinked by
-  연결 and 연결 해제. Never 링크된 방, 참여 방. Seen from that other room, the link itself → 세션 연결: 세션 연결,
-  `{room}`의 세션에 연결됨, 다른 방의 세션에 연결됨, the last where the reader does not read the room.
+- another room a project's session also answers in → 연결한 대화방: 연결한 대화방, 연결한 대화방 없음; linked and unlinked by
+  연결 and 연결 해제. Never 링크된 대화방, 참여 대화방. Seen from that other room, the link itself → 세션 연결: 세션 연결,
+  `{room}`의 세션에 연결됨, 다른 대화방의 세션에 연결됨, the last where the reader does not read the room.
 - a supervisor a project alone holds → 전용 감독관: 전용 감독관 만들기, its row's mark 전용, at rest 휴식 중, removed by
   삭제. 전용 감독관 names this alone, never a person's own supervisor. Never 프로젝트 감독관, 내부 감독관.
 - an agent's switch to be copied into projects and take project work → 프로젝트 사용: 프로젝트 사용, its
@@ -807,7 +810,7 @@
   says it) and 닫기. Never 최대화 해제, 복원, 창 닫기 or 종료, which is quitting the app.
 - the largest file a place takes, which a room's chat service or the agency declares → 보낼 수 있는 크기: in the
   box `{by}에서 보낼 수 있는 크기({limit})보다 큰 파일이라 첨부하지 않았습니다`, the file named beneath it; for a send
-  `{name} 파일이 {by}에서 보낼 수 있는 크기({limit})보다 커서 보내지 않았습니다`; with no chat service named, 이 방에서
+  `{name} 파일이 {by}에서 보낼 수 있는 크기({limit})보다 커서 보내지 않았습니다`; with no chat service named, 이 대화방에서
   보낼 수 있는 크기. Never 용량 제한, 업로드 한도, 최대 용량, 너무 큽니다.
 - render → 렌더링: 렌더링하지 않는 기간. Never 그리다.
 - message, words → 메시지: 메시지를 보내다, 보낼 메시지. A conversation is 대화, an instruction added
@@ -841,30 +844,30 @@
 - an organisation unit, one of the tree a deployment's people stand in → 조직: 조직 추가, 상위 조직, 하위 조직; the
   tree of them → 조직도; a unit at the tree's top → 회사, a new one 새 회사. Never 단위, the English unit's twin.
 - a unit's head → 조직장: 조직장 지정, 조직장 해제. Never 장 alone, 책임자.
-- whoever governs a room (its leader, a 조직장 above the leader, the administrator in a platform room) → 이 방을
-  관리하는 사람; a refusal for anyone else → 이 방을 관리하는 사람만 할 수 있습니다. Never 방장, 리더, 소유자.
-- the one view a room's name opens, of what the room is and what it holds → 방 정보; its tabs → 대화상대, 미디어,
-  파일, 링크, 음악, 음성, 상황, 세션 정보, 채팅 서비스. Never 방 설정, 채팅방 정보, 방 서랍.
+- whoever governs a room (its leader, a 조직장 above the leader, the administrator in a platform room) → 이 대화방을
+  관리하는 사람; a refusal for anyone else → 이 대화방을 관리하는 사람만 할 수 있습니다. Never 방장, 리더, 소유자.
+- the one view a room's name opens, of what the room is and what it holds → 대화방 정보; its tabs → 대화상대, 미디어,
+  파일, 링크, 음악, 음성, 상황, 세션 정보, 채팅 서비스. Never 대화방 설정, 대화방 서랍.
 - why a supervisor with no bot account in a room cannot answer it in the person's account, said once on 대화상대 추가 →
-  one line naming the chat service: {service}에서 내 계정으로 보낼 수 없어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다, or
-  {service}에서 이 방은 내 계정으로 읽기만 하는 방이라, …. Never 기록 전용.
-- a room's switch that lets supervisors answer it in a person's own messenger account, set on 방 정보's 대화상대 tab by
-  whoever governs the room → 아바타 모드, its line under it 켜면 감독관이 내 계정으로 이 방에 답합니다. 끄면 봇 계정으로만
+  one line naming the chat service: {service}에서 내 계정으로 보낼 수 없어서, 이 대화방에 봇 계정이 없는 감독관은 답할 수 없습니다, or
+  {service}에서 이 대화방은 내 계정으로 읽기만 할 수 있어서, …. Never 기록 전용.
+- a room's switch that lets supervisors answer it in a person's own messenger account, set on 대화방 정보's 대화상대 tab by
+  whoever governs the room → 아바타 모드, its line under it 켜면 감독관이 내 계정으로 이 대화방에 답합니다. 끄면 봇 계정으로만
   답합니다.; a write that fails → 아바타 모드를 켜거나 끄지 못했습니다. 아바타 here is the owner's own word for answering
   in a person's account and never a picture, which stays 사진 (below). Where it is off, a supervisor with no bot account in
   the room says why on its row in 대화상대, 아바타 모드가 꺼져 있어서 답할 수 없습니다., and the 대화상대 추가 line is 아바타 모드가
-  꺼져 있어서, 이 방에 봇 계정이 없는 감독관은 답할 수 없습니다.
+  꺼져 있어서, 이 대화방에 봇 계정이 없는 감독관은 답할 수 없습니다.
 - who may call their own supervisor into a room is no setting: every member may, so no screen names a 호출 권한 or 호출
-  허용. Letting a member in that fails to give that right → 이 방에서 자기 감독관을 부를 수 있게 하지 못했습니다. The
+  허용. Letting a member in that fails to give that right → 이 대화방에서 자기 감독관을 부를 수 있게 하지 못했습니다. The
   supervisors a room names (부를 수 있는 감독관 above) are the room's choice of agents, never a person's right, and they
   are never worded as 권한.
-- a room's chat service, fixed as the room is added → 채팅 서비스는 방을 추가할 때 정해지고, 그 뒤로는 바꿀 수
-  없습니다. Never a switch or 켜기/끄기 for a chat service in 방 정보.
-- a chat service's room already held, in the list a room is added from → 이미 추가한 방 where it was added, 이미 있는
-  방 where the console holds it otherwise.
+- a room's chat service, fixed as the room is added → 채팅 서비스는 대화방을 추가할 때 정해지고, 그 뒤로는 바꿀 수
+  없습니다. Never a switch or 켜기/끄기 for a chat service in 대화방 정보.
+- a chat service's room already held, in the list a room is added from → 이미 추가한 대화방 where it was added, 이미 있는
+  대화방 where the console holds it otherwise.
 - a message a room's messenger did not take, though the record keeps it → `<chat service>`에 보내지 못함, 메신저에 보내지
   못함 where none carries the room, `<chat service>`에 보내졌는지 알 수 없음 where the send may have gone; an act on a message it did not take → `<chat service>`에는 반영하지 못했습니다.; why →
-  one short sentence about the messenger: 읽기만 할 수 있는 방입니다., 내 메신저 계정으로 지금 보낼 수 없습니다., 메신저가
+  one short sentence about the messenger: 읽기만 할 수 있는 대화방입니다., 내 메신저 계정으로 지금 보낼 수 없습니다., 메신저가
   거부했습니다. where the pack has no word for it. The account's line says it cannot send now, never that it is
   disconnected: an account stands ready and is refused all the same, its compose box holding the person's own
   draft. What a person's own client page answers is said under words of its own, keyed to the service beside the
@@ -888,19 +891,19 @@
 - a chat road a room is on, as 채팅 서비스 and the console name it → the receiver's own record 대화 기록, each chat
   service by its exact official name in that language (Telegram, 카카오톡, Microsoft Teams, Discord), never a nickname
   such as 팀즈, and one the pack has no name for →
-  메신저 ({key}). Never 이 방의 기록 for the record, and never the receiver's English label.
+  메신저 ({key}). Never 이 대화방의 기록 for the record, and never the receiver's English label.
 - a code a unit gives that the pack has no word for → the generic word for its sort: a verdict's stage 기타 단계, an
   outcome 기타 결과, a draft row's kind 기타 기록, a quiet instruction's sort 기타 지시, a role's bundle 기타 기능 묶음;
   a removal's warning of another code 확인 사항이 하나 더 있습니다, and a file refused for another reason 「{name} 파일을
   보내지 못했습니다.」. Never the code itself, and never the unit's English sentence.
-- what a room's messages carried, collected by kind in 방 정보 → the pictures and videos together 미디어, a file that is no
+- what a room's messages carried, collected by kind in 대화방 정보 → the pictures and videos together 미디어, a file that is no
   picture, video or sound 파일, a web address the words hold 링크, a sound that is no voice note 음악, voice notes 음성
   as the tab and 음성 메시지 for one; a tab with none → 미디어 없음, 파일 없음, 링크 없음, 음악 없음, 음성 메시지 없음; a
   read refused → 미디어를 불러오지 못했습니다 and the like. Never 갤러리 or 앨범 for 미디어 (앨범 is one send's pictures),
   첨부파일, 오디오, 사운드, 녹음.
 - the people of a room, the accounts let into it and the people its chat service reads → 대화상대: 대화상대,
-  대화상대 없음, 대화상대를 불러오지 못했습니다, 채팅 서비스에서 이 방의 대화상대를 불러오지 못했습니다; a room with none
-  says why under 대화상대 없음, 채팅 서비스가 없는 방입니다 or 채팅 서비스가 대화상대 목록을 제공하지 않습니다. Never 멤버,
+  대화상대 없음, 대화상대를 불러오지 못했습니다, 채팅 서비스에서 이 대화방의 대화상대를 불러오지 못했습니다; a room with none
+  says why under 대화상대 없음, 채팅 서비스가 없는 대화방입니다 or 채팅 서비스가 대화상대 목록을 제공하지 않습니다. Never 멤버,
   참여자, 인원, and never 구성원, which is a unit's people; a member the account service knows as an account → 콘솔
   사용자.
 - whether a person is reachable now → 접속 상태: 온라인, 자리 비움, and for one who is not here the last moment seen,
@@ -931,13 +934,13 @@
   메시지에 응답하기, named for the supervisor `{name} 메시지에 응답하기`, standing on its row in place of 이 사용자
   메시지에 자동 응답 안 함. A row never says which account it answers in.
 - whether the messages of a room never registered are kept → 기록 for the choice and 저장 for the state, its group
-  대화 기록, the room 등록하지 않은 방, a room's own choice 서비스 설정 사용, 저장 or 저장 안 함 behind the settings
-  icon named 설정; a room the reader's own messenger account does not list → 내 메신저 계정에 없는 방입니다, and a
+  대화 기록, the room 등록하지 않은 대화방, a room's own choice 서비스 설정 사용, 저장 or 저장 안 함 behind the settings
+  icon named 설정; a room the reader's own messenger account does not list → 내 메신저 계정에 없는 대화방입니다, and a
   service they set no account on → `{service}에 설정된 메신저 계정이 없습니다`. Never 보관 or 수집 for it.
 - the sidebar's one entry that brings a room in, however the reader may → 새 채팅. Its menu names each way by what it
-  brings: a room added from a chat service → 채팅 서비스 방 추가, its dialog 방 추가; a group room opened in the console →
-  콘솔 방 만들기. Never 새 방, 대화 시작, 방 가져오기.
-- opening a group room in the console → 방 만들기: 방 만들기, 방 이름, 만들기. Never 방 개설, 방 생성, 방 열기.
+  brings: a room added from a chat service → 채팅 서비스 대화방 추가, its dialog 대화방 추가; a group room opened in the console →
+  콘솔 대화방 만들기. Never 새 대화방, 대화 시작, 대화방 가져오기.
+- opening a group room in the console → 대화방 만들기: 대화방 만들기, 대화방 이름, 만들기. Never 대화방 개설, 대화방 생성, 대화방 열기.
 - the people standing in a unit → 구성원: 구성원 추가, 구성원 n명. Never 배치 for placing a person in a unit.
 - people moved into another unit in one act → 조직 이동: 조직 이동, 이동할 조직, 이동. Never 옮기기, 발령 or 배치 for
   people; a unit moved under another parent is still 옮기다.
@@ -998,7 +1001,7 @@
   either, and the match is marked on the name. Never show a type by its brain word alone.
 - a memory that may not be overwritten (the brain's `fixed`) → 덮어쓰기 금지, its mark and the act that sets it; lifting
   it → 덮어쓰기 허용: 덮어쓰기가 금지된 기억. Never 고정, which is an org memory's `locked`, nor 잠금.
-- a room's due memories (its promise, follow-up and check memories whose time or event has come) → 이 방에서 지금
+- a room's due memories (its promise, follow-up and check memories whose time or event has come) → 이 대화방에서 지금
   할 약속. Never 때가 된 기억, 만기된 기억, 예정된 메모리.
 - an item's request in its own words → 요청 원문; the talk with the chat agent about an item, and the talk with a job over
   the question it asked → 의논. Never 대화 for the talk itself, which is a room's conversation. The one action that
@@ -1322,8 +1325,8 @@
   했습니다 throughout; 어요 is never mixed into them.
 - **No dash between words.** A range is written `{min}~{max}`; a caveat on a title stands on its
   own smaller line, or after a ` · `.
-- a room shared with other BMO servers → 공유 방: 공유 방 만들기, its 초대 코드: 초대 코드로 참여, 참여. Never 연합 방, 페더레이션; this 초대 is a shared room's alone.
-- who holds a shared room → 방 주인 (handed on as 주인 넘기기, taken up as 넘겨받기), those the owner names → 방 관리자
+- a room shared with other BMO servers → 공유 대화방: 공유 대화방 만들기, its 초대 코드: 초대 코드로 참여, 참여. Never 연합 대화방, 페더레이션; this 초대 is a shared room's alone.
+- who holds a shared room → 대화방 주인 (handed on as 주인 넘기기, taken up as 넘겨받기), those the owner names → 대화방 관리자
   (관리자 지정, 관리자 해제; never 관리자 alone, which is the platform's administrator), the owner's replacement → 주인 승계,
   by 투표 or 참여한 순서. Its people are 대화상대, as any room's.
 
@@ -1375,7 +1378,7 @@
 - 빈 작업 폴더 → empty work folder / 空の作業フォルダー / 空的工作文件夹.
 - 지정된 체크아웃 → the named checkout / 指定したチェックアウト / 指定的检出.
 - 판정 → verdict / 判定 / 判定.
-- 방 → room / ルーム / 房间.
+- 대화방 → room / ルーム / 房间.
 - 아바타 모드 → Avatar mode / アバターモード / 分身模式.
 - 대화 기록 (the record road) → Room record / 会話記録 / 对话记录.
 - 항목 → item / 項目 / 条目.
@@ -1428,3 +1431,20 @@
 - the supply page's section of those services → 듣기·목소리; one with none chosen → 기본값 사용, a chosen one since deleted → 삭제된 등록; trying one before saving → 시험.
 - the live talk's two waits → 말 끝 대기 (end of speech) and 덜 끝난 말 대기 (unfinished speech), in 초.
 - `{n}명 읽음` (a sent message's mark) → Read by {n} / {n}人が既読 / {n} 人已读.
+
+## Banned terms
+
+- Each line is `<language> · <banned term> → <what to write>`.
+
+- ko · 방 → 대화방
+- ko · 채팅방 → 대화방
+
+## Uses in the word's own sense
+
+- Each line is `<language> · <banned term> · <a phrase holding the term>`, followed by ` — <why it is another
+  word>`.
+
+- ko · 방 · 방법 — a way of doing something
+- ko · 방 · 방식 — a manner
+- ko · 방 · 방지 — prevention
+- ko · 방 · 방향 — a direction

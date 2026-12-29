@@ -376,6 +376,8 @@ The rules this repository alone holds are its `[[check.rule]]` entries in `testb
 - **Shared imports.** The rule `shared-by-path` refuses an app file that imports a value from `shared/` by its
   relative path: the production build can leave it unresolved in the server's bundle. It is imported as
   `#shared/<file>`; a type may keep the path.
+- **Wording.** The `wording` quick check holds the Korean pack, the server's packs, `README.ko.md` and `docs/` to
+  the terms `WORDING.md` bans under 「Banned terms」, the phrases under 「Uses in the word's own sense」 passing.
 - **Personal data.** The `personal-data` quick check reads the tree's text files for the forms the testbed's
   policy names, as `PERSONAL-DATA.md` states them, and names the file, the line and the kind of finding. A
   neutral form is not a finding.

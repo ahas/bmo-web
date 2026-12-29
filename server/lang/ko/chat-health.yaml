@@ -49,7 +49,7 @@ rest:
 fold:
   going: "으으, 머리가 꽉 찼어... 잠깐만 자고 올게."
   failed: "어, 못 잤어... 머리 접기가 안 돼서 그냥 계속 깨어 있을게."
-  failed_owner: "{room} 방의 문맥 접기가 실패했어요: {reason}"
+  failed_owner: "{room} 대화방의 문맥 접기가 실패했어요: {reason}"
   woken: "문맥 접기"
   # Why a fold waits, where the Claude Code road is off.
   deferred: "문맥 접기를 미룹니다."

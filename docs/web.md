@@ -569,7 +569,7 @@ console page. No answer says which framework drew it. Strict transport is the re
   rule stands. In a room he reads, a platform administrator's acts stand only where he governs the room as anyone
   does — he leads it, or heads a leader's unit or the unit leading it — for letting
   people in (`docs/accounts.md`,
-  「A room's callers」) as for its archive and its removal (「방 등록 삭제」). A room's picture is read by whoever
+  「A room's callers」) as for its archive and its removal (「대화방 등록 삭제」). A room's picture is read by whoever
   reads the room alone.
 - **Who governs a room is read room by room, as the receiver judges it** (the receiver's `docs/receiver.md`, 「Who
   governs a room」). The console's server answers the room screen `GET /api/rooms/{chatId}/governance`, `governs`
@@ -582,7 +582,7 @@ console page. No answer says which framework drew it. Strict transport is the re
   room. Governing a room gives the reader four controls and nothing else: the delete of
   any message in it (the room screen's 메시지 메뉴), its picture (「Profile photos」), its 진행 중 list with what the list
   acts on (「진행 중」, which the administrator holds in every room he reads besides) and, for the administrator alone,
-  its removal (「방 등록 삭제」). Each stands only where the reader governs the room, whatever the reader's standing
+  its removal (「대화방 등록 삭제」). Each stands only where the reader governs the room, whatever the reader's standing
   elsewhere, and a refusal the receiver still gives, `not-room-leader`, `picture-forbidden` or `private-room`, is
   said in the pack's sentence for it.
 - **A change in another account's private room or a sealed one is refused 403** to whoever reaches it but its own
@@ -591,7 +591,7 @@ console page. No answer says which framework drew it. Strict transport is the re
 - **The room screen stands read-only in a room its reader may not change,** as it does for a reader whose rooms section
   only reads, by the room list's word of which rooms the reader may change: no box
   to write in and no act on a message, no pin or removal in the room's menu, no picture or list of
-  supervisors in 방 정보 (its 영구 삭제 aside, 「방 정보」),
+  supervisors in 대화방 정보 (its 영구 삭제 aside, 「대화방 정보」),
   nobody to let in, and no such room to forward a message into. Nothing on the screen says why.
 - **Every change the console makes in a room for a person names the account it is made as,** so the receiver refuses
   a change in another account's private room or a sealed one by its own rule and the console's refusal is a second
@@ -971,7 +971,8 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
 - **The guide behind the words stands at the repository's root, `WORDING.md`.** It holds the principle a
   Korean sentence follows and the console glossary: the one Korean word each console concept is written
   as. A worker writing or changing UI text reads it, follows it, and adds a line when a concept first
-  needs its word. No test reads it, and no other repository receives it.
+  needs its word. The `wording` quick check reads the words it bans, and no
+  other repository receives it.
 - **The mechanism is `@nuxtjs/i18n`**, set up as the bmo-ui layer asks of its host (bmo-ui's
   `docs/boundary.md`, 「What the host owes」): no locale prefix in the address, the packs in YAML under
   `client/apps/web/i18n/locales/`, each locale declared with the `language` tag the document's `lang` is written
@@ -1762,7 +1763,7 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
 - **An agent's private room stands as its agent.** A room the receiver names someone's private room (its
   `privateOf`), the owner's as anyone's, is named and drawn by the agent that answers it wherever a room
   stands: the sidebar and its search, the room list, the home screen, the agents' lists, a notification, the room's
-  bar and 방 정보's head. Its name is the one the agent answers to in the room: for the agent the room's own account
+  bar and 대화방 정보's head. Its name is the one the agent answers to in the room: for the agent the room's own account
   holds, the name that account's BMO profile stands with (`docs/accounts.md`, 「A person's BMO profile」), the pack's
   word for a BMO where the profile names none, and for an agent that account holds not, its label; never a label made
   with the person's name. In a person's own
@@ -1771,7 +1772,7 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   settings name, as the receiver answers every room naming none. Its picture is the one set for the room in the
   console where one stands, else the face that agent wears everywhere (above), its name's letter on the agent's own
   colour where it has no picture; the picture its chat service gave such a room is never answered. The person
-  stands only in 방 정보's 대화상대. The receiver's own title for the room stays the person's name, which the agent's
+  stands only in 대화방 정보's 대화상대. The receiver's own title for the room stays the person's name, which the agent's
   rounds read (「The join page」).
 - **An agent's words wear the agent's face in every room.** The receiver names the agent whose words a message is
   on every send it makes, so each agent that speaks in a room — every supervisor alike — stands with its own
@@ -1787,7 +1788,7 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   - **an agent's,** by its registration name, on its own page — the 사진 button in the page's own row under
     its name, for the administrator — the picture standing under every number the agent's words stand under; a
     person's own BMO offers none there, its picture being its BMO profile's alone (below);
-  - **a room's,** from 방 정보's head, 방 사진, for whoever governs the room (「Access」, 「방 정보」), the
+  - **a room's,** from 대화방 정보's head, 대화방 사진, for whoever governs the room (「Access」, 「대화방 정보」), the
     receiver's `picture-forbidden` said in the pack's sentence. A room a unit holds offers none: its picture is
     set where that unit keeps it.
   **One's own** stands in the same shape but is kept by the account service, never in the receiver's slot, so no
@@ -1824,7 +1825,7 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   stands as its letter, as every chat agent does.
 - **A photo opens whole when pressed, and one component stands it.** One component draws every profile photo the
   console stands itself — a room's, a person's or a chat agent's face, wherever it stands — and carries the press that
-  opens that very picture large, in the same viewer: in a room's bar and 방 정보's head, beside a bubble, in a room's
+  opens that very picture large, in the same viewer: in a room's bar and 대화방 정보's head, beside a bubble, in a room's
   대화상대 list, in the room list and the home screen, on an agent's own mark or a supervisor's cell, and on a profile's
   picture. The press reaches no further than the face: on a row that opens something of its own, the words still open
   that, and the picture is its own control. Where the face is only the row's handle to open a room or an agent — the
@@ -2054,21 +2055,21 @@ Four groups.
   - **새 채팅 beside the group's name brings a room in,** one icon button, the heading's grey icon in the phone's drawer
     as on a wide screen (「The title bar」), for every reader whose rooms section writes, the administrator among them.
     Where the reader has more than one way to bring a room in it opens a menu aligned to its end, one item a way:
-    채팅 서비스 방 추가, the administrator's alone, opens the add dialog below, and 콘솔 방 만들기 opens a group room in
-    the console (the room screen's 「방 만들기와 대화상대 추가」). Where the reader has one way, as a member whose rooms
+    채팅 서비스 대화방 추가, the administrator's alone, opens the add dialog below, and 콘솔 대화방 만들기 opens a group room in
+    the console (the room screen's 「대화방 만들기와 대화상대 추가」). Where the reader has one way, as a member whose rooms
     section writes has, 새 채팅 opens that way's dialog at once, with no menu. A dialog opened from the menu keeps the
     focus it takes as the menu closes. A member's list is the rooms they read (「Access」), so the room they opened, a
     room they were let into and their own BMO's private room stand in it as any room does.
-  - **채팅 서비스 방 추가 adds a room** for the administrator, in a dialog of choices made in
+  - **채팅 서비스 대화방 추가 adds a room** for the administrator, in a dialog of choices made in
     turn, each offered by what the chat service declares and never by its name (the receiver's `docs/api.md`,
     「Rooms」):
     - **A chat service:** every one the receiver names, its own record left out. One that neither lists its account's rooms (`listsRooms`) nor its contacts
       (`listsContacts`) is still offered, and says in one sentence that nothing can be added from it here.
-    - **A room, in one of two tabs.** 기존 방, where the service lists its rooms, holds them page by page, the
+    - **A room, in one of two tabs.** 기존 대화방, where the service lists its rooms, holds them page by page, the
       next page read as the reader reaches the list's end inside its own scroll — skeleton rows where it will land
-      while it comes, and 방 목록 끝 once a list that took more than one page has no more — each
-      with its title or number and kind; a room the receiver already holds is marked, as 이미 추가한 방 where it was
-      added (and not chosen again) and as 이미 있는 방 where the receiver holds it otherwise, only where the reader reads
+      while it comes, and 대화방 목록 끝 once a list that took more than one page has no more — each
+      with its title or number and kind; a room the receiver already holds is marked, as 이미 추가한 대화방 where it was
+      added (and not chosen again) and as 이미 있는 대화방 where the receiver holds it otherwise, only where the reader reads
       the room: a room the reader left is marked in no list and is chosen again. A read that failed
       says so under the list and is never shown as an account holding no rooms. 새 대화, where the
       service lists
@@ -2101,7 +2102,7 @@ Four groups.
     추가 posts the choices, the receiver asking the service to start a conversation first where one was chosen
     from the contacts, in the same account the contacts were listed in, and the room stands in the list at once.
     Every add names the signed-in person who adds it in `Owner-Key`, so the receiver writes them the room's owner;
-    a room chosen from 기존 방 is added through the signed-in person's own account, the one its rooms were listed in;
+    a room chosen from 기존 대화방 is added through the signed-in person's own account, the one its rooms were listed in;
     a group's chosen supervisor is named on it as it stands, and a naming the receiver refuses leaves the group standing without one. A refusal the receiver
     answers with a code is said in the pack's sentence under the dialog: a service
     that lists no rooms or no contacts, a conversation of a kind the service does not start, a contact it does
@@ -2118,7 +2119,7 @@ Four groups.
     The menu keys its rows by position, so each room is a menu of its own one entry in a row of the
     moving list, keyed by the room, and the rooms stand under one navigation landmark.
   - **A room whose registration is removed leaves the list at once,** at the `room-removed` event
-    (「방 등록 삭제」), as the moving list takes a row away; a pinned number it leaves behind is passed
+    (「대화방 등록 삭제」), as the moving list takes a row away; a pinned number it leaves behind is passed
     over as any number the receiver no longer has.
   - **A room given another number stands under that one,** the list read again at the `room-moved` event
     (「A room given another number」).
@@ -2800,7 +2801,7 @@ inline code, code blocks, lists, headings, quotes, tables, links. The places suc
   on the translucent ground the room's bars lie over the conversation on, and it carries the room's menu, 진행 중, its
   pinned button and its window's time left beside the room's name, with no row of the room's own under it
   (「The top bar and the input bar lie over the conversation」), and its name is a button that opens the room's
-  information (「방 정보」).
+  information (「대화방 정보」).
 - **The bar folds by its own width, never by the screen's.** A bar narrower than 48rem (768px) is short: every
   phone's bar, and a wide screen's whose docked panels narrow it, as a 1280px window with the TODO panel docked
   leaves its bar 688px. On a short bar the set's words fold away, the deployment's mark and the usage figures each
@@ -3192,8 +3193,8 @@ archive and this week's tokens remain. That is all that can actually be known th
 
 - **What they are.** The files that came with a room's messages — a voice message, an audio file, a video, a document,
   a sticker, a briefing the chat agent sent — kept by the receiver with each message (the receiver's
-  `docs/room-files.md`). A room's line plays or opens its file where it stands, and the room's 방 정보 collects them by
-  kind in its tabs (「방 정보」).
+  `docs/room-files.md`). A room's line plays or opens its file where it stands, and the room's 대화방 정보 collects them by
+  kind in its tabs (「대화방 정보」).
 - **The road a file goes out by.** The browser names no path. Given the room and message number and kind, a file goes
   out only through the route the receiver serves for that message's file, behind this app's sign-in; the policy on the
   road says nothing can be a script, and it answers range requests so a large video or a long recording plays from the
@@ -3695,8 +3696,8 @@ table.
   supervisor's change and then the rest, and a refusal keeps every field as written with the reason under the one it
   names.
 - **감독관 추가** is 감독관 chosen in 에이전트 추가's window at the head of the administrator's own agents table: 이름,
-  표시 이름, 방 이름, 공급자, 모델 and 작업 저장소 with the window's skills and MCP servers, sent as the receiver's `POST /supervisors` adds one (its `docs/api.md`, 「Supervisors」): the receiver makes a
-  room of the console's own under 방 이름 that names the new supervisor alone, and the agency registers the supervisor
+  표시 이름, 대화방 이름, 공급자, 모델 and 작업 저장소 with the window's skills and MCP servers, sent as the receiver's `POST /supervisors` adds one (its `docs/api.md`, 「Supervisors」): the receiver makes a
+  room of the console's own under 대화방 이름 that names the new supervisor alone, and the agency registers the supervisor
   on a road of that provider and model. 공급자 and 모델 open on the default answerer's road. The receiver's add takes
   no more of a road, so the new supervisor's effort, thinking and answer ceiling stand as its provider's own, and
   it names no advisor, until its row's road sets them. The add carries the signed-in person's user id as `ownerAccount`, required of an
@@ -4023,7 +4024,7 @@ hidden, and the dialog says so in so many words (대화 기록은 그대로 남�
   TODO line opens.
 - **A supervisor's screen names the rooms it has spoken in,** read from the agency's `GET /supervisors/{name}/rooms`
   (its `docs/api.md`, 「supervisors」), as one menu at the left of the screen's own row, never a row of its own. Its
-  button names the room whose latest run the screen stands at, or 방 at any other run; the menu lists each room, the
+  button names the room whose latest run the screen stands at, or 대화방 at any other run; the menu lists each room, the
   latest first, by its title, with how many of its runs went there and when the latest began, the room the screen
   stands at marked. Choosing one opens this screen's log at that latest run. A room it answers and never spoke in is
   not among them.
@@ -4043,7 +4044,7 @@ hidden, and the dialog says so in so many words (대화 기록은 그대로 남�
     text differs from the last one written for that agent, so each distinct version stands once, in the
     run that first carried it.
   - **What it was handed** — what the send was handed before it ran, one line per piece and in the order it entered the
-    prompt. Each wears the word its own sort has — **방 문맥**, **기억**, **인물북**, **참조 문서**, **룰**,
+    prompt. Each wears the word its own sort has — **대화방 컨텍스트**, **기억**, **인물북**, **참조 문서**, **룰**,
     **지식**, **지난 대화** — and they share one tone, so they read as one family and the word is what tells
     one from another. The line names the piece: the slug or path of a document, a person's own sheet, and for
     the archive the room with the numbers read back and how many messages that was. A reference document
@@ -5015,7 +5016,7 @@ five seconds.
   panel's top and foot underneath them. Only the room's bars are translucent: every other page's top bar stays
   opaque.
   - What acts on the room stands in the title bar beside the room's name (「The title bar」), and no row of the
-    room's own stands under it: the name itself, a button opening 방 정보 (「방 정보」), then the room's menu, its vertical-dots button, right after the name, then 진행 중
+    room's own stands under it: the name itself, a button opening 대화방 정보 (「대화방 정보」), then the room's menu, its vertical-dots button, right after the name, then 진행 중
     (「진행 중」), the pinned button (「What was done to a message」) and last the window's time left (「The window's
     time left stands in the top bar」). Only the time left stands after the pinned button, so the pinned message it
     names changing moves no button. The right end keeps only what every
@@ -5448,7 +5449,7 @@ five seconds.
   do the same from the keys. A zoomed picture is never moved so far that an edge comes away from the screen's edge,
   and a picture smaller than the screen along an axis stays centred on it. The foot carries zoom out, how far it is
   zoomed, zoom in and fit. It zooms from fitting up to eight times. Esc, the close button and the back gesture close it.
-- **방 사진 넘기기** — a picture opened from a room's feed opens in the room's own viewer, which walks every picture
+- **대화방 사진 넘기기** — a picture opened from a room's feed opens in the room's own viewer, which walks every picture
   the room holds, an album's pictures one by one among them, in the room's order.
   - The arrow keys, the arrows at the viewer's sides on a screen wider than a phone, and a sideways stroke on a
     fitted picture go to the picture before or after. A stroke goes on once it carries the picture past a share of
@@ -5679,7 +5680,7 @@ five seconds.
     is one word to transcribe as is. A wordless message like a photo or sticker has the mark the archive wrote as
     its body so that is copied, and a message with an entirely empty body has this item off.
   - **대화번호 복사** — one line naming which room and which message this is, and nothing of what it says:
-    `방 <room name> (chatId <chat number>) · 메시지 #<message number>`. It is what the owner pastes to the chat agent to point at a
+    `대화방 <room name> (chatId <chat number>) · 메시지 #<message number>`. It is what the owner pastes to the chat agent to point at a
     message, and the chat agent reads that one message back with the archive scan's `--chat <chat number> --id <message
     number>`. The room's name is the one the console shows; the two numbers are what find the message.
   - **선택** — start selecting, with the message the menu was opened on chosen first.
@@ -6295,30 +6296,30 @@ five seconds.
     pinned button folds into the room's menu there, and on a narrow screen 진행 중 too (「진행 중」, 「What was done to
     a message」), so the menu and the time left stand with the set at the right end on the bar's one line, the room's
     name still read beside them, cut where it must be.
-- **The room's situation as it stands now** is 방 정보's 상황 tab (「방 정보」): the note and the moment it last
+- **The room's situation as it stands now** is 대화방 정보's 상황 tab (「대화방 정보」): the note and the moment it last
   changed, read from the receiver each time the tab is first shown in an opening (`GET /rooms/{roomId}/situation`); a room with no
   note yet says so rather than standing an empty box. The note carries the 번역 action of a text read in the
   reader's language (「The original, and its translation in its place」).
 
-#### 방 정보
+#### 대화방 정보
 
-- **Pressing the room's name in the top bar opens 방 정보, for every reader:** one view of what the room is and what
+- **Pressing the room's name in the top bar opens 대화방 정보, for every reader:** one view of what the room is and what
   it holds, each part a tab of its own. The name is a button, with a hover and a press colour of its own and the
-  tooltip 방 정보, cut short where the bar is short as the name always is. The room's picture beside it keeps its own
+  tooltip 대화방 정보, cut short where the bar is short as the name always is. The room's picture beside it keeps its own
   press, which opens the picture whole, and the presence dot on the picture's corner opens the same view on its
   대화상대 tab (「Presence and typing」). The room's menu carries none of what the view holds but 대화상대 추가
-  (「방 만들기와 대화상대 추가」).
+  (「대화방 만들기와 대화상대 추가」).
 - **It opens as a sheet at the side on a wide screen, as wide as its whole row of tabs, and as a drawer from the
   bottom on a narrow one,** at one height whichever tab is shown, so changing tabs moves nothing around it; the conversation stays where it stood.
   Back, Esc, its close button and a press outside close it, and opening and closing it leave the history as it was.
 - **Its head is the room's picture and its name.** The picture opens whole when pressed; a room standing as its
   letter has nothing to open. An agent's private room stands there as its agent, its picture the agent's own and set
-  on the agent's page, so it carries no 방 사진 (「Profile photos」), and a room a unit holds carries none either,
+  on the agent's page, so it carries no 대화방 사진 (「Profile photos」), and a room a unit holds carries none either,
   its picture being that unit's to set. For whoever governs any other room and may
-  change it (「Access」), a 방 사진 button stands at the head's end and opens the room's picture setting as a dialog
+  change it (「Access」), a 대화방 사진 button stands at the head's end and opens the room's picture setting as a dialog
   over the view. For the platform administrator, in every room he reads and governs that no unit holds, 영구 삭제
   stands last at the head's end, in the error colour, and opens the room's removal dialog over the view
-  (「방 등록 삭제」); nobody else sees it.
+  (「대화방 등록 삭제」); nobody else sees it.
 - **Its tabs stand on one row of the component library's tabs under the head,** the row scrolling sideways where it
   is narrower than its tabs, in this order: 대화상대, 미디어, 파일, 링크, 음악, 음성, 상황, then for the
   owner 세션 정보. The view opens on 대화상대, and on the tab it
@@ -6334,7 +6335,7 @@ five seconds.
   counted by what it is, as the receiver counts it: one sent as a file, or a round video note handed over with no type
   of its own, is a video or a sound where the type its name implies says so, and only the rest are files.
   - 미디어: the pictures and the videos, an animation among them, as squares of one size, three to a row on a narrow
-    screen and four on a wide one, each cut to fill its square. A picture opens in the room's own viewer (「방 사진 넘기기」), whose head carries
+    screen and four on a wide one, each cut to fill its square. A picture opens in the room's own viewer (「대화방 사진 넘기기」), whose head carries
     메시지에서 보기; a video in the shared full player; an animation plays where it stands, as in the conversation.
     The viewer and the player stand over the view, and back or Esc closes them alone, leaving the view as it stood
     (「Floating things」). A video the room cannot play stands as its file's mark and name, and a press takes the file.
@@ -6354,8 +6355,8 @@ five seconds.
   (the room's situation as it stands now, above), and 세션 정보 (「세션 정보」).
 - **Which chat services carry the room stands in its head, for the owner,** as one small label beside its name for
   each, by the road's word in the pack (「A chat road's name」): 텔레그램, 카카오톡. A room on the record alone carries
-  none. The labels name and change nothing: a room's chat service is chosen as the room is added (채팅 서비스 방
-  추가) or opened (방 만들기), and stays.
+  none. The labels name and change nothing: a room's chat service is chosen as the room is added (채팅 서비스 대화방
+  추가) or opened (대화방 만들기), and stays.
 
 #### 검색
 
@@ -6395,7 +6396,7 @@ five seconds.
 - **The console calls its own two roads by the pack's words,** its record (대화 기록) and the room shared with other
   servers, and a chat service by the name that service states as it attaches, in the reader's language. The
   receiver gives each road a label of its own, which is English and is never shown. The name is said wherever a road
-  is named: the labels in a room's information head, the chat services 채팅 서비스 방 추가 offers, the line where a
+  is named: the labels in a room's information head, the chat services 채팅 서비스 대화방 추가 offers, the line where a
   room's past begins and the chat service a file past its limit names.
 - **A road no attached service states is called by the pack's word for a messenger with its key beside it**
   (「메신저 (key)」), so two such roads stay apart.
@@ -6415,7 +6416,7 @@ five seconds.
   button with how many right after the room's menu, before the pinned button and the window's clock, and nowhere
   while nothing is under way. The administrator holds it in every room he reads; anyone else holds it in a room they
   govern and may change, and the console's server refuses the list and every act on it to anyone else, with the
-  sentence a room's governing refusal takes (이 방을 관리하는 사람만 할 수 있습니다.).
+  sentence a room's governing refusal takes (이 대화방을 관리하는 사람만 할 수 있습니다.).
 - **On a narrow screen it folds into the room's menu,** as an entry after the pinned one naming how many are under
   way, and the entry opens the same list as a drawer from the screen's foot, so the bar keeps room for the room's
   name. On a wide screen it keeps its button however short the bar stands (「The title bar」), since its list opens
@@ -6491,8 +6492,8 @@ five seconds.
 
 #### 대화상대
 
-- **방 정보 carries 대화상대, for everyone signed in,** as its first tab, which the view opens on the first time
-  (「방 정보」); the presence dot on the room's picture opens the view on it.
+- **대화방 정보 carries 대화상대, for everyone signed in,** as its first tab, which the view opens on the first time
+  (「대화방 정보」); the presence dot on the room's picture opens the view on it.
 - **아바타 모드 stands at the head of 대화상대, for whoever holds `admin` on the room, where a chat service carries it
   and the owner's account can answer there once it is on:** on, supervisors may answer the room in a person's own
   messenger account; off, only in a bot account, and nothing is said in a person's account there (the receiver's
@@ -6523,7 +6524,7 @@ five seconds.
     on while the supervisor answers there, and turning it off has it answer nothing in the room while it stays (the
     receiver's `PUT /rooms/{roomId}/supervisors/{supervisorName}/answering`); it stands as pressed while it is
     written and as the receiver answers.
-  - **A row carries 방 전용 세션** for the administrator and for the account the supervisor is filed under, in a room
+  - **A row carries 대화방 전용 세션** for the administrator and for the account the supervisor is filed under, in a room
     they may change: on, the supervisor talks there in a session of that room alone and waits for no other room's
     work; off, in the session it shares with other rooms. Two lines under the switch say so. It is written for that
     supervisor alone (`PUT /api/rooms/{chatId}/supervisors/{name}/own-session`), stands as pressed while it is written
@@ -6532,7 +6533,7 @@ five seconds.
   - **A supervisor the room names carries 내보내기** for that owner, which writes the room's names without it (the
     receiver's `PUT /rooms/{roomId}/supervisors`). One whose own account is in the room has none: inviting its bot is
     what called it, so it leaves as the bot leaves the messenger's room.
-  - One more supervisor is called in on 대화상대 추가 (「방 만들기와 대화상대 추가」).
+  - One more supervisor is called in on 대화상대 추가 (「대화방 만들기와 대화상대 추가」).
   - A refusal is said under the list by the pack's sentence for the receiver's code, and every row stands as the
     receiver last answered.
 - **Shared rooms.** A room shared with other BMO servers is made by its title, or come into by another person's
@@ -6594,20 +6595,20 @@ five seconds.
   goes. The owner is muted nowhere, and a writing aimed at him is refused.
 - **A refusal stands in the tab's error band,** with the refresh that reads again, and the room stands as it
   was. The receiver's `members-unheld`, a chat service that could not read the room's members, is said by the pack's
-  own sentence, 채팅 서비스에서 이 방의 대화상대를 불러오지 못했습니다; every other code by the sentence every receiver
+  own sentence, 채팅 서비스에서 이 대화방의 대화상대를 불러오지 못했습니다; every other code by the sentence every receiver
   route says it in. Where the account service cannot answer, the band says that whether each member is a console
   user could not be told, and no list stands in its place, so no console user is shown as unknown.
 - **A room with no chat-service members is no refusal:** the receiver's `record-only-room`, a room no chat service
   carries, and its `members-unlisted`, a chat service that lists no members, leave the console members standing
   alone. A room with no members at all says 대화상대 없음, and under it one line on why where the chat service gave
-  none: 채팅 서비스가 없는 방입니다 for a room no chat service carries, 채팅 서비스가 대화상대 목록을 제공하지 않습니다 for
+  none: 채팅 서비스가 없는 대화방입니다 for a room no chat service carries, 채팅 서비스가 대화상대 목록을 제공하지 않습니다 for
   one whose chat service lists none. A room whose chat service read no members says 대화상대 없음 alone.
 
-#### 방 만들기와 대화상대 추가
+#### 대화방 만들기와 대화상대 추가
 
 - **Anyone with an account opens a group room in the console,** with no chat service and no head's say
   (`STRUCTURE.md`, 「Accounts, companies and units」). The sidebar's 새 채팅, beside the rooms' heading for every
-  reader whose rooms section writes, opens, at once or through its 콘솔 방 만들기 (「Sidebar」), a dialog with 방 이름,
+  reader whose rooms section writes, opens, at once or through its 콘솔 대화방 만들기 (「Sidebar」), a dialog with 대화방 이름,
   one 대화상대 picker and 만들기. The picker is 대화상대 추가's own (below), its rows drawn alike: the people of the
   reader's own company, the opener left out, whole as it opens and searched with words; the organisations of that
   company once words are typed; and, under 감독관, the agents the reader may name. The reader's own BMO, their first
@@ -6627,9 +6628,9 @@ five seconds.
   - The room stands in the opener's company and belongs to the opener's unit while it names their BMO, since a room
     belongs to its leader's unit (`docs/accounts.md`, 「A room's callers」). The console goes to the room once it
     stands. Closing the dialog while it holds a name or a choice of the reader's asks first.
-- **A supervisor's 방 전용 세션 is chosen before it stands in the room.** Each dialog that names a supervisor carries the
+- **A supervisor's 대화방 전용 세션 is chosen before it stands in the room.** Each dialog that names a supervisor carries the
   switch of 「대화상대」 under its choice, one line for each supervisor by its name, the two lines of what it changes
-  once. 콘솔 방 만들기 starts each off, the reader's own BMO among them; 대화상대 추가 starts each at the room's own
+  once. 콘솔 대화방 만들기 starts each off, the reader's own BMO among them; 대화상대 추가 starts each at the room's own
   setting; a group added from a chat service carries it once its supervisor is chosen. A supervisor let go of takes
   its choice with it, and the choice is written ahead of the supervisor's name, so its first words there run in the
   session chosen.
@@ -6647,7 +6648,7 @@ five seconds.
   or a sealed one, as the account service answers it (`POST /checks/entry`, letting in; `docs/accounts.md`, 「A room's callers」);
   and supervisors, for the administrator in a room he may change, in a room a messenger carries as in one the console
   made, since calling a supervisor in is the receiver's own writing and no messenger's. The 대화상대 tab carries it for
-  such a reader, and so does the room's menu, so it is found from the room's own screen: the menu's entry opens 방
+  such a reader, and so does the room's menu, so it is found from the room's own screen: the menu's entry opens 대화방
   정보 on its 대화상대 tab with the dialog standing over it, the room's people behind it. Which of the two the reader
   may do, letting in and taking out, the console's server reads as the room's screen opens and as the tab reads its
   members. The dialog holds one select of several values, the console's one select, and 추가. Its people road is
@@ -6718,15 +6719,15 @@ five seconds.
   read it no more.
 - **A refusal is said in the dialog or the tab** by the pack's sentence for its code, and the list stands as it was.
 
-#### 방 등록 삭제
+#### 대화방 등록 삭제
 
-- **Every room's menu carries 방 등록 삭제 for the owner alone,** last, in a group of its own, in every room he may
+- **Every room's menu carries 대화방 등록 삭제 for the owner alone,** last, in a group of its own, in every room he may
   change and governs (「Access」), the room's menu in a room list as well (「A room's menu in a room list」), but for a
   room a unit holds (「A held room cannot be deleted」). Nobody else signed in sees it, nor he in a room he does not
   govern, and the
   console's server refuses its two routes for anyone but the administrator (the chat library's `docs/protocol.md`, 「Removing a room's registration」).
-- **The administrator removes a room he governs,** of his own: 방 정보's 영구 삭제 opens the same
-  dialog in every one of them no unit holds (「방 정보」). The routes read the room as he reads it, a room he does not read answering
+- **The administrator removes a room he governs,** of his own: 대화방 정보's 영구 삭제 opens the same
+  dialog in every one of them no unit holds (「대화방 정보」). The routes read the room as he reads it, a room he does not read answering
   as if it did not stand, and take its preview and its removal only of a room he governs as anyone does (「Access」) —
   one he leads, or one a leader of whose unit he heads; a room no account and no unit leads is governed by nobody —
   refusing any other 403 `not-room-leader` before the receiver is asked, which judges the same again; the dialog says
@@ -6740,7 +6741,7 @@ five seconds.
     receiver gives it (the receiver's `docs/codes.md`, `RoomRemovalWarning`), and a code the pack holds none for is
     said as one more thing to check; the codes `answerers` and `road` are said by no sentence, since the dialog
     does not tell that other supervisors stay or that a road can still reach the room. A removed room does not come
-    back on a new message: it is listed again only once it is added (채팅 서비스 방 추가);
+    back on a new message: it is listed again only once it is added (채팅 서비스 대화방 추가);
   - the settings naming the room that no declaration matches, listed as kept.
 - **A refused room shows the reason and no confirm;** the foot carries 닫기 alone. The preview carries the refusal
   the receiver names (`refused`) in the pack's sentence for its code, and the removal itself answers the same sentence
@@ -6764,7 +6765,7 @@ five seconds.
   supervisor it is, the administrator's among them. The receiver judges it (its `docs/receiver.md`, 「Removing a
   room's registration」), asking the agency whether the supervisor still stands, and refuses the preview and the
   removal 409 `own-room`; an agency that does not answer refuses it rather than guesses.
-- **방 등록 삭제 stands in the menu as in any room,** and the dialog says 기본 방은 삭제할 수 없습니다. 삭제하려면
+- **대화방 등록 삭제 stands in the menu as in any room,** and the dialog says 기본 대화방은 삭제할 수 없습니다. 삭제하려면
   감독관을 삭제해야 합니다. with 닫기 alone. Once the supervisor is deleted the room is no default room, and it
   is removed like any.
 
@@ -6774,8 +6775,8 @@ five seconds.
   `docs/receiver.md`, 「Removing a room's registration」). The receiver refuses the preview and the removal 409
   `held-room`.
 - **The console offers no removal of it:** the receiver's room reads name the unit holding a room, the console's room
-  list and room head say that one does (`heldByUnit`), and 방 등록 삭제 stands in no menu of the room, nor 영구 삭제
-  in its 방 정보. No unit's name is read. The dialog still says the receiver's refusal where the room became held
+  list and room head say that one does (`heldByUnit`), and 대화방 등록 삭제 stands in no menu of the room, nor 영구 삭제
+  in its 대화방 정보. No unit's name is read. The dialog still says the receiver's refusal where the room became held
   after the screen read it.
 
 #### 대화 기록 초기화
@@ -6798,7 +6799,7 @@ five seconds.
 - **Every room list carries one menu per room:** the sidebar's rooms, the room-list screen and the home screen's
   rooms. A right press on a room or a held finger on it (the console's one long press) opens it at the point
   pressed, never the browser's own menu; the finger's lift does not also open the room.
-- **It opens at the press itself,** with what needs no read, 방 정보 and the room's pins, and a loading entry where
+- **It opens at the press itself,** with what needs no read, 대화방 정보 and the room's pins, and a loading entry where
   the rest will stand. A press too low on the screen for the filled menu to fit under it stands the menu above the
   press, so filling it moves nothing and brings no entry under the pointer.
 - **It reads what the reader may do in the pressed room alone:** the room's entry, its governance and whether it is a
@@ -6806,7 +6807,7 @@ five seconds.
   own screen makes. Once they are back they fill the standing menu in place of the loading entry, unless it was closed
   or asked over another room since. A read that fails offers nothing of what it would have opened.
 - **Its groups, in order:**
-  - 방 정보, always: the room's screen opens with its room information on the members tab (`?info`, which the
+  - 대화방 정보, always: the room's screen opens with its room information on the members tab (`?info`, which the
     screen drops from the address once the sheet stands).
   - 모두에게 고정 or 모두에게서 고정 해제 beside it, for the administrator where he may change the room, as on the
     room's own menu (「고정」).
@@ -6819,10 +6820,10 @@ five seconds.
     one dialog of 「A supervisor's session handed over or reset」; in any other room 대화 기록 초기화, where the
     reader governs the room and may write in it (「대화 기록 초기화」).
   - What takes the room away from the reader, in the error colour: 나가기, where the reader may leave the room
-    (every room but a private room or a sealed one, for a reader whose rooms section writes), and 방 등록 삭제 for
-    the administrator where he governs the room and no unit holds it (「방 등록 삭제」).
+    (every room but a private room or a sealed one, for a reader whose rooms section writes), and 대화방 등록 삭제 for
+    the administrator where he governs the room and no unit holds it (「대화방 등록 삭제」).
 - **나가기 asks first,** naming the room and saying it leaves the list until somebody lets the reader in again while
-  its record stays. Gone through, it leaves as the members tab's own leave does, says 방에서 나갔습니다 with the room's
+  its record stays. Gone through, it leaves as the members tab's own leave does, says 대화방에서 나갔습니다 with the room's
   name, reads the room list again, and a screen standing in that room goes home. The room leaves the list whatever
   the reader said in it, the leave written down as 「Access」 has it. A refusal is said in the pack's sentence, or the
   route's own.
@@ -6843,7 +6844,7 @@ five seconds.
   - **A read or a send refused as one of a room that does not stand,** which is how a saved link is met, and a page
     that missed the event. A room that opens asks nothing more than it did.
   - **The `room-moved` event,** for a page open on the room on any device. Only a move made after the tab opened acts,
-    as with a registration's removal (「방 등록 삭제」).
+    as with a registration's removal (「대화방 등록 삭제」).
 - **The event tells the old number alone,** to whoever reads the room under either number as their open stream has
   it, whose rooms may be those read before the move. The page then asks the route, which judges the reader's rooms
   as they stand now. A stream whose reader read the old number reads its rooms again at the event, so the room is
@@ -6872,7 +6873,7 @@ five seconds.
 
 #### 세션 정보
 
-- **방 정보 carries 세션 정보 for the owner alone: the room's figures, counted on the way out.** Nothing of it is kept anywhere; it
+- **대화방 정보 carries 세션 정보 for the owner alone: the room's figures, counted on the way out.** Nothing of it is kept anywhere; it
   is read from the receiver's `GET /console/rooms/{chat}/figures` each time the tab is first shown in an opening, its messages by the hour
   counted in the zone the console shows every time in.
 - **What no unit counts by room stands as "—":** an agent's runs, its last run and its tokens, which the agency
@@ -8526,7 +8527,7 @@ that arrives or changes later is followed by a screen that asks as it draws.
   form 설정 › 계정 opens.
 - **대화하기** stands on the page of another person the reader may talk with alone, for a reader who may write in
   rooms. It opens the room the two talk in alone, making it where there is none, and names anyone the room could
-  not let in as 방 만들기 does.
+  not let in as 대화방 만들기 does.
 
 ### The start guide
 
@@ -8656,7 +8657,7 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
     standing against that user. A sign-in that asks the reader to enrol a second factor opens the dialog at 인증.
   - **사이드바 arranges the reader's own sidebar** (「Sidebar」), every change kept as it is made, in tabs: 앱, each
     folder with every screen of it, carried or moved, each screen shown or hidden, folders made, named, coloured,
-    ordered and deleted; 방, for a reader who reads rooms, the groups and the group each room is in, pinned rooms
+    ordered and deleted; 대화방, for a reader who reads rooms, the groups and the group each room is in, pinned rooms
     marked; and 에이전트, the administrator's alone, the whole block's switch, each agent's and a search. Under them
     처음 상태로 되돌리기 asks first and restores the first arrangement, pinned rooms left as they are. An arrangement
     that could not be read says so with a refresh.
@@ -8728,9 +8729,9 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
     as it is switched, the service's own showing where they set none. A service that lists its rooms also offers a
     settings icon named 설정, opening a dialog titled by the service listing the rooms of the reader's own messenger
     account on it (the receiver's `accountId`) that were never added, page by page with 더 보기, each a row under its
-    title, 이름 없는 방 where it has none, with a choice of 서비스 설정 사용, 저장 or 저장 안 함 that takes effect as it
+    title, 이름 없는 대화방 where it has none, with a choice of 서비스 설정 사용, 저장 or 저장 안 함 that takes effect as it
     is made: the room's own choice, over the reader's and the service's, set only on a room the reader's account on
-    that service lists, any other refused 403 as 내 메신저 계정에 없는 방이에요. A room added stands in no such list,
+    that service lists, any other refused 403 as 내 메신저 계정에 없는 대화방이에요. A room added stands in no such list,
     since an added room is kept whatever is chosen. A reader who set no messenger account, and a login with no user
     of the account service, are shown no such group.
   - **Every section is the reader's own.** The settings hold no door to 플랫폼: a reader's BMO and their agents,
@@ -9609,7 +9610,7 @@ account's rooms or agents (「Access」).
     sections (「권한」).
   - **The groups** stand under small headings as a name and value list, each name over its value on a narrow
     screen. A tab of one group leaves its heading out, the tab's name already saying what it holds. The lists among
-    them, 방, 에이전트, 세션 and 최근 활동, stand a row as two lines at every width, the words that say which item it is
+    them, 대화방, 에이전트, 세션 and 최근 활동, stand a row as two lines at every width, the words that say which item it is
     cut last, and a row that opens something is pressed as a whole. A value that is not set stands as a dash alone in
     its place.
 - **계정:** 아이디, 이름, 직함, 직위, 담당업무, then 유선 전화, 휴대전화 and 이메일 for the administrator alone; 상태, with when the
@@ -9670,7 +9671,7 @@ account's rooms or agents (「Access」).
   answerer cannot be removed, so their 삭제 stands disabled with the reason under it; a refusal is said under the table,
   which is read again. The table fits its panel as 내 에이전트's does, leaving out 공급자 · 모델, 사용 and 역할 in turn.
 - **활동**, the administrator's alone, holds three groups.
-  - **방:** the rooms the person reads by their account (「Access」), the latest first, one row each with the room's
+  - **대화방:** the rooms the person reads by their account (「Access」), the latest first, one row each with the room's
     picture beside two lines, its name and its last message's time, then its kind, 개인 대화 for their BMO's private
     room or 그룹, and its message count. A row opens the room's screen, read as the administrator reads any room not
     his own: read-only in a private room, and nothing he reads there reaches its people.
@@ -10607,7 +10608,7 @@ does not hold the people list, the head of a unit below its company.
   read, and a read that failed says its reason with 새로고침. It is read through `GET
   /api/organization/units/{unit}/people`, which the account service answers a head of the unit and the administrator.
 - **A press opens a person's row,** one at a time, its address carrying the person as `?user=`: the table of every
-  console section in the navigation's order, from 실시간 상태 down to 브레인, with 방 and 계정 among them, a 읽기 switch and a
+  console section in the navigation's order, from 실시간 상태 down to 브레인, with 대화방 and 계정 among them, a 읽기 switch and a
   쓰기 switch for each. The sections are the console's own and stand at once; each switch's place is held while what
   the person holds is read. A platform administrator passes every section, so their table stands with every switch on
   and nothing to change, a note above it saying so.
@@ -11500,8 +11501,8 @@ What a screen or a dialog that keeps settings and records is held to, after the 
     - the settings dialog, set up with the console itself, ahead of every screen;
     - the content search, which its shortcut opens over whatever stands, a screen's own dialog included;
     - the picture viewer, which the shared viewer sets up afresh by itself, so the room's viewer stands over
-      방 정보 a picture or the room's picture is opened from;
-    - 방 정보's room picture dialog, whose view is set up again as a side sheet or a drawer when the screen
+      대화방 정보 a picture or the room's picture is opened from;
+    - 대화방 정보's room picture dialog, whose view is set up again as a side sheet or a drawer when the screen
       crosses the narrow width;
     - the TODO panel's job log, opened from an item's detail set up after it.
   - Opened from the user menu in a narrow screen's sidebar drawer, the settings dialog stands over the drawer,
@@ -11952,15 +11953,15 @@ in a table.
 
 - **A room's presence is the best state among its people other than the reader:** `online` over `away`. `offline`,
   and a presence nobody told, draw nothing, so a room is quiet unless somebody in it is here.
-- **The room list,** the sidebar's and a member's 방 screen: a dot on the corner of the room's picture, the
+- **The room list,** the sidebar's and a member's 대화방 screen: a dot on the corner of the room's picture, the
   success colour for `online` and the warning colour for `away`, standing folded as spread; and while somebody writes
   in the room, a typing mark at the row's trailing end, before its unread count, said to a screen reader with the
   row. The sidebar's row of the room open beside it carries no typing mark, since the room's typing picture tells
   the same in the same view.
 - **The room's head:** the same dot on the corner of the room's picture, a button of its own on every room, whose
   tooltip says it in words: one other person's state, 온라인 or 자리 비움, or for an offline person the last moment
-  seen, as 최근 접속 and the time since; several people's as 온라인 and how many. Pressing it opens 방 정보 on
-  its 대화상대 tab (「방 정보」), where each member's own presence stands; the picture beside it keeps its own press.
+  seen, as 최근 접속 and the time since; several people's as 온라인 and how many. Pressing it opens 대화방 정보 on
+  its 대화상대 tab (「대화방 정보」), where each member's own presence stands; the picture beside it keeps its own press.
 - **The room's 대화상대:** each member's face carries the same dot, and the line under their name says their presence
   in words, 온라인, 자리 비움 or 최근 접속 and the time since, before the status line their chat service read. The
   reader's own row says nothing of their own.

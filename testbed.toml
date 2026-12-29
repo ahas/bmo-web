@@ -27,11 +27,13 @@ dir = "tools"
 [check]
 # The sweeps that read the tree before anything runs: Korean in the code, the README's folder table and no folder
 # named after its parent, the dependencies the manifests and the code name, the shared versions the manifests and
-# the lock hold to, personal data, the rules below and the names no file may hold. The ledger is the debt of
+# the lock hold to, personal data, the rules below, the names no file may hold and the words the wording guide bans. The ledger is the debt of
 # Korean left in a code file, a file it does not name being allowed none; no code file of this repository holds
 # any.
-quick = ["korean", "layout", "dependencies", "cargo-profile", "shared-versions", "personal-data", "rules", "names", "plugged"]
+quick = ["korean", "layout", "dependencies", "cargo-profile", "shared-versions", "personal-data", "rules", "names", "plugged", "wording"]
 korean_ledger = "korean-ledger.json"
+wording_document = "WORDING.md"
+wording_files = ["client/apps/web/i18n/**/ko.yaml", "server/lang/ko/**", "README.ko.md", "docs/**"]
 # The base libraries, the published clients of the units the console calls (docs/boundary.md), and sumida,
 # the server's base, a git dependency.
 base_libraries = ["bmo-app-openapi", "bmo-app-store", "bmo-app-testing", "bmo-app-transport", "bmo-chat", "bmo-chat-client", "bmo-ui", "bmo-text", "@agency/client", "bmo-job-client", "@bmo/receiver-client", "sumida"]

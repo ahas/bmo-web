@@ -23,6 +23,6 @@ line:
   result: "결과: {result}"
   draw: "번호 {number} · 시드 {seed}"
   method: "방법 {method}: SHA-256(시드:번호:블록)을 4바이트씩 읽어 치우침 없이 고름"
-  first: "이 방의 첫 뽑기라 앞서 공개한 약속값은 없어."
+  first: "이 대화방의 첫 뽑기라 앞서 공개한 약속값은 없어."
   answered: "이 시드의 SHA-256은 앞서 공개한 약속값 {commitment}"
   next: "다음 약속값: {next}"

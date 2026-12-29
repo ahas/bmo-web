@@ -14,6 +14,8 @@
       size="sm"
       :icon="arranging ? 'i-material-symbols-check' : 'i-material-symbols-tune'"
       :label="$t(arranging ? 'screens.action.arrange_done' : 'screens.action.arrange_sidebar')"
+      :color="arranging ? 'primary' : 'neutral'"
+      :variant="arranging ? 'soft' : 'ghost'"
       @click="toggle"
     />
     <span class="sr-only" role="status">{{ arranging ? $t("screens.status.arranging") : "" }}</span>

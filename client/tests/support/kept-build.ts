@@ -68,7 +68,8 @@ async function buildConsole(): Promise<string> {
 async function keptConsole(place: string): Promise<Placed> {
   const placed = await builtOnce(buildStore(), CONSOLES, consoleSource(REPOSITORY), place, buildConsole);
 
-  rmSync(join(APP, OUTPUT), { recursive: true, force: true });
+  // A build taken from the store may stand beside another still writing this folder.
+  if (!placed.fromStore) rmSync(join(APP, OUTPUT), { recursive: true, force: true });
 
   return placed;
 }

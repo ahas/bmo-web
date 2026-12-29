@@ -2925,12 +2925,15 @@ inline code, code blocks, lists, headings, quotes, tables, links. The places suc
   standing in the toolbar; two peer views of a file under a tab bar — rendering and code — stand as that switch at
   the right end of the tab bar's own row, so tabs never stack more than two rows deep. On a phone a switch shows
   its icons alone.
-- **Dropdowns** are never narrower than their longest item nor wider than the screen, their items scrolling
-  sideways past that, and open against the edge of the button that opened them. A menu dropped from a button
-  is exactly as wide as its longest item: it takes no floor of its own — neither the button's width nor the
-  fixed minimum the component library gives a menu — and an item's trailing column, where a check, a key or a
-  submenu's arrow stands, takes no room on a row that has none of them. A list that drops for a value it
-  shows — a select, an input with a list — is floored at its control's width, so it lines up under it.
+- **Dropdowns** open against the edge of the button that opened them and are never wider than the screen. A menu
+  dropped from a button is exactly as wide as its longest item, its items scrolling sideways past the screen: it
+  takes no floor of its own — neither the button's width nor the fixed minimum the component library gives a menu —
+  and an item's trailing column, where a check, a key or a submenu's arrow stands, takes no room on a row that has
+  none of them. A list that drops for a value its control shows is never narrower than the control and grows to its
+  longest choice, stopping at the smaller of 20rem and the screen less a gutter each side, or at the control's width
+  where the control is wider. A name past that is cut at its end, and the cut-line tip shows it whole. The list never
+  narrows while it is open, and its search field, its empty words and its new-value row widen nothing. A list hung on
+  an input is the input's width.
 - **A value is chosen from a list in bmo-ui's one select,** `ChoiceSelect` (bmo-ui's `docs/components.md`,
   「Choosing a value」), wherever the console lets a value be picked: a form's field, a filter, a table cell's
   setting, a person to add. No screen stands the component library's select, select menu or input menu bare, nor a
@@ -11369,7 +11372,8 @@ What a screen or a dialog that keeps settings and records is held to, after the 
   one by standing after it; the briefing's player while it plays, over the sheets, so a briefing tried from a
   settings dialog is seen and pressed over that dialog, and a press on it is outside none of them, so its close
   mark closes it alone and the panel or dialog under it stays; what drops from a control — a menu, a select's list, a
-  popover, a tooltip — over those, since it is opened from them; and a notice over everything. With a dialog open
+  popover, a tooltip — over those, since it is opened from them; a notice over all of those; and the tip that reads out a cut
+  line over everything, a notice included, since the line it reads may stand in any of them. With a dialog open
   the sidebar lies under its shade and nothing of it is pressed.
 - **A dialog's close stands in its top right corner,** as far from the dialog's top edge as from its right one and
   centred on the title's first line, however many lines the title and its description take; it is never centred on

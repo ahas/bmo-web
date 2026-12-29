@@ -16,12 +16,13 @@ function menu() {
   };
 }
 
-// What every list dropped for a value its control shows stands as: the control's own width, capped at
-// the screen less a gutter each side, its choices cut at their end, as the layer sets it, with the
-// console's stacking layer added.
-function valueList() {
+// What every list dropped for a value its control shows stands as: never narrower than the control, as wide
+// as its longest choice up to 20rem and the screen less a gutter each side, a longer name cut at its end, as
+// the layer sets it, with the console's stacking layer added. Each caller hands its width classes whole,
+// since the stylesheet is built from the words written here.
+function valueList(width: string) {
   return {
-    content: `max-w-[calc(100vw-1rem)] ${GROWS} ${POPPER_LAYER}`,
+    content: `${width} ${GROWS} ${POPPER_LAYER}`,
     itemTrailing: "empty:hidden gap-2"
   };
 }
@@ -218,20 +219,24 @@ export default defineAppConfig({
     container: {
       base: "[--bmo-inset:2rem] sm:[--bmo-inset:3rem] lg:[--bmo-inset:4rem] max-w-[calc(var(--ui-container)+var(--bmo-inset))]"
     },
-    // A list that drops for a value is its control's width and a menu dropped from a button or a
-    // pointer its content's own, as the layer sets them (bmo-ui's `docs/components.md`, "Choosing a
-    // value"). A select's own list stands as a popper, and its growing is said on that position rather
-    // than on the list itself. The heading of a group of choices is drawn under the floor at the two
-    // small sizes, and takes the caption size instead.
+    // A list that drops for a value grows past its control to its longest choice, one hung on an input keeps the
+    // input's width, and a menu dropped from a button or a pointer is its content's own, as the layer sets them
+    // (bmo-ui's `docs/components.md`, "Choosing a value"). A select's own list stands as a popper, and its
+    // growing is said on that position rather than on the list itself. The heading of a group of choices is
+    // drawn under the floor at the two small sizes, and takes the caption size instead.
     select: {
-      slots: valueList(),
+      slots: valueList(
+        "w-max max-w-[min(20rem,calc(100vw-1rem))] min-w-[min(var(--reka-select-trigger-width),calc(100vw-1rem))]"
+      ),
       variants: { position: { popper: { content: GROWS } }, size: HEADINGS_AT_CAPTION }
     },
     selectMenu: {
-      slots: valueList(),
+      slots: valueList(
+        "w-max max-w-[min(20rem,calc(100vw-1rem))] min-w-[min(var(--reka-combobox-trigger-width),calc(100vw-1rem))]"
+      ),
       variants: { position: { popper: { content: GROWS } }, size: HEADINGS_AT_CAPTION }
     },
-    inputMenu: { slots: valueList() },
+    inputMenu: { slots: valueList("max-w-[calc(100vw-1rem)]") },
     dropdownMenu: { slots: menu() },
     contextMenu: { slots: menu() },
     // A dialog stands in the part of the screen that can be seen. On a phone the keyboard covers

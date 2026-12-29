@@ -19,11 +19,11 @@
           >
             {{ strip.link }}
           </button>
-          <span v-if="strip.text !== ''" class="min-w-0" :class="[cut ? 'truncate' : 'wrap-anywhere', strip.code ? 'font-mono' : '']">{{ strip.text }}</span>
+          <span v-if="strip.text !== ''" class="min-w-0" :class="[cut ? 'truncate' : 'wrap-anywhere', strip.code ? 'font-mono' : '', aside]">{{ strip.text }}</span>
         </template>
       </span>
       <span v-if="strip.count !== null" class="shrink-0">{{ strip.count }}</span>
-      <HintTip v-if="strip.elapsed !== null" :text="strip.since ?? undefined" tabindex="0" class="relative z-10 shrink-0">{{ strip.elapsed }}</HintTip>
+      <HintTip v-if="strip.elapsed !== null" :text="strip.since ?? undefined" tabindex="0" class="relative z-10 shrink-0" :class="aside">{{ strip.elapsed }}</HintTip>
       <button
         v-if="unfolds"
         type="button"
@@ -74,4 +74,6 @@ const unfolds = computed(() => (strip.value?.entries.length ?? 0) > 0);
 // A line that changes to one with nothing under it stands folded, whatever was last pressed.
 const shown = computed(() => open.value && unfolds.value);
 const cut = computed(() => unfolds.value && !shown.value);
+// What the line adds to its lead stands muted, save on a warning, which is one colour.
+const aside = computed(() => (strip.value?.tone === "warning" ? "" : "text-muted"));
 </script>

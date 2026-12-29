@@ -1088,7 +1088,7 @@ function workerNote(item: TodoItem): string {
   return workers.value.find((agent) => agent.name === item.worker)?.path ?? "";
 }
 
-// The open item's approval line in its head, the pairs that wait on the approvals standing as bars until they are first
+// The open item's approval line behind its head's details button, the pairs that wait on the approvals standing as bars until they are first
 // read.
 const approvalLine = computed<ApprovalCell[]>(() => {
   const item = openedItem.value;
@@ -1152,7 +1152,7 @@ function titleRead(title: string | null): string | null {
 }
 
 
-// What this item waits for, on its own line under the state (docs/web.md, the TODO modal): the parts the agency read
+// What this item waits for, on the head's band (docs/web.md, the TODO modal): the parts the agency read
 // off its `waiting-for` label, each in the console's own words, beside the note whoever set it waiting left. The
 // items those parts name are read with the item, so a line can give a number its title and where that item stands.
 const openedWait = computed(() => {

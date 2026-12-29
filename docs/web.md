@@ -7269,8 +7269,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
   While a job of the item is under way (starting, running or under its orderer's review), the line names the road that
   run took. A tooltip names the model whole, and while
   a job runs it names after it what chose the job's road, the agency's `chosenBy` in the pack's words: 항목 지정,
-  강제 지정, 고정 모델 or 공급자 순서. The item's detail names the same model among its assignment's pairs, in the same chip. The chip
-  is pressed nowhere: the road is read, and chosen through the item's agent. A line carries as a second chip whom its
+  강제 지정, 고정 모델 or 공급자 순서. The item's detail names the same model in its head, as plain words. The model
+  is chosen nowhere there: the road is read, and chosen through the item's agent. A line carries as a second chip whom its
   work runs on: while a job of the item is under way, the agent that job runs on, the agency's job `agentName`, never
   the item's labels, so a line assigned by a model names there the agent its launch took; otherwise the agent its
   `agent` label names; otherwise, where it names a model, the role it names alone (미지정 where it names none), its
@@ -7280,8 +7280,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
   in the warning colour with how many times, bmo-job's `rejections` of the item (bmo-job's `docs/api.md`,
   「Reviews」), and none while it was never sent back.
 - **An item is given to a repository and an agent, or a model and a role.** Its 저장소 is its assignment, the
-  repository whose checkout the work is done in (unassigned is host work, in an empty work folder), chosen in the detail's
-  form block. Its 에이전트 is whom the item names its work for, chosen in the detail where the item is not finished,
+  repository whose checkout the work is done in (unassigned is host work, in an empty work folder), chosen behind the detail's
+  상세. Its 에이전트 is whom the item names its work for, chosen in the detail's head where the item is not finished,
   from one list grouped by role: under each role, first every model its agents switched on run, each once, as
   `<role> · <model>` with the agents running it under it, and then every agent of the role switched on, each by its
   label, its key where it has none, with its key and its road under it. The value chosen is always the agent's key. A model chosen names that role and that model, `model` and `role` labels, and the agency seats
@@ -7495,8 +7495,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
       not from this screen (bmo-job's `docs/api.md`, 「Its three texts」).
     - **진행** keeps no list of approvals: the head's 상세 already names the latest 결재 and 추천 (bmo-job's
       `docs/api.md`, 「Items」).
-      While a job of the item runs, 진행 reads it again every few seconds, so its time, its tool calls, its tokens and
-      how far it has come move as they happen, and the 작업 단계 move with every task that starts or ends, not only at a
+      While a job of the item runs, the dialog reads the item's runs again every few seconds, so the head's time, tool
+      calls and tokens and how far the job has come move as they happen, and the 작업 단계 move with every task that starts or ends, not only at a
       job's or a stage's end. It reads it again as the item's job starts and as it ends — the board the dialog stands
       over is read again on every word the agency says of a job — so the ended job stands its own figures and its end.
     - **지시** is what the work is told. The brief of an item raised before an item's own words were three stands

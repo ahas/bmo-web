@@ -37,7 +37,7 @@
       <form class="flex flex-col gap-1 py-3" @submit.prevent="void block()">
         <UFormField :label="$t('apps.label.plugin_blocked_field')">
           <div class="flex items-center gap-2">
-            <UInput v-model="name" class="min-w-0 flex-1" autocomplete="off" />
+            <UInput v-model="name" class="min-w-0 flex-1" placeholder="owner/repository" autocomplete="off" />
             <UButton type="submit" :label="$t('common.action.add')" :loading="busy === 'blocked'" :disabled="busy !== null || name.trim() === ''" />
           </div>
         </UFormField>

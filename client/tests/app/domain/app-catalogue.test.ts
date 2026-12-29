@@ -98,14 +98,15 @@ test("the category and contents filters narrow the list together", () => {
   const apps = [
     listed("both", "development", [part("skill", "a"), part("mcp", "b")]),
     listed("skill-elsewhere", null, [part("skill", "a")]),
-    listed("app-same", "development", [part("app", "a")])
+    listed("app-same", "development", [part("app", "a")]),
+    listed("voiced", "development", [part("persona", "c")])
   ];
   const shown = (category: "development" | "other", content: "skill" | "persona") =>
     filteredApps(apps, { scope: "all", category, content, query: "", sort: "name" }).map((one) => one.id);
 
   expect(shown("development", "skill")).toEqual(["both"]);
   expect(shown("other", "skill")).toEqual(["skill-elsewhere"]);
-  expect(shown("development", "persona")).toEqual([]);
+  expect(shown("development", "persona")).toEqual(["voiced"]);
 });
 
 test("related plugins are those of the category first, then of a kind, by installs, at most four", () => {

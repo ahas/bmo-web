@@ -4709,7 +4709,7 @@ apps:
     plugin_lists: "목록"
     plugin_list_address: "목록 주소"
     plugin_blocked: "차단"
-    plugin_blocked_field: "저장소 또는 게시자"
+    plugin_blocked_field: "저장소 또는 소유자"
     plugin_lists_none: "목록 없음"
     plugin_blocked_none: "차단 없음"
   action:

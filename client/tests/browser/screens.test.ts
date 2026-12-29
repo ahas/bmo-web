@@ -51,7 +51,8 @@ function signedInVisits(company: number): Visit[] {
     { address: "/?settings=account", ready: '[role="dialog"]' },
     { address: "/?settings=sidebar", ready: '[role="dialog"]' },
     ...organizationVisits(company),
-    { address: `${ORGANIZATION_PATH}?company=${PLATFORM_NODE}&tab=console-apps`, ready: "[data-organization-section] [data-app-switch]" }
+    { address: `${ORGANIZATION_PATH}?company=${PLATFORM_NODE}&tab=console-apps`, ready: "[data-organization-section] [data-app-switch]" },
+    { address: `${ORGANIZATION_PATH}?company=${PLATFORM_NODE}&tab=plugin-indexes`, ready: "[data-organization-section] [data-plugin-list]" }
   ];
 }
 

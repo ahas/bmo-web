@@ -5005,8 +5005,8 @@ app_catalogue:
     listing_refused: "紹介情報を保存できませんでした。リンクは https のアドレス、アイコンは 64KB までです。"
     repository_moved: "プレビューの後にリポジトリが変わりました。もう一度確認してください。"
     repository_blocked: "ブロックされたリポジトリです。"
-    review_refused: "審査を通過できませんでした。"
-    review_unavailable: "審査を完了できませんでした。しばらくしてからもう一度お試しください。"
+    review_refused: "レビューを通過できませんでした。"
+    review_unavailable: "レビューを完了できませんでした。しばらくしてからもう一度お試しください。"
 
 personal_voices:
   title:

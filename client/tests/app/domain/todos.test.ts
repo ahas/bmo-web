@@ -50,6 +50,7 @@ import {
   stateIcon,
   stateLabel,
   waitReasonLine,
+  goalWaitLine,
   testbedLineKey,
   todoSearchFields,
   waitConditionText,
@@ -1997,5 +1998,18 @@ describe("a queue's lines under the lender's headings", () => {
     expect(moved.queue.find((one) => one.id === 3)).toBe(board.queue[2]!);
     expect(moved.queue.map((one) => one.id)).toEqual([2, 1, 3]);
     expect(board.queue.map((one) => one.id)).toEqual([1, 2, 3]);
+  });
+});
+
+// A merged commit its goal holds from deploying says so on the row, and the search reaches what the row says.
+describe("the goal a merged commit waits for", () => {
+  test("is said on the row and found by a search, and is silent where nothing is held", () => {
+    const goalWait = { goal: "g1", title: "release two", repository: "repo-a", items: [12, 13] };
+    const row = item(5, { place: place(5, "awaiting-deploy", { goalWait }) });
+    const line = goalWaitLine(wording, row);
+
+    expect(line).toBe(wording("todo.label.goal_wait", { goal: "release two", items: "#12, #13", repository: "repo-a" }));
+    expect(todoSearchFields(wording, row).some((field) => field.text === line && field.shown)).toBe(true);
+    expect(goalWaitLine(wording, item(6, { place: place(6, "awaiting-deploy") }))).toBeNull();
   });
 });

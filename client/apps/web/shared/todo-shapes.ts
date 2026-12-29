@@ -286,6 +286,15 @@ export interface WaitedItem {
 // reading a screen takes an item's place from, so the list, an item's page and a job's page cannot say different
 // things about it. The answer is no sentence of anybody's language: `state` is a code and the rest are the facts of
 // that code, each null or empty where the state names none, so a screen reads the same keys of every row.
+// Why a merged commit does not deploy yet where its goal holds it: the items of the goal with work left on the
+// repository.
+export interface GoalWait {
+  goal: string;
+  title: string;
+  repository: string;
+  items: number[];
+}
+
 export interface ItemPlace {
   item: number;
   // The place the item is at, one of the codes below. `unread` is the agency's own code for having read nothing that
@@ -317,6 +326,8 @@ export interface ItemPlace {
   // derived of its last ended job where no label stands (the agency's `docs/api.md`, 「item states」). Null at every
   // other place and where nothing of the item holds a reason.
   waitReason: string | null;
+  // Which goal's items a merged commit of the item waits for before it deploys; null where none does.
+  goalWait: GoalWait | null;
   // What the job of it under way waits on, and null where it waits on nothing or where the row names no job of the
   // item. The same answer `GET /jobs` gives beside the job, so a row, an item's page and an agent's row say one wait in
   // one way (`#shared/job-wait`).

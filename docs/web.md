@@ -7702,6 +7702,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
     command line below is outside the search on purpose, being the machine's live queue.
     An item whose job waits for its seat carries the same line with the reason written for that wait alone, and says
     nothing where none is written; the codes above are never worded for it.
+    A merged commit its goal holds from deploying (the `goalWait` of its `docs/api.md`, 「item states」) says so on a
+    line of the same shape, naming the goal, the items waited for and the repository; the board's search reaches it.
     A stopped
     item does not leave the line but stands in its priority place.
     Which of 대기 and

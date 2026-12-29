@@ -1469,6 +1469,8 @@ todo:
     reason_queued: 順番待ち
     wait_condition: 待っている条件
     wait_note: 記された事情
+    goal_wait: "目標 {goal} · {items} のマージ後に {repository} をデプロイ"
+    field_goal_wait: 目標の待ち
     wait_none: 条件が記されていません
     wait_no_part: "{said}から条件を読み取れません"
     wait_ref_state: "#{id} {title}（{state}）"
@@ -3650,7 +3652,7 @@ agents:
     secret_none: なし
     secret_of_kind: "{kind} 種類のシークレット"
     deploy_flush: 一括デプロイの間隔
-    deploy_flush_note: デプロイ待ちのコミットを、この間隔ですべてデプロイします。
+    deploy_flush_note: 目標を待つコミットを除くデプロイ待ちのコミットを、この間隔でデプロイします。
     deploy_flush_unit: 分
     notice_standing_most_items: 待機項目の表示数
     notice_standing_fresh_seconds: 待機状況の保持時間

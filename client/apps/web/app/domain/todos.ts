@@ -237,6 +237,16 @@ export function waitReasonLine(t: Translate, item: TodoItem): string | null {
   return waitReasonWords(t, item.place.waitReason);
 }
 
+// Which goal's items a merged commit of the item waits for before its repository deploys, on the row's own line
+// (docs/web.md, the TODO panel's section).
+export function goalWaitLine(t: Translate, item: TodoItem): string | null {
+  const held = item.place.goalWait;
+
+  if (held === null) return null;
+
+  return t("todo.label.goal_wait", { goal: held.title, items: held.items.map((one) => `#${one}`).join(", "), repository: held.repository });
+}
+
 // The sentence of the line a running row carries while its job stands in the testbed's queue: the command holding a
 // seat, or its place in its lane's line (docs/web.md, the TODO panel's section). The row fills in the command and
 // the place, which turns as it moves up.
@@ -1366,6 +1376,8 @@ export function todoSearchFields(
     { label: t("todo.label.hold_reason"), text: item.heldAt === null ? null : item.heldReason, shown: true },
     { label: t("todo.label.drop_reason"), text: item.dropReason, shown: true },
     { label: t("todo.label.notices_reason"), text: item.noticesOff?.reason ?? null, shown: true },
+    // The goal holding a merged commit of the item from deploying, which the row says on a line of its own.
+    { label: t("todo.label.field_goal_wait"), text: goalWaitLine(t, item), shown: true },
     // What the job under way waits for, which the row says on a line of its own.
     { label: t("todo.label.field_job_wait"), text: jobWaitLine(t, item, now), shown: true },
     { label: t("todo.label.field_job_stuck"), text: jobStuckLine(t, item, now), shown: true },

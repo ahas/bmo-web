@@ -44,6 +44,7 @@ export function placeOf(id: number, state: ItemPlaceState = "waiting", over: Par
     waitingCommits: [],
     wait: null,
     waitReason: null,
+    goalWait: null,
     jobWaiting: null,
     jobStalled: null,
     jobLooping: null,

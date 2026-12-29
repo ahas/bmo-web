@@ -1480,6 +1480,8 @@ todo:
     reason_queued: 순서 대기 중
     wait_condition: 대기 조건
     wait_note: 남긴 메모
+    goal_wait: "목표 {goal} · {items} 병합 후 {repository} 배포"
+    field_goal_wait: 목표 대기
     wait_none: 지정된 조건 없음
     wait_no_part: "조건을 확인할 수 없음: {said}"
     wait_ref_state: "#{id} {title} ({state})"
@@ -3645,7 +3647,7 @@ agents:
     secret_none: 없음
     secret_of_kind: "{kind} 종류 비밀"
     deploy_flush: 일괄 배포 주기
-    deploy_flush_note: 배포 대기 커밋을 이 주기마다 모두 배포합니다.
+    deploy_flush_note: 목표를 기다리는 커밋을 제외한 배포 대기 커밋을 이 주기마다 배포합니다.
     deploy_flush_unit: 분
     notice_standing_most_items: 대기 항목 표시 수
     notice_standing_fresh_seconds: 대기 현황 유지 시간

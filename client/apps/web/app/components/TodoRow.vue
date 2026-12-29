@@ -25,6 +25,12 @@
         <SearchText class="min-w-0" :text="waitReasonLine($t, item) ?? ''" :query="query" />
       </p>
 
+      <!-- Which goal's items a merged commit of the item waits for before its repository deploys. -->
+      <p v-if="goalWaitLine($t, item) !== null" key="goal-wait" class="flex items-start gap-1 pt-1 text-sm break-words text-muted">
+        <UIcon name="i-material-symbols-hourglass-top" class="mt-0.5 size-4 shrink-0" />
+        <SearchText class="min-w-0" :text="goalWaitLine($t, item) ?? ''" :query="query" />
+      </p>
+
       <!-- What the job under way waits for, as the agency answered it, which reads the panel's clock on its own. It
            stands before the wait the job marked for itself, whose words the job chose. -->
       <JobWaitLine v-if="jobWaits(item.place.jobWaiting)" key="job-wait" :item="item" :query="query" />
@@ -162,6 +168,7 @@ import {
   canResolve,
   droppedLine,
   freeAgentWords,
+  goalWaitLine,
   heldLine,
   itemAgent,
   itemFreeAgent,

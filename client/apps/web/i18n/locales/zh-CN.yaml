@@ -1469,6 +1469,8 @@ todo:
     reason_queued: 等待轮到
     wait_condition: 等待的条件
     wait_note: 留下的说明
+    goal_wait: "目标 {goal} · 合并 {items} 后部署 {repository}"
+    field_goal_wait: 等待目标
     wait_none: 没有写明条件
     wait_no_part: "无法从{said}读出条件"
     wait_ref_state: "#{id} {title}（{state}）"
@@ -3650,7 +3652,7 @@ agents:
     secret_none: 无
     secret_of_kind: "{kind} 类型机密"
     deploy_flush: 批量部署间隔
-    deploy_flush_note: 每隔此间隔部署所有待部署的提交。
+    deploy_flush_note: 每隔此间隔部署待部署的提交，等待目标的提交除外。
     deploy_flush_unit: 分钟
     notice_standing_most_items: 等待项显示数
     notice_standing_fresh_seconds: 等待状况保留时间

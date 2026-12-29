@@ -340,7 +340,7 @@ const LATER_WAIT_KEYS = { check: null, orderer: null, owes: null, reason: null, 
 // Where one item stands, as the agency answered it, or its `unread` row where it answered none. An answer that names
 // no wait at all, because none was read or the agency predates the telling, is handed on as one waiting on nothing,
 // which is the shape every screen of the console reads; the same holds of the waiting reason, the stalled and looping
-// marks and a wait's later keys, which an agency predating their telling answers no key for.
+// marks, the goal's wait and a wait's later keys, which an agency predating their telling answers no key for.
 function placeOfItem(places: Places, item: number): ItemPlace {
   const place = places.get(item);
 
@@ -350,7 +350,8 @@ function placeOfItem(places: Places, item: number): ItemPlace {
       jobWaiting: place.jobWaiting === null || place.jobWaiting === undefined ? null : { ...LATER_WAIT_KEYS, ...place.jobWaiting },
       jobStalled: place.jobStalled ?? null,
       jobLooping: place.jobLooping ?? null,
-      waitReason: place.waitReason ?? null
+      waitReason: place.waitReason ?? null,
+      goalWait: place.goalWait ?? null
     };
   }
 
@@ -367,6 +368,7 @@ function placeOfItem(places: Places, item: number): ItemPlace {
     waitingCommits: [],
     wait: null,
     waitReason: null,
+    goalWait: null,
     jobWaiting: null,
     jobStalled: null,
     jobLooping: null,

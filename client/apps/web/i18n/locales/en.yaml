@@ -1469,6 +1469,8 @@ todo:
     reason_queued: Waiting its turn
     wait_condition: Waiting for
     wait_note: Note left
+    goal_wait: "Goal {goal} · {repository} deploys after merging {items}"
+    field_goal_wait: Waiting for its goal
     wait_none: No condition was named
     wait_no_part: "No condition read from {said}"
     wait_ref_state: "#{id} {title} ({state})"
@@ -3638,7 +3640,7 @@ agents:
     secret_none: None
     secret_of_kind: "{kind} secret"
     deploy_flush: Batch deploy interval
-    deploy_flush_note: Every commit waiting to deploy is deployed at this interval.
+    deploy_flush_note: Commits waiting to deploy are deployed at this interval, except those waiting for their goal.
     deploy_flush_unit: min
     notice_standing_most_items: Waiting items shown
     notice_standing_fresh_seconds: Queue standing kept

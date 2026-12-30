@@ -137,7 +137,12 @@ describe.skipIf(!origin || !touchReady())("a signed-in person's talk of several"
     await goesOn();
 
     // An address no screen stands at, moved to inside the console.
-    await page.evaluate((to) => (document.querySelector("#__nuxt") as unknown as { __vue_app__: { config: { globalProperties: { $router: { push: (to: string) => unknown } } } } }).__vue_app__.config.globalProperties.$router.push(to), "/no-such-screen");
+    await page.evaluate((to) => {
+      // Vue hangs the app on its mount element, which no type says.
+      const root = document.querySelector("#__nuxt") as Element & { __vue_app__: { config: { globalProperties: { $router: { push: (to: string) => unknown } } } } };
+
+      root.__vue_app__.config.globalProperties.$router.push(to);
+    }, "/no-such-screen");
     await page.getByText(wording("common.message.page_not_found")).waitFor();
     await small.waitFor();
     await goesOn();

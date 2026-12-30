@@ -127,6 +127,12 @@ export function waitingWords(
   return { lines, note };
 }
 
+// How the line of a part naming an item says what is waited of it, where that is not the item's end.
+const ITEM_FORMS: Partial<Record<WaitPart["kind"], string>> = {
+  "item-deploy": "todo.label.wait_form_deploy",
+  "item-merge": "todo.label.wait_form_merge"
+};
+
 function partLine(t: Translate, part: WaitPart, known: Map<number, WaitedItem>, moment: (at: number) => string, met: boolean, placeWord: (state: ItemPlaceState) => string): WaitingLine {
   // A part of a met wait is said by the line under them all; a part the grammar does not know names no thing that
   // could have come, so its having come is never asked of it; and a part whose reading failed is said as that.
@@ -135,11 +141,12 @@ function partLine(t: Translate, part: WaitPart, known: Map<number, WaitedItem>, 
   const item = partItem(part);
 
   if (item !== null) {
-    const form = t(part.kind === "item-deploy" ? "todo.label.wait_form_deploy" : "todo.label.wait_form_end");
+    const form = t(ITEM_FORMS[part.kind] ?? "todo.label.wait_form_end");
 
     return line(reference(t, item, known.get(item), placeWord), form, come, item);
   }
 
+  if (part.kind === "merge-release") return line("", t("todo.label.wait_form_release"), come, null);
   if (part.kind === "seat") return line("", t("todo.label.wait_form_seat", { seat: part.seat ?? part.raw }), come, null);
   if (part.kind === "moment") return line("", t("todo.label.wait_form_moment", { at: typeof part.at === "number" ? moment(part.at) : part.raw }), come, null);
 

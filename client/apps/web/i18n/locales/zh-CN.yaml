@@ -1481,6 +1481,8 @@ todo:
     wait_ref_unread: "#{id} 未能读取"
     wait_form_end: 结束
     wait_form_deploy: 上线
+    wait_form_merge: 合并
+    wait_form_release: 主管解除
     wait_form_seat: 席位 {seat} 空出
     wait_form_moment: "{at} 过去"
     wait_form_unknown: 无法识别的条件 {said}
@@ -1539,6 +1541,9 @@ todo:
     job_wait_card: 正在等待空闲卡
     job_wait_checkout: 正在等待释放检出副本
     job_wait_command: 正在等待 Shell 命令结束
+    job_wait_merge: 正在等待合并
+    job_wait_merge_item: "#{id} 合并后"
+    job_wait_merge_release: 主管解除后
     job_wait_kind_shell: Shell 命令
     job_wait_kind_subagent: 子智能体
     job_wait_kind_workflow: 工作流

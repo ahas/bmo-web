@@ -91,6 +91,12 @@ describe("the items a wait's parts name", () => {
 });
 
 describe("what an item waits for", () => {
+  test("says a part of a merge order as a merge or a release, never as an item's end or an unknown condition", () => {
+    const words = waitingWords(said, wait([part({ kind: "item-merge", item: 9, raw: "#9" }), part({ kind: "merge-release", raw: "release" })]), [], moment, (state) => state);
+
+    expect(words?.lines.map((one) => one.form)).toEqual(["todo.label.wait_form_merge", "todo.label.wait_form_release"]);
+  });
+
   const known: WaitedItem[] = [
     { item: 9, title: "fix the door", state: "working" },
     { item: 7, title: null, state: "unread" },

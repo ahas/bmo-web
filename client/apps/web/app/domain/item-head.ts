@@ -4,10 +4,9 @@ import { writtenTokens } from "./job-line";
 import { countText } from "./numbers";
 import { shortCommand } from "./short-command";
 import { uptimeClock } from "./status";
-import { jobWaitDetail, stoodFor, waitingMoment } from "./todos";
+import { itemJobWaitWords, jobWaitDetail, stoodFor, waitingMoment } from "./todos";
 import { tokenText } from "./usage";
 import { jobGoingOn } from "#shared/item-place";
-import { jobWaitWords } from "#shared/job-wait";
 
 import type { waitingWords } from "#shared/queue-standing";
 import type { ItemFigures, ItemJob, JobLine, TodoItem } from "#shared/types";
@@ -117,7 +116,7 @@ function stalledTelling(t: Translate, item: TodoItem, now: number): Telling | nu
 
 function jobTelling(t: Translate, item: TodoItem, now: number): (Telling & { count: number }) | null {
   const waiting = item.place.jobWaiting;
-  const words = jobWaitWords(t, waiting);
+  const words = itemJobWaitWords(t, item);
 
   if (waiting === null || waiting === undefined || words === null) return null;
 

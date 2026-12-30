@@ -1481,6 +1481,8 @@ todo:
     wait_ref_unread: "#{id} を読み取れません"
     wait_form_end: が完了すること
     wait_form_deploy: が公開されること
+    wait_form_merge: がマージされること
+    wait_form_release: 監督者が解除すること
     wait_form_seat: シート {seat} が空くこと
     wait_form_moment: "{at} の経過"
     wait_form_unknown: 不明な条件 {said}
@@ -1539,6 +1541,9 @@ todo:
     job_wait_card: カードの空きを待っています
     job_wait_checkout: チェックアウトが解放されるのを待っています
     job_wait_command: シェルコマンドの終わりを待っています
+    job_wait_merge: マージを待っています
+    job_wait_merge_item: "#{id} のマージ後"
+    job_wait_merge_release: 監督者の解除後
     job_wait_kind_shell: シェルコマンド
     job_wait_kind_subagent: サブエージェント
     job_wait_kind_workflow: ワークフロー

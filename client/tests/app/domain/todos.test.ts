@@ -79,7 +79,7 @@ import { todoModelPlan } from "../../../apps/web/app/domain/todo-models";
 import { receivedWord } from "../../../apps/web/app/domain/received-word";
 import { placeOf, standingOf } from "../../support/item-place";
 
-import type { ItemPlace, ItemPlaceState, JobChosenBy, JobWait, TodoApproval, TodoBoard, TodoItem, TodoReport } from "../../../apps/web/shared/types";
+import type { ItemPlace, ItemPlaceState, JobChosenBy, JobWait, TodoApproval, TodoBoard, TodoItem, TodoReport, WaitPart } from "../../../apps/web/shared/types";
 import type { PlaceColour, TodoConditions, TodoFilter, TodoSection } from "../../../apps/web/app/domain/todos";
 
 // A worker, by a neutral name.
@@ -1887,6 +1887,20 @@ describe("what the job under way waits for", () => {
       tail: `${began} · ${wording("common.label.minutes", { m: 1 })}`
     });
     expect(jobWaitPieces(wording, item(5, { place: place(5, "working", { job: 91 }) }), NOW)).toBeNull();
+  });
+
+  test("a close held by the item's merge order says what it still waits for, and a plain close wait stays as it was", () => {
+    const close = waiting({ for: "review", owes: "close", waits: [] });
+    const held = (parts: WaitPart[]) =>
+      jobWaitLine(wording, item(5, { place: place(5, "reviewing", { job: 91, jobWaiting: close, wait: { named: "x", reason: null, parts } }) }), NOW + 120);
+    const merge = (id: number, come: boolean | null): WaitPart => ({ kind: "item-merge", item: id, raw: `#${id}`, come });
+    const release: WaitPart = { kind: "merge-release", raw: "release", come: false };
+
+    expect(held([merge(7, true), merge(8, null), release])).toStartWith(
+      `${wording("todo.label.job_wait_merge")} · ${wording("todo.label.job_wait_merge_item", { id: 8 })}, ${wording("todo.label.job_wait_merge_release")} · `
+    );
+    expect(held([merge(7, true)])).toStartWith(`${wording("todo.label.job_wait_review_close")} · `);
+    expect(held([{ kind: "item-end", item: 7, raw: "#7", come: false }])).toStartWith(`${wording("todo.label.job_wait_review_close")} · `);
   });
 
   test("a report before its supervisor says the review it waits for, who it stands before, and since when", () => {

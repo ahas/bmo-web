@@ -13,7 +13,7 @@ import { stageNameText } from "./stage-kind";
 
 import type { SearchField } from "bmo-ui/shared/search";
 import type { HeldItem, ItemPlace, ItemPlaceState, ItemTestbedTurn, JobChosenBy, TodoAction, TodoApproval, TodoBoard, TodoBoardRow, TodoItem, TodoReport, TodoReview } from "#shared/types";
-import type { JobWaitPart } from "#shared/job-wait";
+import type { JobWaitPart, JobWaitWords } from "#shared/job-wait";
 import type { Translate } from "#shared/wording";
 
 export interface TodoSection {
@@ -135,13 +135,31 @@ function joinPieces(pieces: JobLinePieces | null): string | null {
   return pieces === null ? null : joinParts([pieces.lead, pieces.tail]);
 }
 
+// The words of the job's wait on this item. A close the job owes but the item's merge order holds is worded as that
+// order, read off the item's own wait parts, since the job's wait names only the send it owes.
+export function itemJobWaitWords(t: Translate, item: TodoItem): JobWaitWords | null {
+  const waiting = item.place.jobWaiting;
+  const words = jobWaitWords(t, waiting);
+
+  if (words === null || waiting?.for !== "review" || waiting.check !== null || waiting.owes !== "close") return words;
+
+  const held = (item.place.wait?.parts ?? []).flatMap((part) => {
+    if (part.come === true) return [];
+    if (part.kind === "merge-release") return [t("todo.label.job_wait_merge_release")];
+
+    return part.kind === "item-merge" && typeof part.item === "number" ? [t("todo.label.job_wait_merge_item", { id: part.item })] : [];
+  });
+
+  return held.length === 0 ? words : { ...words, head: t("todo.label.job_wait_merge"), subject: held.join(", ") };
+}
+
 // What the job under way waits for, as the agency answered the kind of it: the kind's own word, the one thing that
 // kind names beside it (the agent whose seat, the repository whose checkout, the card service, the words the program
 // launched its background work with), how many things it stands on where it stands on more than one, and how long it
 // has stood. Null where the job waits on nothing, which is the usual case: the row keeps saying its at-work word
 // with no line under it (docs/web.md, the TODO panel's section).
 export function jobWaitPieces(t: Translate, item: TodoItem, now: number): JobLinePieces | null {
-  const wait = jobWaitWords(t, item.place.jobWaiting);
+  const wait = itemJobWaitWords(t, item);
 
   if (wait === null) return null;
 

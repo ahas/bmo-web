@@ -387,7 +387,7 @@
   에이전트 배정 대기 중, any other reason → the queue's word for it), `room` → 기기 여유(메모리 등) 확보 대기 중, `road` → 모델 응답 대기
   중, `supply` → 모델 공급 대기 중, `card` → 카드 사용 대기 중, `checkout` → 체크아웃 대기 중, `review` → 감독관 검토 대기 중 (where the job gave its
   checkout up → 체크아웃 반납 후 감독관 검토 대기 중; the send a review owes where no check stands → 감독관의 병합 진행
-  대기 중 or 감독관의 배포 확인 진행 대기 중). Beside the kind's own word the line carries what
+  대기 중 or 감독관의 배포 확인 진행 대기 중; a merge the supervisor set behind another → 병합 대기 중, with `#<번호> 병합 후` and 감독관 해제 후, and in the item's 대기 조건 → `병합 시`, 감독관 해제 시). Beside the kind's own word the line carries what
   it stands on (the words the program launched the work with, or its command line where it was launched with none),
   how far its runner says it has come as `<n>개 통과 · <m>개 실패`, when its log last grew as `마지막 기록 <시각> 전`, and
   when it began as `<시각>부터`, and how long the wait has stood. A run that stands without progress → 진행 없음, and a check

@@ -7810,10 +7810,11 @@ that arrives or changes later is followed by a screen that asks as it draws.
     it. Being unfinished work its tag colour is like 진행 중's, and being a completed line it carries no drag handle, has no
     place in the order a drop saves, and opening it has no button to press.
   - **What an item was set to wait for is read part by part, never off its labels** (the agency's `docs/api.md`,
-    「item states」). Its one answer of where an item stands carries the `waiting-for` label split into its parts and
-    says of each whether the thing it names has come; the console words those parts in its shared half, so the
+    「item states」). Its one answer of where an item stands carries the `waiting-for` label, or else the merge order of the
+    `merge-after` label, split into its parts and says of each whether the thing it names has come; the console words those parts in its shared half, so the
     item's page and the board's search say one thing in one language, and the
-    label's own words are split nowhere else. A part naming an item says its number, its title and where it stands,
+    label's own words are split nowhere else. A part of a merge order says 「병합 시」 after its item, or 「감독관 해제 시」.
+    A part naming an item says its number, its title and where it stands,
     in the state words the row of that item wears, and its number is pressed for the item itself; an item the job
     service holds none of says `없음`, which is an item gone, and `불러오지 못함` is an item this read could not reach,
     which is a different saying and never read as gone. The items a wait names are read beside every row that is about
@@ -7838,7 +7839,9 @@ that arrives or changes later is followed by a screen that asks as it draws.
     commands its send holds open, an answer owed it (and, where it gave its checkout up while that answer waits, that
     beside it), a seat, a road, a card, a supply, a checkout, room on the machine, and a review (a report standing before its
     supervisor for a check, said 감독관 검토 대기 중 with the supervisor's name; the send a review owes where no check
-    stands, the merge or the live check; and, where the job gave its checkout up, that beside it). A seat wait is worded by
+    stands, the merge or the live check; and, where the job gave its checkout up, that beside it). A close held by the
+    item's merge order says 병합 대기 중 and what it waits for, `#<번호> 병합 후` or 감독관 해제 후, read off the item's
+    wait parts. A seat wait is worded by
     the `reason` the agency answers with it: that it waits for a seat to free only where the seats are taken or no reason
     is told; the supervisor's answer or condition, a free agent holding another ask, or an agent still to be given; and
     any other code in the queue's word for it (`#shared/queue-standing`). The words under `said` are never shown. A job

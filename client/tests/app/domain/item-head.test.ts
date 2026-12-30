@@ -73,6 +73,14 @@ describe("the line on what an item waits for or is stuck on", () => {
     expect(strip(item())).toBeNull();
   });
 
+  test("says a close held by the merge order on its own line, not the send the review owes", () => {
+    const held = wait({ for: "review", owes: "close", waits: [] });
+    const shown = strip(item({ jobWaiting: held, wait: { named: "#7", reason: null, parts: [{ kind: "item-merge", item: 7, raw: "#7", come: false }] } }))!;
+
+    expect(shown.lead).toBe(t("todo.label.job_wait_merge"));
+    expect(JSON.stringify(shown)).not.toContain(t("todo.label.job_wait_review_close"));
+  });
+
   test("names a lone command short and unfolds it whole, its time said once by the line", () => {
     const shown = strip(item({ jobWaiting: wait() }))!;
 

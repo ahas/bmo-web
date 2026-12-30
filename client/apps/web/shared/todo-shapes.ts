@@ -265,7 +265,7 @@ export interface ItemWait {
 // holds it, and `come` whether that thing has come: null where the agency could not tell, where the form is unknown,
 // or where the seat whose own ask carried the wait could not be read.
 export interface WaitPart {
-  kind: "item-end" | "item-deploy" | "seat" | "moment" | "unknown";
+  kind: "item-end" | "item-deploy" | "seat" | "moment" | "item-merge" | "merge-release" | "unknown";
   item?: number | null;
   seat?: string | null;
   at?: number | null;

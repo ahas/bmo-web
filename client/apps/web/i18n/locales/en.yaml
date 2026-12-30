@@ -1481,6 +1481,8 @@ todo:
     wait_ref_unread: "#{id} was not read"
     wait_form_end: to end
     wait_form_deploy: to go live
+    wait_form_merge: to merge
+    wait_form_release: the supervisor to release it
     wait_form_seat: seat {seat} to free
     wait_form_moment: "{at} to pass"
     wait_form_unknown: "unknown condition {said}"
@@ -1539,6 +1541,9 @@ todo:
     job_wait_card: Waiting for a card to free
     job_wait_checkout: Waiting for its checkout to be let go
     job_wait_command: Waiting for a shell command to end
+    job_wait_merge: Waiting to merge
+    job_wait_merge_item: "after #{id} merges"
+    job_wait_merge_release: until the supervisor releases it
     job_wait_kind_shell: Shell command
     job_wait_kind_subagent: Subagent
     job_wait_kind_workflow: Workflow

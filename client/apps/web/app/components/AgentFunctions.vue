@@ -28,15 +28,15 @@
 
     <DataTable v-else-if="rows.length > 0" :data="rows" :columns="columns" :row-key="(row: FunctionRow) => row.key">
       <template #feature-cell="{ row }">
-        <SearchText class="font-medium text-highlighted" :text="row.original.feature" :query="props.query" />
+        <SearchText class="block px-4 py-2 font-medium text-highlighted" :text="row.original.feature" :query="props.query" />
       </template>
       <template #agent-cell="{ row }">
         <div class="flex min-w-0 flex-col">
           <SettingsChoiceCell :value="row.original.value" :items="row.original.items" :label="row.original.feature" :save="row.original.save">
-            <SearchText class="ps-2 font-medium text-highlighted" :text="row.original.chosen" :query="props.query" />
-            <span v-if="row.original.detail !== ''" class="ps-2 text-muted">{{ row.original.detail }}</span>
+            <SearchText class="ps-2 font-medium whitespace-normal wrap-anywhere text-highlighted" :text="row.original.chosen" :query="props.query" />
+            <span v-if="row.original.detail !== ''" class="ps-2 whitespace-normal wrap-anywhere text-muted">{{ row.original.detail }}</span>
           </SettingsChoiceCell>
-          <p v-if="row.original.resting !== null" class="flex items-start gap-2 ps-2 pb-2 text-sm whitespace-normal text-warning" role="status">
+          <p v-if="row.original.resting !== null" class="flex items-start gap-2 ps-4 pe-4 pb-2 text-sm whitespace-normal text-warning" role="status">
             <UIcon name="i-material-symbols-pause-circle-outline" class="mt-0.5 size-4 shrink-0" />
             <span class="min-w-0">{{ row.original.resting }}</span>
           </p>

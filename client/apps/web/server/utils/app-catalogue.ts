@@ -1,4 +1,4 @@
-import { CATALOGUE_CATEGORIES, CATALOGUE_KINDS, REGISTRY_VERDICTS, catalogueCompany, catalogueId, linkUnit } from "#shared/app-catalogue";
+import { CATALOGUE_CATEGORIES, CATALOGUE_KINDS, PICTURE_TYPES, REGISTRY_VERDICTS, catalogueCompany, catalogueId, linkUnit, pictureHash } from "#shared/app-catalogue";
 import { wording } from "#shared/wording";
 
 import { companyMembers, homeUnit, listUnits, listUsers, unitView } from "./account-service";
@@ -8,8 +8,10 @@ import { serviceOff } from "./console-manifests";
 import { readerReach } from "./app-permissions";
 import { fail } from "./fail";
 import { callerOf } from "./organization";
+import { unitBytes } from "./units";
 import { nonEmptyText, nonEmptyTexts, recordOrEmpty } from "#shared/answer-values";
 
+import type { PictureBytes } from "./account-service";
 import type { SignedIn } from "./accounts";
 import type { AgencyCall } from "./agency";
 import type {
@@ -29,10 +31,13 @@ import type {
   CataloguePartRef,
   CataloguePartTool,
   CataloguePartVoice,
+  CataloguePicture,
   CataloguePermissions,
   CataloguePreview,
   CataloguePromotion,
   CataloguePublicPage,
+  CataloguePublicPlugin,
+  PictureType,
   CatalogueRegistry,
   CatalogueRegistryHit,
   CatalogueRegistryHits,
@@ -73,6 +78,10 @@ const CALL: AgencyCall = {
     "voice-not-ready": "app_catalogue.error.voice_not_ready",
     "no-speech": "app_catalogue.error.no_speech",
     forbidden: "app_catalogue.error.forbidden",
+    "picture-unreadable": "app_catalogue.error.picture_unreadable",
+    "picture-too-large": "app_catalogue.error.picture_too_large",
+    "picture-too-many": "app_catalogue.error.picture_too_many",
+    "picture-missing": "app_catalogue.error.picture_missing",
     "repository-moved": "app_catalogue.error.repository_moved",
     "repository-blocked": "app_catalogue.error.repository_blocked",
     "review-refused": "app_catalogue.error.review_refused",
@@ -81,7 +90,7 @@ const CALL: AgencyCall = {
   passStatus: [403, 404, 409, 422, 502]
 };
 
-// A listing is refused for what it says: a link that is no `https` address, an icon too large, an unknown category.
+// A listing is refused for what it says: a link that is no `https` address, an unknown category.
 const LISTING_CALL: AgencyCall = { ...CALL, codes: { ...CALL.codes, "bad-request": "app_catalogue.error.listing_refused", "app-refused": "app_catalogue.error.listing_refused" } };
 
 // A share is refused for what it holds: a persona still naming a placeholder, or an item that is not the reader's own.
@@ -370,10 +379,23 @@ function leftOutOf(value: unknown): CatalogueLeftOut[] {
   });
 }
 
-function iconOf(svg: unknown, name: unknown): CatalogueIcon | null {
-  const icon = { svg: nonEmptyText(svg), name: nonEmptyText(name) };
+function iconOf(svg: unknown, name: unknown, picture?: unknown): CatalogueIcon | null {
+  const icon = { svg: nonEmptyText(svg), name: nonEmptyText(name), picture: pictureOf(picture) };
 
-  return icon.svg === null && icon.name === null ? null : icon;
+  return icon.svg === null && icon.name === null && icon.picture === null ? null : icon;
+}
+
+function pictureTypeOf(value: unknown): PictureType | null {
+  return PICTURE_TYPES.find((type) => type === value) ?? null;
+}
+
+// A picture as the agency names one; none where its hash or type does not read.
+function pictureOf(value: unknown): CataloguePicture | null {
+  const raw = recordOrEmpty(value);
+  const type = pictureTypeOf(raw.type);
+  const side = (said: unknown) => (typeof said === "number" && said > 0 ? said : null);
+
+  return pictureHash(raw.sha256) && type !== null ? { sha256: raw.sha256, type, width: side(raw.width), height: side(raw.height) } : null;
 }
 
 // A publisher's link is opened from a plugin's page only over https.
@@ -392,7 +414,8 @@ function listingOf(value: unknown, extension: CatalogueExtension | null): Catalo
   return {
     category: (CATALOGUE_CATEGORIES as readonly unknown[]).includes(raw.category) ? (raw.category as CatalogueCategory) : null,
     details: nonEmptyTexts(raw.details),
-    icon: iconOf(icon.svg, icon.name) ?? iconOf(extension?.iconSvg, extension?.iconName),
+    icon: iconOf(icon.svg, icon.name, icon.picture) ?? iconOf(extension?.iconSvg, extension?.iconName),
+    pictures: (Array.isArray(raw.pictures) ? raw.pictures : []).flatMap((one) => pictureOf(one) ?? []),
     links: { documentation: linkOf(links.documentation), support: linkOf(links.support), website: linkOf(links.website), privacy: linkOf(links.privacy) },
     developer: nonEmptyText(raw.developer)
   };
@@ -643,7 +666,29 @@ export async function searchPublicPlugins(signed: SignedIn, asked: Record<string
   });
   const path = withQuery(`/catalogue/${accountOf(signed)}/public`, new URLSearchParams(named).toString(), await companyQuery(signed, asked.company));
 
-  return await agencyRoute<CataloguePublicPage>("GET", path, undefined, CALL);
+  const page = await agencyRoute<CataloguePublicPage>("GET", path, undefined, CALL);
+
+  return { ...page, items: page.items.map((item) => ({ ...item, icon: publicIconOf(item.icon) })) };
+}
+
+// A public plugin's icon file as the list names it; none where an entry names none that reads.
+function publicIconOf(value: unknown): CataloguePublicPlugin["icon"] {
+  const raw = recordOrEmpty(value);
+  const type = pictureTypeOf(raw.type);
+
+  return pictureHash(raw.sha256) && type !== null && typeof raw.path === "string" ? { path: raw.path, sha256: raw.sha256, type } : null;
+}
+
+/** One picture of a shared app, for a reader who sees it, or with no app one a preview or a public list named: its type
+ * and bytes as the agency keeps them (agency's `docs/api.md`, 「catalogue」). */
+export async function cataloguePicture(signed: SignedIn, app: string | null, sha256: string, asked?: unknown): Promise<PictureBytes> {
+  const base = `/catalogue/${accountOf(signed)}/${app === null ? "public" : `apps/${app}`}`;
+  const answer = await unitBytes("AGENCY", withQuery(`${base}/pictures/${sha256}`, await companyQuery(signed, asked)));
+  const type = pictureTypeOf(answer.headers.get("content-type"));
+
+  if (!answer.ok || type === null) throw fail(answer.status === 404 ? 404 : 502, wording("app_catalogue.error.picture_unread"));
+
+  return { bytes: new Uint8Array(await answer.arrayBuffer()), type };
 }
 
 // A registry's path under the reader's catalogue, with the company an administrator acts in.

@@ -12,20 +12,43 @@
       aria-hidden="true"
     />
     <img v-else-if="svg !== null" :src="source" alt="" :class="['object-contain', props.large ? 'size-16' : 'size-8']" />
+    <img
+      v-else-if="raster !== null"
+      :src="appUrl(raster)"
+      :srcset="drawnSet(appUrl(raster))"
+      :sizes="props.large ? '64px' : '32px'"
+      alt=""
+      :class="['object-contain', props.large ? 'size-16' : 'size-8']"
+      @error="broken = raster"
+    />
     <UIcon v-else :name="name" :class="['text-muted', props.large ? 'size-9' : 'size-5']" :aria-label="label" role="img" />
   </span>
 </template>
 
 <script setup lang="ts">
 import { itemIcon } from "~/domain/app-catalogue";
+import { svgText } from "~/domain/catalogue-svg";
+import { appUrl } from "~/domain/urls";
+import { drawnSet } from "#shared/drawn-pictures";
 import { isBuried, svgColours } from "#shared/icon-paint";
 
-// Large, it heads an item's details as the marketplace's page does; small, it marks a row.
-const props = defineProps<{ app: Parameters<typeof itemIcon>[0]; label: string; large?: boolean }>();
+import type { MarkedItem } from "~/domain/app-catalogue";
 
-const mark = computed(() => itemIcon(props.app));
-const svg = computed(() => mark.value.svg);
+// Large, it heads an item's details as the marketplace's page does; small, it marks a row. `pictureAt` gives the
+// address of a picture the item names by its hash; with none, such an item wears its kind's icon.
+const props = defineProps<{ app: MarkedItem; label: string; large?: boolean; pictureAt?: (sha256: string) => string }>();
+
+const mark = computed(() => itemIcon(props.app, props.pictureAt));
 const name = computed(() => mark.value.name);
+const fetched = ref<{ sha256: string; text: string } | null>(null);
+const broken = ref<string | null>(null);
+const vector = computed(() => (mark.value.picture?.type === "image/svg+xml" ? mark.value.picture : null));
+const raster = computed(() => {
+  const picture = mark.value.picture;
+
+  return picture === null || picture.type === "image/svg+xml" || picture.address === broken.value ? null : picture.address;
+});
+const svg = computed(() => mark.value.svg ?? (fetched.value !== null && fetched.value.sha256 === vector.value?.sha256 ? fetched.value.text : null));
 const buried = computed(() => {
   const colours = svg.value === null ? null : svgColours(svg.value);
 
@@ -34,4 +57,21 @@ const buried = computed(() => {
 const source = computed(() =>
   svg.value === null ? "" : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.value)}`
 );
+
+// An SVG picture is read in the browser alone, the default icon standing until it arrives.
+onMounted(() => {
+  watch(
+    () => vector.value?.sha256,
+    async (sha256) => {
+      const picture = vector.value;
+
+      if (sha256 === undefined || picture === null) return;
+
+      const text = await svgText(sha256, () => $fetch<string>(picture.address, { responseType: "text" }));
+
+      if (text !== null) fetched.value = { sha256, text };
+    },
+    { immediate: true }
+  );
+});
 </script>

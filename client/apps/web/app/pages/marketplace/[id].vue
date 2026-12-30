@@ -33,7 +33,7 @@
 
         <div v-else class="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6">
           <div class="flex min-w-0 items-start gap-4">
-            <CatalogueItemMark :app="app" :label="$t(KIND_WORDS[app.kind])" large />
+            <CatalogueItemMark :app="app" :picture-at="pictureAt(app.id, catalogue.company)" :label="$t(KIND_WORDS[app.kind])" large />
             <div class="flex min-w-0 flex-1 flex-col gap-2">
               <h1 class="min-w-0 break-words text-xl font-semibold text-highlighted">{{ shownTitle }}</h1>
 
@@ -193,7 +193,7 @@ import { formatStamp } from "bmo-ui/app/domain/time";
 import { useCatalogueAsk } from "~/domain/catalogue-ask";
 import { mayShareAnew } from "~/domain/catalogue-listing";
 import { useConfirm } from "~/domain/confirm";
-import { ASKED_ACTS, CATEGORY_WORDS, KIND_WORDS, LINK_WORDS, LISTING_WORDS, VERDICT_WORDS, developerName, localized, personName, relatedApps, reviewShown, shownText, sourceBlock, sourceShown, stateMarks } from "~/domain/app-catalogue";
+import { ASKED_ACTS, CATEGORY_WORDS, KIND_WORDS, LINK_WORDS, LISTING_WORDS, VERDICT_WORDS, developerName, localized, personName, relatedApps, reviewShown, shownText, sourceBlock, sourceShown, stateMarks, pictureAt } from "~/domain/app-catalogue";
 import { useAutoTranslate, useFollowedReading } from "~/domain/text-reading";
 
 import { linkUnit } from "#shared/app-catalogue";

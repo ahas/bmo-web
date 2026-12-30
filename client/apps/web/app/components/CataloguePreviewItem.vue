@@ -4,7 +4,7 @@
        for, what is left out, and its README. -->
   <div class="flex min-w-0 flex-col gap-3">
     <div class="flex min-w-0 items-center gap-3">
-      <CatalogueItemMark :app="props.preview" :label="$t(KIND_WORDS[props.preview.kind])" />
+      <CatalogueItemMark :app="props.preview" :picture-at="pictureAt(null, props.company ?? null)" :label="$t(KIND_WORDS[props.preview.kind])" />
       <span class="flex min-w-0 flex-col">
         <span class="truncate text-sm font-medium text-highlighted">{{ title }}</span>
         <span class="truncate text-sm text-muted">{{ line }}</span>
@@ -32,11 +32,12 @@
 </template>
 
 <script setup lang="ts">
-import { CATEGORY_WORDS, KIND_WORDS, LINK_WORDS, localized, previewText } from "~/domain/app-catalogue";
+import { CATEGORY_WORDS, KIND_WORDS, LINK_WORDS, localized, pictureAt, previewText } from "~/domain/app-catalogue";
 
 import type { CatalogueLinks, CataloguePreview, CatalogueRegistryPreview } from "#shared/app-catalogue";
 
-const props = defineProps<{ preview: CataloguePreview | CatalogueRegistryPreview }>();
+// `company` is the one whose store the reader is in, which an administrator names.
+const props = defineProps<{ preview: CataloguePreview | CatalogueRegistryPreview; company?: string | null }>();
 const { t, locale } = useI18n();
 
 const title = computed(() => previewText(props.preview.title, locale.value) || props.preview.name);

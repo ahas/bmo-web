@@ -41,7 +41,7 @@
         <UButton v-if="report !== null" :to="report" target="_blank" rel="noopener noreferrer" color="neutral" variant="ghost" size="sm" icon="i-material-symbols-flag-outline" :label="$t('app_catalogue.action.report')" />
       </div>
 
-      <CataloguePreviewItem v-if="preview !== null" :preview="preview">
+      <CataloguePreviewItem v-if="preview !== null" :preview="preview" :company="props.company">
         <dt class="text-muted">{{ $t("app_catalogue.label.repository") }}</dt>
         <dd class="min-w-0 truncate font-mono text-sm">{{ preview.repository }}@{{ preview.commit.slice(0, 12) }}</dd>
         <dt class="text-muted">{{ $t("app_catalogue.label.files") }}</dt>

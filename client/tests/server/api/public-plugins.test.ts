@@ -20,6 +20,7 @@ standIn("AGENCY", (call) => {
   calls.push({ method: call.method, path: call.path, body: call.body });
 
   if (call.path.startsWith("/catalogue/1/github/install")) return answer({ code: "repository-moved", error: "it moved" }, 409);
+  if (call.path.startsWith("/catalogue/1/github/preview")) return answer({ code: "picture-too-large", error: "picture-too-large: icon.png is over 512 KiB" }, 422);
   if (call.path.startsWith("/catalogue/1/public")) return answer({ items: [], total: 0, nextCursor: null, sources: [] });
   if (call.path === "/settings") return answer({ catalogueIndexes: indexes, other: 1 });
 
@@ -31,6 +32,7 @@ standIn("WEB_SERVER", (call) => answer(call.path === "/users/1/unit" ? { company
 process.env.WEB_SERVER_TOKEN = "token";
 
 const install = await routeOf(import("../../../apps/web/server/api/account/app-catalogue/github/install.post"));
+const preview = await routeOf(import("../../../apps/web/server/api/account/app-catalogue/github/preview.post"));
 const search = await routeOf(import("../../../apps/web/server/api/account/app-catalogue/public.get"));
 const read = await routeOf(import("../../../apps/web/server/api/organization/platform/plugin-indexes.get"));
 const write = await routeOf(import("../../../apps/web/server/api/organization/platform/plugin-indexes.put"));
@@ -71,4 +73,12 @@ test("the administrator writes both lists whole, never the null that returns the
   expect(calls).toEqual([]);
   expect((await asked(write, { body: indexes })).answer).toEqual(indexes);
   expect(calls.map((call) => [call.method, call.body])).toEqual([["PATCH", { catalogueIndexes: indexes }]]);
+});
+
+test("a picture the agency refuses is said by its own sentence", async () => {
+  globals.signedInUser = async () => ({ id: 1, name: "tester", administrator: false });
+
+  const refused = await asked(preview, { body: { url: "https://github.com/owner/plugin" } });
+
+  expect([refused.status, refused.message]).toEqual([422, wording("app_catalogue.error.picture_too_large")]);
 });

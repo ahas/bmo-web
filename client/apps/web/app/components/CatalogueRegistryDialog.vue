@@ -93,7 +93,7 @@
         </ContentSkeleton>
         <FailedRead v-else-if="preview === null" :message="failure" :reading="reading" @retry="void read(pick)" />
 
-        <CataloguePreviewItem v-else :preview="preview">
+        <CataloguePreviewItem v-else :preview="preview" :company="props.company">
           <dt class="text-muted">{{ $t("app_catalogue.label.registry") }}</dt>
           <dd class="min-w-0 break-all">
             <ULink :to="preview.page" target="_blank" rel="noopener noreferrer" class="underline">

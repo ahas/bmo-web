@@ -6,7 +6,7 @@
     class="flex min-w-0 flex-col gap-2 rounded-lg bg-elevated/40 p-4 hover:bg-elevated/70 active:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
   >
     <span class="flex min-w-0 items-center gap-3">
-      <CatalogueItemMark :app="props.app" :label="$t(KIND_WORDS[props.app.kind])" />
+      <CatalogueItemMark :app="props.app" :picture-at="pictureAt(props.app.id, props.catalogue.company)" :label="$t(KIND_WORDS[props.app.kind])" />
       <span class="min-w-0 flex-1 truncate text-base font-medium text-highlighted">
         <span v-if="shown.titleOwn">{{ shown.title }}</span>
         <TranslatedInline v-else :text="props.app.title" :follow="auto" />
@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { KIND_WORDS, contentsLine, developerName, shownText, stateMarks } from "~/domain/app-catalogue";
+import { KIND_WORDS, contentsLine, developerName, pictureAt, shownText, stateMarks } from "~/domain/app-catalogue";
 import { useAutoTranslate } from "~/domain/text-reading";
 
 import type { RouteLocationRaw } from "vue-router";

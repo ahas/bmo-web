@@ -93,10 +93,32 @@ export interface CatalogueLinks {
   privacy: string | null;
 }
 
-/** An SVG's text, or the name of an icon the screen draws. */
+/** The types a picture of a plugin is kept and served under. */
+export const PICTURE_TYPES = ["image/png", "image/jpeg", "image/svg+xml"] as const;
+
+export type PictureType = (typeof PICTURE_TYPES)[number];
+
+/** Whether a value is a picture's hash: 64 lower-case hex digits, checked before it becomes part of an address. */
+export function pictureHash(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+}
+
+/** A picture a listing names, its bytes read by its hash; an SVG may give no size. */
+export interface CataloguePicture {
+  sha256: string;
+  type: PictureType;
+  width: number | null;
+  height: number | null;
+}
+
+/** A picture as a listing edit gives it: new bytes in base64, or the hash of one the listing holds. */
+export type CataloguePictureEdit = { data: string } | { sha256: string };
+
+/** An SVG's text, the name of an icon the screen draws, or a picture; one of the three. */
 export interface CatalogueIcon {
   svg: string | null;
   name: string | null;
+  picture: CataloguePicture | null;
 }
 
 /** How a plugin presents itself beside its name and one-line description. */
@@ -105,6 +127,8 @@ export interface CatalogueListing {
   // The long description by locale.
   details: Record<string, string>;
   icon: CatalogueIcon | null;
+  // The introduction pictures, in order.
+  pictures: CataloguePicture[];
   links: CatalogueLinks;
   developer: string | null;
 }
@@ -117,7 +141,9 @@ export interface CatalogueListingEdit {
   description?: string;
   details?: string | null;
   category?: CatalogueCategory | null;
-  icon?: { svg?: string; name?: string } | null;
+  icon?: { svg?: string; name?: string; picture?: CataloguePictureEdit } | null;
+  // The introduction pictures whole, in order: an empty list takes all away.
+  pictures?: CataloguePictureEdit[];
   links?: Partial<Record<keyof CatalogueLinks, string>>;
   developer?: string | null;
 }
@@ -421,6 +447,8 @@ export interface CataloguePublicPlugin {
   category: CatalogueCategory | null;
   developer: string | null;
   iconName: string | null;
+  // The icon file of its repository at the listed commit, read from the console by its hash.
+  icon: { path: string; sha256: string; type: PictureType } | null;
   // The count of its items by kind.
   kinds: Partial<Record<CatalogueKind, number>>;
   stars: number;

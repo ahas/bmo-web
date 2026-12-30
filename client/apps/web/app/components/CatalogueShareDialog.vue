@@ -226,8 +226,8 @@ const personaFaults = computed(() =>
 );
 
 const categoryItems = computed(() => [...CATALOGUE_CATEGORIES, "other" as const].map((value) => ({ value, label: t(CATEGORY_WORDS[value]) })));
-const iconPreview = computed(() => ({ kind: "plugin" as const, extension: null, listing: { ...(target.value?.listing ?? EMPTY_LISTING), icon: { svg: form.value.svg === "" ? null : form.value.svg, name: form.value.iconName } } }));
-const EMPTY_LISTING = { category: null, details: {}, icon: null, links: { documentation: null, support: null, website: null, privacy: null }, developer: null };
+const iconPreview = computed(() => ({ kind: "plugin" as const, extension: null, listing: { ...(target.value?.listing ?? EMPTY_LISTING), icon: { svg: form.value.svg === "" ? null : form.value.svg, name: form.value.iconName, picture: null } } }));
+const EMPTY_LISTING = { category: null, details: {}, icon: null, pictures: [], links: { documentation: null, support: null, website: null, privacy: null }, developer: null };
 
 const broken = computed(() => badLinks(form.value));
 const edit = computed(() => (opened.value === null ? null : listingEdit(opened.value.form, form.value, language.value)));

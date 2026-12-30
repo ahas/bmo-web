@@ -43,7 +43,7 @@
             @click="emit('pick', plugin, sourceOf(plugin))"
           >
             <span class="flex min-w-0 items-center gap-3">
-              <CatalogueItemMark :app="markOf(plugin)" :label="$t(KIND_WORDS[plugin.kind])" />
+              <CatalogueItemMark :app="markOf(plugin)" :picture-at="pictureAt(null, props.company)" :label="$t(KIND_WORDS[plugin.kind])" />
               <span class="min-w-0 flex-1 truncate text-base font-medium text-highlighted">{{ textOf(plugin.titles, plugin) || plugin.name }}</span>
             </span>
             <span class="line-clamp-2 min-h-10 min-w-0 break-words text-sm text-muted">{{ textOf(plugin.descriptions, plugin) }}</span>
@@ -73,7 +73,7 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { CATEGORY_FILTERS, CATEGORY_WORDS, CONTENT_FILTERS, CONTENT_WORDS, KIND_WORDS, PUBLIC_SORT_WORDS, SORTS, localized } from "~/domain/app-catalogue";
+import { CATEGORY_FILTERS, CATEGORY_WORDS, CONTENT_FILTERS, CONTENT_WORDS, KIND_WORDS, PUBLIC_SORT_WORDS, SORTS, localized, pictureAt } from "~/domain/app-catalogue";
 import { languageTag, useLanguage } from "~/domain/language";
 import { heldKinds, publicQuery, repositoryKey } from "~/domain/public-plugins";
 
@@ -119,7 +119,7 @@ const unread = computed(() => sources.value.filter((source) => source.failure !=
 
 const sourceOf = (plugin: CataloguePublicPlugin) => sources.value.find((source) => source.address === plugin.source) ?? null;
 const textOf = (texts: Record<string, string>, plugin: CataloguePublicPlugin) => localized(texts, locale.value, plugin.language).text;
-const markOf = (plugin: CataloguePublicPlugin) => ({ kind: plugin.kind, extension: null, listing: { icon: { svg: null, name: plugin.iconName } } });
+const markOf = (plugin: CataloguePublicPlugin) => ({ kind: plugin.kind, extension: null, listing: { icon: { svg: null, name: plugin.iconName, picture: plugin.icon } } });
 
 // A list that could not be read says when the one searched was last read, or that none ever was.
 function unreadLine(source: CataloguePublicSource): string {

@@ -1,7 +1,7 @@
 import { CATALOGUE_CATEGORIES, CATALOGUE_KINDS, sharedWith } from "#shared/app-catalogue";
 import { heldIcon } from "#shared/held-icons";
 
-import type { Catalogue, CatalogueApp, CatalogueCategory, CatalogueExtension, CatalogueKind, CatalogueLeftOut, CatalogueLesson, CatalogueLinks, CataloguePart, CatalogueServer, PluginKind, RegistryVerdictState, ShareScope } from "#shared/app-catalogue";
+import type { Catalogue, CatalogueApp, CatalogueCategory, CatalogueExtension, CatalogueKind, CatalogueLeftOut, CatalogueLesson, CatalogueLinks, CataloguePart, CatalogueServer, PictureType, PluginKind, RegistryVerdictState, ShareScope } from "#shared/app-catalogue";
 import type { Translate } from "#shared/wording";
 
 // The app catalogue screen's reading of what it shows (docs/web.md, 「App catalogue」): the line under an app's name,
@@ -167,15 +167,34 @@ export const KIND_ICONS: Readonly<Record<PluginKind, string>> = {
   voice: "i-material-symbols-record-voice-over-outline"
 };
 
-/** The icon an item is shown by: its listing's own, else its manifest's, SVG text or the name of one the screen draws,
- * else the one every item of its kind is marked by. */
-export function itemIcon(app: { kind: PluginKind; extension: CatalogueExtension | null; listing?: { icon: { svg: string | null; name: string | null } | null } }): {
+/** The console's address of a plugin's picture by its hash: of the shared app named, else of a preview or a public
+ * list; with the company an administrator reads in. */
+export function pictureAt(app: string | null, company: string | null = null): (sha256: string) => string {
+  const base = `/api/account/app-catalogue/${app === null ? "public" : encodeURIComponent(app)}/pictures`;
+  const query = company === null ? "" : `?company=${encodeURIComponent(company)}`;
+
+  return (sha256) => `${base}/${sha256}${query}`;
+}
+
+/** What an item's mark is read of. */
+export interface MarkedItem {
+  kind: PluginKind;
+  extension: CatalogueExtension | null;
+  listing?: { icon: { svg: string | null; name: string | null; picture?: { sha256: string; type: PictureType } | null } | null };
+}
+
+/** The icon an item is shown by: its listing's own, else its manifest's, SVG text, a picture at the address `at` gives
+ * or the name of one the screen draws, else the one every item of its kind is marked by. */
+export function itemIcon(app: MarkedItem, at?: (sha256: string) => string): {
   name: string;
   svg: string | null;
+  picture: { address: string; sha256: string; type: PictureType } | null;
 } {
-  const own = app.listing?.icon ?? { svg: app.extension?.iconSvg ?? null, name: app.extension?.iconName ?? null };
+  const own = app.listing?.icon ?? { svg: app.extension?.iconSvg ?? null, name: app.extension?.iconName ?? null, picture: null };
+  const held = own.picture ?? null;
+  const picture = held === null || at === undefined ? null : { address: at(held.sha256), sha256: held.sha256, type: held.type };
 
-  return { name: heldIcon(own.name, KIND_ICONS[app.kind]), svg: own.svg };
+  return { name: heldIcon(own.name, KIND_ICONS[app.kind]), svg: own.svg, picture };
 }
 
 /** An item's text as a reader of a locale reads it: the locale's own where the item carries it, else the maker's, and

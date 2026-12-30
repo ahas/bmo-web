@@ -17,6 +17,9 @@
       @look="choose"
       @leave="end(true)"
       @change="change"
+      @hear="hear"
+      @deafen="deafen"
+      @reopen="reopen"
     />
     <EmptyState v-if="on && look === 'strip' && lines.length === 0" class="m-auto p-4" :text="$t('room.status.talk_no_lines')" />
 
@@ -44,6 +47,7 @@ import { useTalkScreen } from "~/domain/talk-desk";
 import type { GroupTalkState, SeatChange } from "~/domain/group-talk-room";
 import type { TalkSeating } from "~/domain/talk-desk";
 import type { AvatarIndex } from "~/domain/avatars";
+import type { Hearing } from "~/domain/talk-hearing";
 
 // `mine` says whether a standing talk, known by how its seat was asked for, is this page's.
 // `closed` stands in place of the card where nothing is joined here any more; `reread` asks whether that is so.
@@ -116,4 +120,8 @@ function end(chosen: boolean): void {
 function change(seat: number, next: SeatChange): void {
   desk.acts("group")?.change(seat, next);
 }
+
+const hear = (seat: number, hearing: Partial<Hearing>): void => desk.acts("group")?.hear(seat, hearing);
+const deafen = (on: boolean): void => desk.acts("group")?.deafen(on);
+const reopen = (): void => desk.acts("group")?.reopen();
 </script>

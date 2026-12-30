@@ -37,9 +37,13 @@
             :face="seatFace(props.avatars, props.faces, one)"
             :speaking="speaking.has(one.seat)"
             :muted="one.muted && !one.out"
+            :deafened="one.deafened === true && !one.out"
+            :unheard="one.seat !== props.state.seat && hearingOf(one).muted"
+            :volume="hearingOf(one).volume"
             :away="one.out === true"
             :items="seatItems(one)"
             @menu="readLevel(one)"
+            @volume="(volume) => emit('hear', one.seat, { volume })"
           />
         </div>
       </div>
@@ -71,6 +75,19 @@
           @click="emit('change', own.seat, { muted: !own.muted })"
         />
       </UTooltip>
+      <UTooltip v-if="own !== undefined" :text="deafenWords">
+        <UButton
+          class="rounded-full"
+          :size="strip ? 'md' : 'xl'"
+          :icon="own.deafened ? 'i-material-symbols-headset-off' : 'i-material-symbols-headphones'"
+          :color="own.deafened ? 'error' : 'neutral'"
+          variant="soft"
+          :aria-label="deafenWords"
+          :aria-pressed="own.deafened === true"
+          @click="emit('deafen', !own.deafened)"
+        />
+      </UTooltip>
+      <TalkAudioDevices :size="strip ? 'md' : 'xl'" :disabled="own === undefined" @change="emit('reopen')" />
       <UDropdownMenu v-if="props.invitable" :items="inviteItems">
         <UTooltip :text="$t('room.action.talk_invite')">
           <UButton class="rounded-full" :size="strip ? 'md' : 'xl'" icon="i-material-symbols-person-add-outline" color="neutral" variant="soft" :aria-label="$t('room.action.talk_invite')" />
@@ -80,6 +97,8 @@
         <UButton class="rounded-full" :size="strip ? 'md' : 'xl'" icon="i-material-symbols-close" color="error" :aria-label="$t('room.action.talk_leave')" @click="emit('leave')" />
       </UTooltip>
     </footer>
+
+    <ImageViewer v-if="photo !== null" v-model:open="viewing" :src="photo.src" :title="$t('room.label.avatar_of', { name: photo.name })" />
   </div>
 </template>
 
@@ -88,6 +107,7 @@ import { useIsland } from "bmo-ui/app/domain/island";
 
 import { FORWARDNESS_WORDS, isSupervisor, seatFace, seatNote, shownSeats, TALK_LOOKS } from "~/domain/group-talk-view";
 import { agentRowName } from "~/domain/agents";
+import { AS_SENT } from "~/domain/talk-hearing";
 
 import { countText } from "~/domain/numbers";
 
@@ -97,6 +117,7 @@ import type { DropdownMenuItem } from "@nuxt/ui";
 import type { AvatarIndex } from "~/domain/avatars";
 import type { GroupTalkState, SeatChange } from "~/domain/group-talk-room";
 import type { TalkLine, TalkLook } from "~/domain/group-talk-view";
+import type { Hearing } from "~/domain/talk-hearing";
 import type { LiveForwardness, SupervisorSettingsView } from "#shared/axes";
 import type { GroupSeat } from "#shared/live-talk";
 
@@ -119,6 +140,9 @@ const emit = defineEmits<{
   shrink: [];
   leave: [];
   change: [seat: number, change: SeatChange];
+  hear: [seat: number, hearing: Partial<Hearing>];
+  deafen: [on: boolean];
+  reopen: [];
   invite: [];
   copyLink: [];
   closeLink: [];
@@ -162,6 +186,28 @@ const absent = computed(() =>
 );
 
 const muteWords = computed(() => t(own.value?.muted ? "room.action.talk_unmute" : "room.action.talk_mute"));
+
+const deafenWords = computed(() => t(own.value?.deafened ? "room.action.talk_undeafen" : "room.action.talk_deafen"));
+const hearingOf = (seat: GroupSeat): Hearing => props.state.hearing.get(seat.seat) ?? AS_SENT;
+
+// The photo opened whole from a seat's menu.
+const photo = ref<{ src: string; name: string } | null>(null);
+const viewing = ref(false);
+
+function view(src: string, name: string): void {
+  photo.value = { src, name };
+  viewing.value = true;
+}
+
+// An open menu shuts the page to the pointer, so a right click beside it lands on the page itself.
+function keepBrowserMenuShut(event: MouseEvent): void {
+  const { target } = event;
+
+  if (target === document.documentElement || target === document.body || (target instanceof Element && target.closest('[role="menu"]') !== null)) event.preventDefault();
+}
+
+onMounted(() => document.addEventListener("contextmenu", keepBrowserMenuShut));
+onBeforeUnmount(() => document.removeEventListener("contextmenu", keepBrowserMenuShut));
 
 const LOOK_WORDS: Record<TalkLook, string> = {
   tiles: "room.label.talk_look_tiles",
@@ -211,19 +257,64 @@ async function setLevel(agent: string, level: LiveForwardness): Promise<void> {
   }
 }
 
-function seatItems(seat: GroupSeat): DropdownMenuItem[][] | null {
+function seatItems(seat: GroupSeat): DropdownMenuItem[][] {
+  if (seat.seat === props.state.seat) return ownItems(seat);
+
   const agent = ownSupervisor(seat);
 
-  if (agent === null) return null;
-
-  const named: DropdownMenuItem[] = [{ type: "label", label: seat.name }];
+  if (agent === null) return heardItems(seat);
 
   if (seat.out) {
-    return [named, [{ label: t("room.action.talk_return"), icon: "i-material-symbols-person-add-outline", onSelect: () => emit("change", seat.seat, { removed: false }) }]];
+    return [
+      [{ type: "label", label: seat.name }],
+      [{ label: t("room.action.talk_return"), icon: "i-material-symbols-person-add-outline", onSelect: () => emit("change", seat.seat, { removed: false }) }]
+    ];
   }
 
+  return [...heardItems(seat), ...supervisorItems(seat, agent)];
+}
+
+// One's own sound is not heard, so one's own menu has no volume.
+function ownItems(seat: GroupSeat): DropdownMenuItem[][] {
   return [
-    named,
+    [{ type: "label", label: seat.name }],
+    [
+      {
+        label: t(seat.muted ? "room.action.talk_unmute" : "room.action.talk_mute"),
+        icon: seat.muted ? "i-material-symbols-mic" : "i-material-symbols-mic-off",
+        onSelect: () => emit("change", seat.seat, { muted: !seat.muted })
+      },
+      {
+        label: deafenWords.value,
+        icon: seat.deafened ? "i-material-symbols-headphones" : "i-material-symbols-headset-off",
+        onSelect: () => emit("deafen", !seat.deafened)
+      },
+      { label: t("room.action.talk_leave"), icon: "i-material-symbols-close", color: "error", onSelect: () => emit("leave") }
+    ]
+  ];
+}
+
+// What the reader may set for any other seat, which nobody else is told.
+function heardItems(seat: GroupSeat): DropdownMenuItem[][] {
+  const { src } = seatFace(props.avatars, props.faces, seat);
+
+  return [
+    [{ type: "label", slot: "volume" }],
+    [
+      {
+        label: t("room.action.talk_mute_me"),
+        type: "checkbox",
+        checked: hearingOf(seat).muted,
+        onUpdateChecked: (muted: boolean) => emit("hear", seat.seat, { muted })
+      },
+      ...(src ? [{ label: t("room.action.talk_photo"), icon: "i-material-symbols-zoom-in", onSelect: () => view(src, seat.name) }] : [])
+    ]
+  ];
+}
+
+// The reader's own supervisor is muted for everyone, taken out, and told how much to speak up.
+function supervisorItems(seat: GroupSeat, agent: string): DropdownMenuItem[][] {
+  return [
     [
       {
         label: t(seat.muted ? "room.action.talk_unmute" : "room.action.talk_mute"),

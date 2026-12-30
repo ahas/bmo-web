@@ -106,6 +106,7 @@ export function useRoomGroupTalk({ chatId, screen, t, acts, refresh, ownFace }: 
     change: (seat: number, change: SeatChange) => desk.acts("group")?.change(seat, change),
     hear: (seat: number, hearing: Partial<Hearing>) => desk.acts("group")?.hear(seat, hearing),
     deafen: (on: boolean) => desk.acts("group")?.deafen(on),
+    reopen: () => desk.acts("group")?.reopen(),
     async copyLink() {
       if (link.value !== null && (await copyText(link.value.url))) island.say({ title: t("room.message.talk_link_copied"), tone: "success" });
     },

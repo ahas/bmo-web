@@ -114,7 +114,8 @@ interface Sitting {
   talkId: number;
   seat: number | undefined;
   road: SeatRoad;
-  device: GroupDevice;
+  // None while the device is being opened again.
+  device: GroupDevice | null;
   link: LiveLink;
   calledOff: () => void;
 }
@@ -136,6 +137,8 @@ export class GroupTalkSession {
   private run = 0;
   // The join the person left before it had a seat.
   private abandoned: { run: number; chosen: boolean } | null = null;
+  // Counts the devices opened again, so that only the last one asked for is kept.
+  private reopened = 0;
   // Whether a part of what is said here is being heard.
   private saying = false;
   // Whether the microphone was muted as the seat was deafened here.
@@ -165,7 +168,7 @@ export class GroupTalkSession {
     this.show({ stage: "joining" });
 
     // Asked first and within the press: a phone allows sound and microphone from a press alone.
-    const opening = this.deps.open(this.handlers(run));
+    const opening = this.deps.open(this.handlers(run, this.reopened));
 
     // Awaited once the seat is answered.
     opening.catch(() => {});
@@ -195,7 +198,7 @@ export class GroupTalkSession {
 
     const road = asked.road ?? this.deps.road;
 
-    this.sitting = { talkId: asked.talkId, seat: asked.seat, road, device, link: this.linked(run, road, asked.talkId, device.mixer), calledOff: this.deps.every(MARK_LOOK_MS, () => this.look()) };
+    this.sitting = { talkId: asked.talkId, seat: asked.seat, road, device, link: this.linked(run, road, asked.talkId), calledOff: this.deps.every(MARK_LOOK_MS, () => this.look()) };
   }
 
   /** Gives the seat up, once what was just said is kept. */
@@ -233,6 +236,45 @@ export class GroupTalkSession {
     this.shutClosing();
     this.release();
     sitting?.link.close();
+  }
+
+  /** Lets the microphone and the sound go and opens them again, as another device was chosen; the seat and its socket
+   * stay. Nothing while no seat is held. */
+  async reopen(): Promise<void> {
+    const sitting = this.sitting;
+
+    if (sitting === null) return;
+
+    const run = this.run;
+    const turn = ++this.reopened;
+
+    if (sitting.device !== null) shut(sitting.device);
+    sitting.device = null;
+    // What the old microphone last heard is not a voice of the new one.
+    this.mark = new VoiceMark();
+    this.marked = false;
+    this.look();
+
+    let device: GroupDevice;
+
+    try {
+      // Asked within the press, as a join is.
+      device = await this.deps.open(this.handlers(run, turn));
+    } catch (error) {
+      if (run !== this.run || turn !== this.reopened) return;
+
+      this.leave(false);
+      this.deps.failed("mic", error);
+
+      return;
+    }
+
+    if (run !== this.run || turn !== this.reopened) return shut(device);
+
+    sitting.device = device;
+    // The new detector is told of the others as the old one was.
+    device.ears.speaking(this.loud);
+    this.level();
   }
 
   async change(seat: number, change: SeatChange): Promise<void> {
@@ -362,10 +404,12 @@ export class GroupTalkSession {
     this.closing = null;
   }
 
-  private handlers(run: number): EarHandlers {
+  private handlers(run: number, turn: number): EarHandlers {
+    const current = (): boolean => run === this.run && turn === this.reopened;
+
     return {
       frame: (samples, voiced, sure) => {
-        if (run !== this.run || this.sitting === null) return;
+        if (!current() || this.sitting === null) return;
         if (voiced) this.voicedAt = this.deps.now();
 
         this.marked = this.mark.hear(samples.length, sure, voiced);
@@ -376,7 +420,7 @@ export class GroupTalkSession {
       started: () => {},
       stalled: () => {},
       failed: (error) => {
-        if (run !== this.run) return;
+        if (!current()) return;
 
         this.leave(false);
         this.deps.failed("mic", error);
@@ -384,7 +428,7 @@ export class GroupTalkSession {
     };
   }
 
-  private linked(run: number, road: SeatRoad, talkId: number, mixer: GroupMixer): LiveLink {
+  private linked(run: number, road: SeatRoad, talkId: number): LiveLink {
     const since = this.deps.now();
     const link: LiveLink = new LiveLink({
       socket: (at, leaving) => road.socket(talkId, since, at, leaving),
@@ -393,10 +437,10 @@ export class GroupTalkSession {
       now: this.deps.now,
       page: this.deps.page,
       heard: (data) => {
-        if (run === this.run) mixer.frame(data);
+        if (run === this.run) this.sitting?.device?.mixer.frame(data);
       },
       event: (event) => {
-        if (run === this.run) this.event(event, mixer);
+        if (run === this.run) this.event(event);
         else this.closingEvent(link, event);
       },
       uneven: (uneven) => {
@@ -432,14 +476,14 @@ export class GroupTalkSession {
     else if (closing.heard) this.closed(link);
   }
 
-  private event(event: LiveSocketEvent, mixer: GroupMixer): void {
+  private event(event: LiveSocketEvent): void {
     const run = this.run;
 
-    this.take(event, mixer);
+    this.take(event);
     if (run === this.run) this.look();
   }
 
-  private take(event: LiveSocketEvent, mixer: GroupMixer): void {
+  private take(event: LiveSocketEvent): void {
     switch (event.type) {
       case "ready":
         return this.show({ stage: "on" });
@@ -458,7 +502,7 @@ export class GroupTalkSession {
       case "standing": {
         const standing = new Map(event.seats.map((one) => [one.seat, one]));
 
-        for (const { seat } of this.state.talk?.seats ?? []) if (!standing.has(seat)) mixer.drop(seat);
+        for (const { seat } of this.state.talk?.seats ?? []) if (!standing.has(seat)) this.sitting?.device?.mixer.drop(seat);
         // A server that dropped mid-line never says its line stopped.
         for (const seat of this.lines) if (!standing.has(seat)) this.lines.delete(seat);
 
@@ -498,16 +542,17 @@ export class GroupTalkSession {
       sitting.link.word({ type: "voiced", on: voiced });
     }
 
-    const loud = sitting.device.mixer.loud() || this.lines.size > 0;
+    const loud = (sitting.device?.mixer.loud() ?? false) || this.lines.size > 0;
 
-    if (loud !== this.loud) {
+    // Kept while no device is open, for the next one to be told.
+    if (sitting.device !== null && loud !== this.loud) {
       this.loud = loud;
       sitting.device.ears.speaking(loud);
     }
 
     if (!on) return;
 
-    const speaking = new Set([...sitting.device.mixer.speaking(), ...this.lines]);
+    const speaking = new Set([...(sitting.device?.mixer.speaking() ?? []), ...this.lines]);
 
     if (this.told && state.seat !== null) speaking.add(state.seat);
     if (speaking.size !== state.speaking.size || [...speaking].some((seat) => !state.speaking.has(seat))) this.show({ speaking });
@@ -529,7 +574,7 @@ export class GroupTalkSession {
     this.loud = false;
     this.lines.clear();
     sitting?.calledOff();
-    if (sitting !== null) shut(sitting.device);
+    if (sitting?.device) shut(sitting.device);
 
     this.show(OFF);
   }
@@ -555,8 +600,8 @@ export class GroupTalkSession {
     const deafened = this.deafened();
 
     // Silenced whole too, so that a seat not listed yet is not heard either.
-    this.sitting?.device.mixer.silence(deafened);
-    for (const [seat, hearing] of this.state.hearing) this.sitting?.device.mixer.level(seat, gainOf(hearing, deafened));
+    this.sitting?.device?.mixer.silence(deafened);
+    for (const [seat, hearing] of this.state.hearing) this.sitting?.device?.mixer.level(seat, gainOf(hearing, deafened));
   }
 }
 
@@ -826,6 +871,7 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
       change: (seat, next) => void change(seat, next),
       hear: (seat, hearing) => place?.session.hear(seat, hearing),
       deafen: (on) => void deafen(on),
+      reopen: () => void place?.session.reopen(),
       invite: () => void invite(),
       unlink: (linkId) => void unlink(linkId),
       lineKept: (seat) => place?.session.lineKept(seat)

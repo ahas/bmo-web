@@ -3,6 +3,7 @@ import { nonEmptyText } from "#shared/answer-values";
 
 import type { RealTimeVADOptions } from "@ricky0123/vad-web";
 import type { Ref } from "vue";
+import type { Translate } from "#shared/wording";
 
 // This browser's microphone, speaker and input sensitivity (docs/web.md, 「Live talk」): kept in this browser alone,
 // since a device's id means nothing in another one.
@@ -69,6 +70,42 @@ export function useAudioChoice(): { choice: Ref<AudioChoice>; keep: (next: Parti
   }
 
   return { choice, keep };
+}
+
+/** What a screen picks this browser's microphone and speaker from: the devices there are, listed again as they come
+ * and go, and the choice, kept as it is set. */
+export function useAudioDevices(t: Translate) {
+  const { choice, keep } = useAudioChoice();
+  const devices = shallowRef<Awaited<ReturnType<typeof audioDevices>>>({ inputs: [], outputs: [] });
+  const choosable = ref(true);
+
+  // The default first, then each device; a chosen one the browser does not list, gone or not yet named, keeps a place.
+  function choices(listed: MediaDeviceInfo[], chosen: string | null, unnamed: string): { label: string; value: string }[] {
+    const named = listed.map((one, at) => ({ label: one.label || t(unnamed, { number: at + 1 }), value: one.deviceId }));
+
+    if (chosen !== null && !named.some((one) => one.value === chosen)) named.push({ label: t("audio.label.saved_device"), value: chosen });
+
+    return [{ label: t("audio.label.default_device"), value: "" }, ...named];
+  }
+
+  const inputs = computed(() => choices(devices.value.inputs, choice.value.input, "audio.label.microphone"));
+  const outputs = computed(() => choices(devices.value.outputs, choice.value.output, "audio.label.speaker"));
+  const input = computed({ get: () => choice.value.input ?? "", set: (chosen: string) => keep({ input: chosen || null }) });
+  const output = computed({ get: () => choice.value.output ?? "", set: (chosen: string) => keep({ output: chosen || null }) });
+
+  async function list(): Promise<void> {
+    devices.value = await audioDevices();
+  }
+
+  onMounted(() => {
+    choosable.value = outputChoosable();
+    navigator.mediaDevices.addEventListener("devicechange", list);
+    void list();
+  });
+
+  onBeforeUnmount(() => navigator.mediaDevices.removeEventListener("devicechange", list));
+
+  return { choice, keep, choosable, inputs, outputs, input, output, list };
 }
 
 /** The voice detector's thresholds: to begin a voice, to begin one over the agent's own sound, and to end one. */

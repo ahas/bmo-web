@@ -4892,8 +4892,12 @@ console by these roads.
   with its page, screen or microphone is waited for.
 - **The screen** has three looks, switched during the talk: large tiles, a people row over a supervisor row, and a
   photo row above the room. One set of seat parts serves all three; only the arrangement differs. The look chosen
-  is kept in the browser under the account. The reader's own supervisor's seat opens its menu: mute, take out or
-  put back, participation level.
+  is kept in the browser under the account.
+- **Every seat opens a menu,** by a press or a right click, with no browser menu in its place. The reader's own
+  holds mute, deafen and leave; any other holds its volume, mute-for-me and its photo whole; the reader's own
+  supervisor's also holds mute, take out or put back and participation level.
+- **The footer** holds mute, deafen, the choice of microphone and speaker, invite and leave. A device chosen there
+  is opened again under the same seat and socket.
 - **The link page,** `/talk/{token}`, stands with no sign-in, and takes a guest by name. It sends a person to their own
   server only on a press, after that server says it can join, and by the address the person typed or chose to keep.
 - **The arrival page,** `/talk/move`, stands for every signed-in login. It takes a link (`link`, or what an app

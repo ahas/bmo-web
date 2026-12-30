@@ -32,12 +32,20 @@ function session(kept = new Map<string, Hearing>()) {
   // What the mixer answers of the others' sound.
   const others = { speaking: new Set<number>(), loud: false };
   const asked: boolean[] = [];
+  // Each opening of the device, held back while `holding` until let through.
+  const devices: { closed: boolean; handlers: EarHandlers }[] = [];
+  const opens: (() => void)[] = [];
+  const gate = { holding: false };
 
   const deps: GroupDeps = {
     open: async (handlers) => {
-      ears = handlers;
+      const device = { closed: false, handlers };
 
-      return { ears: { close: () => {}, speaking: (on) => void asked.push(on) }, mixer: { frame: (data) => void frames.push(data), level: (seat, gain) => void levels.set(seat, gain), silence: (on) => void silenced.push(on), drop: () => {}, close: () => {}, speaking: () => others.speaking, loud: () => others.loud } };
+      ears = handlers;
+      devices.push(device);
+      if (gate.holding) await new Promise<void>((done) => opens.push(done));
+
+      return { ears: { close: () => void (device.closed = true), speaking: (on) => void asked.push(on) }, mixer: { frame: (data) => void frames.push(data), level: (seat, gain) => void levels.set(seat, gain), silence: (on) => void silenced.push(on), drop: () => {}, close: () => {}, speaking: () => others.speaking, loud: () => others.loud } };
     },
     road: {
       socket: (_talkId, since, at) => {
@@ -77,7 +85,7 @@ function session(kept = new Map<string, Hearing>()) {
   const say = (samples: Int16Array, voiced = false, sure = false): void => ears.frame(samples, voiced, sure);
   const look = (): void => looks.at(-1)!();
 
-  return { talk, sockets, told, waits, failures, left, micFails: () => ears.failed(new Error("gone")), others, asked, look, changes, levels, frames, silenced, state: () => states.at(-1)!, say };
+  return { talk, sockets, told, waits, failures, left, micFails: () => ears.failed(new Error("gone")), others, asked, look, changes, levels, frames, silenced, devices, opens, gate, state: () => states.at(-1)!, say };
 }
 
 const seats: GroupSeat[] = [
@@ -308,6 +316,59 @@ describe("a seat of a talk of several in the browser", () => {
     // What the receiver says of the seat decides, from whichever screen it was asked.
     told({ type: "standing", seats: [{ seat: 1, muted: true, deafened: true }, { seat: 2, muted: false }] });
     expect([state().talk!.seats[0]!.deafened, levels.get(2)]).toEqual([true, 0]);
+  });
+
+  test("opens the devices again on its own socket, keeping only the last one asked for and every level", async () => {
+    const { talk, sockets, told, devices, opens, gate, levels, failures, left } = session();
+
+    await talk.join(seating);
+    told(sat);
+    talk.hear(2, { volume: 50 });
+    // What the next mixer is told from here.
+    levels.clear();
+    gate.holding = true;
+
+    const first = talk.reopen();
+    const second = talk.reopen();
+
+    // The one in use is let go at once, and one that is closed no longer fails the talk.
+    expect(devices[0]!.closed).toBe(true);
+    devices[0]!.handlers.failed(new Error("gone"));
+    opens[1]!();
+    await second;
+    opens[0]!();
+    await first;
+
+    expect(devices.map((one) => one.closed)).toEqual([true, true, false]);
+    expect([levels.get(2), sockets.length, sockets[0]!.closed, failures, left]).toEqual([0.5, 1, false, [], []]);
+  });
+
+  test("closes a device that opens after the seat was left", async () => {
+    const { talk, told, devices, opens, gate } = session();
+
+    await talk.join(seating);
+    told(sat);
+    gate.holding = true;
+
+    const opening = talk.reopen();
+
+    talk.leave(true);
+    opens[0]!();
+    await opening;
+
+    expect(devices.map((one) => one.closed)).toEqual([true, true]);
+  });
+
+  test("tells a device opened anew that others are sounding", async () => {
+    const { talk, told, others, asked, look } = session();
+
+    await talk.join(seating);
+    told(sat);
+    others.loud = true;
+    look();
+    await talk.reopen();
+
+    expect(asked).toEqual([true, true]);
   });
 });
 

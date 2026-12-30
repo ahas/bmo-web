@@ -172,6 +172,9 @@
             @look="chooseLook"
             @leave="leaveTalk"
             @change="changeSeat"
+            @hear="hearSeat"
+            @deafen="deafenSelf"
+            @reopen="reopenDevices"
             @invite="inviteToTalk"
             @copy-link="copyTalkLink"
             @close-link="closeTalkLink"
@@ -1053,6 +1056,9 @@ const {
   leave: leaveTalk,
   lineKept: talkLineKept,
   change: changeSeat,
+  hear: hearSeat,
+  deafen: deafenSelf,
+  reopen: reopenDevices,
   copyLink: copyTalkLink,
   closeLink: closeTalkLink
 } = useRoomGroupTalk({ chatId, screen: talkScreen, t, acts: () => sessionActs.value, refresh: () => refreshActs(), ownFace: () => owner.value.senders[0] ?? null });

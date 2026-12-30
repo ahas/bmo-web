@@ -42,13 +42,11 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { audioDevices, outputChoosable, testMicrophone, thresholdsOf, useAudioChoice } from "~/domain/audio-devices";
+import { testMicrophone, thresholdsOf, useAudioDevices } from "~/domain/audio-devices";
 import { appUrl } from "~/domain/urls";
 
 const { t } = useI18n();
-const { choice, keep } = useAudioChoice();
-const devices = shallowRef<Awaited<ReturnType<typeof audioDevices>>>({ inputs: [], outputs: [] });
-const choosable = ref(true);
+const { choice, keep, choosable, inputs, outputs, input, output, list } = useAudioDevices(t);
 const testing = ref<"" | "opening" | "on">("");
 const level = ref(0);
 const failure = ref("");
@@ -56,30 +54,7 @@ let closeTest: (() => void) | null = null;
 // Counts the tests ended, so one whose microphone opens after its end is closed at once.
 let ended = 0;
 
-// The default first, then each device; a chosen one the browser does not list, gone or not yet named, keeps a place.
-function choices(listed: MediaDeviceInfo[], chosen: string | null, unnamed: string): { label: string; value: string }[] {
-  const named = listed.map((one, at) => ({ label: one.label || t(unnamed, { number: at + 1 }), value: one.deviceId }));
-
-  if (chosen !== null && !named.some((one) => one.value === chosen)) named.push({ label: t("audio.label.saved_device"), value: chosen });
-
-  return [{ label: t("audio.label.default_device"), value: "" }, ...named];
-}
-
-const inputs = computed(() => choices(devices.value.inputs, choice.value.input, "audio.label.microphone"));
-const outputs = computed(() => choices(devices.value.outputs, choice.value.output, "audio.label.speaker"));
-const input = computed({
-  get: () => choice.value.input ?? "",
-  set: (chosen: string) => {
-    keep({ input: chosen || null });
-    stopTest();
-  }
-});
-const output = computed({ get: () => choice.value.output ?? "", set: (chosen: string) => keep({ output: chosen || null }) });
 const sensitivity = computed({ get: () => choice.value.sensitivity, set: (chosen: number) => keep({ sensitivity: chosen }) });
-
-async function list(): Promise<void> {
-  devices.value = await audioDevices();
-}
 
 function stopTest(): void {
   ended += 1;
@@ -111,14 +86,8 @@ async function startTest(): Promise<void> {
   }
 }
 
-onMounted(() => {
-  choosable.value = outputChoosable();
-  navigator.mediaDevices.addEventListener("devicechange", list);
-  void list();
-});
+// A test listens to the microphone that was chosen as it began.
+watch(input, stopTest);
 
-onBeforeUnmount(() => {
-  navigator.mediaDevices.removeEventListener("devicechange", list);
-  stopTest();
-});
+onBeforeUnmount(stopTest);
 </script>

@@ -37,6 +37,7 @@ interface EngineActs {
     change(seat: number, change: SeatChange): void;
     hear(seat: number, hearing: Partial<Hearing>): void;
     deafen(on: boolean): void;
+    reopen(): void;
     invite(): void;
     unlink(linkId: number): void;
     lineKept(seat: number): void;

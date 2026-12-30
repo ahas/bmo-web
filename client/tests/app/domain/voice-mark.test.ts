@@ -20,7 +20,7 @@ describe("a voice's mark", () => {
     expect(heard("ss")).toBe("01");
   });
 
-  test("stays through a short gap and goes 600 ms after the voice", () => {
-    expect(heard(`ss${".".repeat(18)}v${".".repeat(19)}`)).toBe(`0${"1".repeat(38)}0`);
+  test("stays through a short gap and goes 800 ms after the voice", () => {
+    expect(heard(`ss${".".repeat(24)}v${".".repeat(25)}`)).toBe(`0${"1".repeat(50)}0`);
   });
 });

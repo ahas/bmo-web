@@ -22,7 +22,7 @@ const NUMBER_BITS = VOICED_FRAME - 1;
 // A voice is marked this long before it is heard, which its sender took to judge it.
 const MARK_LEAD_SECONDS = 0.064;
 // A mark outlasts its sound by this, so that frames a little apart do not blink it.
-const MARK_TAIL_SECONDS = 0.1;
+const MARK_TAIL_SECONDS = 0.05;
 // How long after marked sound that is not near-silent the others still count as sounding.
 const LOUD_TAIL_SECONDS = 0.2;
 

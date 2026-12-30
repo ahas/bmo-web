@@ -99,7 +99,7 @@ describe("a talk's mixer", () => {
     expect(at(0.1)).toEqual([[], false]);
     expect(at(0.12)).toEqual([[1], false]);
     expect(at(0.2)).toEqual([[1], true]);
-    expect(at(0.37)).toEqual([[1], true]);
+    expect(at(0.32)).toEqual([[1], true]);
     expect(at(0.4)).toEqual([[], true]);
     expect(at(0.5)).toEqual([[], false]);
   });

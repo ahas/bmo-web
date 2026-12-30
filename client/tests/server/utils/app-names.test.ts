@@ -21,7 +21,7 @@ afterEach(() => {
   speakBy(() => WORDING_LANGUAGE);
 });
 
-function attach(words: Record<string, object>): void {
+function attach(words: Record<string, Record<string, unknown>>): void {
   attachBundles([{ manifest: manifestOf("unit-a"), unit: { address: "http://127.0.0.1:1", token: null }, words }]);
 }
 

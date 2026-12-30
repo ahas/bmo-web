@@ -16,6 +16,7 @@ import type { SignedIn } from "./accounts";
 import type { AppSetting } from "./app-gate";
 import type { AppName, OwnApp, PlatformApp, PlatformAppChange, PlatformWord, UnitApp, UnitAppChange } from "#shared/apps";
 import type { CatalogueApp } from "#shared/app-catalogue";
+import type { ConsoleLanguage } from "#shared/languages";
 
 // The apps a reader turns on and off (docs/web.md, 「System and organisation」, the apps tab, and 「Settings」, the own apps
 // section; docs/accounts.md, 「An app's two settings」): every app whose kinds the delegation chain holds, read and
@@ -23,7 +24,7 @@ import type { CatalogueApp } from "#shared/app-catalogue";
 // service's word. No app is named here: the chain's kinds name them, and a screen's bundle names their title.
 
 /** The language the console reads a bundle's words in (docs/web.md, 「Screens a unit brings」): the reader's. */
-function consoleLocale(): string {
+function consoleLocale(): ConsoleLanguage {
   return spokenLanguage();
 }
 

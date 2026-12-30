@@ -136,7 +136,7 @@ describe("how a talk link stands", () => {
   });
 
   const standing = (answer: Response) => {
-    globalThis.fetch = (async () => answer) as unknown as typeof fetch;
+    Object.assign(globalThis, { fetch: async () => answer });
 
     return askTalkLink("https://console.example.test/api/talk-links/5a");
   };

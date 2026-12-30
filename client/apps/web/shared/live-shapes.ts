@@ -134,6 +134,13 @@ export interface LiveSnapshot {
   rounds: ChatRound[];
   // Absent from a bot that does not say.
   queued?: QueuedMessage[];
+  // The supervisors whose live talk cannot answer now. Absent from a receiver that does not say.
+  unable?: UnableTalk[];
+}
+
+export interface UnableTalk {
+  chatId: number;
+  agent: string;
 }
 
 export type BotEventType =

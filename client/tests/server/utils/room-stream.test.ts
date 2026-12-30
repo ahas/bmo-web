@@ -23,7 +23,8 @@ const picture = {
   runs: [{ agent: "search" }],
   compacting: [{ chatId: ROOM_ID }],
   rounds: [round, { ...round, chatId: -200 }],
-  queued: [{ chatId: ROOM_ID, messageId: 13, since: 6 }, { chatId: -200, messageId: 2, since: 6 }]
+  queued: [{ chatId: ROOM_ID, messageId: 13, since: 6 }, { chatId: -200, messageId: 2, since: 6 }],
+  unable: [{ chatId: ROOM_ID, agent: "agent-a" }, { chatId: -200, agent: "agent-b" }]
 };
 
 describe("the bot's stream cut to the rooms a user reads", () => {
@@ -128,12 +129,13 @@ describe("the bot's stream cut to the rooms a user reads", () => {
     }
   });
 
-  test("the bot's picture keeps only the rounds going in the rooms read, how much each was handed, and the message each holds queued", () => {
+  test("the bot's picture keeps only the rounds going in the rooms read, how much each was handed, the message each holds queued and who cannot answer there", () => {
     const cut = {
       at: 7,
       compacting: [],
       rounds: [{ chatId: ROOM_ID, since: 5, messages: 2, instructions: 1, thinking: true }],
-      queued: [{ chatId: ROOM_ID, messageId: 13, since: 6 }]
+      queued: [{ chatId: ROOM_ID, messageId: 13, since: 6 }],
+      unable: [{ chatId: ROOM_ID, agent: "agent-a" }]
     };
 
     expect(data(roomFrame(`event: live\ndata: ${JSON.stringify(picture)}\n\n`, rooms))).toEqual(cut);
@@ -273,7 +275,7 @@ describe("the administrator's stream cut to his own rooms", () => {
     expect(filter.units).toBe(true);
     expect(filter.frame!(`event: live\ndata: ${JSON.stringify(picture)}\n\n`)).toBe(false);
 
-    const cut = { ...picture, rounds: [round], queued: [{ chatId: ROOM_ID, messageId: 13, since: 6 }] };
+    const cut = { ...picture, rounds: [round], queued: [{ chatId: ROOM_ID, messageId: 13, since: 6 }], unable: [{ chatId: ROOM_ID, agent: "agent-a" }] };
     const derived = filter.derived!();
 
     expect(derived(`event: live\ndata: ${JSON.stringify(picture)}\n\n`).map(data)).toEqual([cut]);

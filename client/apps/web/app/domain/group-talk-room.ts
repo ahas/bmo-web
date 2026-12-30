@@ -608,7 +608,9 @@ export class GroupTalkSession {
 type Standing = Extract<LiveSocketEvent, { type: "standing" }>["seats"][number];
 
 const standingAs = (seat: GroupSeat, now: Standing | undefined): GroupSeat =>
-  now === undefined ? seat : { ...seat, muted: now.muted, ...(now.deafened !== undefined && { deafened: now.deafened }) };
+  now === undefined
+    ? seat
+    : { ...seat, muted: now.muted, unable: now.unable === true, ...(now.deafened !== undefined && { deafened: now.deafened }) };
 
 function shut(device: GroupDevice): void {
   device.ears.close();

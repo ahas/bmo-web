@@ -18,7 +18,7 @@ import type { UnitRoomReads } from "./unit-frame-rooms";
 // What the bot's stream carries to a user who reads only some rooms (docs/web.md, 「Access」): a
 // message arriving, a round beginning and the way it ended, a room's registration removed, a room given another number,
 // and who is writing and who is reachable (docs/web.md, 「Presence and typing」), in the rooms they read, and of the bot's
-// picture the rounds going there and the message queued there. Each is written afresh with only what their room screen reads of
+// picture the rounds going there, the message queued there and the supervisors whose talk there cannot answer. Each is written afresh with only what their room screen reads of
 // it, so what a round is doing step by step, the verdicts, the work running anywhere, the queue, the
 // console's own events but the deployment's word and everything of another room never reach them. A supervisor's loop
 // carries the words of its work to them only in a room holding nobody but the supervisor and the person it serves. The
@@ -224,7 +224,8 @@ function administratorsPicture(picture: LiveSnapshot, rooms: ReadRooms): LiveSna
     ...picture,
     compacting: (picture.compacting ?? []).filter((one) => rooms.has(one.chatId)),
     rounds: (picture.rounds ?? []).filter((round) => rooms.has(round.chatId)),
-    ...(picture.queued === undefined ? {} : { queued: picture.queued.filter((message) => rooms.has(message.chatId)) })
+    ...(picture.queued === undefined ? {} : { queued: picture.queued.filter((message) => rooms.has(message.chatId)) }),
+    ...unableIn(picture, rooms)
   };
 }
 
@@ -352,5 +353,9 @@ function roomPicture(picture: LiveSnapshot, rooms: ReadRooms): LiveSnapshot {
 
   const queued = (picture.queued ?? []).filter((message) => rooms.has(message.chatId));
 
-  return { at: picture.at, compacting: [], rounds, queued };
+  return { at: picture.at, compacting: [], rounds, queued, ...unableIn(picture, rooms) };
+}
+
+function unableIn(picture: LiveSnapshot, rooms: ReadRooms): Pick<LiveSnapshot, "unable"> {
+  return picture.unable === undefined ? {} : { unable: picture.unable.filter((one) => rooms.has(one.chatId)) };
 }

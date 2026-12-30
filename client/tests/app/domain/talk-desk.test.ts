@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { deskOf, mergedSaid, TalkDesk } from "../../../apps/web/app/domain/talk-desk";
+import { asksFirst, deskOf, mergedSaid, TalkDesk } from "../../../apps/web/app/domain/talk-desk";
 
 import type { TalkEngine, TalkReport, TalkStart, TalkView } from "../../../apps/web/app/domain/talk-desk";
 
@@ -106,6 +106,15 @@ describe("the talk desk", () => {
     expect(seen.talk).toMatchObject({ chatId: 3, returnTo: "/rooms/3", seating: { how: "link", token: "abc" } });
     expect(held.acts("group")).not.toBeNull();
     expect(held.acts("solo")).toBeNull();
+  });
+
+  test("asks before a talk is started over one at the desk or on another page", () => {
+    const { held, seen } = desk();
+
+    expect([asksFirst(seen().talk, false), asksFirst(seen().talk, true)]).toEqual([false, true]);
+
+    held.start(talk(1));
+    expect([asksFirst(seen().talk, false), held.talking]).toEqual([true, true]);
   });
 
   test("reads a message anew over what was held of it", () => {

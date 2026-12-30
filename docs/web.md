@@ -453,8 +453,8 @@ console page. No answer says which framework drew it. Strict transport is the re
   an embedded page is handed to the top window as `{ kind: "bmo-link-open", href, title }`, from the console's own
   origin, and opened there, in its side panel or in the window itself (「The side panel」); a link with no target
   to the page's own address stays in the frame.
-- **A live talk in an embedded page is told to the top window** as `{ kind: "bmo-live-talking", lock }`, from the
-  console's own origin, once the page holds the talk's lock (「Live talk」). Any other sender is ignored.
+- **A live talk asked for in an embedded page is the top window's:** the page asks that window's talk desk, whose
+  engines hold the microphone and the sound, so the talk goes on as the frame goes (「Live talk」).
 - **An item link pressed in an embedded page is handed to the framing window** as `{ kind: "bmo-todo-open", item }`,
   and the console there opens the item through `?todo=`. A press with a modifier key stays the browser's.
 
@@ -4709,8 +4709,6 @@ Four bounds keep it from growing forever.
   the lock says `{ lock }` on the BroadcastChannel `bmo-live-talk`, by which the briefing player of the browser's other
   tabs leaves that room's lines (bmo-voice's `docs/briefing-player.md`). A talk being opened counts as talking, and the
   lines told meanwhile are heard once it stands.
-- **A page framing a talking page counts as talking**, told by the frame's window message (「A room embedded」) until
-  the lock is let go, also by the frame's removal.
 - **A second talk in the same browser ends the first,** whatever its room: a talking page lets its talk go as another
   says its lock. A page also knows whether another one talks now (`elsewhere`), read from the browser's held locks as
   it loads and from what is said after.
@@ -4765,6 +4763,12 @@ Four bounds keep it from growing forever.
 - **A talk's lines in the room** stand as any message, a spoken one with its play chip (「소리 듣기」).
 - **A briefing that comes by itself** while a talk is on plays without a sound and the tab shows no player, and
   moving to another page leaves the talk going.
+- **A talk started over another is asked about:** the room's talk button, joining, taking up an invitation and a
+  link's join button ask first where a talk stands at the desk or on another page of the browser. Another device's
+  talk is not known of before the press: the later one takes over, and the earlier says why.
+- **A talking window is not loaded again by the console:** a newer build waits for the talk's end
+  (`app/plugins/new-build-move.client.ts`), a page whose files do not load leaves the screen standing and says so,
+  and a link nothing else takes is gone to in place, or opened in a new window where a framed page handed it up.
 - **The console window holds the talk, not a page:** the talk desk (`app/domain/talk-desk.ts`) holds one, the
   engines `LiveTalkHost` connects carry it, and a room's screen, a link's page and a framed room ask the desk and draw
   what it shows. A talk ends as its person ends it, as they sign out, or as its room goes.
@@ -12878,6 +12882,8 @@ The console stands as the systemd user unit this repository's `deploy/` holds, `
   배포됐습니다」 with 새로고침, which loads the window again. The notice stands until it is pressed or put away,
   and a still newer build says it again. A page asked with `embed=1` (「A room embedded」) says no such notice:
   the one in the console window framing it is the only one.
+- **A move made on an older build loads the window again,** and so does a page whose files do not load
+  (`app/plugins/new-build-move.client.ts`), though never while the window carries a live talk (「Live talk」).
 - **The server is the deployment's service,** marked `bot`: the deployment waits on its health, `bmo-web-server
   health` run in the release's `server/`, and watches it stay up. The console is marked `restart`, restarted by
   every deployment just before the server.

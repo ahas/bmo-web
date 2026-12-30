@@ -124,7 +124,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
         if (what === "open" || what === "mic") cannotListen(mine, faultOf(error));
         else if (what === "voice") island.say({ key: `live-voice:${chatId}`, tone: "error", title: voiceFailureText(t, reason) });
         else {
-          const sentence = serviceFailureText(t, what, reason) ?? t(reason === "unavailable" ? "room.error.live_unavailable" : "room.error.live_turn_failed");
+          const sentence = serviceFailureText(t, what, reason) ?? t(reason === "replaced" ? "room.error.live_replaced" : reason === "unavailable" ? "room.error.live_unavailable" : "room.error.live_turn_failed");
 
           void island.fail(new Error(sentence), sentence);
         }

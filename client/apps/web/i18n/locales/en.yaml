@@ -33,6 +33,7 @@ app:
     sidebar_width: Resize sidebar
   message:
     new_build: A new version has been deployed.
+    page_held_talk: "The page did not load. Reloading ends the live talk."
     new_screen: A new version is out. Reload to use it.
     manifest_description: "See room conversations and agent verdicts, and send messages to a room's agent."
     login_again: Please sign in again.
@@ -562,6 +563,7 @@ room:
     live_turn_failed: "Could not send what you said."
     live_voice_failed: "Could not read the answer aloud."
     live_unavailable: "You cannot talk live in this room."
+    live_replaced: "This live talk ended because another one was started elsewhere."
     talk_not_in_room: "Only the people of this room can join its live talk."
     talk_standing: "Another live talk is going on in this room."
     talk_alone: "There is nobody else to talk with in this room."
@@ -748,6 +750,7 @@ room:
     live_stop: "Turn off live talk"
     live_speaker: "Speaker mode"
     live_reopen: "Open again"
+    talk_switch: "End and start"
     live_shrink: "Shrink"
     live_enlarge: "Enlarge"
     live_lines: "Talk so far"
@@ -1060,6 +1063,7 @@ room:
     talk_link_closed: "The link is cancelled."
     talk_link_gone: "This link is closed."
     talk_left: "You left the talk."
+    talk_switch_ask: "End the live talk in progress and start one here?"
     # The sentence a live talk's agent says of a turn handed on.
     leave_ask: Leave this room?
     leave_note: "It leaves your room list, and you cannot see it again until someone adds you back. The room's record stays."

@@ -33,6 +33,7 @@ app:
     sidebar_width: 调整侧边栏宽度
   message:
     new_build: 新版本已部署。
+    page_held_talk: "页面未能加载。刷新会结束实时对话。"
     new_screen: 有新版本。重新加载后即可使用。
     manifest_description: 查看房间对话和智能体判定，并向房间的智能体发送消息。
     login_again: 需要重新登录。
@@ -562,6 +563,7 @@ room:
     live_turn_failed: "无法发送所说内容。"
     live_voice_failed: "无法朗读回答。"
     live_unavailable: "此房间无法进行实时对话。"
+    live_replaced: "由于在其他地方开始了实时对话，本次对话已结束。"
     talk_not_in_room: "只有此房间的参与者可以加入实时对话。"
     talk_standing: "此房间正在进行另一场实时对话。"
     talk_alone: "此房间没有可以一起对话的人。"
@@ -748,6 +750,7 @@ room:
     live_stop: "关闭实时对话"
     live_speaker: "扬声器模式"
     live_reopen: "重新打开"
+    talk_switch: "结束并开始"
     live_shrink: "缩小"
     live_enlarge: "放大"
     live_lines: "对话内容"
@@ -1060,6 +1063,7 @@ room:
     talk_link_closed: "链接已取消。"
     talk_link_gone: "此链接已关闭。"
     talk_left: "你已退出对话。"
+    talk_switch_ask: "结束正在进行的实时对话，并在这里开始吗？"
     # The sentence a live talk's agent says of a turn handed on.
     leave_ask: 要退出此房间吗？
     leave_note: 它会从房间列表中消失，在再次被添加为成员之前无法查看此房间。聊天记录会保留。

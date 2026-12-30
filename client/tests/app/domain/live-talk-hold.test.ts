@@ -1,12 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { framedTalkOf, liveTalks } from "../../../apps/web/app/domain/live-talk-hold";
+import { liveTalks } from "../../../apps/web/app/domain/live-talk-hold";
 
-import type { LiveTalks, TalkBrowser } from "../../../apps/web/app/domain/live-talk-hold";
+import type { TalkBrowser } from "../../../apps/web/app/domain/live-talk-hold";
 
-// A browser's live talks (docs/web.md, 「Live talk」), its locks, channel and framing window standing in.
-
-const ORIGIN = "https://console.test";
+// A browser's live talks (docs/web.md, 「Live talk」), its locks and channel standing in.
 
 const settle = async (): Promise<void> => {
   for (let turn = 0; turn < 20; turn++) await Promise.resolve();
@@ -38,8 +36,7 @@ function browser() {
     }
   } as TalkBrowser["locks"];
 
-  // A page of the browser, framed by `framer` where one is given.
-  function page(framer?: () => LiveTalks) {
+  function page() {
     const talking: boolean[] = [];
     let own: ((said: unknown) => void) | undefined;
     const talks = liveTalks({
@@ -51,11 +48,6 @@ function browser() {
       hear: (heard) => {
         own = heard;
         hearers.push(heard);
-      },
-      tellTop: (message) => {
-        const lock = framer === undefined ? null : framedTalkOf(message, ORIGIN, ORIGIN);
-
-        if (lock !== null) framer!().framed(lock);
       }
     }, (on) => talking.push(on));
 
@@ -66,47 +58,29 @@ function browser() {
 }
 
 describe("a live talk held by a page", () => {
-  test("in a frame makes the framing page talking until its lock is let go", async () => {
+  test("is talking until its lock is let go", async () => {
     const { page } = browser();
-    const top = page();
-    const frame = page(() => top.talks);
-    const hold = frame.talks.hold(1, () => {});
+    const talking = page();
+    const hold = talking.talks.hold(1, () => {});
 
     hold.on();
     await settle();
-    expect([frame.talking(), top.talking()]).toEqual([true, true]);
+    expect(talking.talking()).toBe(true);
 
     hold.off();
     await settle();
-    expect([frame.talking(), top.talking()]).toEqual([false, false]);
-  });
-
-  test("of the framing page's own outlasts a frame's", async () => {
-    const { page } = browser();
-    const top = page();
-    const frame = page(() => top.talks);
-    const mine = top.talks.hold(2, () => {});
-    const framed = frame.talks.hold(1, () => {});
-
-    mine.on();
-    framed.on();
-    await settle();
-    framed.off();
-    await settle();
-
-    expect(top.talking()).toBe(true);
+    expect(talking.talking()).toBe(false);
   });
 
   test("is told to no one where it ends before its lock is had", async () => {
     const { page, messages } = browser();
-    const top = page();
-    const hold = page(() => top.talks).talks.hold(1, () => {});
+    const hold = page().talks.hold(1, () => {});
 
     hold.on();
     hold.off();
     await settle();
 
-    expect([messages, top.talking()]).toEqual([[], false]);
+    expect(messages).toEqual([]);
   });
 
   test("ends an earlier one on another page, whatever its room", async () => {
@@ -143,12 +117,4 @@ test("a page knows a talk of another one while it stands, one begun before the p
   hold.off();
   await settle();
   expect([earlier.talks.elsewhere(), later.talks.elsewhere()]).toEqual([false, false]);
-});
-
-test("a framed talk is taken from the console's own origin alone, naming a talk's lock", () => {
-  const message = { kind: "bmo-live-talking", lock: "bmo-live-talk:-5:abc" };
-
-  expect(framedTalkOf(message, ORIGIN, ORIGIN)).toBe("bmo-live-talk:-5:abc");
-  expect(framedTalkOf(message, "https://elsewhere.test", ORIGIN)).toBeNull();
-  expect(framedTalkOf({ ...message, lock: "another-lock" }, ORIGIN, ORIGIN)).toBeNull();
 });

@@ -1,7 +1,9 @@
+import { useTalkAsk } from "./talk-ask";
 import { useTalkScreen } from "./talk-desk";
 
 import type { TalkWaits } from "./live-sound";
 import type { SoloTalkState, TalkStart } from "./talk-desk";
+import type { Translate } from "#shared/wording";
 
 // The room screen's side of the desk (docs/web.md, 「Live talk」): the talk standing in this room, and the one with one
 // as the screen draws it.
@@ -23,18 +25,20 @@ type Asked = { kind: "solo"; waits: TalkWaits | undefined } | Pick<TalkStart<"gr
 
 export interface RoomScreenDeps {
   chatId: number;
+  t: Translate;
   // Read as a talk is asked for.
   name: () => string;
   // The `sentAt` of the last message standing.
   since: () => number | null;
 }
 
-export function useRoomTalkScreen({ chatId, name, since }: RoomScreenDeps) {
-  const { desk, here } = useTalkScreen((talk) => talk.chatId === chatId);
+export function useRoomTalkScreen({ chatId, t, name, since }: RoomScreenDeps) {
+  const { desk, here, standing } = useTalkScreen((talk) => talk.chatId === chatId);
+  const ask = useTalkAsk(t);
 
-  /** Asks the desk for a talk in this room, within the press. */
+  /** Asks the desk for a talk in this room, within the press where no other talk stands. */
   function begin(asked: Asked): void {
-    desk.start({ ...asked, chatId, returnTo: `/rooms/${chatId}`, name: name(), since: since() });
+    ask(standing.value, () => desk.start({ ...asked, chatId, returnTo: `/rooms/${chatId}`, name: name(), since: since() }));
   }
 
   return { desk, here, begin };

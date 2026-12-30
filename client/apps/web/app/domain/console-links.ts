@@ -135,6 +135,18 @@ export function linkDecision(press: LinkPress, page: LinkPage): LinkDecision {
   return routed && press.target === "_blank" ? { way: "go", ...address } : LEAVE;
 }
 
+/** The console page a press nothing took would have the browser load in this window; null where it loads none. */
+export function loadedAnew(press: LinkPress, page: LinkPage): ConsoleAddress | null {
+  if (press.button !== 0 || press.modified || press.handled || press.download || (press.target !== "" && press.target !== "_self")) return null;
+
+  const address = consoleAddress(press.href, page.bases, page.origin, page.baseURL);
+
+  if (address === null || (screenAt(page.screens, address.path) === null && !page.matches(address.path))) return null;
+
+  // A place within the page standing loads nothing.
+  return address.path === page.path && new URL(press.href).hash !== "" ? null : address;
+}
+
 /** Installs the one handler of pressed links, and of those framed pages hand up, while the app stands. */
 export function useConsoleLinks(): void {
   const router = useRouter();
@@ -145,8 +157,10 @@ export function useConsoleLinks(): void {
   const lent = useLentTabs();
   const todoOpen = useState<boolean>("todo-open", () => false);
 
-  const decide = (press: LinkPress): LinkDecision =>
-    linkDecision(press, {
+  // Whether this window carries a live talk, which loading a page would end.
+  const talking = (): boolean => window.bmoTalkDesk?.talking === true;
+
+  const linkPage = (): LinkPage => ({
       bases: bases.value,
       origin: window.location.origin,
       baseURL,
@@ -157,7 +171,31 @@ export function useConsoleLinks(): void {
       matches: (path) => router.resolve(path).matched.length > 0,
       opener: sideOpener() !== null,
       lent: lent.value
-    });
+  });
+  const decide = (press: LinkPress): LinkDecision => linkDecision(press, linkPage());
+
+  const pressOf = (event: MouseEvent, link: HTMLAnchorElement): LinkPress => ({
+    href: link.href,
+    target: link.target,
+    button: event.button,
+    modified: event.ctrlKey || event.metaKey || event.shiftKey || event.altKey,
+    handled: event.defaultPrevented,
+    opensInSide: link.hasAttribute(OPENS_IN_SIDE),
+    leavesSide: link.hasAttribute(SHARE_LEAVES_SIDE),
+    download: link.hasAttribute("download"),
+    item: link.hasAttribute("data-todo"),
+    inBubble: link.closest("[data-bubble]") !== null
+  });
+  const linkOf = (event: MouseEvent): HTMLAnchorElement | null => {
+    const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+
+    return link instanceof HTMLAnchorElement ? link : null;
+  };
+
+  function go(to: string): void {
+    todoOpen.value = false;
+    void router.push(to);
+  }
 
   function carryOut(decision: Exclude<LinkDecision, { way: "leave" }>, title: string): void {
     if (decision.way === "up") {
@@ -165,33 +203,32 @@ export function useConsoleLinks(): void {
     } else if (decision.way === "side") {
       sideOpener()?.(decision.href, title);
     } else {
-      todoOpen.value = false;
-      void router.push(decision.to);
+      go(decision.to);
     }
   }
 
   function pressed(event: MouseEvent): void {
-    const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+    const link = linkOf(event);
 
-    if (!(link instanceof HTMLAnchorElement)) return;
+    if (link === null) return;
 
-    const decision = decide({
-      href: link.href,
-      target: link.target,
-      button: event.button,
-      modified: event.ctrlKey || event.metaKey || event.shiftKey || event.altKey,
-      handled: event.defaultPrevented,
-      opensInSide: link.hasAttribute(OPENS_IN_SIDE),
-      leavesSide: link.hasAttribute(SHARE_LEAVES_SIDE),
-      download: link.hasAttribute("download"),
-      item: link.hasAttribute("data-todo"),
-      inBubble: link.closest("[data-bubble]") !== null
-    });
+    const decision = decide(pressOf(event, link));
 
     if (decision.way === "leave") return;
 
     event.preventDefault();
     carryOut(decision, link.getAttribute(OPENS_IN_SIDE) || link.textContent?.trim() || link.getAttribute("aria-label") || decision.href);
+  }
+
+  // Heard after every handler on the way: during a talk a console page nothing took is gone to, not loaded.
+  function unloaded(event: MouseEvent): void {
+    const link = talking() ? linkOf(event) : null;
+    const address = link === null ? null : loadedAnew(pressOf(event, link), linkPage());
+
+    if (address === null) return;
+
+    event.preventDefault();
+    go(address.to);
   }
 
   function handed(event: MessageEvent): void {
@@ -207,17 +244,20 @@ export function useConsoleLinks(): void {
     const decision = decide({ href: address.href, target: "_blank", button: 0, modified: false, handled: false, opensInSide: false, leavesSide: false, download: false, item: false, inBubble: false });
 
     // The frame has already taken the press, so what nothing else opens is loaded in this window.
-    if (decision.way === "leave") window.location.assign(address.href);
-    else carryOut(decision, typeof data.title === "string" && data.title !== "" ? data.title : address.href);
+    if (decision.way !== "leave") carryOut(decision, typeof data.title === "string" && data.title !== "" ? data.title : address.href);
+    else if (talking()) window.open(address.href, "_blank", "noopener");
+    else window.location.assign(address.href);
   }
 
   // Heard as the press goes down the tree, before a handler on the way can stop it.
   onMounted(() => {
     document.addEventListener("click", pressed, true);
+    window.addEventListener("click", unloaded);
     window.addEventListener("message", handed);
   });
   onBeforeUnmount(() => {
     document.removeEventListener("click", pressed, true);
+    window.removeEventListener("click", unloaded);
     window.removeEventListener("message", handed);
   });
 }

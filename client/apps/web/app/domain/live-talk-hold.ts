@@ -1,12 +1,11 @@
 import { liveTalkingState } from "./briefing";
 
 // The live talks of this browser, one at a time (docs/web.md, 「Live talk」). A talking page holds a Web Lock named
-// after its room until the talk is off, and says the name to the browser's other pages and to the window framing it.
+// after its room until the talk is off, and says the name to the browser's other pages.
 // Nobody says a talk is over: the lock is let go, as also where its page is gone.
 
 const CHANNEL = "bmo-live-talk";
 const LOCK_NAME = /^bmo-live-talk:(-?\d+):.+$/;
-const TALKING_MESSAGE = "bmo-live-talking";
 
 export interface TalkBrowser {
   // Null on a page that is not secure, which has no microphone either.
@@ -14,8 +13,6 @@ export interface TalkBrowser {
   say: (said: unknown) => void;
   /** Calls back with what other pages say over the channel. */
   hear: (heard: (said: unknown) => void) => void;
-  /** Posts to the top window; nothing where this page is not framed. */
-  tellTop: (message: unknown) => void;
 }
 
 export interface TalkHold {
@@ -26,9 +23,7 @@ export interface TalkHold {
 export interface LiveTalks {
   /** `taken` is called as a talk begins on another page while this hold is on. */
   hold: (chatId: number, taken: () => void) => TalkHold;
-  /** A page framed here says it talks under this lock. */
-  framed: (lock: string) => void;
-  /** Whether another page of the browser talks now, one framed here aside. */
+  /** Whether another page of the browser talks now. */
   elsewhere: () => boolean;
 }
 
@@ -36,13 +31,6 @@ function lockOf(said: unknown): string | null {
   if (said === null || typeof said !== "object" || !("lock" in said) || typeof said.lock !== "string") return null;
 
   return LOCK_NAME.test(said.lock) ? said.lock : null;
-}
-
-/** The lock a framed page's message names: none unless the console's own origin sent it, as that kind. */
-export function framedTalkOf(data: unknown, origin: string, ownOrigin: string): string | null {
-  if (origin !== ownOrigin || data === null || typeof data !== "object" || !("kind" in data) || data.kind !== TALKING_MESSAGE) return null;
-
-  return lockOf(data);
 }
 
 /** `changed` is told whether any talk is on, as talks begin and end. */
@@ -107,7 +95,6 @@ export function liveTalks(browser: TalkBrowser, changed: (talking: boolean) => v
             if (lock !== name) return undefined;
 
             browser.say({ lock: name });
-            browser.tellTop({ kind: TALKING_MESSAGE, lock: name });
 
             return new Promise<void>((resolve) => (release = resolve));
           }).catch(warn);
@@ -123,12 +110,6 @@ export function liveTalks(browser: TalkBrowser, changed: (talking: boolean) => v
         }
       };
     },
-    framed(lock) {
-      if (browser.locks === null || talks.has(lock)) return;
-
-      add(lock);
-      whenOver(lock, () => drop(lock));
-    },
     elsewhere: () => [...others].some((lock) => !talks.has(lock))
   };
 }
@@ -141,9 +122,6 @@ function thisBrowser(): TalkBrowser {
     say: (said) => channel?.postMessage(said),
     hear: (heard) => {
       if (channel !== null) channel.onmessage = (message: MessageEvent<unknown>) => heard(message.data);
-    },
-    tellTop: (message) => {
-      if (window.top !== window) window.top?.postMessage(message, window.location.origin);
     }
   };
 }

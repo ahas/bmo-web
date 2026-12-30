@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { defineComponent } from "vue";
 
-import { type LinkPage, type LinkPress, consoleAddress, linkDecision } from "../../../apps/web/app/domain/console-links";
+import { type LinkPage, type LinkPress, consoleAddress, linkDecision, loadedAnew } from "../../../apps/web/app/domain/console-links";
 import type { LentSideTab } from "../../../apps/web/app/domain/side-lend";
 import type { ConsoleScreen } from "../../../apps/web/shared/console-bundles";
 
@@ -37,6 +37,19 @@ function page(facts: Partial<LinkPage> = {}): LinkPage {
 const way = (href: string, facts: Partial<LinkPress> = {}, standing: Partial<LinkPage> = {}) => linkDecision(press(href, facts), page(standing)).way;
 
 describe("a pressed link", () => {
+  test("would load a console page anew only where nothing took it and it opens in this window", () => {
+    const loads = (href: string, facts: Partial<LinkPress> = {}) => loadedAnew(press(href, { target: "", ...facts }), page())?.to ?? null;
+
+    expect(loads(at("/rooms/2"))).toBe("/rooms/2");
+    expect([
+      loads(at("/rooms/2"), { handled: true }),
+      loads(at("/rooms/2"), { target: "_blank" }),
+      loads(at("/rooms/2"), { download: true }),
+      loads(at("/rooms/1#end")),
+      loads(at("/api/unit-a/file"))
+    ]).toEqual([null, null, null, null, null]);
+  });
+
   test("is left to the browser for another button, a modifier, a press already taken and a marked link", () => {
     const marks: Partial<LinkPress>[] = [{ button: 1 }, { modified: true }, { handled: true }, { leavesSide: true }, { download: true }, { item: true }];
 

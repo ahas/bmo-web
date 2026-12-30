@@ -124,6 +124,10 @@ export class TalkDesk {
     };
   }
 
+  get talking(): boolean {
+    return this.running !== null;
+  }
+
   /** Starts a talk, ending the one standing. Synchronous, to stay within the press. */
   start(asked: TalkStart): void {
     const engine = this.engines.get(asked.kind);
@@ -241,6 +245,11 @@ export function deskOf(own: DeskWindow): TalkDesk {
   return own.bmoTalkDesk ?? topDesk(own) ?? (own.bmoTalkDesk = new TalkDesk());
 }
 
+/** Whether a press that starts a talk asks first: one stands at the desk, or on another page of the browser. */
+export function asksFirst(standing: Talk | null, elsewhere: boolean): boolean {
+  return standing !== null || elsewhere;
+}
+
 /** The messages a talk has read, a newer read of one taking its place. */
 export function mergedSaid(held: readonly SaidMessage[], arriving: readonly SaidMessage[]): SaidMessage[] {
   const byId = new Map(held.map((message) => [message.messageId, message]));
@@ -327,5 +336,5 @@ export function useTalkScreen(mine: (talk: Talk) => boolean) {
     { immediate: true }
   );
 
-  return { desk, here };
+  return { desk, here, standing: computed(() => view.value.talk) };
 }

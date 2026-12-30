@@ -65,6 +65,7 @@
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useIsland } from "bmo-ui/app/domain/island";
 
+import { useTalkAsk } from "~/domain/talk-ask";
 import { useTalkScreen } from "~/domain/talk-desk";
 import { useTalkLook } from "~/domain/group-talk-view";
 import { appUrl } from "~/domain/urls";
@@ -84,7 +85,7 @@ const moving = token === "move";
 const code = typeof route.query.code === "string" ? route.query.code : "";
 
 // The console holds the talk, which goes on as this page is left.
-const { desk, here } = useTalkScreen((talk) => talk.kind === "group" && (moving ? talk.seating.how === "move" && talk.seating.code === code : talk.seating.how === "link" && talk.seating.token === token));
+const { desk, here, standing: atDesk } = useTalkScreen((talk) => talk.kind === "group" && (moving ? talk.seating.how === "move" && talk.seating.code === code : talk.seating.how === "link" && talk.seating.token === token));
 const state = computed<GroupTalkState>(() => {
   const talk = here.value?.kind === "group" ? here.value : null;
 
@@ -115,9 +116,13 @@ onMounted(() => {
 });
 useHead({ title: () => t("room.action.live_talk") });
 
-function enter(): void {
-  if (here.value !== null) return;
+const ask = useTalkAsk(t);
 
+function enter(): void {
+  if (here.value === null) ask(atDesk.value, sit);
+}
+
+function sit(): void {
   desk.start({
     kind: "group",
     chatId: null,

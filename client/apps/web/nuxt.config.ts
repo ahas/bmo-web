@@ -41,7 +41,8 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   // An open window reads the newest build's name every minute, so a deployment reaches it as a notice
   // (app/plugins/new-build.client.ts; docs/web.md, 「Running as a service」).
-  experimental: { checkOutdatedBuildInterval: 60_000 },
+  // The console loads the window again itself, and never during a live talk (`app/plugins/new-build-move.client.ts`).
+  experimental: { checkOutdatedBuildInterval: 60_000, emitRouteChunkError: "manual" },
   ssr: true,
   // A worker's standing dev console serves a copy under a path of its own and builds into a directory
   // of its own, so a typecheck in the same checkout does not rewrite what it is serving. Nothing named,

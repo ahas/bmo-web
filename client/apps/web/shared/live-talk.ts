@@ -79,6 +79,8 @@ export type LiveSocketWord =
   | { type: "cut"; messageId: ExactMessageId; seconds: number }
   // What the last `over` and `cut` were said of was no speech.
   | { type: "uncut" }
+  // The talk is ended and the socket kept for its last words alone.
+  | { type: "leaving" }
   // A line began to sound `agoMs` ago, its first sound having been held `playMs` before it played.
   | { type: "sounded"; messageId: ExactMessageId; agoMs: number; playMs: number }
   // A line's sound could not be played, or ran out while it played.

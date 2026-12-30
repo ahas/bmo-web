@@ -6,6 +6,7 @@ import { speakerOf } from "./console-rooms";
 import { SEAT_REPLACED } from "#shared/live-talk";
 import { cookiesOf, signedIn } from "./bundle-relay";
 import { seatEars } from "./live-talk";
+import { replacedBy } from "./one-talk";
 import { FAILED, joinTalk, leaveTalk, LiveSocket, mayTalk, ReceiverFailure, receiverAt, SAMPLE_RATE, TRY_AGAIN, UNAUTHORIZED } from "./live-socket";
 import { openUpstream } from "./old-token";
 import { SPEECH_SLOT } from "./slots";
@@ -50,12 +51,12 @@ const sockets = new Map<string, GroupSocket>();
 
 /** Closes the account's seat sockets in the room, as its person left the talk. */
 export function leaveSeats(chatId: number, account: string): void {
-  for (const [key, socket] of sockets) if (key.startsWith(`${chatId}:${account}:`)) socket.left();
+  for (const [key, socket] of sockets) if (key.startsWith(`${chatId}:${account}:`)) socket.leaveSeat();
 }
 
 /** Closes the guest's seat sockets of a link, as the guest left. */
 export function leaveGuestSeat(token: string, seat: number): void {
-  sockets.get(guestKey(token, seat))?.left();
+  sockets.get(guestKey(token, seat))?.leaveSeat();
 }
 
 const guestKey = (token: string, seat: number): string => `guest:${createHash("sha256").update(token).digest("hex")}:${seat}`;
@@ -71,6 +72,7 @@ export abstract class GroupSocket extends LiveSocket {
   private slowUntil = 0;
   // The sample of this switching on that the socket's first one is.
   private at = 0;
+  private since = "";
 
   constructor(peer: LivePeer) {
     super(peer);
@@ -99,6 +101,8 @@ export abstract class GroupSocket extends LiveSocket {
     if (!/^\d{1,14}$/.test(since)) return this.shut(UNAUTHORIZED, "unauthorized");
 
     this.at = /^\d{1,12}$/.test(at) ? Number(at) : 0;
+    this.since = since;
+    this.leaving = asked.searchParams.get("leaving") === "1";
     this.base = Number(since) * SAMPLES_PER_MS + this.at;
 
     const seated = await this.admit(request);
@@ -108,7 +112,7 @@ export abstract class GroupSocket extends LiveSocket {
     if (unitAt(SPEECH_SLOT) === null) return this.fail("unavailable", UNAUTHORIZED);
 
     this.seated = seated;
-    if (this.over) return;
+    if (this.over || this.refusedAsReplaced(String(seated.account), seated.key)) return;
 
     let joined: SeatJoined | null = null;
     let ears: Ears | null = null;
@@ -125,8 +129,8 @@ export abstract class GroupSocket extends LiveSocket {
 
     this.seat = joined.seat;
 
-    // A socket already gone takes over no seat.
-    if (!this.over) {
+    // A socket already gone, or kept for a talk's last words beside a standing one, takes over no seat.
+    if (!this.over && !(this.leaving && sockets.has(seated.key)) && !this.replacedSince(seated)) {
       const before = sockets.get(seated.key);
 
       sockets.set(seated.key, this);
@@ -151,7 +155,9 @@ export abstract class GroupSocket extends LiveSocket {
 
     if (typeof data === "string") {
       // The receiver plays the supervisors' lines itself, so of the browser's words only its beat is carried.
-      if (wordType(data) === "beat") super.message(data);
+      const type = wordType(data);
+
+      if (type === "beat" || type === "leaving") super.message(data);
 
       return;
     }
@@ -173,11 +179,20 @@ export abstract class GroupSocket extends LiveSocket {
     return this.at > 0;
   }
 
+  /** One switching on of the talk: a person who left and joins again talks anew. */
+  protected override talkName(key: string): string | null {
+    return `${key}:${this.since}`;
+  }
+
+  private replacedSince({ account, key }: Seated): boolean {
+    return !this.leaving && replacedBy(String(account), this.talkName(key) ?? "") !== null;
+  }
+
   replaced(): void {
     this.fail("replaced", SEAT_REPLACED);
   }
 
-  left(): void {
+  leaveSeat(): void {
     this.shut(1000, "left");
   }
 
@@ -429,6 +444,11 @@ export class GuestSocket extends GroupSocket {
   }
 
   protected override brought(): string | null {
+    return null;
+  }
+
+  // A guest holds no account: its link's is another person's.
+  protected override talkName(): string | null {
     return null;
   }
 

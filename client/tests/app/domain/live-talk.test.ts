@@ -106,6 +106,8 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
   const reasons: (string | undefined)[] = [];
   const sockets: Socket[] = [];
   const starts: number[] = [];
+  // Whether each socket was opened for an ended talk's last words.
+  const left: boolean[] = [];
   const timers: { ms: number; run: () => void; off: boolean }[] = [];
   const played: string[] = [];
   const speaker: string[] = [];
@@ -147,7 +149,9 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
       };
     },
     random: () => 0,
-    socket: (_since, at) => {
+    socket: (_since, at, leaving) => {
+      left.push(leaving);
+
       const socket = new Socket();
 
       sockets.push(socket);
@@ -210,6 +214,7 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
     reasons,
     sockets,
     starts,
+    left,
     timers,
     played,
     speaker,
@@ -494,6 +499,12 @@ describe("what is said", () => {
     // The pause that ends it is made up in blank sound, past the patience.
     expect([t.socket().samples - t.mic(), t.socket().real]).toEqual([2_200 * 16, t.mic()]);
     expect(t.socket().closed).toBe(false);
+    // The console's server is told the talk is ended, and a socket opened again says so.
+    expect(t.socket().words).toContainEqual({ type: "leaving" });
+    t.socket().onclose!({ code: 1006 });
+    t.timers.findLast((timer) => !timer.off && timer.ms === 250)!.run();
+    expect(t.left).toEqual([false, true]);
+    t.socket().onopen!();
 
     t.socket().part("10");
     t.socket().speaking(false);

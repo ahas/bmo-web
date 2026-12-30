@@ -20,6 +20,7 @@ import type { Server, WebSocketHandler } from "bun";
 // hearing stream tells cut from the browser's sound and kept by the receiver, in the order told.
 
 const ROOM = -32;
+const OTHER_ROOM = -33;
 const SESSION = { name: "nuxt-session", password: "live-socket-test-password-0123456789" };
 
 const globals: Record<string, unknown> = globalThis;
@@ -64,11 +65,11 @@ const receiver = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
   async fetch(request) {
-    const path = new URL(request.url).pathname;
+    const path = new URL(request.url).pathname.replace(`/rooms/${OTHER_ROOM}`, `/rooms/${ROOM}`);
 
     if (path === `/rooms/${ROOM}`) return answer({ id: ROOM, title: null, privateOf, sealed: false, senders: [] });
     if (path === `/rooms/${ROOM}/own-room`) return answer({ supervisor: "agent-a" });
-    if (path.startsWith("/accounts/")) return answer({ rooms: [ROOM] });
+    if (path.startsWith("/accounts/")) return answer({ rooms: [ROOM, OTHER_ROOM] });
 
     if (path === `/rooms/${ROOM}/live-talks`) {
       if (request.method === "PUT") {
@@ -209,9 +210,9 @@ async function cookieOf(id: number, name: string): Promise<string> {
 
 const tester = await cookieOf(1, "tester");
 
-function opened(cookie: string | null, query = "since=1000") {
+function opened(cookie: string | null, query = "since=1000", room = ROOM) {
   const SocketWith = WebSocket as new (url: string, options: string | string[] | Bun.WebSocketOptions) => WebSocket;
-  const socket = new SocketWith(`ws://127.0.0.1:${console_.port}/api/rooms/${ROOM}/live?${query}`, { headers: cookie === null ? {} : { cookie } });
+  const socket = new SocketWith(`ws://127.0.0.1:${console_.port}/api/rooms/${room}/live?${query}`, { headers: cookie === null ? {} : { cookie } });
   const heard: Record<string, unknown>[] = [];
   const closed = new Promise<number>((resolve) => socket.addEventListener("close", (close) => resolve(close.code)));
 
@@ -660,7 +661,7 @@ describe("a live talk's socket", () => {
     for (const [status, code, closing] of [[403, "unavailable", 1008], [503, "unreachable", 1011]] as const) {
       refusedOpenings.push(status);
 
-      const { closed, heard } = opened(tester);
+      const { closed, heard } = opened(tester, "since=5000");
 
       expect(await closed).toBe(closing);
       expect(heard).toEqual([{ type: "failed", code }]);
@@ -670,14 +671,14 @@ describe("a live talk's socket", () => {
   test("asks to be tried again until the attached services are known", async () => {
     forgetAttachments();
 
-    const early = opened(tester);
+    const early = opened(tester, "since=5000");
 
     expect(await early.closed).toBe(1013);
     expect(early.heard).toEqual([]);
 
     keepAttachments([{ service: "voice", address: `http://127.0.0.1:${voice.port}`, icon: "", links: [], name: { en: "voice" }, fills: [{ slot: SPEECH_SLOT }] }]);
 
-    const { socket, heard } = opened(tester);
+    const { socket, heard } = opened(tester, "since=5000");
 
     await until(() => heard.some((event) => event.type === "ready"));
     socket.close();
@@ -688,7 +689,7 @@ describe("a live talk's socket", () => {
     parts.length = 0;
     hearing.frames.length = 0;
 
-    const { socket, heard } = opened(tester, "since=1000&at=100");
+    const { socket, heard } = opened(tester, "since=5000&at=100");
 
     // Sent before the talk is open, so it waits for the hearing stream.
     socket.addEventListener("open", () => socket.send(samples(1, 2, 3)));
@@ -712,7 +713,7 @@ describe("a live talk's socket", () => {
 
   test("opens a talk again only once an earlier socket of it has posted its parts", async () => {
     const gate = Promise.withResolvers<void>();
-    const first = opened(tester);
+    const first = opened(tester, "since=5000");
     const openings = (): number => talks.filter((one) => one.method === "POST").length;
 
     await until(() => first.heard.some((event) => event.type === "ready"));
@@ -730,7 +731,7 @@ describe("a live talk's socket", () => {
       first.socket.close();
 
       const before = openings();
-      const next = opened(tester);
+      const next = opened(tester, "since=5000");
 
       await Bun.sleep(100);
       expect(openings()).toBe(before);
@@ -746,7 +747,7 @@ describe("a live talk's socket", () => {
 
   test("posts a part again while the receiver is away, keeping each once and in order", async () => {
     const pace = LIVE_PACE.repostEveryMs;
-    const { socket, heard } = opened(tester);
+    const { socket, heard } = opened(tester, "since=5000");
     const words = (): Record<string, unknown>[] => heard.filter((event) => event.type === "part" || event.type === "failed");
 
     await until(() => heard.some((event) => event.type === "ready"));
@@ -776,5 +777,71 @@ describe("a live talk's socket", () => {
     }
 
     socket.close();
+  });
+});
+
+describe("an account's one live talk", () => {
+  const readyAt = async (query: string, room = ROOM) => {
+    const one = opened(tester, query, room);
+
+    await until(() => one.heard.some((event) => event.type === "ready"));
+
+    return one;
+  };
+  const letGone = () => talks.filter((one) => one.method === "DELETE").map((one) => one.body as { since: number; lost: boolean });
+
+  test("closes the one before as ended and refuses it again, while a dropped line of the one standing passes", async () => {
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+
+    const first = await readyAt("since=8000");
+
+    talks.length = 0;
+
+    const second = await readyAt("since=8001", OTHER_ROOM);
+
+    expect(await first.closed).toBe(4001);
+    expect(first.heard.at(-1)).toEqual({ type: "failed", code: "replaced" });
+    await until(() => letGone().some((one) => one.since === 8000));
+    expect(letGone()).toEqual([expect.objectContaining({ since: 8000, lost: false })]);
+
+    const openings = talks.length;
+    const again = opened(tester, "since=8000");
+
+    expect(await again.closed).toBe(4001);
+    expect(talks).toHaveLength(openings);
+
+    second.socket.terminate();
+    await until(() => letGone().some((one) => one.since === 8001));
+
+    const back = await readyAt("since=8001&at=4", OTHER_ROOM);
+
+    back.socket.close();
+  });
+
+  test("keeps the last words of a talk just ended, on its socket or one opened again, beside a new one", async () => {
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+
+    const ending = await readyAt("since=8100");
+    const heardBy = hearing.socket!;
+    const frames = hearing.frames.length;
+
+    ending.socket.send(JSON.stringify({ type: "leaving" }));
+    ending.socket.send(samples(1, 2));
+    await until(() => hearing.frames.length > frames);
+
+    const next = await readyAt("since=8101", OTHER_ROOM);
+
+    parts.length = 0;
+    heardBy.send(part(50, 0, 2));
+    await until(() => ending.heard.some((event) => event.type === "part"));
+    expect(await soundOf(parts[0]!)).toEqual([1, 2]);
+
+    ending.socket.terminate();
+
+    const again = await readyAt("since=8100&leaving=1");
+
+    expect(next.socket.readyState).toBe(WebSocket.OPEN);
+    again.socket.close();
+    next.socket.close();
   });
 });

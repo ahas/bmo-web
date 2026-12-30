@@ -1,4 +1,4 @@
-import { joinedBeats, VOICE_FAULTS } from "#shared/live-talk";
+import { joinedBeats, SEAT_REPLACED, VOICE_FAULTS } from "#shared/live-talk";
 import { exactMessageIdOf } from "#shared/message-ids";
 import { mayWrite } from "#shared/sections";
 
@@ -6,6 +6,7 @@ import { attachmentsStand } from "./console-manifests";
 import { exactJson, exactJsonText } from "./exact-json";
 import { liveGaps } from "./live-gaps";
 import { liveAgent, ownRoomSupervisor } from "./live-talk";
+import { holdTalk, replacedBy, unholdTalk } from "./one-talk";
 import { speakerOf } from "./console-rooms";
 import { signedIn } from "./bundle-relay";
 import { openUpstream } from "./old-token";
@@ -346,6 +347,10 @@ export class LiveSocket {
   private renewing: Promise<void> | null = null;
   // Whether the connection was lost rather than closed by its person.
   private lost = true;
+  // Whether its person ended the talk, the socket kept for its last words alone.
+  protected leaving = false;
+  // Whether another talk of its account took its talk's place, which ends it as its person does.
+  private replacedByAnother = false;
   private readonly openedAt = Date.now();
   // When this socket's first and latest sound came, and what was beaten before the talk was open.
   private soundedFirst: number | null = null;
@@ -382,6 +387,7 @@ export class LiveSocket {
     const at = asked.searchParams.get("at") ?? "";
 
     this.base = /^\d{1,15}$/.test(at) ? Number(at) : null;
+    this.leaving = asked.searchParams.get("leaving") === "1";
     const signed = await signedIn(request);
 
     if (signed === "unanswered") return this.shut(TRY_AGAIN, "the accounts do not answer");
@@ -406,6 +412,9 @@ export class LiveSocket {
     if (this.over) return;
 
     const key = `${chatId}:${speaker.account}:${since}`;
+
+    if (this.refusedAsReplaced(speaker.account, key)) return;
+
     let opened: Opened | null = null;
 
     try {
@@ -431,12 +440,47 @@ export class LiveSocket {
     // The socket may have closed while the talk was opened, its close having found no talk to let go.
     if (this.over) return await this.release();
 
+    // Another talk of the account may have opened while this one did.
+    if (this.refusedAsReplaced(talk.account, key)) return;
+
+    const name = this.talkName(key);
+
+    if (name !== null && !this.leaving) holdTalk(talk.account, name, key, this);
+
     this.hushKept(opened.kept ?? 0);
     this.watchGaps(key);
     this.renewal = setInterval(() => this.renew(), LIVE_PACE.renewEveryMs);
     heardIn.set(talk.chatId, (heardIn.get(talk.chatId) ?? new Set()).add(this));
 
     this.hear(talk);
+  }
+
+  /** The name the talk counts under as its account's one talk; null where it counts as none. */
+  protected talkName(key: string): string | null {
+    return key;
+  }
+
+  /** Shuts the socket where a later talk of the account replaced this one; a talk's last words are still taken. */
+  protected refusedAsReplaced(account: string, key: string): boolean {
+    const name = this.talkName(key);
+    const by = name === null || this.leaving ? null : replacedBy(account, name);
+
+    if (by === null) return false;
+
+    this.superseded(by, key);
+
+    return true;
+  }
+
+  superseded(by: string, key = this.key): void {
+    // A seat taken over under the same count goes on, so that talk is not ended.
+    if (by !== key) this.replacedByAnother = true;
+    this.fail("replaced", SEAT_REPLACED);
+  }
+
+  private keepForLastWords(): void {
+    this.leaving = true;
+    if (this.talk !== null) unholdTalk(this.talk.account, this);
   }
 
   /** Whether this socket carries on a talk an earlier one sent sound of. */
@@ -557,6 +601,9 @@ export class LiveSocket {
     const at = this.hearingOn ? this.partTo : this.sound.samples;
 
     switch (word?.type) {
+      case "leaving":
+        this.keepForLastWords();
+        break;
       case "over":
         this.notes.push({ at, over: true });
         break;
@@ -938,10 +985,11 @@ export class LiveSocket {
     if (this.over) return;
 
     this.over = true;
-    this.lost = code === undefined || !ENDED.has(code);
+    this.lost = !this.replacedByAnother && (code === undefined || !ENDED.has(code));
     this.logClose(code);
     if (this.renewal !== null) clearInterval(this.renewal);
     this.unlist();
+    if (this.talk !== null) unholdTalk(this.talk.account, this);
     this.upstream?.close();
     await this.release();
   }

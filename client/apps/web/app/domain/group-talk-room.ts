@@ -4,7 +4,7 @@ import { useIsland } from "bmo-ui/app/domain/island";
 import { SEAT_REPLACED } from "#shared/live-talk";
 
 import { groupMixer } from "./group-talk-sound";
-import { LiveLink, talkSocket } from "./live-link";
+import { leftWord, LiveLink, talkSocket } from "./live-link";
 import { useLiveTalks } from "./live-talk-hold";
 import { LIVE_WAITS, PER_MS } from "./live-sound";
 import { faultOf } from "./live-microphone";
@@ -46,7 +46,7 @@ export interface Invitation {
 
 /** What the console's server does for a seat; a guest's has no invitation and no link. */
 export interface SeatRoad {
-  socket: (talkId: number, since: number, at: number) => TalkSocket;
+  socket: (talkId: number, since: number, at: number, leaving: boolean) => TalkSocket;
   change: (talkId: number, seat: number, change: SeatChange) => Promise<GroupTalk>;
   leave: (talkId: number, seat: number) => Promise<unknown>;
   invite?: (talkId: number) => Promise<Invitation>;
@@ -179,6 +179,7 @@ export class GroupTalkSession {
     if (!speaking) return done();
 
     this.closing = { link: sitting.link, heard, done, calledOff: this.deps.after(LIVE_CLOSING_MS, () => this.closed(sitting.link)) };
+    sitting.link.leave();
     sitting.link.sound(new Int16Array(CLOSING_SILENCE_MS * PER_MS));
   }
 
@@ -270,7 +271,7 @@ export class GroupTalkSession {
   private linked(run: number, road: SeatRoad, talkId: number, mixer: GroupMixer): LiveLink {
     const since = this.deps.now();
     const link: LiveLink = new LiveLink({
-      socket: (at) => road.socket(talkId, since, at),
+      socket: (at, leaving) => road.socket(talkId, since, at, leaving),
       after: this.deps.after,
       every: this.deps.every,
       now: this.deps.now,
@@ -421,7 +422,7 @@ export function memberRoad(chatId: number): SeatRoad {
   const talks = `/api/rooms/${chatId}/group-talks`;
 
   return {
-    socket: (talkId, since, at) => socketAt(`/api/rooms/${chatId}/group-talk?talk=${talkId}&since=${since}&at=${at}`),
+    socket: (talkId, since, at, leaving) => socketAt(`/api/rooms/${chatId}/group-talk?talk=${talkId}&since=${since}&at=${at}${leftWord(leaving)}`),
     change: async (talkId, seat, change) => (await $fetch<{ groupTalk: GroupTalk }>(appUrl(`${talks}/${talkId}/seats/${seat}`), { method: "PUT", body: change })).groupTalk,
     // Kept alive past a page being left.
     leave: (talkId, seat) => $fetch(appUrl(`${talks}/${talkId}/seats/${seat}`), { method: "DELETE", keepalive: true }),
@@ -436,7 +437,7 @@ export function guestRoad(token: string): SeatRoad {
   const link = `/api/talk-links/${token}`;
 
   return {
-    socket: (_talkId, since, at) => socketAt(`${link}/sound?since=${since}&at=${at}`),
+    socket: (_talkId, since, at, leaving) => socketAt(`${link}/sound?since=${since}&at=${at}${leftWord(leaving)}`),
     change: async (_talkId, _seat, change) => (await $fetch<{ groupTalk: GroupTalk }>(appUrl(`${link}/seat`), { method: "PUT", body: change })).groupTalk,
     leave: () => $fetch(appUrl(`${link}/seat`), { method: "DELETE", keepalive: true })
   };

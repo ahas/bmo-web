@@ -3,7 +3,7 @@ import { exactMessageIdOf } from "#shared/message-ids";
 
 import { useBotEvents, useLivePicture } from "./events";
 import { speakerChoosable, useAudioChoice, volumeHintWanted } from "./audio-devices";
-import { talkSocket } from "./live-link";
+import { leftWord, talkSocket } from "./live-link";
 import { useLiveTalks } from "./live-talk-hold";
 import { faultOf } from "./live-microphone";
 import { lineFollower, LiveTalk, serviceFailureText, voiceFailureText } from "./live-talk";
@@ -57,8 +57,8 @@ export function useLiveTalk(chatId: number, t: Translate, waits: () => TalkWaits
 
       return opened;
     },
-    socket(since, at) {
-      const url = new URL(appUrl(`/api/rooms/${chatId}/live?since=${since}&at=${at}`), location.href);
+    socket(since, at, leaving) {
+      const url = new URL(appUrl(`/api/rooms/${chatId}/live?since=${since}&at=${at}${leftWord(leaving)}`), location.href);
 
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
 

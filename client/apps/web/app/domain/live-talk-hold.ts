@@ -1,8 +1,8 @@
 import { liveTalkingState } from "./briefing";
 
-// The live talks of this document and of the pages it frames (docs/web.md, 「Live talk」). A talking page holds a Web
-// Lock named after its room until the talk is off, and says the name to the browser's other pages and to the window
-// framing it. Nobody says a talk is over: the lock is let go, as also where its page is gone.
+// The live talks of this browser, one at a time (docs/web.md, 「Live talk」). A talking page holds a Web Lock named
+// after its room until the talk is off, and says the name to the browser's other pages and to the window framing it.
+// Nobody says a talk is over: the lock is let go, as also where its page is gone.
 
 const CHANNEL = "bmo-live-talk";
 const LOCK_NAME = /^bmo-live-talk:(-?\d+):.+$/;
@@ -10,7 +10,7 @@ const TALKING_MESSAGE = "bmo-live-talking";
 
 export interface TalkBrowser {
   // Null on a page that is not secure, which has no microphone either.
-  locks: Pick<LockManager, "request"> | null;
+  locks: Pick<LockManager, "request" | "query"> | null;
   say: (said: unknown) => void;
   /** Calls back with what other pages say over the channel. */
   hear: (heard: (said: unknown) => void) => void;
@@ -24,10 +24,12 @@ export interface TalkHold {
 }
 
 export interface LiveTalks {
-  /** `taken` is called as this room's talk begins on another page while this hold is on. */
+  /** `taken` is called as a talk begins on another page while this hold is on. */
   hold: (chatId: number, taken: () => void) => TalkHold;
   /** A page framed here says it talks under this lock. */
   framed: (lock: string) => void;
+  /** Whether another page of the browser talks now, one framed here aside. */
+  elsewhere: () => boolean;
 }
 
 function lockOf(said: unknown): string | null {
@@ -35,8 +37,6 @@ function lockOf(said: unknown): string | null {
 
   return LOCK_NAME.test(said.lock) ? said.lock : null;
 }
-
-const roomOf = (lock: string): string | undefined => LOCK_NAME.exec(lock)?.[1];
 
 /** The lock a framed page's message names: none unless the console's own origin sent it, as that kind. */
 export function framedTalkOf(data: unknown, origin: string, ownOrigin: string): string | null {
@@ -48,7 +48,9 @@ export function framedTalkOf(data: unknown, origin: string, ownOrigin: string): 
 /** `changed` is told whether any talk is on, as talks begin and end. */
 export function liveTalks(browser: TalkBrowser, changed: (talking: boolean) => void): LiveTalks {
   const talks = new Set<string>();
-  // What each hold of this document that is on does as its room's talk begins elsewhere, by its lock's name.
+  // The locks other pages hold.
+  const others = new Set<string>();
+  // What each hold of this document that is on does as a talk begins elsewhere, by its lock's name.
   const own = new Map<string, () => void>();
   const warn = (error: unknown): void => console.warn("live talk: its lock was not had:", error);
 
@@ -61,13 +63,31 @@ export function liveTalks(browser: TalkBrowser, changed: (talking: boolean) => v
     if (talks.delete(lock)) changed(talks.size > 0);
   }
 
+  // Granted beside no exclusive holder, so the talk of `lock` is over.
+  function whenOver(lock: string, over: () => void): void {
+    void browser.locks?.request(lock, { mode: "shared" }, over).catch(warn);
+  }
+
+  function meet(lock: string): void {
+    if (own.has(lock) || others.has(lock)) return;
+
+    others.add(lock);
+    whenOver(lock, () => others.delete(lock));
+  }
+
   browser.hear((said) => {
     const lock = lockOf(said);
 
     if (lock === null) return;
 
-    for (const [mine, taken] of own) if (roomOf(mine) === roomOf(lock)) taken();
+    meet(lock);
+    for (const taken of own.values()) taken();
   });
+
+  // The talks that stood before this page did.
+  void browser.locks?.query().then(({ held = [] }) => {
+    for (const { name, mode } of held) if (name !== undefined && mode === "exclusive" && LOCK_NAME.test(name)) meet(name);
+  }).catch(warn);
 
   return {
     hold(chatId, taken) {
@@ -104,14 +124,12 @@ export function liveTalks(browser: TalkBrowser, changed: (talking: boolean) => v
       };
     },
     framed(lock) {
-      const { locks } = browser;
-
-      if (locks === null || talks.has(lock)) return;
+      if (browser.locks === null || talks.has(lock)) return;
 
       add(lock);
-      // Granted beside no exclusive holder, so the talk is over.
-      void locks.request(lock, { mode: "shared" }, () => drop(lock)).catch(warn);
-    }
+      whenOver(lock, () => drop(lock));
+    },
+    elsewhere: () => [...others].some((lock) => !talks.has(lock))
   };
 }
 

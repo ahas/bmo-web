@@ -27,9 +27,13 @@ export function talkSocket(url: string): TalkSocket {
   return held;
 }
 
+/** What a socket's query says where its talk is ended. */
+export const leftWord = (leaving: boolean): string => (leaving ? "&leaving=1" : "");
+
 export interface LinkDeps {
-  // A socket told that the first sample it will be sent is sample `at` of all the talk's sound.
-  socket: (at: number) => TalkSocket;
+  // A socket told that the first sample it will be sent is sample `at` of all the talk's sound, and whether the talk
+  // is ended and the socket kept for its last words.
+  socket: (at: number, leaving: boolean) => TalkSocket;
   after: (ms: number, run: () => void) => () => void;
   now: () => number;
   event: (event: LiveSocketEvent) => void;
@@ -64,6 +68,7 @@ export class LiveLink {
   private socket: TalkSocket | null = null;
   private standing = false;
   private closed = false;
+  private leaving = false;
   // The sound a part may still be cut from, `from` the sample of this socket its first one is.
   private held: Int16Array[] = [];
   private from = 0;
@@ -107,6 +112,12 @@ export class LiveLink {
   word(word: LiveSocketWord): void {
     if (this.standing) this.socket!.send(JSON.stringify(word));
     else this.unsent.push(word);
+  }
+
+  /** The talk is ended and this socket kept for its last words alone, which counts as no talk of the account. */
+  leave(): void {
+    this.leaving = true;
+    this.word({ type: "leaving" });
   }
 
   close(): void {
@@ -191,7 +202,7 @@ export class LiveLink {
   }
 
   private connect(): void {
-    const socket = this.deps.socket(this.at);
+    const socket = this.deps.socket(this.at, this.leaving);
 
     this.socket = socket;
     this.refusal = undefined;

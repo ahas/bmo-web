@@ -275,8 +275,8 @@ describe("a seat of a talk of several", () => {
 
   test("switched on anew is heard though an earlier switching on reached further, and its resent sound is not", async () => {
     using _info = spyOn(console, "info").mockImplementation(() => {});
-    // The earlier switching on, at 1000, kept four samples.
-    kept = 1000 * 16 + 4;
+    // The earlier switching on, at 2000, kept four samples.
+    kept = 2000 * 16 + 4;
     const heardAt = async (since: number): Promise<number[]> => {
       const from = hearing.frames.length;
       const opening = hearing.urls.length;
@@ -291,9 +291,33 @@ describe("a seat of a talk of several", () => {
       return hearing.frames.slice(from).find(Array.isArray) as number[];
     };
 
-    expect(await heardAt(2000)).toEqual([...samples(7, 7)]);
-    expect(await heardAt(1000)).toEqual([0, 0, 0, 0]);
+    expect(await heardAt(2000)).toEqual([0, 0, 0, 0]);
+    expect(await heardAt(3000)).toEqual([...samples(7, 7)]);
     kept = 0;
+  });
+
+  test("taken over by a later switching on goes on, and a line it then drops is told as lost", async () => {
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+
+    const at = (since: number) => opened(`/api/rooms/${ROOM}/group-talk?since=${since}&talk=${TALK}`, tester);
+    const ready = async (since: number) => {
+      const one = at(since);
+
+      await until(() => one.heard.some((event) => event.type === "ready"));
+
+      return one;
+    };
+    const first = await ready(4000);
+    const next = await ready(4001);
+
+    expect(await first.closed).toBe(4001);
+    expect(await at(4000).closed).toBe(4001);
+
+    const from = calls.length;
+
+    next.socket.terminate();
+    await until(() => calls.slice(from).some((call) => call.method === "DELETE"));
+    expect(calls.slice(from).find((call) => call.method === "DELETE")!.body).toMatchObject({ lost: true });
   });
 
   test("of another account's supervisor is refused as the receiver refuses it", async () => {
@@ -344,12 +368,19 @@ describe("a talk link", () => {
     expect(cookies.at(-1)!.options).toMatchObject({ path: `/bmo/api/talk-links/${TOKEN}`, httpOnly: true, sameSite: "lax", secure: true });
 
     const held = `talk-seat=${encodeURIComponent(cookies.at(-1)!.value)}`;
+    // The link is the tester's, whose own talk a guest of it leaves standing.
+    const own = opened(`/api/rooms/${ROOM}/group-talk?since=5000&talk=${TALK}`, tester);
+
+    await until(() => own.heard.some((event) => event.type === "ready"));
+
     const { socket, heard } = opened(`/api/talk-links/${TOKEN}/sound?since=1000`, held);
 
     await until(() => heard.some((event) => event.type === "ready"));
     socket.send(samples(5, 6));
     hearing.socket!.send(told(0, 2));
     await until(() => heard.some((event) => event.type === "part"));
+    expect(own.socket.readyState).toBe(WebSocket.OPEN);
+    own.socket.close(1000);
     expect(calls.find((call) => call.path.endsWith("/seats/3/parts"))?.secret).toBe("the-seat-secret");
     // Left while its socket is open, whose own leaving may reach the receiver first.
     const leave = standInHandler((await import("../../../apps/web/server/api/talk-links/[token]/seat.delete")).default);

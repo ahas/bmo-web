@@ -220,7 +220,7 @@ export interface TalkDeps {
   // Called as the button is pressed, so that the microphone and the sound are asked for in that press.
   open: (handlers: EarHandlers) => Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer }>;
   // A new socket of the talk switched on at `since`.
-  socket: (since: number, at: number) => TalkSocket;
+  socket: (since: number, at: number, leaving: boolean) => TalkSocket;
   soundUrl: (briefingId: number) => string;
   // The room's latest spoken lines as they stand, each as the event that would have told of it.
   lines: () => Promise<readonly BotEvent[]>;
@@ -383,7 +383,7 @@ export class LiveTalk {
       }
 
       const link = new LiveLink({
-        socket: (at) => this.deps.socket(since, at),
+        socket: (at, leaving) => this.deps.socket(since, at, leaving),
         after: this.deps.after,
         every: this.deps.every,
         now: this.deps.now,
@@ -449,6 +449,7 @@ export class LiveTalk {
         this.closed(this.closing?.link);
         // A voice just heard may be a part the engine has not opened yet, whose end alone closes the talk.
         this.closing = { link: on.link, heard: this.hearing && !this.sounding(), calledOff: this.deps.after(LIVE_CLOSING_MS, () => this.closed(on.link)) };
+        on.link.leave();
         on.link.sound(new Int16Array((patienceMs + PAST_PATIENCE_MS) * PER_MS));
       } else {
         on.link.close();

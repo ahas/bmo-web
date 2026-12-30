@@ -15,27 +15,36 @@ const settle = async (): Promise<void> => {
 function browser() {
   // What a request of each held lock waits for.
   const held = new Map<string, Promise<unknown>>();
+  // The locks an exclusive holder has not let go.
+  const running = new Set<string>();
   const hearers: ((said: unknown) => void)[] = [];
   const messages: unknown[] = [];
-  // `as`: the stand-in answers the two forms of `request` a talk makes, not the library's overloads.
-  const locks = {
+  // The stand-in answers the two forms of `request` a talk makes, not the library's overloads.
+  const stands = {
     request(name: string, ...rest: unknown[]) {
       const granted = rest.at(-1) as () => unknown;
       const shared = rest.length > 1;
       const done = (shared ? (held.get(name) ?? Promise.resolve()) : Promise.resolve()).then(granted);
 
-      if (!shared) held.set(name, done);
+      if (!shared) {
+        held.set(name, done);
+        running.add(name);
+        void done.then(() => running.delete(name));
+      }
 
       return done;
     }
-  } as TalkBrowser["locks"];
+  };
+
+  const query = async () => ({ held: [...held.keys()].filter((name) => running.has(name)).map((name) => ({ name, mode: "exclusive" })), pending: [] });
 
   // A page of the browser, framed by `framer` where one is given.
   function page(framer?: () => LiveTalks) {
     const talking: boolean[] = [];
     let own: ((said: unknown) => void) | undefined;
     const talks = liveTalks({
-      locks,
+      // `as`: the query answers the two fields a talk reads.
+      locks: { ...stands, query } as unknown as TalkBrowser["locks"],
       say: (said) => {
         messages.push(said);
         for (const hear of hearers) if (hear !== own) hear(said);
@@ -101,20 +110,40 @@ describe("a live talk held by a page", () => {
     expect([messages, top.talking()]).toEqual([[], false]);
   });
 
-  test("ends an earlier one of the same room on another page, and no other room's", async () => {
+  test("ends an earlier one on another page, whatever its room", async () => {
     const { page } = browser();
     const ended: string[] = [];
-    const first = page().talks.hold(1, () => ended.push("first"));
-    const other = page().talks.hold(2, () => ended.push("other"));
+    const first = page().talks.hold(1, () => {
+      ended.push("first");
+      first.off();
+    });
 
     first.on();
-    other.on();
     await settle();
-    page().talks.hold(1, () => ended.push("newest")).on();
+    page().talks.hold(2, () => ended.push("newest")).on();
     await settle();
 
     expect(ended).toEqual(["first"]);
   });
+});
+
+test("a page knows a talk of another one while it stands, one begun before the page did included", async () => {
+  const { page } = browser();
+  const talking = page();
+  const earlier = page();
+  const hold = talking.talks.hold(1, () => {});
+
+  hold.on();
+  await settle();
+
+  const later = page();
+
+  await settle();
+  expect([talking.talks.elsewhere(), earlier.talks.elsewhere(), later.talks.elsewhere()]).toEqual([false, true, true]);
+
+  hold.off();
+  await settle();
+  expect([earlier.talks.elsewhere(), later.talks.elsewhere()]).toEqual([false, false]);
 });
 
 test("a framed talk is taken from the console's own origin alone, naming a talk's lock", () => {

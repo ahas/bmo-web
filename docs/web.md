@@ -4711,7 +4711,15 @@ Four bounds keep it from growing forever.
   lines told meanwhile are heard once it stands.
 - **A page framing a talking page counts as talking**, told by the frame's window message (「A room embedded」) until
   the lock is let go, also by the frame's removal.
-- **A second talk of a room in the same browser ends the first.**
+- **A second talk in the same browser ends the first,** whatever its room: a talking page lets its talk go as another
+  says its lock. A page also knows whether another one talks now (`elsewhere`), read from the browser's held locks as
+  it loads and from what is said after.
+- **One talk for each account** (`server/utils/one-talk.ts`). The console's server knows a talk by the name its sockets
+  bring: the room, the account and the moment it was switched on, for a seat of several the seat and the moment. A talk
+  named for the first time closes the sockets of the account's talk before it with `replaced` and 4001, which ends that
+  talk as its person does, and a socket naming a replaced talk again is closed the same way. A guest of a talk link
+  counts as nobody's. A talk its person ended, its socket kept for the last words (`leaving`, `leaving=1` on one opened
+  again), is neither counted nor closed.
 - **The account's other devices play a talk's line with no player** (`app/domain/briefing.ts`). A `speech` briefing of
   a room whose talk the account holds (`live-talk`, asked as the line comes) is left to the tab that talks, and every
   other tab plays it as a briefing, one tab of a browser, silent on a device that muted the briefings and stopped by
@@ -4768,8 +4776,8 @@ While a socket of the talk is open, sound or none, the talk is renewed at the re
 five seconds.
 
 - **A lost socket is told from an ended talk.** A close with 1000, 1001 or 1005 is its person's, and the `DELETE`
-  says `lost: false` where any socket of the talk closed so; every other close, the server's own among them, says
-  `lost: true`.
+  says `lost: false` where any socket of the talk closed so or another talk of the account replaced it; every other
+  close, the server's own among them, says `lost: true`.
 
 - **A socket that cannot be served** says how it may be asked again. A console that has not yet read the attached
   services, or whose accounts do not answer, closes 1013; a receiver that answers the opening 5xx or not at all closes
@@ -4781,7 +4789,8 @@ five seconds.
   agent's voice, in that order, `uncut` where no part is to take them; `sounded {messageId, agoMs, playMs}` as a line
   first sounds, which the console's server tells the receiver at once (`live-lines/{messageId}/sounded`); and
   `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`); and
-  `beat {n, sleptMs, unmadeMs, hidden, offline, broke}`, answered at once with `beat {n}`.
+  `beat {n, sleptMs, unmadeMs, hidden, offline, broke}`, answered at once with `beat {n}`; and `leaving` as the talk is
+  ended and the socket kept for its last words.
 - **`over` and `cut` belong to the first part whose sound ends past where they were said,** and said while words are
   heard they stand where the last part told ended, as the words they were said of may have ended meanwhile. No words
   of agreement are sent: the receiver judges them by its own settings.

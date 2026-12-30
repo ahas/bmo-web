@@ -97,6 +97,12 @@ const WAITS = [
   { field: "livePatienceMs", label: "agents.label.live_patience", line: "agents.message.live_patience_hint" }
 ] as const;
 
+const FORWARDNESS_WORDS: Record<LiveForwardness, string> = {
+  asked: "agents.label.live_forwardness_asked",
+  pauses: "agents.label.live_forwardness_pauses",
+  free: "agents.label.live_forwardness_free"
+};
+
 const FIELDS = ["liveOn", "liveAnswer", "liveRoad", "liveExchange", "liveHearing", "liveVoice", "liveSilenceMs", "livePatienceMs", "liveReview", "liveForwardness"] as const;
 
 function draftOf(view: SupervisorSettingsView): Draft {
@@ -132,7 +138,7 @@ const answerItems = computed(() => [
 ]);
 
 const forwardnessItems = computed(() =>
-  LIVE_FORWARDNESS.map((value) => ({ label: markedDefault(t, t(`agents.label.live_forwardness_${value}`), value === "asked"), value }))
+  LIVE_FORWARDNESS.map((value) => ({ label: markedDefault(t, t(FORWARDNESS_WORDS[value]), value === "asked"), value }))
 );
 
 const followsLabel = computed(() => markedDefault(t, t("agents.label.live_road_supervisor"), true));

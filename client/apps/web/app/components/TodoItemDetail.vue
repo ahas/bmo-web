@@ -1179,7 +1179,11 @@ const detailOpen = computed({
 const raiseHolds = (): boolean =>
   raising.value.size > 0 &&
   (raiseTitle.value.trim() !== "" || raiseGoal.value.trim() !== "" || raiseBackground.value.trim() !== "" || raiseSources.value.length > 0 || raiseStrands.value.length > 0);
-const closeGuard = useCloseGuard(detailOpen, raiseHolds, t);
+// The page's other boxes hold what was typed in the same way; the approval box counts once it differs from the item's note.
+const draftHolds = (): boolean =>
+  [why, noteText, talkText, stopWhy, holdWhy, noticesWhy].some((box) => box.value.trim() !== "") ||
+  (openedItem.value !== null && note.value.trim() !== (openedItem.value.note ?? "").trim());
+const closeGuard = useCloseGuard(detailOpen, () => raiseHolds() || draftHolds(), t);
 
 // A sheet still closing reads a tap on the drawer under it as a press outside it, and asks to close as that tap ends,
 // in the very event whose tap has just opened a row again. A close asked in the event that opened the dialog is that

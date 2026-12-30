@@ -7493,6 +7493,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
     **우선순위** while the item is unfinished, and **저장소**, changed there with the repository's path in the shared
     tooltip of its value, a finger resting on it to read it; on a finished item it is read. A long name wraps and is
     never cut.
+  - **Every way out of the modal asks before typed words are thrown away** (「Forms」), from any of its boxes; with
+    nothing typed it closes at once.
   - **Under the head the modal is one page.** A part with nothing in it is not drawn, title and all; while it is read it
     stands as a skeleton, and a read that cannot be made says so with 새로고침, never drawn as nothing. In order:
     the stage cards, **지금 하는 일** (an ended item's **결과**), the **미결**, **목표**, **처음 한 말**, **지나온 일**

@@ -162,32 +162,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     // The decoder is loaded with the detector, so that the first line does not wait for it.
     const [{ MicVAD }, { OggOpusDecoder }] = await Promise.all([import("@ricky0123/vad-web"), import("ogg-opus-decoder")]);
     const given = stream;
-    let threshold = thresholds.begin;
-    const vad = await MicVAD.new({
-      model: "v5",
-      baseAssetPath: assets,
-      onnxWASMBasePath: assets,
-      // One thread: more asks for a cross-origin isolated page.
-      ortConfig: (ort) => {
-        ort.env.wasm.numThreads = 1;
-        ort.env.logLevel = "error";
-      },
-      audioContext: context,
-      getStream: async () => given,
-      pauseStream: async () => {},
-      resumeStream: async () => given,
-      positiveSpeechThreshold: threshold,
-      negativeSpeechThreshold: thresholds.end,
-      redemptionMs: waits.silenceMs,
-      preSpeechPadMs: 0,
-      minSpeechMs: 250,
-      onFrameProcessed: (probabilities, frame) => {
-        watch.frame(probabilities.isSpeech, frame);
-        handlers.frame(samplesOf(frame), probabilities.isSpeech >= thresholds.end, probabilities.isSpeech >= threshold);
-      },
-      onSpeechStart: () => watch.voice(),
-      onSpeechRealStart: () => handlers.started()
-    });
+    const detector = await voiceDetector(MicVAD, context, given, assets, thresholds, waits.silenceMs, handlers, watch);
 
     const taps: TalkTaps = { mic: tapOf(context), agent: tapOf(sounding) };
     // An answer goes to the output and to the agent's tap, which leads to no output; a waiting sound to the output alone.
@@ -201,20 +176,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
 
     const { signal } = watching;
 
-    for (const track of given.getAudioTracks()) {
-      watch.muted = track.muted;
-      track.addEventListener("ended", () => fail(new Error("the microphone ended")), { signal });
-      const muted = (on: boolean): void => {
-        watch.muted = on;
-        lookStalled();
-      };
-
-      track.addEventListener("mute", () => muted(true), { signal });
-      track.addEventListener("unmute", () => muted(false), { signal });
-    }
-
-    context.addEventListener("error", () => fail(new SilentMicrophone("the microphone's context broke")), { signal });
-    sounding.addEventListener("error", () => fail(new SoundShut("the sound's context broke")), { signal });
+    followMicrophone(given, context, sounding, watch, lookStalled, fail, signal);
     const fetched = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { signal });
     const decoderOf = (type: string): Promise<PieceDecoder> | null => {
       if (type.startsWith("audio/wav")) return Promise.resolve(wavDecoder());
@@ -250,16 +212,13 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     return {
       ears: {
         loudspeaker: chosen.speaker,
-        speaking: (on) => {
-          threshold = on ? thresholds.speaking : thresholds.begin;
-          vad.setOptions({ positiveSpeechThreshold: threshold });
-        },
+        speaking: detector.speaking,
         close: () => {
           // Told first: letting go closes what it tells of.
           tell("closed");
           // Let go at once, so that the next open finds the microphone free; the detector is taken down after.
           release();
-          void vad.destroy().catch(() => {});
+          void detector.destroy().catch(() => {});
         }
       },
       speaker: spoken,
@@ -283,6 +242,79 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
 
     throw error;
   }
+}
+
+// The voice detector on the open microphone; `speaking` asks more of a voice beginning while others sound.
+async function voiceDetector(
+  MicVAD: typeof import("@ricky0123/vad-web").MicVAD,
+  context: AudioContext,
+  given: MediaStream,
+  assets: string,
+  thresholds: ReturnType<typeof thresholdsOf>,
+  silenceMs: number,
+  handlers: EarHandlers,
+  watch: MicrophoneWatch
+): Promise<{ speaking: (on: boolean) => void; destroy: () => Promise<void> }> {
+  let threshold = thresholds.begin;
+  const vad = await MicVAD.new({
+    model: "v5",
+    baseAssetPath: assets,
+    onnxWASMBasePath: assets,
+    // One thread: more asks for a cross-origin isolated page.
+    ortConfig: (ort) => {
+      ort.env.wasm.numThreads = 1;
+      ort.env.logLevel = "error";
+    },
+    audioContext: context,
+    getStream: async () => given,
+    pauseStream: async () => {},
+    resumeStream: async () => given,
+    positiveSpeechThreshold: threshold,
+    negativeSpeechThreshold: thresholds.end,
+    redemptionMs: silenceMs,
+    preSpeechPadMs: 0,
+    minSpeechMs: 250,
+    onFrameProcessed: (probabilities, frame) => {
+      watch.frame(probabilities.isSpeech, frame);
+      handlers.frame(samplesOf(frame), probabilities.isSpeech >= thresholds.end, probabilities.isSpeech >= threshold);
+    },
+    onSpeechStart: () => watch.voice(),
+    onSpeechRealStart: () => handlers.started()
+  });
+
+  return {
+    speaking: (on) => {
+      threshold = on ? thresholds.speaking : thresholds.begin;
+      vad.setOptions({ positiveSpeechThreshold: threshold });
+    },
+    destroy: () => vad.destroy()
+  };
+}
+
+// Tells of a microphone muted or ended, and of either sound context breaking.
+function followMicrophone(
+  given: MediaStream,
+  context: AudioContext,
+  sounding: AudioContext,
+  watch: MicrophoneWatch,
+  lookStalled: () => void,
+  fail: (error: unknown) => void,
+  signal: AbortSignal
+): void {
+  for (const track of given.getAudioTracks()) {
+    watch.muted = track.muted;
+    track.addEventListener("ended", () => fail(new Error("the microphone ended")), { signal });
+    const muted = (on: boolean): void => {
+      watch.muted = on;
+      lookStalled();
+    };
+
+    track.addEventListener("mute", () => muted(true), { signal });
+    track.addEventListener("unmute", () => muted(false), { signal });
+  }
+
+  context.addEventListener("error", () => fail(new SilentMicrophone("the microphone's context broke")), { signal });
+  sounding.addEventListener("error", () => fail(new SoundShut("the sound's context broke")), { signal });
 }
 
 // A closed context refuses both, which is nothing to tell.

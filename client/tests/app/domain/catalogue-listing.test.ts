@@ -8,6 +8,7 @@ import type { CatalogueApp } from "../../../apps/web/shared/app-catalogue";
 // its hash, and what a chosen file is turned away for.
 
 const kept = (sha256: string) => ({ sha256, type: "image/png" as const, width: 10, height: 10 });
+// The form reads these fields of a plugin alone, so the rest is left out.
 const app = {
   title: "Plugin A",
   description: "",
@@ -21,7 +22,7 @@ const app = {
     links: { documentation: null, support: null, website: null, privacy: null },
     developer: null
   }
-} as unknown as CatalogueApp;
+} as CatalogueApp;
 
 test("an untouched form sends neither the icon nor the pictures", () => {
   expect(listingEdit(listingForm(app, "en"), listingForm(app, "en"), "en")).toBeNull();

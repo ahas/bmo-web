@@ -3874,7 +3874,7 @@ agents:
     advisor_follows: 使用发起请求的主管的顾问。
     road_outside_owner: "此主管在本设备上以所有者的系统用户身份运行。\n如果没有工具限制，或允许了 program.files、program.shell、room.tools 中的任意一项，该用户能读取的所有内容都可能被发送给 {provider}。\n其中包括数据根目录和 env/ 下所有单元的令牌和设置文件。\n除注册模型或所有者账号的 Claude Code 之外的提供商，请仅在所有者亲自选择时使用，或从工具限制中去掉这三项。"
     live_exchange_hint: "关闭后，对话中交代的工作不会转交。"
-    live_working_unused: "当前会话按主管的设置回答，以下设置不会使用。"
+    live_working_unused: "当前会话按监督者的设置回答，以下设置不会使用。"
     live_effort_needs_thinking: "关闭思考后，此提供商不使用强度。"
     live_effort_none: "此模型没有强度级别。"
     live_value_unused: "此模型不使用该值。"

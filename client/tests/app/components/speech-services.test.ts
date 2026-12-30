@@ -39,6 +39,7 @@ const sent: { url: string; method: string; body: unknown }[] = [];
 let confirmed = false;
 // What the settings route answers beside the base, and the roads' two providers, one of which takes no advisor.
 let answered: Record<string, unknown> = {};
+let refusing = false;
 const roadProviders = [
   { name: "road-a", label: "Road A", takesAdvisor: true, advisorWords: ["word-a"], effortWithoutThinking: true, lines: [], registered: false },
   { name: "road-b", label: "Road B", takesAdvisor: false, advisorWords: [], effortWithoutThinking: false, lines: [], registered: false }
@@ -61,6 +62,7 @@ beforeAll(() => {
     $fetch: async (url: string, options?: { method?: string; body?: unknown }) => {
       if (options?.method !== undefined) sent.push({ url, method: options.method, body: options.body });
       if (url.endsWith("/tests")) throw Object.assign(new Error("refused"), { data: { message: "test voice: said no" } });
+      if (url.endsWith("/settings") && options?.method !== undefined && refusing) throw Object.assign(new Error("refused"), { data: { message: "refused", data: { field: "liveAdvisor" } } });
       if (url.endsWith("/settings")) return { ...settings, ...answered };
       if (url.startsWith("/api/provider-models/")) return roadModels(url.split("/").at(-1)!);
       if (url.endsWith("/providers")) return providers;
@@ -74,6 +76,7 @@ beforeEach(() => {
   sent.length = 0;
   confirmed = false;
   answered = {};
+  refusing = false;
 });
 
 const slotted = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { slots }) => () => h(tag, slots.default?.()) });
@@ -99,7 +102,7 @@ const STAND_INS: Record<string, Component> = {
       })
   }),
   UForm: defineComponent({ emits: ["submit"], setup: (_, { slots, emit }) => () => h("form", { onSubmit: (event: Event) => (event.preventDefault(), emit("submit")) }, slots.default?.()) }),
-  UFormField: defineComponent({ props: { name: String, description: String }, setup: (props, { slots }) => () => h("div", { "data-field": props.name }, [props.description, slots.default?.()]) }),
+  UFormField: defineComponent({ props: { name: String, description: String, error: String }, setup: (props, { slots }) => () => h("div", { "data-field": props.name }, [props.description, slots.default?.(), props.error === undefined ? null : h("p", { role: "alert" }, props.error)]) }),
   SettingsDialog: slotted("section"),
   SettingsRow: slotted("div"),
   ChoiceSelect: defineComponent({
@@ -304,5 +307,28 @@ describe("a supervisor's live talk", () => {
     await form.save();
 
     expect(bodies()).toEqual([{ liveAdvisor: null }]);
+  });
+
+  test("says a saved effort its model does not take is unused, before any other reason", async () => {
+    answered = { liveAnswer: "separate", liveEffort: "max", liveTaken: { provider: "road-b", model: "model-a", effort: "low", thinking: false, advisor: null } };
+    const { root } = await opened("road-b");
+
+    expect(root.querySelector('[data-field="liveEffort"]')!.textContent).toContain("agents.message.live_value_unused");
+  });
+
+  test("drops a refusal once the model it was of changes", async () => {
+    answered = { liveAnswer: "separate" };
+    refusing = true;
+    const { root, form } = await opened();
+
+    await pick(choice(root, "liveAdvisor", "word-a"));
+    await form.save();
+    await settled();
+
+    expect(root.querySelector('[role="alert"]')?.textContent).toBe("refused");
+
+    await pick(root.querySelector("[data-road]"));
+
+    expect(root.querySelector('[role="alert"]')).toBeNull();
   });
 });

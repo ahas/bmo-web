@@ -173,7 +173,8 @@ const roadShown = computed<RoadView>({
 
     if (sameValue(picked, now.liveRoad)) return;
 
-    // Another model starts on the defaults.
+    // Another model starts on the defaults, and what was refused of the one before says nothing of it.
+    refusal.value = null;
     now.liveRoad = picked;
     now.liveEffort = null;
     now.liveAdvisor = null;
@@ -249,9 +250,9 @@ const effortShown = computed({
 const thinkingStopsEffort = computed(() => draft.value?.liveThinking !== true && talkProvider.value?.effortWithoutThinking === false);
 const effortIdle = computed(() => thinkingStopsEffort.value && effortTaken.value);
 const effortNote = computed(() => {
-  if (thinkingStopsEffort.value) return t("agents.message.live_effort_needs_thinking");
+  if (notTaken("liveEffort")) return unused();
 
-  return notTaken("liveEffort") ? unused() : undefined;
+  return thinkingStopsEffort.value ? t("agents.message.live_effort_needs_thinking") : undefined;
 });
 
 const advisorSaved = computed(() => draft.value?.liveAdvisor ?? null);

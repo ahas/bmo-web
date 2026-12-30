@@ -26,9 +26,9 @@
 
     <DataTableSkeleton v-if="reading" :headers="tableHeaders(columns)" :rows="6" :label="$t('agents.status.agent_functions_loading')" />
 
-    <DataTable v-else-if="rows.length > 0" :data="rows" :columns="columns" :row-key="(row: FunctionRow) => row.key">
+    <DataTable v-else-if="rows.length > 0" class="max-sm:[&_table]:min-w-0" :data="rows" :columns="columns" :row-key="(row: FunctionRow) => row.key">
       <template #feature-cell="{ row }">
-        <SearchText class="block px-4 py-2 font-medium text-highlighted" :text="row.original.feature" :query="props.query" />
+        <SearchText class="block px-4 py-2 font-medium break-keep whitespace-normal text-highlighted" :text="row.original.feature" :query="props.query" />
       </template>
       <template #agent-cell="{ row }">
         <div class="flex min-w-0 flex-col">

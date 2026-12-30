@@ -4876,6 +4876,10 @@ console by these roads.
 - **The room screen** opens or joins the talk from the live talk's button where the room's talk is one of several,
   inviting as it opens one where the room has other people; an open talk shows a row to join it by, and its
   invitation carries the same press. A talk of one is unchanged.
+- **A talk opening or ending** reaches every screen of its room as the stream's `group-talk` event, on which the
+  room is read again; a link's page reads its link again as its seat goes, which tells a talk that ended.
+- **A leaving its person chose** is said to the receiver (`chosen`), which then does not wait for them; a talk lost
+  with its page, screen or microphone is waited for.
 - **The screen** has three looks, switched during the talk: large tiles, a people row over a supervisor row, and a
   photo row above the room. One set of seat parts serves all three; only the arrangement differs. The look chosen
   is kept in the browser under the account. The reader's own supervisor's seat opens its menu: mute, take out or

@@ -138,6 +138,8 @@ export interface LiveSnapshot {
 
 export type BotEventType =
   | "avatars-updated"
+  // A talk of several opened or ended in a room, which is read again for it.
+  | "group-talk"
   | "queued"
   | "run-started"
   | "judgement"

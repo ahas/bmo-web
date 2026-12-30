@@ -6,9 +6,10 @@ export default defineEventHandler(async (event): Promise<{ ok: true }> => {
   const { chatId, account, headers } = await talkerOf(event);
   const talk = requireTalkNumber(event, "talkId");
   const seat = requireTalkNumber(event, "seatId");
+  const said = await readBody<{ chosen?: unknown } | undefined>(event);
 
   leaveSeats(chatId, String(account));
-  await talkRoute(`/rooms/${chatId}/group-talks/${talk}/seats/${seat}`, "DELETE", { body: { account }, headers });
+  await talkRoute(`/rooms/${chatId}/group-talks/${talk}/seats/${seat}`, "DELETE", { body: { account, ...(said?.chosen === true && { chosen: true }) }, headers });
 
   return { ok: true };
 });

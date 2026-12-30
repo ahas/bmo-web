@@ -34,7 +34,7 @@
             <UButton icon="i-material-symbols-open-in-full" color="neutral" variant="ghost" :aria-label="$t('room.action.live_enlarge')" @click="back" />
           </UTooltip>
           <UTooltip :text="endWords" :disabled="dragging" :portal="outside ?? true">
-            <UButton icon="i-material-symbols-close" color="error" variant="ghost" :aria-label="endWords" @click="props.desk.end()" />
+            <UButton icon="i-material-symbols-close" color="error" variant="ghost" :aria-label="endWords" @click="props.desk.end(true)" />
           </UTooltip>
         </PipFrame>
       </Teleport>

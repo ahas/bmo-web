@@ -15,7 +15,7 @@
       :invitable="false"
       :link="null"
       @look="choose"
-      @leave="end"
+      @leave="end(true)"
       @change="change"
     />
     <EmptyState v-if="on && look === 'strip'" class="m-auto p-4" :text="$t('room.status.talk_no_lines')" />
@@ -25,9 +25,12 @@
         <h1 class="text-xl font-semibold text-highlighted">{{ $t("room.action.live_talk") }}</h1>
       </template>
 
-      <div class="flex flex-col gap-4">
-        <p v-if="sat" role="status">{{ $t("room.message.talk_left") }}</p>
-        <slot :state="state" :join="join" :end="end" />
+      <div v-show="!rereading" class="flex flex-col gap-4">
+        <UAlert v-if="closed" color="warning" variant="subtle" :description="closed" />
+        <template v-else>
+          <p v-if="sat" role="status">{{ $t("room.message.talk_left") }}</p>
+          <slot :state="state" :join="join" :end="() => end(false)" />
+        </template>
       </div>
     </UCard>
   </div>
@@ -43,7 +46,8 @@ import type { TalkSeating } from "~/domain/talk-desk";
 import type { AvatarIndex } from "~/domain/avatars";
 
 // `mine` says whether a standing talk, known by how its seat was asked for, is this page's.
-const props = defineProps<{ mine: (seating: TalkSeating) => boolean }>();
+// `closed` stands in place of the card where nothing is joined here any more; `reread` asks whether that is so.
+const props = defineProps<{ mine: (seating: TalkSeating) => boolean; closed?: string | null; reread?: () => Promise<unknown> }>();
 const emit = defineEmits<{ started: [] }>();
 defineSlots<{ default(props: { state: GroupTalkState; join: (seating: TalkSeating) => void; end: () => void }): unknown }>();
 
@@ -70,6 +74,16 @@ const faces = new Map<number, number>();
 const sat = ref(false);
 watch(on, (stands) => (sat.value ||= stands));
 
+// Read again as a seat goes, which tells a talk that ended from one only left.
+const rereading = ref(false);
+watch(() => state.value.stage === "off", async (off) => {
+  if (!off || props.reread === undefined) return;
+
+  rereading.value = true;
+  await props.reread();
+  rereading.value = false;
+});
+
 useHead({ title: () => t("room.action.live_talk") });
 
 const ask = useTalkAsk(t);
@@ -92,8 +106,9 @@ function join(seating: TalkSeating): void {
   });
 }
 
-function end(): void {
-  if (here.value !== null) desk.end();
+// Not chosen where the talk goes on elsewhere and must still stand to be joined there.
+function end(chosen: boolean): void {
+  if (here.value !== null) desk.end(chosen);
 }
 
 function change(seat: number, next: SeatChange): void {

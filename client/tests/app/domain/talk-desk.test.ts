@@ -16,7 +16,7 @@ function engine() {
       calls.push(`start ${asked.chatId}`);
       reports.push(report);
     },
-    end: () => calls.push("end"),
+    end: (chosen) => calls.push(chosen ? "leave" : "end"),
     acts: { toggleSpeaker: () => calls.push("speaker") }
   };
 
@@ -62,16 +62,19 @@ describe("the talk desk", () => {
     held.start(talk(1));
     held.start(talk(2));
 
-    expect(calls).toEqual(["start 1", "end", "start 2"]);
+    // Another room is left by choice; the same one may take its seat up again.
+    expect(calls).toEqual(["start 1", "leave", "start 2"]);
+    held.start(talk(2));
+    expect(calls.slice(3)).toEqual(["end", "start 2"]);
 
     reports[0]!.placed({ name: "stale" });
     reports[0]!.linked({ linkId: 1, url: "https://console.test/talk/stale" });
     reports[0]!.over();
     expect(seen().talk).toMatchObject({ chatId: 2, name: "room-2", link: null });
 
-    reports[1]!.over();
+    reports[2]!.over();
     expect(seen().talk).toBeNull();
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(5);
   });
 
   test("keeps the standing talk where no engine carries the one asked for", () => {
@@ -132,7 +135,7 @@ describe("the talk desk", () => {
     expect(other!).toEqual(seen());
 
     unsubscribe();
-    held.end();
+    held.end(true);
     expect(other!.talk?.chatId).toBe(1);
   });
 

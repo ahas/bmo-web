@@ -98,7 +98,8 @@ export interface TalkEngine<K extends TalkKind> {
   readonly acts: EngineActs[K];
   /** Called within the press that asked for the talk, so the microphone can be asked for at once. */
   start(talk: TalkStart<K>, report: TalkReport<K>): void;
-  end(): void;
+  // `chosen`: its person ended it, and it did not go with a screen or a room.
+  end(chosen: boolean): void;
 }
 
 interface Running {
@@ -122,7 +123,7 @@ export class TalkDesk {
     this.engines.set(kind, offered);
 
     return () => {
-      if (this.running?.engine === offered) this.end();
+      if (this.running?.engine === offered) this.end(false);
       if (this.engines.get(kind) === offered) this.engines.delete(kind);
     };
   }
@@ -140,7 +141,10 @@ export class TalkDesk {
     // A copy: what a framed page passed must outlive that page.
     const spec = structuredClone(asked);
 
-    this.end();
+    // Going to another room leaves the standing talk by choice; the same room may take its seat up again.
+    const from = this.running?.talk.chatId ?? null;
+
+    this.end(from !== null && spec.chatId !== null && from !== spec.chatId);
 
     const { chatId, returnTo, name, since } = spec;
     const shared = { chatId, returnTo, name, since, full: true, link: null, engine: null };
@@ -151,7 +155,7 @@ export class TalkDesk {
     engine.start(spec, this.reportOf(running));
   }
 
-  end(): void {
+  end(chosen: boolean): void {
     const running = this.running;
 
     if (running === null) return;
@@ -159,7 +163,7 @@ export class TalkDesk {
     // Gone first, so what the engine reports as it ends is unheard.
     this.running = null;
     this.publish();
-    running.engine.end();
+    running.engine.end(chosen);
   }
 
   /** The acts of the engine carrying the standing talk; none while no talk of that kind stands. */

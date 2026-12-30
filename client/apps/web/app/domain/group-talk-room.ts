@@ -54,7 +54,8 @@ export interface Invitation {
 export interface SeatRoad {
   socket: (talkId: number, since: number, at: number, leaving: boolean) => TalkSocket;
   change: (talkId: number, seat: number, change: SeatChange) => Promise<GroupTalk>;
-  leave: (talkId: number, seat: number) => Promise<unknown>;
+  // `chosen`: the person pressed to leave, so the talk need not wait for them.
+  leave: (talkId: number, seat: number, chosen: boolean) => Promise<unknown>;
   invite?: (talkId: number) => Promise<Invitation>;
   link?: (talkId: number) => Promise<{ linkId: number; token: string }>;
   unlink?: (talkId: number, linkId: number) => Promise<unknown>;
@@ -115,7 +116,7 @@ export class GroupTalkSession {
   // Counts the joins and ends, so that what an earlier one still awaits is dropped.
   private run = 0;
   // The join the person left before it had a seat.
-  private abandoned = 0;
+  private abandoned: { run: number; chosen: boolean } | null = null;
   private hearing = false;
   private voicedAt = -Infinity;
   private mark = new VoiceMark();
@@ -156,7 +157,7 @@ export class GroupTalkSession {
     } catch (error) {
       void opening.then(shut, () => {});
       if (run !== this.run) return this.giveBack(run, asked);
-      if (asked?.seat !== undefined) this.giveUp(asked.road ?? this.deps.road, asked.talkId, asked.seat);
+      if (asked?.seat !== undefined) this.giveUp(asked.road ?? this.deps.road, asked.talkId, asked.seat, false);
 
       this.drop();
       this.deps.failed(asked === null ? "seat" : "mic", error);
@@ -176,7 +177,7 @@ export class GroupTalkSession {
   }
 
   /** Gives the seat up, once what was just said is kept. */
-  leave(): void {
+  leave(chosen: boolean): void {
     const { sitting, state } = this;
     const seat = state.seat ?? sitting?.seat;
     const muted = state.talk?.seats.find((one) => one.seat === seat)?.muted === true;
@@ -184,7 +185,7 @@ export class GroupTalkSession {
     const heard = this.hearing && this.deps.now() - this.voicedAt >= LIVE_WAITS.silenceMs;
     const told = this.told;
 
-    if (sitting === null && state.stage === "joining") this.abandoned = this.run;
+    if (sitting === null && state.stage === "joining") this.abandoned = { run: this.run, chosen };
 
     this.release();
 
@@ -192,7 +193,7 @@ export class GroupTalkSession {
 
     const done = (): void => {
       sitting.link.close();
-      if (seat !== undefined) this.giveUp(sitting.road, sitting.talkId, seat);
+      if (seat !== undefined) this.giveUp(sitting.road, sitting.talkId, seat, chosen);
     };
 
     if (!speaking) return done();
@@ -249,11 +250,11 @@ export class GroupTalkSession {
 
   // The seat an abandoned join was given all the same, unless another join wants it now.
   private giveBack(run: number, asked: Seating | null): void {
-    if (this.abandoned === run && this.state.stage === "off" && asked?.seat !== undefined) this.giveUp(asked.road ?? this.deps.road, asked.talkId, asked.seat);
+    if (this.abandoned?.run === run && this.state.stage === "off" && asked?.seat !== undefined) this.giveUp(asked.road ?? this.deps.road, asked.talkId, asked.seat, this.abandoned.chosen);
   }
 
-  private giveUp(road: SeatRoad, talkId: number, seat: number): void {
-    void road.leave(talkId, seat).catch(warn);
+  private giveUp(road: SeatRoad, talkId: number, seat: number, chosen: boolean): void {
+    void road.leave(talkId, seat, chosen).catch(warn);
   }
 
   private closed(link: LiveLink): void {
@@ -288,7 +289,7 @@ export class GroupTalkSession {
       failed: (error) => {
         if (run !== this.run) return;
 
-        this.leave();
+        this.leave(false);
         this.deps.failed("mic", error);
       }
     };
@@ -504,7 +505,7 @@ export function memberRoad(chatId: number): SeatRoad {
     socket: (talkId, since, at, leaving) => socketAt(`/api/rooms/${chatId}/group-talk?talk=${talkId}&since=${since}&at=${at}${leftWord(leaving)}`),
     change: async (talkId, seat, change) => (await $fetch<{ groupTalk: GroupTalk }>(appUrl(`${talks}/${talkId}/seats/${seat}`), { method: "PUT", body: change })).groupTalk,
     // Kept alive past a page being left.
-    leave: (talkId, seat) => $fetch(appUrl(`${talks}/${talkId}/seats/${seat}`), { method: "DELETE", keepalive: true }),
+    leave: (talkId, seat, chosen) => $fetch(appUrl(`${talks}/${talkId}/seats/${seat}`), { method: "DELETE", body: { chosen }, keepalive: true }),
     invite: (talkId) => $fetch<Invitation>(appUrl(`${talks}/${talkId}/invites`), { method: "POST" }),
     link: (talkId) => $fetch<{ linkId: number; token: string }>(appUrl(`${talks}/${talkId}/links`), { method: "POST" }),
     unlink: (talkId, linkId) => $fetch(appUrl(`${talks}/${talkId}/links/${linkId}`), { method: "DELETE" })
@@ -684,14 +685,14 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
   }
 
   onScopeDispose(() => {
-    place?.session.leave();
+    place?.session.leave(false);
     release();
     if (place !== null) island.settle(noticeOf(place.chatId));
   });
 
   return {
     start,
-    end: () => place?.session.leave(),
+    end: (chosen) => place?.session.leave(chosen),
     acts: {
       change: (seat, next) => void change(seat, next),
       invite: () => void invite(),

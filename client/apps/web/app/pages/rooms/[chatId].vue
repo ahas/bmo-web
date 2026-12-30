@@ -1053,9 +1053,8 @@ const {
   copyLink: copyTalkLink,
   closeLink: closeTalkLink
 } = useRoomGroupTalk({ chatId, screen: talkScreen, t, acts: () => sessionActs.value, refresh: () => refreshActs(), ownFace: () => owner.value.senders[0] ?? null });
-// An invitation says a talk opened, and an open one is asked after until it ends.
-watch(() => roomFeed.messages.value.findLast((message) => message.invite !== undefined)?.messageId, () => void refreshActs());
-useLiveRefresh(() => { if (talkStands.value !== null) void refreshActs(); }, { on: [], everyMs: 15_000 });
+// The room's talk is read again as one opens or ends in it.
+useLiveRefresh(() => void refreshActs(), { on: ["group-talk"], where: (event) => event.chatId === chatId });
 const sessionOpen = ref(false);
 const clearRecord = useRoomClear();
 const sessionItems = computed(() =>
@@ -1130,7 +1129,7 @@ const removed = ref(false);
 
 // A talk of a room that is gone, or gone on under another number, ends with it.
 function endTalk(): void {
-  if (talkScreen.here.value !== null) talkScreen.desk.end();
+  if (talkScreen.here.value !== null) talkScreen.desk.end(false);
 }
 
 // A room whose registration was removed — from this dialog or from another device — is gone, so its

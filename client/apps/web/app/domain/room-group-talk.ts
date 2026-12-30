@@ -69,7 +69,7 @@ export function useRoomGroupTalk({ chatId, screen, t, acts, refresh, ownFace }: 
   /** The room's live talk button: leaves the talk held here, joins the one open, else opens one, inviting where the
    * room has other people. */
   function press(): void {
-    if (here.value !== null) return desk.end();
+    if (here.value !== null) return desk.end(true);
 
     const standing = talkId.value;
 
@@ -77,7 +77,7 @@ export function useRoomGroupTalk({ chatId, screen, t, acts, refresh, ownFace }: 
   }
 
   const leave = (): void => {
-    if (on.value) desk.end();
+    if (on.value) desk.end(true);
   };
 
   return {

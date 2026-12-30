@@ -53,11 +53,11 @@ export function useRoomLiveTalk({ desk, here, begin }: RoomTalkScreen, waits: ()
   const full = computed({ get: () => solo.value?.full === true, set: (next: boolean) => desk.setFull(next) });
 
   function stop(): void {
-    if (solo.value !== null) desk.end();
+    if (solo.value !== null) desk.end(true);
   }
 
   function toggle(): void {
-    if (here.value !== null) return desk.end();
+    if (here.value !== null) return desk.end(true);
 
     const found = waits();
 

@@ -53,6 +53,13 @@ describe("the bot's stream cut to the rooms a user reads", () => {
     expect(roomFrame(present({ ...presence, chatId: -200 }), rooms)).toBeNull();
   });
 
+  test("a talk of several opening or ending is told of the rooms read alone", () => {
+    const talked = { id: 11, at: 1, type: "group-talk", chatId: ROOM_ID, messageId: null };
+
+    expect(data(roomFrame(bot(talked), rooms))).toEqual(talked);
+    expect(roomFrame(bot({ ...talked, chatId: -200 }), rooms)).toBeNull();
+  });
+
   test("a supervisor's loop passes in the rooms read with what it says of the loop and nothing more", () => {
     const loop = { id: null, at: 1, type: "loop", chatId: ROOM_ID, messageId: null, speaker: { id: null, name: "agent-a" }, on: true, since: 900, movedAt: 950, here: false, window: true };
     const frame = (event: Record<string, unknown>): string => `event: bot\ndata: ${JSON.stringify(event)}\n\n`;

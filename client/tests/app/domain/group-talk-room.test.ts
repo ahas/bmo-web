@@ -18,7 +18,7 @@ function session() {
   const waits: (() => void)[] = [];
   const states: GroupTalkState[] = [];
   const failures: string[] = [];
-  const left: number[] = [];
+  const left: [seat: number, chosen: boolean][] = [];
   let ears: EarHandlers;
   const looks: (() => void)[] = [];
   // What the mixer answers of the others' sound.
@@ -40,7 +40,7 @@ function session() {
         return socket;
       },
       change: async () => ({ talkId: TALK, seats: [] }),
-      leave: async (_talkId, seat) => void left.push(seat)
+      leave: async (_talkId, seat, chosen) => void left.push([seat, chosen])
     },
     changed: (state) => states.push(state),
     failed: (what) => failures.push(what),
@@ -63,7 +63,7 @@ function session() {
   const say = (samples: Int16Array, voiced = false, sure = false): void => ears.frame(samples, voiced, sure);
   const look = (): void => looks.at(-1)!();
 
-  return { talk, sockets, told, waits, failures, left, others, asked, look, state: () => states.at(-1)!, say };
+  return { talk, sockets, told, waits, failures, left, micFails: () => ears.failed(new Error("gone")), others, asked, look, state: () => states.at(-1)!, say };
 }
 
 const seats = [
@@ -189,13 +189,13 @@ describe("a seat of a talk of several in the browser", () => {
     sockets[0]!.onopen!();
     say(new Int16Array([1]), true);
     told({ type: "speaking", on: true });
-    talk.leave();
+    talk.leave(true);
     expect([sockets[0]!.closed, left.length]).toEqual([false, 0]);
 
     told({ type: "speaking", on: false });
     told({ type: "speaking", on: true });
     told({ type: "speaking", on: false });
-    expect([sockets[0]!.closed, left]).toEqual([true, [1]]);
+    expect([sockets[0]!.closed, left]).toEqual([true, [[1, true]]]);
   });
 
   test("is left alone by a screen another one took the talk from, and given up though left while being taken", async () => {
@@ -208,10 +208,10 @@ describe("a seat of a talk of several in the browser", () => {
     let answer = (_seating: { talkId: number; seat: number }): void => {};
     const joining = talk.join(() => new Promise((done) => (answer = done)));
 
-    talk.leave();
+    talk.leave(true);
     answer({ talkId: TALK, seat: 1 });
     await joining;
-    expect([sockets.length, left]).toEqual([1, [1]]);
+    expect([sockets.length, left]).toEqual([1, [[1, true]]]);
   });
 
   test("is not asked for again once another screen took it, and is given up on leaving", async () => {
@@ -227,11 +227,22 @@ describe("a seat of a talk of several in the browser", () => {
 
     await talk.join(seating);
     told(sat);
-    talk.leave();
+    talk.leave(true);
 
-    expect(left).toEqual([1]);
+    expect(left).toEqual([[1, true]]);
     expect(sockets[1]!.closed).toBe(true);
     expect(state().stage).toBe("off");
+  });
+
+  test("is not given up by choice where the microphone failed", async () => {
+    const { talk, sockets, told, micFails, left, failures } = session();
+
+    await talk.join(seating);
+    sockets[0]!.onopen!();
+    told(sat);
+    micFails();
+
+    expect([left, failures]).toEqual([[[1, false]], ["mic"]]);
   });
 });
 

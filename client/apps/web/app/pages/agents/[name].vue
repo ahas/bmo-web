@@ -120,7 +120,7 @@
     </template>
 
     <template #footer>
-      <div v-if="launchable !== null && writable" class="border-t border-default py-4">
+      <div v-if="launchable !== null && writable" data-screen-foot class="border-t border-default py-4">
         <UContainer class="flex flex-col gap-3">
           <!-- The box says what it will do to the agent whose log stands above it, and to no
                other: what is launched here is this screen's own worker. -->

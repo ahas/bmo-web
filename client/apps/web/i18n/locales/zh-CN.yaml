@@ -751,6 +751,7 @@ room:
     live_speaker: "扬声器模式"
     live_reopen: "重新打开"
     talk_switch: "结束并开始"
+    talk_outside: "在独立窗口中打开"
     live_shrink: "缩小"
     live_enlarge: "放大"
     live_lines: "对话内容"

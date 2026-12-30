@@ -751,6 +751,7 @@ room:
     live_speaker: "スピーカーモード"
     live_reopen: "もう一度開く"
     talk_switch: "終了して開始"
+    talk_outside: "別ウィンドウで開く"
     live_shrink: "縮小"
     live_enlarge: "拡大"
     live_lines: "会話の内容"

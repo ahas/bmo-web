@@ -7,11 +7,13 @@ import { TALK_TOKEN } from "../support/browser-console/talk";
 import { BROWSER_HOOK_MS, touchReady } from "./touch";
 import { wording } from "../../apps/web/shared/wording";
 
-import type { Browser, Page } from "playwright-core";
+import type { Browser, Page, WebSocket } from "playwright-core";
 
-// A talk of several reached by its participation link (docs/web.md, 「The talk of several」): someone signed out sits
-// by it and their microphone reaches the receiver, the looks switch without leaving the talk and the choice is kept,
-// and a link cancelled lets nobody in. The console is the one in BMO_CONSOLE_TEST_URL; without it the file skips.
+// A talk of several (docs/web.md, 「The talk of several」, 「Live talk」). By its participation link someone signed out
+// sits and their microphone reaches the receiver, the looks switch without leaving the talk and the choice is kept, and
+// a link cancelled lets nobody in. Opened in a room by a signed-in person, it goes on over one socket as they move
+// about the console, and as the frame it was asked in is taken away. The console is the one in BMO_CONSOLE_TEST_URL;
+// without it the file skips.
 
 const origin = process.env.BMO_CONSOLE_TEST_URL;
 const TEST_MS = 180_000;
@@ -73,6 +75,93 @@ describe.skipIf(!origin || !touchReady())("a talk of several by its link", () =>
     expect(cancelled.status).toBe(200);
     await page.reload({ waitUntil: "load" });
     await page.getByText(wording("room.message.talk_link_gone")).waitFor({ timeout: 60_000 });
+    await context.close();
+  }, TEST_MS);
+});
+
+async function signedIn(): Promise<{ name: string; value: string }> {
+  const [name, password] = ACCOUNTS[0]!;
+  const login = await fetch(`${origin}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, password }) });
+
+  expect(login.ok).toBe(true);
+
+  const cookie = login.headers.get("set-cookie")!.split(";")[0]!;
+  const at = cookie.indexOf("=");
+
+  return { name: cookie.slice(0, at), value: cookie.slice(at + 1) };
+}
+
+// Sound heard from another seat, so the talk's socket carries both ways.
+const heard = (socket: WebSocket): Promise<unknown> => socket.waitForEvent("framereceived", { predicate: (frame) => typeof frame.payload !== "string" });
+
+describe.skipIf(!origin || !touchReady())("a signed-in person's talk of several", () => {
+  test("goes on as they move about the console and as the frame it was asked in goes, until they leave it", async () => {
+    const context = await browser!.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce", permissions: ["microphone"] });
+
+    await context.addCookies([{ ...(await signedIn()), url: origin! }]);
+
+    const page = await context.newPage();
+    const sockets: WebSocket[] = [];
+
+    page.on("websocket", (socket) => {
+      if (socket.url().includes("/group-talk?") && !socket.url().includes("leaving=1")) sockets.push(socket);
+    });
+
+    const small = page.locator("[data-talk-window]");
+    const room = `${new URL(origin!).pathname.replace(/\/$/, "")}/rooms/${RECORD_CHAT}`;
+    const elsewhere = () => page.locator(`a[href="${room.replace(/rooms\/-?\d+$/, "db")}"]`).first().click();
+    // Named for inviting where the room has other people.
+    const talkButton = new RegExp(`^(${wording("room.action.live_talk")}|${wording("room.action.talk_invite")})$`);
+    const shrink = () => page.getByRole("button", { name: wording("room.action.live_shrink"), exact: true }).click();
+    const goesOn = async (): Promise<void> => {
+      expect(sockets).toHaveLength(1);
+      expect(sockets[0]!.isClosed()).toBe(false);
+      await heard(sockets[0]!);
+    };
+
+    await page.goto(`${origin}/rooms/${RECORD_CHAT}`, { waitUntil: "load" });
+    await page.getByRole("button", { name: talkButton }).click();
+    await page.locator("[data-talk-seat][data-speaking]").first().waitFor({ timeout: 60_000 });
+    await shrink();
+    await elsewhere();
+    await small.waitFor();
+    await goesOn();
+
+    await page.goBack();
+    await small.waitFor({ state: "detached" });
+    await goesOn();
+
+    await elsewhere();
+    await small.getByRole("button", { name: wording("room.action.live_enlarge"), exact: true }).click();
+    await page.locator("[data-talk]").waitFor();
+    await small.waitFor({ state: "detached" });
+    await goesOn();
+
+    await shrink();
+    await elsewhere();
+    await small.getByRole("button", { name: wording("room.action.talk_leave"), exact: true }).click();
+    await small.waitFor({ state: "detached" });
+
+    sockets.length = 0;
+    await page.evaluate((address) => {
+      const frame = document.createElement("iframe");
+
+      frame.id = "framed-room";
+      frame.allow = "microphone; autoplay";
+      frame.src = address;
+      frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:1000";
+      document.body.append(frame);
+    }, `${origin}/rooms/${RECORD_CHAT}?embed=1`);
+
+    const framed = page.frameLocator("#framed-room");
+
+    await framed.getByRole("button", { name: talkButton }).click();
+    await framed.locator("[data-talk-seat][data-speaking]").first().waitFor({ timeout: 60_000 });
+    await page.locator("#framed-room").evaluate((frame) => frame.remove());
+    await small.waitFor();
+    await goesOn();
+    await small.getByRole("button", { name: wording("room.action.talk_leave"), exact: true }).click();
+    await small.waitFor({ state: "detached" });
     await context.close();
   }, TEST_MS);
 });

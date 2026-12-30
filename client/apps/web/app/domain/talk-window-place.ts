@@ -89,7 +89,8 @@ export function useTalkWindowPlace(parts: WindowParts) {
 
   // Only what is shown is brought inside the bounds, so a height kept for a taller screen is not lost.
   function place(): void {
-    if (drag.dragging.value) return;
+    // An empty box, its content drawn outside, has no size to place by.
+    if (drag.dragging.value || parts.window()?.offsetHeight === 0) return;
 
     const within = bounds();
 
@@ -128,5 +129,5 @@ export function useTalkWindowPlace(parts: WindowParts) {
     if (timer !== null) clearInterval(timer);
   });
 
-  return { at, grab: drag.grab, swallow: drag.swallow, dragging: drag.dragging, press };
+  return { at, grab: drag.grab, swallow: drag.swallow, dragging: drag.dragging, press, place };
 }

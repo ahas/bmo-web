@@ -130,7 +130,7 @@
 
             <!-- The paging, flush at the foot of the window whatever the table's length: the four buttons
                  together and the page after them, so the page number changing never moves a button. -->
-            <div class="mt-auto flex shrink-0 items-center gap-1 border-t border-default px-2 py-1">
+            <div data-screen-foot class="mt-auto flex shrink-0 items-center gap-1 border-t border-default px-2 py-1">
               <UTooltip :text="$t('db.action.first_page')">
                 <UButton size="sm" color="neutral" variant="ghost" icon="i-material-symbols-keyboard-double-arrow-left" :aria-label="$t('db.action.first_page')" :disabled="page.page <= 1" @click="goTo(1)" />
               </UTooltip>

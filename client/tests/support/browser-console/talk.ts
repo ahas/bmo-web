@@ -1,6 +1,9 @@
-// A talk of several behind one link, as the receiver's and the speech service's stand-ins answer it
-// (`../../browser/group-talk.test.ts`): the link lets one guest in until it is cancelled, and the guest's seat is
-// marked as speaking once its sound arrives, so a page sees that its microphone reached here.
+// A talk of several as the receiver's and the speech service's stand-ins answer it (`../../browser/group-talk.test.ts`):
+// behind one link, which lets one guest in until it is cancelled, and opened in one room by a signed-in person. A seat is
+// marked as speaking once its sound arrives, so a page sees that its microphone reached here; a room talk's sound comes
+// back as another seat's, so a page sees it arrive.
+
+import { RECORD_CHAT } from "./rooms";
 
 import type { ServerWebSocket, WebSocketHandler } from "bun";
 
@@ -8,16 +11,45 @@ export const TALK_TOKEN = "5a".repeat(32);
 const TALK = 5;
 const SEAT = 3;
 let cancelled = false;
+// Each talk opened in the room takes a new id, since an ended one's sockets may stand a while yet.
+let opened = 100;
 
-const groupTalk = () => ({
-  talkId: TALK,
+const groupTalk = (talkId = TALK) => ({
+  talkId,
   seats: [
     { seat: 1, name: "tester", supervisor: false, muted: false, mine: false },
     { seat: SEAT, name: "visitor", supervisor: false, muted: false, mine: true }
   ]
 });
 
+const seated = (talkId: number) => ({
+  talk: "group-talk", seat: SEAT, secret: "seat-secret", account: 1, names: [], kept: 0, betweenLinesMs: 800,
+  silenceMs: 300, patienceMs: 1200, groupTalk: groupTalk(talkId)
+});
+
+function roomAnswer(path: string, method: string): Response | null {
+  const talks = `/rooms/${RECORD_CHAT}/group-talks`;
+
+  if (!path.startsWith(talks)) return null;
+  if (path === talks) return Response.json(method === "GET" ? { groupTalk: null, opens: true } : { seat: SEAT, groupTalk: groupTalk(++opened) });
+
+  const rest = /^\/(\d+)\/(seats(\/\d+)?|invites)$/.exec(path.slice(talks.length));
+
+  if (rest === null) return null;
+
+  const talkId = Number(rest[1]);
+
+  if (rest[2] === "seats") return Response.json(seated(talkId));
+  if (rest[2] === "invites") return Response.json({ messageId: 1, link: null });
+
+  return Response.json(method === "DELETE" ? {} : { groupTalk: groupTalk(talkId) });
+}
+
 export function talkAnswer(path: string, method: string): Response | null {
+  const room = roomAnswer(path, method);
+
+  if (room !== null) return room;
+
   if (new RegExp(`^/rooms/-?\\d+/group-talks/${TALK}/links/\\d+$`).test(path) && method === "DELETE") {
     cancelled = true;
 
@@ -29,22 +61,27 @@ export function talkAnswer(path: string, method: string): Response | null {
   if (!path.startsWith(link)) return null;
   if (cancelled) return Response.json({ code: "no-link", error: "The link lets nobody in" }, { status: 404 });
   if (path === link) return Response.json({ account: 1, roomId: 42, talkId: TALK });
-  if (path === `${link}/seats`) {
-    return Response.json({
-      talk: "group-talk", seat: SEAT, secret: "seat-secret", account: 1, names: [], kept: 0, betweenLinesMs: 800,
-      silenceMs: 300, patienceMs: 1200, groupTalk: groupTalk()
-    });
-  }
+  if (path === `${link}/seats`) return Response.json(seated(TALK));
 
   return path === `${link}/seats/${SEAT}` ? Response.json(method === "DELETE" ? {} : { groupTalk: groupTalk() }) : null;
 }
 
+// Where a seat's frame holds the seat that spoke, before its number and rate.
+const SEAT_AT = 0;
+
 /** The sockets of a talk: the speech service's hearing, which only takes what it is sent, and a seat's sound. */
 export const talkSockets: WebSocketHandler<{ seat: boolean; heard: boolean }> = {
   message(socket: ServerWebSocket<{ seat: boolean; heard: boolean }>, message) {
-    if (!socket.data.seat || socket.data.heard || typeof message === "string") return;
+    if (!socket.data.seat || typeof message === "string") return;
 
-    socket.data.heard = true;
-    socket.send(JSON.stringify({ seats: groupTalk().seats.map(({ seat, muted }) => ({ seat, muted })), speaking: [SEAT] }));
+    if (!socket.data.heard) {
+      socket.data.heard = true;
+      socket.send(JSON.stringify({ seats: groupTalk().seats.map(({ seat, muted }) => ({ seat, muted })), speaking: [SEAT] }));
+    }
+
+    const frame = Buffer.from(message);
+
+    frame.writeUInt32LE(1, SEAT_AT);
+    socket.send(frame);
   }
 };

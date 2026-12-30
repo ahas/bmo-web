@@ -425,7 +425,7 @@ describe("a seat left", () => {
 describe("the words so far of a seat", () => {
   test("has its words so far carried to the seats, and cleared once kept unless newer ones came", async () => {
     using _info = spyOn(console, "info").mockImplementation(() => {});
-    const { socket, heard } = opened(memberPath, tester);
+    const { socket, heard } = opened(`/api/rooms/${ROOM}/group-talk?since=9000&talk=${TALK}`, tester);
     const partial = (text: string): void => hearing.socket!.send(JSON.stringify({ type: "partial", text }));
     const said = (): unknown[] => notes.map((note) => (JSON.parse(note) as { words: unknown }).words);
 

@@ -334,17 +334,6 @@ describe("a seat of a talk of several", () => {
 
     await expect(change({ params: { chatId: String(ROOM), talkId: String(TALK), seatId: "9" }, body: { removed: true }, context: {} })).rejects.toMatchObject({ statusCode: 403 });
   });
-
-  test("tells the receiver a leaving was chosen only where the browser says so", async () => {
-    globals.getRouterParam = (event: { params: Record<string, string> }, name: string) => event.params[name];
-    globals.signedInUser = async () => ({ id: 1, name: "tester", administrator: true });
-    const leave = standInHandler((await import("../../../apps/web/server/api/rooms/[chatId]/group-talks/[talkId]/seats/[seatId].delete")).default);
-    const from = calls.length;
-
-    for (const body of [{ chosen: true }, { chosen: "yes" }, undefined]) await leave({ params: { chatId: String(ROOM), talkId: String(TALK), seatId: "1" }, body, context: {} });
-
-    expect(calls.slice(from).filter((call) => call.method === "DELETE").map((call) => call.body)).toEqual([{ account: 1, chosen: true }, { account: 1 }, { account: 1 }]);
-  });
 });
 
 describe("another server's connection into a talk", () => {
@@ -412,5 +401,18 @@ describe("a talk link", () => {
     using _warn = spyOn(console, "warn").mockImplementation(() => {});
 
     expect(await opened(`/api/talk-links/${TOKEN}/sound?since=1000`, null).closed).toBe(1008);
+  });
+});
+
+describe("a seat left", () => {
+  test("tells the receiver a leaving was chosen only where the browser says so", async () => {
+    globals.getRouterParam = (event: { params: Record<string, string> }, name: string) => event.params[name];
+    globals.signedInUser = async () => ({ id: 1, name: "tester", administrator: true });
+    const leave = standInHandler((await import("../../../apps/web/server/api/rooms/[chatId]/group-talks/[talkId]/seats/[seatId].delete")).default);
+    const from = calls.length;
+
+    for (const body of [{ chosen: true }, { chosen: "yes" }, undefined]) await leave({ params: { chatId: String(ROOM), talkId: String(TALK), seatId: "1" }, body, context: {} });
+
+    expect(calls.slice(from).filter((call) => call.method === "DELETE").map((call) => call.body)).toEqual([{ account: 1, chosen: true }, { account: 1 }, { account: 1 }]);
   });
 });

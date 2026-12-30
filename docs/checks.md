@@ -262,9 +262,12 @@ stands on the testbed's test server and lasts as long as that server does:
   and of the account service; and, where wanted, `BMO_DEV_CONSOLE_LOGIN`, the first account's login, `tester` where none is
   named.
   Every other variable it is started with reaches both processes as it stands: the server's settings as
-  `BMO_WEB_SERVER_` variables, the chat agent's name among them, which the server does not stand without, and the
-  console's base path, build folder, allowed hosts and public names as the console's own (`docs/web.md`,
-  「Settings」).
+  `BMO_WEB_SERVER_` variables and the console's base path, build folder, allowed hosts and public names as the
+  console's own (`docs/web.md`, 「Settings」).
+- **What it fills itself:** every setting the account service and the console require, the chat agent's three
+  names (`BMO_WEB_SERVER_NAMES__CHAT_AGENT`, `NUXT_PUBLIC_CHAT_AGENT_NAME`, `NUXT_PUBLIC_CHAT_AGENT_LABEL`)
+  among them, where a value the caller gives stands over the default. The browser tests' console takes its
+  required settings from the same place, `client/tests/support/scratch-console.ts`, where a new one is added.
 - **The gate it translates through:** the gate's address and the token it is called with, and the console's own
   settings naming the translator a screen asks, are read at the moment the console stands from the deployment's
   console environment under the data root's `env/` — the file the console's own unit reads (`docs/web.md`,
@@ -283,7 +286,9 @@ stands on the testbed's test server and lasts as long as that server does:
 - **What it starts:** the account service on the checkout's own build, migrated and brought into force as
   「The account model on a scratch console」 says, the first account's password made once into `login.password` in
   its folder, then the console's development server.
-- **What it prints:** the console's address once it answers, `BMO_DEV_CONSOLE_LOGIN=` with the login, and
+- **When what it starts answers with an error:** an error other than a 503 that goes on for five seconds stops
+  it, showing the answer's message or the end of that process's log.
+- **What it prints:** the console's address, base path included, once it answers, `BMO_DEV_CONSOLE_LOGIN=` with the login, and
   `BMO_DEV_CONSOLE_PASSWORD_FILE=` with the file its password stands in.
 - **When it stops:** on an interrupt or a terminate, stopping both processes and keeping the database and the
   folder. Where either process ends while it stands, it names that process and its log, stops the other and exits

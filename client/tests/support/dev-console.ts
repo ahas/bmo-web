@@ -5,7 +5,7 @@
 //
 // Usage, from `client/`: `BMO_DEV_CONSOLE_DIR=<folder> WEB_DATABASE_URL=<database> BMO_DEV_CONSOLE_PORT=<port>
 // BMO_DEV_CONSOLE_SERVER_PORT=<port> bun tests/support/dev-console.ts`; every other variable the caller sets reaches
-// both processes as it stands.
+// both processes as it stands, and the chat agent's names are filled where the caller names none.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -16,8 +16,10 @@ import { SQL } from "bun";
 import { connectionOf } from "../../apps/web/server/utils/db";
 import { bringModelIntoForce, serverBinary } from "./account-model";
 import { WatchedChildren } from "./children";
+import { consoleBase } from "./client-build";
 import { deploymentSettings } from "./data-root";
 import { inMemoryScope } from "./dev-scope";
+import { answering, prepareApp, scratchSettings } from "./scratch-console";
 import { ScratchDatabase } from "./web-database";
 
 const CLIENT = new URL("../..", import.meta.url).pathname;
@@ -88,22 +90,6 @@ async function run(command: string, args: string[], env: Record<string, string>,
   }
 }
 
-async function answering(what: string, address: string, seconds: number): Promise<void> {
-  const end = Date.now() + seconds * 1000;
-
-  while (Date.now() < end) {
-    try {
-      if ((await fetch(address)).ok) return;
-    } catch {
-      // Not listening yet.
-    }
-
-    await Bun.sleep(500);
-  }
-
-  throw new Error(`${what} did not answer at ${address} within ${seconds}s; its log is in ${folder}`);
-}
-
 // The database made where it does not stand yet, on the server the address names.
 async function databaseStands(): Promise<void> {
   const address = new URL(databaseUrl);
@@ -128,17 +114,28 @@ try {
   const { binary } = await serverBinary(children, folder);
   const token = kept("server.token");
   const serverAddress = `http://127.0.0.1:${serverPort}`;
+  const settings = scratchSettings(
+    {
+      databaseUrl,
+      serverPort,
+      token,
+      dataDir: join(folder, "data"),
+      sessionPassword: process.env.NUXT_SESSION_PASSWORD?.trim() || kept("session.key"),
+      serverDir: SERVER_DIR
+    },
+    process.env
+  );
   const serverEnv = {
     BMO_WEB_SERVER_SECRETS__DIR: join(folder, "secrets"),
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key.startsWith("BMO_WEB_SERVER_"))),
-    BMO_WEB_SERVER_DATABASE__URL: databaseUrl,
-    BMO_WEB_SERVER_SERVER__TOKEN: token,
-    BMO_WEB_SERVER_SERVER__LISTEN: `127.0.0.1:${serverPort}`
+    ...settings.server
   } as Record<string, string>;
 
   await run(binary, ["migrate"], serverEnv, SERVER_DIR);
-  children.start({ command: binary, args: ["serve"], env: serverEnv, cwd: SERVER_DIR, name: "server", log: join(folder, "server.log") });
-  await answering("the account service", `${serverAddress}/health`, SERVER_ANSWERS_S);
+  const serverLog = join(folder, "server.log");
+
+  children.start({ command: binary, args: ["serve"], env: serverEnv, cwd: SERVER_DIR, name: "server", log: serverLog });
+  await answering({ what: "the account service", address: `${serverAddress}/health`, seconds: SERVER_ANSWERS_S, log: serverLog });
 
   // The console's own environment, with the server's beside it, since the account command the console and the user
   // script run reads the settings the service was started on. The gate comes from the deployment's own console
@@ -148,14 +145,9 @@ try {
   const gate = deploymentSettings(GATE_SETTINGS);
   const consoleEnv = {
     ...gate,
-    WEB_DATA_DIR: join(folder, "data"),
-    NUXT_SESSION_PASSWORD: process.env.NUXT_SESSION_PASSWORD?.trim() || kept("session.key"),
     ...serverEnv,
-    WEB_DATABASE_URL: databaseUrl,
-    WEB_SERVER_ADDRESS: serverAddress,
-    WEB_SERVER_TOKEN: token,
-    BMO_WEB_SERVER_BIN: binary,
-    BMO_WEB_SERVER_DIR: SERVER_DIR
+    ...settings.console,
+    BMO_WEB_SERVER_BIN: binary
   };
 
   if ((gate.GATE_ADDRESS ?? process.env.GATE_ADDRESS ?? "").trim() === "") {
@@ -170,17 +162,21 @@ try {
     { address: serverAddress, token }
   );
 
+  await prepareApp(run, consoleEnv);
+
+  const consoleLog = join(folder, "console.log");
+
   children.start({
     ...inMemoryScope("bun", ["--bun", "nuxi", "dev", "--host", "127.0.0.1", "--port", String(consolePort)]),
     env: consoleEnv,
     cwd: CONSOLE_DIR,
     name: "console",
-    log: join(folder, "console.log")
+    log: consoleLog
   });
 
-  const origin = `http://127.0.0.1:${consolePort}${(process.env.BMO_WEB_BASE_URL ?? "/").replace(/\/$/, "")}`;
+  const origin = `http://127.0.0.1:${consolePort}${consoleBase().replace(/\/$/, "")}`;
 
-  await answering("the console", `${origin}/login`, CONSOLE_ANSWERS_S);
+  await answering({ what: "the console", address: `${origin}/login`, seconds: CONSOLE_ANSWERS_S, log: consoleLog });
 
   console.log(origin);
   // The login made with the move, and the file its password stands in.

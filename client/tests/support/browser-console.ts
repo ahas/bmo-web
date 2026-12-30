@@ -31,6 +31,7 @@ import { consoleKey } from "./client-build";
 import { inMemoryScope } from "./dev-scope";
 import { HARNESS_NAMED_UNIT, HARNESS_SCREEN_UNITS } from "./harness-screens";
 import { buildLine, keptOrBuilt } from "./kept-place";
+import { answering, prepareApp, scratchSettings } from "./scratch-console";
 import { addressOf, BROWSER_CONSOLE_PREFIX, dropScratchDatabase, ScratchDatabase, sweepScratchDatabases } from "./web-database";
 
 const started = performance.now();
@@ -150,29 +151,6 @@ async function signIn(name: string, password: string, at: string): Promise<strin
   if (!reply.ok) throw new Error(`${name} could not sign in: ${reply.status}`);
 
   return reply.headers.get("set-cookie")!.split(";")[0]!;
-}
-
-async function answering(
-  what: string,
-  address: string,
-  seconds: number,
-  ask: () => Promise<boolean> = async () => (await fetch(address)).ok
-): Promise<void> {
-  const end = Date.now() + seconds * 1000;
-
-  while (Date.now() < end) {
-    try {
-      if (await ask()) {
-        return;
-      }
-    } catch {
-      // Not listening yet.
-    }
-
-    await Bun.sleep(500);
-  }
-
-  throw new Error(`${what} did not answer at ${address} within ${seconds}s; its log is in ${scratch}`);
 }
 
 let stopping = false;
@@ -371,7 +349,14 @@ try {
     echo: true
   });
   // The socket is opened after every unit's port, and refuses a caller without the token once it stands.
-  await answering("the stand-ins", toolSocket, 30, async () => (await fetch("http://stand-ins/", { unix: toolSocket })).status === 401);
+  await answering({
+    what: "the stand-ins",
+    address: toolSocket,
+    seconds: 30,
+    log: join(scratch, "stand-ins.log"),
+    ask: (signal) => fetch("http://stand-ins/", { unix: toolSocket, signal }),
+    stands: (reply) => reply.status === 401
+  });
 
   // The server's own data root, where the units' keys stand.
   const serverData = join(scratch, "server-data");
@@ -380,12 +365,18 @@ try {
   mkdirSync(unitKeys, { recursive: true });
   writeFileSync(join(unitKeys, "web.token"), "web-key");
 
+  // No caller's value is taken, since the browser tests read the default names.
+  const settings = scratchSettings({
+    databaseUrl,
+    serverPort,
+    token: TOKEN,
+    dataDir: join(scratch, "data"),
+    sessionPassword: "browser-console-session-password-0123456789",
+    serverDir: SERVER_DIR
+  });
   const serverEnv = {
     BMO_DATA_DIR: serverData,
-    BMO_WEB_SERVER_DATABASE__URL: databaseUrl,
-    BMO_WEB_SERVER_SERVER__TOKEN: TOKEN,
-    BMO_WEB_SERVER_SERVER__LISTEN: `127.0.0.1:${serverPort}`,
-    BMO_WEB_SERVER_NAMES__CHAT_AGENT: "agent-a",
+    ...settings.server,
     // The agency stand-in, so a fixed line naming a supervisor names it by the label the agency gives it.
     BMO_WEB_SERVER_AGENCY__BASE: units.AGENCY_ADDRESS!,
     BMO_WEB_SERVER_AGENCY__TOKEN: TOKEN,
@@ -399,17 +390,11 @@ try {
 
   const buildEnv = {
     ...units,
+    ...settings.console,
     // The public address a mailed link is written under, the console's own.
     NUXT_PUBLIC_CONSOLE_ADDRESS: `http://127.0.0.1:${consolePort}${BASE.replace(/\/$/, "")}`,
-    NUXT_SESSION_PASSWORD: "browser-console-session-password-0123456789",
-    WEB_DATABASE_URL: databaseUrl,
-    WEB_SERVER_ADDRESS: `http://127.0.0.1:${serverPort}`,
-    WEB_SERVER_TOKEN: TOKEN,
-    WEB_DATA_DIR: join(scratch, "data"),
     // The features file stands nowhere, so every feature stands (docs/web.md, 「The console's features」).
     WEB_FEATURES_FILE: join(scratch, "console-features.toml"),
-    NUXT_PUBLIC_CHAT_AGENT_NAME: "agent-a",
-    NUXT_PUBLIC_CHAT_AGENT_LABEL: "Agent A",
     BMO_MCP_HOST_SOCKET: toolSocket,
     POCKET_SESSION_TOKEN_FILE: toolToken,
     // The translator the screens ask, the gate's translating route relayed; the tests that read a translation answer
@@ -424,18 +409,12 @@ try {
     // A build folder of its own inside the checkout, so a typecheck beside it leaves what it serves alone and its
     // generated modules still resolve the console's packages.
     BMO_WEB_BUILD_DIR: ".nuxt-browser-tests",
-    BMO_WEB_BASE_URL: BASE,
-    BMO_WEB_SERVER_DIR: SERVER_DIR
+    BMO_WEB_BASE_URL: BASE
   };
 
   const production = process.env.BMO_CONSOLE_TEST_BUILT === "1";
 
-  // The app's tsconfig.json refers to the project configs Nuxt generates into `.nuxt`, and the dev server's transform
-  // reads them for every file it compiles: a tree holding none yet, as a new worktree does after its install, answers
-  // every page with a 500 until one is prepared (docs/checks.md, 「The console's production build」).
-  if (!production && !existsSync(join(CONSOLE_DIR, ".nuxt", "tsconfig.app.json"))) {
-    await run("bun", ["--bun", "nuxi", "prepare"], { ...buildEnv, BMO_WEB_BUILD_DIR: ".nuxt" }, CONSOLE_DIR);
-  }
+  if (!production) await prepareApp(run, buildEnv);
 
   // The production build is asked for beside the server's and waited for before the console starts. It is shared by
   // checkouts, so it is given nothing of this console but the base path.
@@ -452,7 +431,7 @@ try {
 
   await run(binary, ["migrate"], serverEnv, SERVER_DIR);
   start(binary, ["serve"], serverEnv, SERVER_DIR, "server");
-  await answering("the account service", `http://127.0.0.1:${serverPort}/health`, 30);
+  await answering({ what: "the account service", address: `http://127.0.0.1:${serverPort}/health`, seconds: 30, log: join(scratch, "server.log") });
 
   // The user script runs the account command once the model is in force, so it is told the service to run.
   const consoleEnv = { ...buildEnv, BMO_WEB_SERVER_BIN: binary, BMO_DATA_DIR: serverData };
@@ -514,7 +493,7 @@ try {
       start("bun", [`${path}/server/index.mjs`], { ...consoleEnv, PORT: String(consolePort), HOST: "127.0.0.1", BMO_SOCKET_DIR: join(scratch, "sockets") }, CONSOLE_DIR, "console");
     }
 
-    await answering("the console", `${origin}/login`, 240);
+    await answering({ what: "the console", address: `${origin}/login`, seconds: 240, log: join(scratch, "console.log") });
   };
 
   // The accounts are made while the console starts, whose sign-in page needs none of them.

@@ -58,7 +58,7 @@
             />
           </UTooltip>
         </OverrunMinutesRow>
-        <p v-if="repositoryRows.length === 0" class="py-3 text-sm text-muted">{{ $t("agents.label.overrun_repository_none") }}</p>
+        <EmptyState v-if="repositoryRows.length === 0" class="py-3" :text="$t('agents.label.overrun_repository_none')" />
         <p v-if="removeFailure !== ''" role="alert" class="break-words py-2 text-sm text-error">{{ removeFailure }}</p>
       </SettingsGroup>
 

@@ -110,8 +110,8 @@ function curvesOf({ heights, colour }: LightVoice, scene: LightScene, phase: num
   const still = scene.still ? stillHeights(phase) : null;
   const heard = still ?? heights?.heard ?? SILENT;
   const late = still ?? heights?.late ?? SILENT;
-  const level = heard.reduce((sum, height) => sum + height, 0) / heard.length;
-  const strength = 0.38 + 0.62 * Math.min(1, level * 2.2);
+  // By the loudest pitch: a voice leaves most of the heights low, so their mean stays dim while it speaks.
+  const strength = 0.38 + 0.62 * Math.min(1, Math.max(...heard) * 1.6);
 
   return [false, true].map((reflected) => ({ points: pointsOf(reflected ? late : heard, scene, reflected, phase), colour, strength, reflected }));
 }

@@ -1,5 +1,5 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 
 import { globalsRestoredAfter } from "../../support/globals";
@@ -10,7 +10,7 @@ import type { TalkSeating } from "../../../apps/web/app/domain/talk-desk";
 import type { Component, Ref } from "vue";
 
 // The two pages a talk is reached by from outside its room (docs/web.md, 「The talk of several」): neither sends a
-// person or a request anywhere before a press. Each is mounted with the card and its talk desk, the library's
+// person or a request to another server before a press. Each is mounted with the card and its talk desk, the library's
 // controls and the network stood in for.
 
 const TOKEN = "5a".repeat(32);
@@ -25,13 +25,19 @@ const kept = new Map<string, Ref<unknown>>();
 let mine: (seating: TalkSeating) => boolean;
 let connection = "on";
 let elsewhere: (address: string, init: RequestInit) => Response = () => new Response("");
+// What this console answers about its own link, and the addresses asked for it.
+let lookup: () => Response;
+const looked: string[] = [];
+// Ends the talk or the join of the page last mounted.
+let stop: () => void;
+const apps: { unmount: () => void }[] = [];
 let query: Record<string, string> = {};
 let params: Record<string, string> = {};
 let meta: Record<string, unknown> = {};
 
 const realFetch = globalThis.fetch;
 
-globalsRestoredAfter(["computed", "ref", "shallowRef", "reactive", "watch", "onMounted", "onBeforeUnmount", "useI18n", "useState", "useRoute", "useUserSession", "useRuntimeConfig", "useRequestFetch", "useFetch", "navigateTo", "definePageMeta", "$fetch"]);
+globalsRestoredAfter(["computed", "ref", "shallowRef", "reactive", "watch", "onMounted", "onBeforeUnmount", "useI18n", "useState", "useRoute", "useUserSession", "useRuntimeConfig", "useRequestFetch", "navigateTo", "definePageMeta", "$fetch"]);
 
 async function $fetch(path: string, options?: { body?: unknown }): Promise<unknown> {
   own.push({ path, body: options?.body });
@@ -56,7 +62,6 @@ Object.assign(globalThis, {
   useUserSession: () => ({ user: ref({ id: 2, name: "tester" }) }),
   useRuntimeConfig: () => ({ app: { baseURL: "/bmo/" } }),
   useRequestFetch: () => $fetch,
-  useFetch: () => ({ error: ref(null) }),
   navigateTo: async () => {},
   definePageMeta: (given: Record<string, unknown>) => (meta = given)
 });
@@ -65,9 +70,10 @@ const passed = (tag: string) => defineComponent({ setup: (_, { slots }) => () =>
 const STANDINS: Record<string, Component> = {
   LinkedTalk: defineComponent({
     props: { mine: { type: Function, required: true } },
-    emits: ["started"],
+    emits: ["started", "stopped"],
     setup(props, { slots, emit }) {
       mine = props.mine as typeof mine;
+      stop = () => emit("stopped");
 
       const join = (seating: TalkSeating) => {
         // The desk copies what it is handed, as it must for a framed page.
@@ -88,17 +94,25 @@ const STANDINS: Record<string, Component> = {
   UFormField: passed("div"),
   UCheckbox: passed("div"),
   USeparator: passed("hr"),
+  UIcon: passed("i"),
   UCollapsible: defineComponent({ setup: (_, { slots }) => () => h("div", [slots.default?.(), slots.content?.()]) }),
   UAlert: defineComponent({ props: { description: String }, setup: (props) => () => h("p", props.description) })
 };
 
 const page = async (name: string): Promise<Component> => ((await import(new URL(`../../../apps/web/app/pages/${name}.vue`, import.meta.url).pathname)) as { default: Component }).default;
 const outcome = ((await import(new URL("../../../apps/web/app/components/TalkServerOutcome.vue", import.meta.url).pathname)) as { default: Component }).default;
+const notice = ((await import(new URL("../../../apps/web/app/components/TalkCheckNotice.vue", import.meta.url).pathname)) as { default: Component }).default;
 
 beforeAll(() => {
   GlobalRegistrator.register({ url: `https://console.example.test/bmo/talk/${TOKEN}` });
   Object.defineProperty(window.location, "assign", { configurable: true, value: (to: string) => left.push(to) });
   globalThis.fetch = (async (address: string, init: RequestInit) => {
+    if (address.startsWith("/bmo/api/talk-links/")) {
+      looked.push(address);
+
+      return lookup();
+    }
+
     abroad.push(address);
 
     return elsewhere(address, init);
@@ -108,7 +122,13 @@ afterAll(async () => {
   globalThis.fetch = realFetch;
   await GlobalRegistrator.unregister();
 });
+afterEach(() => {
+  for (const app of apps.splice(0)) app.unmount();
+});
 beforeEach(() => {
+  looked.length = 0;
+  lookup = () => Response.json({ signedIn: false });
+  elsewhere = () => new Response("");
   own.length = 0;
   abroad.length = 0;
   left.length = 0;
@@ -127,9 +147,10 @@ async function mounted(name: string): Promise<HTMLElement> {
   const root = document.createElement("div");
 
   app.config.globalProperties.$t = (key: string) => key;
-  for (const [standin, component] of Object.entries({ ...STANDINS, TalkServerOutcome: outcome })) app.component(standin, component);
+  for (const [standin, component] of Object.entries({ ...STANDINS, TalkServerOutcome: outcome, TalkCheckNotice: notice })) app.component(standin, component);
   document.body.replaceChildren(root);
   app.mount(root);
+  apps.push(app);
   await settled();
 
   return root;
@@ -183,9 +204,108 @@ describe("the arrival page", () => {
     expect(button(root, "talk_guest").getAttribute("to")).toBe(LINK);
     expect(root.textContent).toContain("room.error.talk_server_off");
   });
+
+  test("asks how the link stands once a press has ended, and takes the joining away from a closed one", async () => {
+    query = { link: LINK };
+    elsewhere = () => Response.json({ signedIn: false });
+    const root = await mounted("talk/move");
+
+    await press(button(root, "talk_join"));
+    expect(abroad).toEqual([]);
+    stop();
+    await settled();
+
+    expect(abroad).toEqual([`https://talk.example.test/bmo/api/talk-links/${TOKEN}`]);
+    expect(button(root, "talk_join").hasAttribute("disabled")).toBe(false);
+
+    elsewhere = () => Response.json({ data: { code: "no-link" } }, { status: 404 });
+    stop();
+    await settled();
+
+    expect(root.textContent).toContain("room.message.talk_link_gone");
+    expect(button(root, "talk_join")).toBeUndefined();
+    expect(button(root, "talk_guest")).toBeUndefined();
+  });
+
+  test("holds the join while the link cannot be checked, and allows it again once the link answers", async () => {
+    query = { link: LINK };
+    elsewhere = () => new Response("", { status: 503 });
+    const root = await mounted("talk/move");
+
+    await press(button(root, "talk_join"));
+    stop();
+    await settled();
+
+    expect(root.textContent).toContain("room.message.talk_link_unchecked");
+    expect(button(root, "talk_join").hasAttribute("disabled")).toBe(true);
+    expect(button(root, "talk_guest")).toBeDefined();
+
+    elsewhere = () => Response.json({ signedIn: false });
+    await press(button(root, "talk_check_again"));
+
+    expect(button(root, "talk_join").hasAttribute("disabled")).toBe(false);
+  });
+
+  test("recovers by itself where this server was down", async () => {
+    query = { link: LINK };
+    connection = "down";
+    const root = await mounted("talk/move");
+
+    expect(root.textContent).toContain("room.error.talk_server_down");
+
+    connection = "on";
+    window.dispatchEvent(new Event("online"));
+    await settled();
+
+    expect(button(root, "talk_join").hasAttribute("disabled")).toBe(false);
+  });
 });
 
 describe("the link page", () => {
+  test("calls no link closed that it could not check, and takes the guest in once it answers", async () => {
+    params = { token: TOKEN };
+    query = {};
+    lookup = () => new Response("", { status: 503 });
+    const root = await mounted("talk/[token]");
+
+    expect(root.textContent).toContain("room.message.talk_link_unchecked");
+    expect(root.textContent).not.toContain("room.message.talk_link_gone");
+    expect(root.querySelector("form")).toBeNull();
+
+    lookup = () => Response.json({ signedIn: false });
+    window.dispatchEvent(new Event("online"));
+    await settled();
+
+    expect(root.querySelector("form")).not.toBeNull();
+  });
+
+  test("says a closed link is closed, and asks nothing for an address that names none", async () => {
+    params = { token: TOKEN };
+    query = {};
+    lookup = () => Response.json({ data: { code: "no-link" } }, { status: 404 });
+
+    expect((await mounted("talk/[token]")).textContent).toContain("room.message.talk_link_gone");
+
+    looked.length = 0;
+    params = { token: "not-a-token" };
+
+    expect((await mounted("talk/[token]")).textContent).toContain("room.message.talk_link_gone");
+    expect(looked).toEqual([]);
+  });
+
+  test("asks about the link again as a join ends", async () => {
+    params = { token: TOKEN };
+    query = {};
+    const root = await mounted("talk/[token]");
+
+    lookup = () => Response.json({ data: { code: "no-talk" } }, { status: 404 });
+    stop();
+    await settled();
+
+    expect(looked.length).toBe(2);
+    expect(root.textContent).toContain("room.error.talk_over");
+  });
+
   async function typed(address: string): Promise<HTMLElement> {
     params = { token: TOKEN };
     query = {};

@@ -4900,13 +4900,18 @@ console by these roads.
   is opened again under the same seat and socket.
 - **The link page,** `/talk/{token}`, stands with no sign-in, and takes a guest by name. It sends a person to their own
   server only on a press, after that server says it can join, and by the address the person typed or chose to keep.
+  The form stands only once the link is known to be open; the link is asked about again as a talk or a join ends.
+- **A link is called closed or its talk over only by the refusal's code** (`no-link`, `no-talk`). Any other failure,
+  or no answer in time, is told as not checked: the check repeats by itself, waiting longer each time, at once as the
+  browser comes back online or the page is shown, and a press asks at once.
 - **The arrival page,** `/talk/move`, stands for every signed-in login. It takes a link (`link`, or what an app
   shared) or a code another server's page gave (`code`), and asks the link's server for nothing until the person
   presses to join, the code being taken as the desk asks for the seat. The room screen's join by invite code takes a talk link there too, and the account settings
-  offer the scheme's registration.
+  offer the scheme's registration. This server's own readiness is checked by the same repeated check, and the link's
+  server is asked how the link stands only after a press to join has ended.
 - **A person's own server is asked from the link's page** at `GET api/talk-ready`, which needs no sign-in and says
-  only whether that server joins other servers' talks. That route and the link's `moves` route are readable from any
-  origin, with no credentials.
+  only whether that server joins other servers' talks. That route, the link's own read and the link's `moves` route
+  are readable from any origin, with no credentials.
 - **Own-server memory is the browser's.** The address is kept only where the person chooses, and the `web+bmotalk`
   scheme, registered by the browser or the installed app, opens a link on one's own server; the installed app also
   takes a shared link. Both lead to `talk/move?link=`.

@@ -1093,6 +1093,8 @@ room:
     talk_link_copied: "Participation link copied."
     talk_link_closed: "The link is cancelled."
     talk_link_gone: "This link is closed."
+    talk_link_unchecked: "Couldn't check the link just now. It's being checked again automatically."
+    talk_checking: "Checking whether you can join."
     talk_left: "You left the talk."
     talk_switch_ask: "End the live talk in progress and start one here?"
     # The sentence a live talk's agent says of a turn handed on.

@@ -1093,6 +1093,8 @@ room:
     talk_link_copied: "参与链接已复制。"
     talk_link_closed: "链接已取消。"
     talk_link_gone: "此链接已关闭。"
+    talk_link_unchecked: "暂时无法检查此链接。正在自动重新检查。"
+    talk_checking: "正在确认能否参与。"
     talk_left: "你已退出对话。"
     talk_switch_ask: "结束正在进行的实时对话，并在这里开始吗？"
     # The sentence a live talk's agent says of a turn handed on.

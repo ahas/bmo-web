@@ -1100,6 +1100,8 @@ room:
     talk_link_copied: "참여 링크를 복사했습니다."
     talk_link_closed: "링크를 취소했습니다."
     talk_link_gone: "닫힌 링크입니다."
+    talk_link_unchecked: "지금은 링크를 확인하지 못했습니다. 자동으로 다시 확인합니다."
+    talk_checking: "참여할 수 있는지 확인 중입니다."
     talk_left: "대화에서 나갔습니다."
     talk_switch_ask: "진행 중인 실시간 대화를 끝내고 여기서 시작할까요?"
     # The sentence a live talk's agent says of a turn handed on.

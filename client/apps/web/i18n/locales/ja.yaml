@@ -1093,6 +1093,8 @@ room:
     talk_link_copied: "参加リンクをコピーしました。"
     talk_link_closed: "リンクを取り消しました。"
     talk_link_gone: "このリンクは閉じられています。"
+    talk_link_unchecked: "現在、リンクを確認できませんでした。自動で再確認します。"
+    talk_checking: "参加できるかどうか確認しています。"
     talk_left: "会話から退出しました。"
     talk_switch_ask: "進行中のリアルタイム会話を終了して、ここで開始しますか？"
     # The sentence a live talk's agent says of a turn handed on.

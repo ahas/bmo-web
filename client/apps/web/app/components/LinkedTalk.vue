@@ -28,12 +28,8 @@
         <h1 class="text-xl font-semibold text-highlighted">{{ $t("room.action.live_talk") }}</h1>
       </template>
 
-      <div v-show="!rereading" class="flex flex-col gap-4">
-        <UAlert v-if="closed" color="warning" variant="subtle" :description="closed" />
-        <template v-else>
-          <p v-if="sat" role="status">{{ $t("room.message.talk_left") }}</p>
-          <slot :state="state" :join="join" :end="() => end(false)" />
-        </template>
+      <div class="flex flex-col gap-4">
+        <slot :state="state" :join="join" :end="() => end(false)" :sat="sat" />
       </div>
     </UCard>
   </div>
@@ -50,10 +46,11 @@ import type { AvatarIndex } from "~/domain/avatars";
 import type { Hearing } from "~/domain/talk-hearing";
 
 // `mine` says whether a standing talk, known by how its seat was asked for, is this page's.
-// `closed` stands in place of the card where nothing is joined here any more; `reread` asks whether that is so.
-const props = defineProps<{ mine: (seating: TalkSeating) => boolean; closed?: string | null; reread?: () => Promise<unknown> }>();
-const emit = defineEmits<{ started: [] }>();
-defineSlots<{ default(props: { state: GroupTalkState; join: (seating: TalkSeating) => void; end: () => void }): unknown }>();
+const props = defineProps<{ mine: (seating: TalkSeating) => boolean }>();
+// `stopped`: a talk or a join of this page's has ended, so whether it can be joined may have changed.
+const emit = defineEmits<{ started: []; stopped: [] }>();
+// `sat`: a talk of this page's has stood.
+defineSlots<{ default(props: { state: GroupTalkState; join: (seating: TalkSeating) => void; end: () => void; sat: boolean }): unknown }>();
 
 const { t } = useI18n();
 const route = useRoute();
@@ -79,16 +76,12 @@ const faces = new Map<number, number>();
 
 const sat = ref(false);
 watch(on, (stands) => (sat.value ||= stands));
-
-// Read again as a seat goes, which tells a talk that ended from one only left.
-const rereading = ref(false);
-watch(() => state.value.stage === "off", async (off) => {
-  if (!off || props.reread === undefined) return;
-
-  rereading.value = true;
-  await props.reread();
-  rereading.value = false;
-});
+watch(
+  () => state.value.stage,
+  (stage) => {
+    if (stage === "off") emit("stopped");
+  }
+);
 
 useHead({ title: () => t("room.action.live_talk") });
 

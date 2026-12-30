@@ -1109,8 +1109,10 @@ export function busyBlocks(busy: ReadonlySet<string>, id: number, action: TodoAc
 // reporting is finished and only standing in the queue while its report goes out; and a finished
 // row or one waiting on the owner is not in the queue at all, an unapproved request having no
 // place in the order until he approves it.
-export function canDrag(item: TodoItem, view: TodoView = DEFAULT_VIEW, searching: boolean = false): boolean {
-  return !dragBlocked(view, searching) && inQueueRest(item.place.state) && !setAside(item);
+// Nor until the rows have been read since the panel opened: an order saved over a kept copy would overwrite the
+// order that stands now.
+export function canDrag(item: TodoItem, view: TodoView = DEFAULT_VIEW, searching: boolean = false, confirmed: boolean = true): boolean {
+  return confirmed && !dragBlocked(view, searching) && inQueueRest(item.place.state) && !setAside(item);
 }
 
 // Whether the handles are taken away. Dragging saves the whole queue in the order its rows stand

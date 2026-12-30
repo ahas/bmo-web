@@ -847,6 +847,8 @@
 - the tabs a long dialog is parted into → 기본 (what names the thing), 기본 정보, 연락처, 기능·스킬, 스킬·MCP, 프롬프트,
   노드, 문서·지침, 모델, 주소·모델, 파일, 생성 설정, 기기, 설치, 추가 연결, 서버, 보안·로그인, 수집 대상, 조건·주기, 구조,
   실행 조건, 세션 기록. Never 일반 for 기본 in a new dialog, nor 고급 or 기타 for a tab that can be named by what it holds.
+- when a list on screen was read, said of one kept from before or one that could not be read again →
+  {time}에 읽은 목록. Never 캐시, 저장본, 사본.
 - reading a list, a region or a screen again, the button and the act → 새로고침, written as one word. Never 다시 읽기,
   새로 고침, 다시 불러오기.
 - a newer version of an open app's screen, as the message island says it → `새 버전이 나왔습니다. 새로고침하면 적용됩니다.` with

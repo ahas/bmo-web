@@ -1735,6 +1735,7 @@ todo:
     discard_effect: 폐기한 항목은 되돌릴 수 없습니다.
     done_all_found: "검색된 완료 항목 {n}건을 모두 불러왔습니다."
     done_all_loaded: "완료 항목 {n}건을 모두 불러왔습니다."
+    list_read_at: "{time}에 읽은 목록"
     queue_all_busy: 대기 중인 작업이 모두 사용 중인 체크아웃이나 다른 에이전트의 작업이 끝나기를 기다리고 있습니다.
     queue_machine_short: 기기에 Job을 더 실행할 여유가 없습니다. 여유가 생기면 다시 알립니다.
     queue_nothing_waiting: 대기 중인 작업이 없습니다.

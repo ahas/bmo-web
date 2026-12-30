@@ -1727,6 +1727,7 @@ todo:
     discard_effect: 该条目将移至已丢弃，且无法恢复。
     done_all_found: "已加载找到的全部 {n} 个已完成条目。"
     done_all_loaded: "已加载全部 {n} 个已完成条目。"
+    list_read_at: "{time} 读取的列表"
     queue_all_busy: 所有等待的工作都排在正在使用的节点检出或其他智能体的工作之后。
     queue_machine_short: 机器没有余量再运行一个 Job，有余量时会再次通知。
     queue_nothing_waiting: 没有等待中的工作。

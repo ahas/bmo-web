@@ -24,6 +24,11 @@ export function useTodoGoals(api: () => TodoGoalApi) {
     return refusalText(refusalOf(error), {}, t, t(fallback));
   }
 
+  // The goals of a kept board, standing until a read answers.
+  function seed(kept: PanelGoal[]): void {
+    goals.value ??= kept;
+  }
+
   // Answers whether this read is the one that stands.
   async function load(): Promise<boolean> {
     const mine = ++generation;
@@ -97,5 +102,5 @@ export function useTodoGoals(api: () => TodoGoalApi) {
     if (await attempt(() => api().remove(goal.id))) await load();
   }
 
-  return { goals, failure, reading, load, attempt, setState, remove };
+  return { goals, failure, reading, seed, load, attempt, setState, remove };
 }

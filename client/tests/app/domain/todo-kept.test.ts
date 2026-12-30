@@ -67,6 +67,20 @@ describe("the TODO boards' saved copies", () => {
     expect(await store.load("user:1", whole)).toBeNull();
   });
 
+  test("are let go of by a refused read, and kept through any other failure", async () => {
+    const records = new Map<string, KeptRecord>();
+    const store = await tab(shelf(records), "user:1");
+
+    await store.save("user:1", whole, copy(1));
+
+    expect(store.readFailed("user:1", whole, new TypeError("no connection"))).toBe(false);
+    expect(store.readFailed("user:1", whole, { statusCode: 502 })).toBe(false);
+    expect(await store.load("user:1", whole)).toEqual(copy(1));
+    expect(store.readFailed("user:1", whole, { statusCode: 403 })).toBe(true);
+    expect(await store.load("user:1", whole)).toBeNull();
+    expect(records.size).toBe(0);
+  });
+
   test("keep the boards saved last", async () => {
     const records = new Map<string, KeptRecord>();
     const store = await tab(shelf(records), "user:1");

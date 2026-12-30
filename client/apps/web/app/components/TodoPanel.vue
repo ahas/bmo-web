@@ -153,7 +153,15 @@
     <TodoSearchBox v-if="!props.inTab" :reading="pending" :tally="searchTallyLine" @search="onSearch" />
 
     <!-- What is shown and in what order; both are kept in this browser. -->
-    <div :class="['flex h-10 shrink-0 items-center gap-1 px-3', TAB_ROW_LINE]">
+    <div :class="['relative flex h-10 shrink-0 items-center gap-1 px-3', TAB_ROW_LINE]">
+      <!-- Stands in the row's own padding, so the tabs stay where they are as it goes. -->
+      <div v-if="!confirmed && readAtLine !== null" class="absolute inset-y-0 start-0 flex w-3 items-center justify-center">
+        <HintTip :text="readAtLine" press>
+          <button type="button" class="flex text-muted" :aria-label="readAtLine">
+            <UIcon name="i-material-symbols-history" class="size-3" />
+          </button>
+        </HintTip>
+      </div>
       <UTabs
         :model-value="view.filter"
         :items="filterTabs"
@@ -241,8 +249,8 @@
          stands on, and the list read for another room replaces it at once (docs/web.md, 「Motion」).
          A panel the tab brings opens at its own top. -->
     <TabSlide :at="filterIndex" class="min-h-0 flex-1">
-      <div :key="listKey" ref="listRoot" :aria-busy="pending || loadingMore" class="h-full overflow-y-auto px-3 py-3">
-        <ReadFailure :failure="boardRead" :message="boardFailure" :reading="pending" class="mb-3" @retry="reload()" />
+      <div :key="listKey" ref="listRoot" :aria-busy="pending || loadingMore" class="h-full overflow-y-auto px-3 py-3" @scroll.passive="notePlace">
+        <ReadFailure :failure="boardRead" :message="boardFailureLine" :reading="pending" class="mb-3" @retry="reload()" />
         <ReadFailure :failure="goalRead" :message="goalFailure" :reading="goalReading" class="mb-3" @retry="loadGoals()" />
 
         <!-- The board before it has arrived. A section's title and the frame of a row say nothing
@@ -425,7 +433,7 @@ import { questionSummary, useOpenQuestions } from "~/domain/questions";
 import { useRoomSummaries } from "~/domain/room-list";
 import { provideTodoClock } from "~/domain/todo-clock";
 import { useTodoFolds, useTodoPanelLayout, useTodoView } from "~/domain/todo-settings";
-import { toUnixSeconds } from "bmo-ui/app/domain/time";
+import { formatDateClock, toUnixSeconds } from "bmo-ui/app/domain/time";
 import { holdWaits, itemWaysLive } from "~/domain/deploy";
 import { useIsland } from "bmo-ui/app/domain/island";
 import { useConfirm } from "~/domain/confirm";
@@ -462,6 +470,9 @@ import {
 } from "~/domain/todos";
 
 import { boardReads } from "~/domain/board-reads";
+import { useSignedLogin } from "~/domain/signed-login";
+import { useKeptTodos } from "~/domain/todo-kept";
+import type { BoardQuestion, KeptBoard } from "~/domain/todo-kept";
 import type {
   DeployView,
   JobQuestion,
@@ -547,6 +558,8 @@ const TICK_MS = 1_000;
 // How long typing settles before the archive is asked. Long enough that a word typed straight
 // through is one read rather than one per letter, short enough that it answers as he stops.
 const SEARCH_SETTLE_MS = 250;
+// How long the list rests after a scroll before the row it stands at is noted.
+const PLACE_SETTLE_MS = 150;
 
 const { rooms } = useRoomSummaries();
 // The repositories an item may go to, out of the one catalogue read every screen shares: the list is the agency's,
@@ -616,6 +629,17 @@ const pending = ref(false);
 const loaded = ref(false);
 const reads = boardReads();
 onScopeDispose(() => reads.cut());
+// Whether the rows have been read from the server since the panel opened, and when the rows standing were read.
+const confirmed = ref(false);
+const readAt = ref<number | null>(null);
+// What the rows standing answer, which is what their copy is kept under.
+const answered = shallowRef<BoardQuestion | null>(null);
+// The row at the top of the view, which the list stands at again as it comes back.
+const place = shallowRef<KeptBoard["place"]>(null);
+let placing: ReturnType<typeof setTimeout> | null = null;
+const keptTodos = useKeptTodos();
+// The login the panel was opened for, so its rows are never kept under another.
+const owner = useSignedLogin().value;
 // A read for the next page of finished items, which is its own wait: the list stays on the
 // screen and only its foot says that more is coming.
 const loadingMore = ref(false);
@@ -676,11 +700,8 @@ const signedUser = useSignedUser();
 const ownGoals = computed(() => consoleGoals(signedUser.value, administrator.value || (sectionAccessReady.value && mayWrite(sectionAccess.value, "live"))));
 // A lent panel reads and changes its lender's goals alone.
 const goalApi = computed(() => (props.queue === undefined ? ownGoals.value : props.goals!));
-const { goals, failure: goalFailure, reading: goalReading, load: readGoals, attempt, setState: setGoalState, remove: removeGoal } = useTodoGoals(() => goalApi.value);
+const { goals, failure: goalFailure, reading: goalReading, seed: seedGoals, load: readGoals, attempt, setState: setGoalState, remove: removeGoal } = useTodoGoals(() => goalApi.value);
 const { folds, setFold } = useTodoFolds(props.queue);
-// The first read of the board waits for the goals, or for their read to fail, so it is read without the rows of the
-// headings left folded.
-const goalsAwaited = computed(() => !props.itemOnly && !loaded.value && goals.value === null && goalFailure.value === "");
 
 // Whether a line is being carried by its handle, and whether an order is on its way to the bot.
 // The panel does not re-read while either is going on: a re-read in the middle of it would put the
@@ -954,7 +975,7 @@ const summary = computed(() => todoSummary(t, board.value));
 // The queue lines a carry moves: a waiting line, where the view shows every line an order could move. A line a job
 // goes on for, one waiting for its seat among them, is pinned whoever is carried where, so it holds no handle and
 // nothing lands on it.
-const carriedLines = computed(() => new Set(queueRows.value.filter((one) => canDrag(one, view.value, searched.value !== "")).map((one) => one.id)));
+const carriedLines = computed(() => new Set(queueRows.value.filter((one) => canDrag(one, view.value, searched.value !== "", confirmed.value)).map((one) => one.id)));
 
 // A line set down at another place in its run, by where it stood and where it landed. Under a heading the lines
 // trade the places they hold among themselves.
@@ -969,13 +990,12 @@ function moveLine(run: TodoSection, from: number, to: number): Promise<void> | u
 // is being searched for goes with it: the search reaches the archive, not the rows in hand, so
 // a row still in the queue is found as readily as one finished months ago.
 async function read(limit: number, more = false): Promise<void> {
-  // Whatever asks while the goals are awaited is answered by the read that follows them.
-  if (props.itemOnly || goalsAwaited.value) return;
+  if (props.itemOnly) return;
 
-  const query = search.value.trim();
-  const conditions = view.value.conditions;
+  const question = askedQuestion();
+  const { query, conditions } = question;
 
-  await reads.ask(JSON.stringify([props.queue ?? "", query, conditions]), async (cut) => {
+  await reads.ask(JSON.stringify(question), async (cut) => {
     // A search unfolds every heading, so it leaves none unread.
     const named = goals.value === null ? null : { headings: headingFolds.value.headings, folded: query === "" ? headingFolds.value.folded : [] };
     // A read that waited its turn never takes the list back to fewer rows than it has come to hold.
@@ -990,14 +1010,22 @@ async function read(limit: number, more = false): Promise<void> {
         signal: cut
       });
       if (cut.aborted) return;
+      // The same list read again leaves what is being read where it stands, unless it is read from its top.
+      const held = JSON.stringify(question) === JSON.stringify(answered.value) && (listRoot.value?.scrollTop ?? 0) > 0 ? heldRow() : null;
+
       // Every item that came back as it was stays the one its row was drawn from.
       board.value = sameItemsKept(board.value, answer);
       searched.value = query;
       lastRead.value = named;
       reach.value = size;
       loaded.value = true;
+      confirmed.value = true;
+      readAt.value = toUnixSeconds(Date.now());
+      answered.value = question;
+      await nextTick();
+      holdRow(held);
     } catch (error) {
-      if (!cut.aborted) boardFailure.value = failureText(error, t("todo.error.load_failed"));
+      if (!cut.aborted) readRefusedOrFailed(question, error);
     } finally {
       if (!cut.aborted) {
         pending.value = false;
@@ -1006,6 +1034,105 @@ async function read(limit: number, more = false): Promise<void> {
     }
   });
 }
+
+function askedQuestion(): BoardQuestion {
+  return { queue: props.queue ?? "", query: search.value.trim(), conditions: view.value.conditions };
+}
+
+// A refused read takes the rows off the screen with their copy; any other failure leaves them, said with when they
+// were read.
+function readRefusedOrFailed(question: BoardQuestion, error: unknown): void {
+  boardFailure.value = failureText(error, t("todo.error.load_failed"));
+
+  if (owner === null || !keptTodos.readFailed(owner, question, error)) return;
+
+  board.value = EMPTY;
+  loaded.value = false;
+  confirmed.value = false;
+  readAt.value = null;
+  answered.value = null;
+}
+
+// The board as it was last read, standing before this opening's read answers.
+async function restore(): Promise<void> {
+  if (owner === null) return;
+
+  const question = askedQuestion();
+  const copy = await keptTodos.load(owner, question);
+
+  // A read that answered meanwhile is newer, and a list asked for since is another one.
+  if (copy === null || loaded.value || JSON.stringify(question) !== JSON.stringify(askedQuestion())) return;
+
+  board.value = copy.board;
+  seedGoals(copy.goals);
+  lastRead.value = copy.headings;
+  reach.value = copy.reach;
+  readAt.value = copy.readAt;
+  answered.value = question;
+  place.value = copy.place;
+  loaded.value = true;
+  await nextTick();
+  holdRow(copy.place);
+}
+
+// Only the panel being read keeps its board: a hidden one does not know where the reader stands.
+function keptNow(): { owner: string; question: BoardQuestion; kept: KeptBoard } | null {
+  const question = answered.value;
+
+  if (owner === null || question === null || readAt.value === null || goals.value === null || !loaded.value || !showsDetail.value) return null;
+
+  const kept = { board: toRaw(board.value), goals: toRaw(goals.value), headings: lastRead.value, reach: reach.value, readAt: readAt.value, place: place.value };
+
+  return { owner, question, kept };
+}
+
+function keepBoard(): void {
+  const now = keptNow();
+
+  if (now !== null) void keptTodos.save(now.owner, now.question, now.kept);
+}
+
+watch([board, goals], keepBoard, { flush: "post" });
+
+// A scroll is held in the tab; the browser's store has it once the panel is left.
+watch(place, () => {
+  const now = keptNow();
+
+  if (now !== null) keptTodos.hold(now.owner, now.question, now.kept);
+});
+
+onDeactivated(keepBoard);
+onBeforeUnmount(keepBoard);
+
+function notePlace(): void {
+  if (placing !== null) clearTimeout(placing);
+
+  placing = setTimeout(() => {
+    placing = null;
+    const root = listRoot.value;
+
+    // A list taken off the screen keeps the place it had; one read from its top stays at its top.
+    if (root !== null && root.clientHeight > 0) place.value = root.scrollTop > 0 ? heldRow() : null;
+  }, PLACE_SETTLE_MS);
+}
+
+onScopeDispose(() => {
+  if (placing !== null) clearTimeout(placing);
+});
+
+// A tab left and come back to, which the browser stands at its top.
+onActivated(async () => {
+  await nextTick();
+  holdRow(place.value);
+});
+
+watch(() => view.value.filter, () => {
+  place.value = null;
+});
+
+// When the rows standing were read, said beside them while this opening has not read them, or could not.
+const readAtLine = computed(() => (loaded.value && readAt.value !== null ? t("todo.message.list_read_at", { time: formatDateClock(readAt.value) }) : null));
+const boardFailureLine = computed(() => [boardFailure.value, readAtLine.value].filter(Boolean).join(" · "));
 
 async function reload(): Promise<void> {
   // With no board, the item opened from the address is what there is to read again.
@@ -1146,7 +1273,7 @@ watch([headingFolds, lastRead, loaded, saving], () => {
 
 // A change of conditions is a different list, so it is read from the first page like a new search.
 watch(
-  () => view.value.conditions,
+  () => JSON.stringify(view.value.conditions),
   () => {
     void reloadFromTop();
   }
@@ -1347,6 +1474,9 @@ function askRowMenu(event: MouseEvent): void {
   if (event.defaultPrevented) return;
 
   event.preventDefault();
+
+  // A kept row's acts would be done on what it was.
+  if (!confirmed.value) return;
 
   const target = event.target as Element | null;
   const id = Number(target?.closest("[data-todo-id]")?.getAttribute("data-todo-id") ?? Number.NaN);
@@ -1708,7 +1838,7 @@ watch(() => route.query.todo, () => void openAsked());
 // The headings count their goals' progress from their own read, so they are read again when a line changes where it
 // stands, and the lender is told.
 watch(
-  () => (loaded.value && !narrowed.value ? boardStanding(board.value) : null),
+  () => (confirmed.value && !narrowed.value ? boardStanding(board.value) : null),
   (now, before) => {
     if (now === null || before === null) return;
 
@@ -1783,10 +1913,9 @@ onMounted(() => {
   if (props.itemOnly) {
     void reload().then(openAsked);
   } else {
-    watch(goalsAwaited, (awaited) => {
-      if (!awaited) void reload().then(openAsked);
-    });
+    // Where no copy stands, the goals and the list are asked for at once.
     loadGoals();
+    void restore().then(reload).then(openAsked);
   }
 
   // A foot left in view says nothing again until it is watched afresh, so it is watched again

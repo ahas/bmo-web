@@ -7140,7 +7140,8 @@ console by these roads.
 #### The side panel
 
 - **The panel beside the page holds three tabs:** notices, TODO and artifacts, over the same width, folding and drawer the
-  TODO panel had, in the administrator's shell and a member's alike. Beside the page from 1280 pixels; below that it is the drawer the title bar's one panel button opens,
+  TODO panel had, in the administrator's shell and a member's alike. A tab left and come back to stands where it was
+  read, and the TODO tab opens on its kept board (「TODO 패널」). Beside the page from 1280 pixels; below that it is the drawer the title bar's one panel button opens,
   counting what waits. While something inside the drawer is fullscreen, it stays drawn even in a window of 1280
   pixels or more. **The chosen tab is kept:** the panel opens on the notices or TODO tab as the reader last left it,
   the drawer's button and a reloaded browser alike, and it is TODO until another is chosen; whether it stands on the
@@ -7283,6 +7284,15 @@ that arrives or changes later is followed by a screen that asks as it draws.
   the reader closed is remembered for the page's life: arriving at an address naming it by going back opens
   nothing and takes the item off that address, and the back gesture goes on to close the drawer and then to leave
   the page. A link or a notification naming the same item again opens it again.
+- **A panel opens on the board as it was last read.** Each board is kept in the tab and in the browser, the newest
+  20, by login, build, queue and conditions, never what a search found, with its goals, the headings and depth it was
+  read with and the row at the top of the view; all of another login's go as the login changes. The read then puts its
+  answer in behind it: rows that did not change stay as drawn, and the row being read stays where it stands, as it
+  does coming back to the tab or opening the drawer again. Until a read of this opening has answered, no order is
+  dragged and no row's menu opens (opening an item does), and a small mark in the tabs' row says when the rows were
+  read. A read that fails leaves them, with that time beside the failure; one refused (401, 403, 404) takes the rows
+  and their copy away. With no copy the goals and the list are asked for at once, and the list is read again once the
+  goals name their headings. One list is read at a time: news arriving during a read has it read once more after.
 - **Every login reads a TODO panel.** The administrator and a member who reads the live section read the whole
   board; any other member, in the member's own shell, reads the items their own supervisors filed alone, the ones
   agency labels `account` with their account (agency's `docs/api.md`, 「agent filings」), each such item whole and

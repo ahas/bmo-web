@@ -1727,6 +1727,7 @@ todo:
     discard_effect: "The item moves to Discarded and can't be restored."
     done_all_found: "Loaded all {n} completed items found."
     done_all_loaded: "Loaded all {n} completed items."
+    list_read_at: "List read at {time}"
     queue_all_busy: "Everything waiting stands behind a node checkout in use or work that isn't the agent's."
     queue_machine_short: "The machine has no room for another Job; you'll be told again when there is."
     queue_nothing_waiting: Nothing is waiting.

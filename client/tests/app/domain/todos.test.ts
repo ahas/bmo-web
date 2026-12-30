@@ -1118,6 +1118,8 @@ describe("dragging a row to a place of its own", () => {
 
   test("only a row that is waiting carries a handle", () => {
     expect(canDrag(item(1), DEFAULT_VIEW)).toBe(true);
+    // Rows of a kept copy, not read since the panel opened.
+    expect(canDrag(item(1), DEFAULT_VIEW, false, false)).toBe(false);
     expect(canDrag(item(2, { place: place(2, "working") }), DEFAULT_VIEW)).toBe(false);
     expect(canDrag(reporting, DEFAULT_VIEW)).toBe(false);
     expect(canDrag(item(4, { done: true, doneAt: REPORTED }), DEFAULT_VIEW)).toBe(false);

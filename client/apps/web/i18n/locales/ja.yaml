@@ -1727,6 +1727,7 @@ todo:
     discard_effect: 項目は破棄済みに移り、元に戻せません。
     done_all_found: "検索された完了項目 {n} 件をすべて読み込みました。"
     done_all_loaded: "完了項目 {n} 件をすべて読み込みました。"
+    list_read_at: "{time}に読み込んだ一覧"
     queue_all_busy: 待っている作業はすべて、使用中のノードチェックアウトか、エージェント以外の作業の後ろにあります。
     queue_machine_short: マシンに Job をもう1つ実行する余裕がないため、余裕ができたら改めて知らせます。
     queue_nothing_waiting: 待っている作業はありません。

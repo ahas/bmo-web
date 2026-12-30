@@ -31,11 +31,18 @@ export interface KeptBoard {
 
 export interface TodoKeptStore {
   load: (login: string, question: BoardQuestion) => Promise<KeptBoard | null>;
+  // Held in the tab alone, for what is not worth writing the browser's store over.
+  hold: (login: string, question: BoardQuestion, kept: KeptBoard) => void;
   // Written only for the login the last purge named; what a search found is never kept.
   save: (login: string, question: BoardQuestion, kept: KeptBoard) => Promise<void>;
+  // Whether the read was refused, which lets the copy go; any other failure keeps it.
+  readFailed: (login: string, question: BoardQuestion, error: unknown) => boolean;
   // Every copy that is not this login's of this build is let go of; with nobody signed in, every copy.
   purge: (login: string | null) => Promise<void>;
 }
+
+// The reader may no longer read this board, or it is gone.
+const REFUSED = [401, 403, 404];
 
 const keyOf = ({ queue, conditions }: BoardQuestion): string =>
   JSON.stringify([queue, conditions.worker, conditions.unfinished, conditions.requester, conditions.question]);
@@ -52,7 +59,16 @@ export function todoKeptStore(shelf: KeptShelf | null, build: string): TodoKeptS
     if (held.size > KEPT_BOARDS) held.delete(held.keys().next().value!);
   };
 
+  function hold(login: string, question: BoardQuestion, kept: KeptBoard): boolean {
+    if (login !== holder || question.query !== "") return false;
+
+    remember(keyOf(question), kept);
+
+    return true;
+  }
+
   return {
+    hold,
     load: async (login, question) => {
       if (login !== holder || question.query !== "") return null;
 
@@ -66,10 +82,17 @@ export function todoKeptStore(shelf: KeptShelf | null, build: string): TodoKeptS
       return held.get(key)!;
     },
     save: async (login, question, kept) => {
-      if (login !== holder || question.query !== "") return;
+      if (hold(login, question, kept)) await stored.save(login, keyOf(question), kept);
+    },
+    readFailed: (login, question, error) => {
+      const status = (error as { statusCode?: number } | null)?.statusCode;
 
-      remember(keyOf(question), kept);
-      await stored.save(login, keyOf(question), kept);
+      if (status === undefined || !REFUSED.includes(status)) return false;
+
+      held.delete(keyOf(question));
+      void stored.forget(login, keyOf(question));
+
+      return true;
     },
     purge: (login) => {
       if (login !== holder) held.clear();

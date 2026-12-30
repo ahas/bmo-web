@@ -71,7 +71,7 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { previewText } from "~/domain/app-catalogue";
+import { pictureAt, previewText } from "~/domain/app-catalogue";
 import { useCatalogueAsk } from "~/domain/catalogue-ask";
 import { reportAddress, repositoryName } from "~/domain/public-plugins";
 
@@ -155,6 +155,8 @@ async function install(): Promise<void> {
 
   const agreed = await ask({
     item: previewText(one.title, locale.value) || one.name,
+    mark: one,
+    pictureAt: pictureAt(null, props.company),
     update: false,
     parts: one.parts,
     before: null,

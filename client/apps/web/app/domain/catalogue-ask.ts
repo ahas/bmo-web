@@ -4,11 +4,14 @@
 import { CatalogueAskDialog } from "#components";
 import { useOverlay } from "#imports";
 
+import type { MarkedItem } from "~/domain/app-catalogue";
 import type { PermissionReach } from "#shared/app-permissions";
 import type { CatalogueLeftOut, CatalogueLesson, CataloguePart } from "#shared/app-catalogue";
 
 export interface CatalogueAsked {
   item: string;
+  mark: MarkedItem;
+  pictureAt: (sha256: string) => string;
   update: boolean;
   parts: CataloguePart[];
   before: CataloguePart[] | null;

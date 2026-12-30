@@ -11113,8 +11113,8 @@ address is read with no share offered.
   cover every console language, else its screen bundle's title over what it states.
 - **Pictures are served by the console alone,** from `/api/account/app-catalogue/<id>/pictures/<sha256>` for a
   shared plugin and `/api/account/app-catalogue/public/pictures/<sha256>` for a previewed or public one, under
-  headers that run nothing in an SVG. A plugin's icon is drawn alike in the list, the public list, its page and the
-  install preview, its kind's icon standing where it has none or it does not load. Its introduction pictures are a
+  headers that run nothing in an SVG. A plugin's icon is drawn alike in the list, the public list, its page, the
+  install preview and the question before an install or update, its kind's icon standing where it has none or it does not load. Its introduction pictures are a
   row that scrolls sideways on its page and its preview, each opening in the image viewer.
 - **What an app may reach is said line by line** wherever it is shown, and in 내 개인 앱 (「Settings」): its own data
   alone, else the addresses and the secrets it names, with what the reader's secret vault lacks and what the

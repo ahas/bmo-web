@@ -461,6 +461,8 @@ type Offered = Pick<CatalogueApp, "parts" | "leftOut" | "memories">;
 async function asked(held: CatalogueApp, next: Offered, update: boolean): Promise<boolean> {
   return await ask({
     item: shownTitle.value,
+    mark: held,
+    pictureAt: pictureAt(held.id, catalogue.value!.company),
     update,
     parts: next.parts,
     before: update ? (held.versions.find((one) => one.version === held.installed?.version)?.parts ?? null) : null,

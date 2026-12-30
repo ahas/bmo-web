@@ -140,7 +140,7 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { VERDICT_COLOURS, VERDICT_WORDS, previewText } from "~/domain/app-catalogue";
+import { VERDICT_COLOURS, VERDICT_WORDS, pictureAt, previewText } from "~/domain/app-catalogue";
 import { useCatalogueAsk } from "~/domain/catalogue-ask";
 
 import type { CatalogueApp, CatalogueRegistry, CatalogueRegistryHit, CatalogueRegistryHits, CatalogueRegistryPreview } from "#shared/app-catalogue";
@@ -274,6 +274,8 @@ async function install(): Promise<void> {
 
   const agreed = await ask({
     item: previewText(one.title, locale.value) || one.name,
+    mark: one,
+    pictureAt: pictureAt(null, props.company),
     update: false,
     parts: one.parts,
     before: null,

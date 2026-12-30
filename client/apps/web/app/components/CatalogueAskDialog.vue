@@ -4,12 +4,18 @@
   <UModal
     v-model:open="open"
     :title="$t(props.update ? 'app_catalogue.title.update_plugin' : 'app_catalogue.title.install_plugin')"
-    :description="props.item"
-    :ui="{ content: 'sm:max-w-xl', description: 'line-clamp-3 break-words' }"
+    :ui="{ content: 'sm:max-w-xl' }"
     @after:leave="emit('after:leave')"
   >
     <template #close="{ ui }">
       <ShellClose :class="ui.close()" @close="open = false" />
+    </template>
+
+    <template #description>
+      <span class="flex min-w-0 items-center gap-2">
+        <CatalogueItemMark :app="props.mark" :picture-at="props.pictureAt" :label="$t(KIND_WORDS[props.mark.kind])" />
+        <span class="line-clamp-3 min-w-0 break-words">{{ props.item }}</span>
+      </span>
     </template>
 
     <template #body>
@@ -53,12 +59,15 @@
 <script setup lang="ts">
 import { KIND_WORDS, partChanges } from "~/domain/app-catalogue";
 
+import type { MarkedItem } from "~/domain/app-catalogue";
 import type { PermissionReach } from "#shared/app-permissions";
 import type { CatalogueLeftOut, CatalogueLesson, CataloguePart } from "#shared/app-catalogue";
 
 // The fields of CatalogueAsked, declared here since the component's compiler reads its props off this file.
 interface Props {
   item: string;
+  mark: MarkedItem;
+  pictureAt: (sha256: string) => string;
   update: boolean;
   parts: CataloguePart[];
   before: CataloguePart[] | null;

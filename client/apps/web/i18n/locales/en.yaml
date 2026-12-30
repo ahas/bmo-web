@@ -2847,9 +2847,12 @@ own_agents:
     organisation_instructions: "Organisation instructions"
     instructions: "My instructions"
   status:
+    maintainer_loading: "Loading the maintainer setting…"
     rest_loading: "Loading automatic rest hours…"
     loading: "Loading my agents…"
   label:
+    maintainer: "I work as a maintainer"
+    maintainer_note: "Adds the guidance and skills for building and fixing BMO to your supervisors and Jobs. It applies to a supervisor from its next answer and to a Job from the next stage that starts; a stage under way does not change."
     rest_default: "(default)"
     rest_without: "Providers without the default"
     rest_without_none: "None"
@@ -2904,6 +2907,7 @@ own_agents:
     remove: "Delete this agent?"
     remove_effect: "Only agents you added are deleted, and agents received from your organisation stay."
   error:
+    maintainer_read_failed: "Couldn't load the maintainer setting."
     rest_read_failed: "Couldn't load the automatic rest hours."
     label_taken: "An agent with this name already exists."
     bad_label: "A name holds at most 64 characters and no line breaks."

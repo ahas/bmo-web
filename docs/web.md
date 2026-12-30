@@ -10267,7 +10267,11 @@ by the agency for them; the console decides none of it.
   several lines held to the agency's ceiling, its count shown under it; its form reads the text again as it opens, and its save changes that text
   alone, every other staying as it stands then. Withheld, the row and the cells stand
   disabled and a line saying `내 지침: 조직에서 관리 · {unit}`; what the
-  reader wrote stays kept and is given to no agent until it is allowed again.
+  reader wrote stays kept and is given to no agent until it is allowed again. Below 내 지침 stands one switch,
+  **메인테이너로 활동합니다**, whether the reader builds and fixes BMO itself (the agency's `docs/prompt-layers.md`, 「The
+  maintainer's guidance」): the chain's `agency.maintainer` at the reader's own link, off where they set nothing, read
+  and written by the console's `GET` and `PUT /api/account/maintainer`, which ask the account service as the reader. No
+  organisation withholds it, and the line under it says from when a change applies.
 - **스킬·MCP**, on each of the reader's supervisors and each agent they hold, opens what that agent is given beyond its
   line, read as the view opens through the console's `GET /api/account/attachments` (the agency's `docs/api.md`,
   「attachments」): a dialog of two groups of boxes, 스킬 and MCP 서버, each the reader's own and installed items by their

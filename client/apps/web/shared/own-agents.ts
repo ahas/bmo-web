@@ -166,6 +166,11 @@ export interface InstructedAgent {
   role: string | null;
 }
 
+/** The reader's own maintainer switch (`GET /api/account/maintainer`). */
+export interface OwnMaintainer {
+  on: boolean;
+}
+
 /** The reader's own instructions (`GET /api/account/own-instructions`). */
 // A save of the reader's own instructions: a text absent here stays as it is, and null or an empty one removes it.
 export interface OwnInstructionsChange {

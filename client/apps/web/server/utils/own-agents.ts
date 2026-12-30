@@ -2,7 +2,7 @@ import { isOwnRoad } from "#shared/own-agents";
 import { DECLARATION_GROUPS, isDeclarationGroups } from "#shared/organisation-supply";
 import { wording } from "#shared/wording";
 
-import { setChainValue } from "./account-service";
+import { chainEntry, setChainValue } from "./account-service";
 import { agencyRoute } from "./agency";
 import { agentRoadsOf, bundleOf } from "./axes";
 import { changeIn, flagShape, namesShape, numberShape, orNullShape, textShape } from "./change-shapes";
@@ -16,10 +16,12 @@ import type { Shape } from "./change-shapes";
 
 // The kind a person's own instructions stand on, as the agency lists it (its `GET /setting-kinds`).
 const PERSONAL_TEXT_KIND = "agency.personal-instructions.text";
+// Whether the person maintains the system itself (the agency's `docs/prompt-layers.md`, 「The maintainer's guidance」).
+const MAINTAINER_KIND = "agency.maintainer";
 import type { DecidedBy } from "#shared/organisation-agents";
 import type { DeclarationGroup } from "#shared/organisation-supply";
 import type { RoleSessions } from "#shared/axes";
-import type { InstructedAgent, OwnAgentChange, OwnAgentSettings, OwnAgentView, OwnAgentsView, OwnInstructionsChange, OwnInstructionsView, OwnModel, OwnOrigin, OwnOrigins, OwnPermission, OwnProvider, OwnRoad, OwnRolePreset, OwnRoleView } from "#shared/own-agents";
+import type { InstructedAgent, OwnAgentChange, OwnAgentSettings, OwnAgentView, OwnAgentsView, OwnInstructionsChange, OwnInstructionsView, OwnMaintainer, OwnModel, OwnOrigin, OwnOrigins, OwnPermission, OwnProvider, OwnRoad, OwnRolePreset, OwnRoleView } from "#shared/own-agents";
 
 // The reader's own agents and instructions (docs/web.md, 「System and organisation」, the agents tab at the reader's own node;
 // the agency's `docs/api.md`, 「own-agents」): asked of the agency as `service:web` for the account the
@@ -383,6 +385,20 @@ export async function setOwnInstructions(signed: SignedIn, change: OwnInstructio
   await setChainValue(PERSONAL_TEXT_KIND, `person:${account}`, judged.value, { key: String(account) }, { judged: true });
 
   return await ownInstructions(signed);
+}
+
+/** The reader's own maintainer switch, off where they set nothing. */
+export async function ownMaintainer(signed: SignedIn): Promise<OwnMaintainer> {
+  const account = accountOf(signed);
+  const entry = await chainEntry(MAINTAINER_KIND, `person:${account}`, { key: String(account) });
+
+  return { on: entry.value === true };
+}
+
+export async function setOwnMaintainer(signed: SignedIn, on: boolean): Promise<void> {
+  const account = accountOf(signed);
+
+  await setChainValue(MAINTAINER_KIND, `person:${account}`, on, { key: String(account) });
 }
 
 /** A road as a request's body gives it: undefined where none is given, null to follow the asker. */

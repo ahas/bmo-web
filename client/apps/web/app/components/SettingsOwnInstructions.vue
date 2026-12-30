@@ -28,6 +28,18 @@
       </SettingsRow>
     </SettingsGroup>
 
+    <!-- The reader's maintainer switch, which no organisation withholds. -->
+    <SettingsGroup>
+      <FailedRead v-if="maintainer === null && maintainerFailure !== ''" class="py-3" :message="maintainerFailure" :reading="maintainerReading" @retry="void readMaintainer()" />
+      <ContentSkeleton v-else-if="maintainer === null" :rows="1" list-class="flex flex-col" :label="$t('own_agents.status.maintainer_loading')">
+        <div class="flex items-center py-3"><SkeletonLine width="w-1/2" /></div>
+      </ContentSkeleton>
+      <SettingsRow v-else :label="$t('own_agents.label.maintainer')" :description="$t('own_agents.label.maintainer_note')">
+        <USwitch :model-value="maintainer.on" :loading="turning" :disabled="turning" :aria-label="$t('own_agents.label.maintainer')" @update:model-value="(on: boolean) => void turn(on)" />
+      </SettingsRow>
+      <p v-if="turnFailure !== ''" role="alert" class="break-words py-2 text-sm text-error">{{ turnFailure }}</p>
+    </SettingsGroup>
+
     <!-- Every agent's instruction, typed as one text; an empty text leaves none. -->
     <SettingsDialog v-model:open="editing" :title="$t('own_agents.label.all_agents')" :description="$t('own_agents.label.instructions_note')" :dirty="changed">
       <form id="own-instruction-form" class="flex flex-col gap-2" @submit.prevent="void save()">
@@ -49,7 +61,7 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { decidedLine } from "~/domain/chain-decided";
 import { countText } from "~/domain/numbers";
 
-import type { OwnInstructionsView } from "#shared/own-agents";
+import type { OwnInstructionsView, OwnMaintainer } from "#shared/own-agents";
 
 const { t } = useI18n();
 
@@ -60,6 +72,11 @@ const editing = ref(false);
 const draft = ref("");
 const saveFailure = ref("");
 const saving = ref(false);
+const maintainer = ref<OwnMaintainer | null>(null);
+const maintainerFailure = ref("");
+const maintainerReading = ref(false);
+const turning = ref(false);
+const turnFailure = ref("");
 
 const decided = computed(() =>
   instructions.value === null || instructions.value.allowed.allowed ? null : t("own_agents.label.instructions_decided", { decided: decidedLine(t, instructions.value.allowed.decided) ?? "" })
@@ -105,5 +122,33 @@ async function save(): Promise<void> {
   }
 }
 
-onMounted(() => void read());
+async function readMaintainer(): Promise<void> {
+  maintainerReading.value = true;
+  try {
+    maintainer.value = await $fetch<OwnMaintainer>("/api/account/maintainer");
+    maintainerFailure.value = "";
+  } catch (error) {
+    maintainerFailure.value = failureText(error, t("own_agents.error.maintainer_read_failed"));
+  } finally {
+    maintainerReading.value = false;
+  }
+}
+
+async function turn(on: boolean): Promise<void> {
+  turning.value = true;
+  turnFailure.value = "";
+  try {
+    await $fetch("/api/account/maintainer", { method: "PUT", body: { on } });
+    maintainer.value = { on };
+  } catch (error) {
+    turnFailure.value = failureText(error, t("common.error.save_failed"));
+  } finally {
+    turning.value = false;
+  }
+}
+
+onMounted(() => {
+  void read();
+  void readMaintainer();
+});
 </script>

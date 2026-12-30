@@ -603,6 +603,7 @@ try {
     { key: "agency.road-choice", shape: "flag", mode: "nearest", levels: ["platform", "unit", "person"], fallback: true, rules: true, personWriter: "heads" },
     { key: "agency.personal-instructions", shape: "flag", mode: "nearest", levels: ["platform", "unit", "person"], fallback: true, rules: true, personWriter: "heads" },
     { key: "agency.agent-extensions", shape: "flag", mode: "nearest", levels: ["platform", "unit", "person"], fallback: true, rules: true, personWriter: "heads" },
+    { key: "agency.maintainer", shape: "flag", mode: "nearest", levels: ["person"], fallback: false, rules: false, personWriter: "self" },
     // Whether each provider may be gone out on under a link, and the models of it withheld there (its `src/chain.rs`).
     ...ARCHIVE_PROVIDERS.flatMap((code) => [
       { key: `provider.${code}.offered`, shape: "flag", mode: "narrowing", levels: ["platform", "unit"], fallback: true, rules: true, personWriter: "heads" },

@@ -13,7 +13,16 @@ Object.assign(globalThis, await import("../../../apps/web/server/utils/own-agent
 // The instructions as they stand, which an agent may change behind the page.
 const stored: { all: string | null; agents: Record<string, string> } = { all: null, agents: {} };
 
+// The maintainer switch as the reader's link holds it.
+const maintained: { value?: unknown } = {};
+
 const accounts = standIn("WEB_SERVER", (call) => {
+  if (call.path.startsWith("/chain/kinds/agency.maintainer/")) {
+    if (call.method === "PUT") maintained.value = call.body?.value;
+
+    return answer({ ...maintained });
+  }
+
   if (call.path === "/chain/kinds") return answer({ kinds: [{ key: "agency.personal-instructions.text", declaredBy: "unit-a" }] });
 
   Object.assign(stored, call.body?.value ?? { all: null, agents: {} });
@@ -33,6 +42,8 @@ const agency = standIn("AGENCY", (call) => {
 
 const saveInstructions = await routeOf<unknown>(import("../../../apps/web/server/api/account/own-instructions.put"));
 const change = await routeOf<unknown>(import("../../../apps/web/server/api/account/own-agents/[name].patch"));
+const maintainer = await routeOf<unknown>(import("../../../apps/web/server/api/account/maintainer.get"));
+const setMaintainer = await routeOf<unknown>(import("../../../apps/web/server/api/account/maintainer.put"));
 
 const globals: Record<string, unknown> = globalThis;
 
@@ -92,5 +103,23 @@ describe("a save of the reader's own instructions", () => {
     expect((await asked(saveInstructions, { body: { all: "Mine." } })).status).toBe(200);
     expect((await asked(saveInstructions, { body: { agents: { "agent-a": null } } })).status).toBe(200);
     expect(stored).toEqual({ all: "Mine.", agents: { "agent-b": "Also changed since." } });
+  });
+});
+
+describe("the maintainer switch", () => {
+  test("is off until set, and is written on the reader's own link alone", async () => {
+    accounts.asked.length = 0;
+    expect((await asked(maintainer, {})).answer).toEqual({ on: false });
+    expect((await asked(setMaintainer, { body: { on: true, user: 2 } })).status).toBe(200);
+    expect((await asked(maintainer, {})).answer).toEqual({ on: true });
+    expect(accounts.asked.filter(({ method }) => method === "PUT").map(({ path, body }) => ({ path, body }))).toEqual([
+      { path: "/chain/kinds/agency.maintainer/links/person%3A1/value", body: { value: true } }
+    ]);
+  });
+
+  test("sends nothing for a word that is neither on nor off", async () => {
+    accounts.asked.length = 0;
+    for (const body of [{}, { on: null }, { on: "true" }, { on: 1 }]) expect((await asked(setMaintainer, { body })).status).toBe(400);
+    expect(accounts.asked).toEqual([]);
   });
 });

@@ -639,6 +639,8 @@
   no longer stands; one the person changed → 개별 설정, put back by 되돌리기; one of their own → 직접 추가; a role an
   organisation turned off → 쓸 수 없는 역할; a model their supply cannot run → 공급 없음. Their own instructions → 내 지침,
   for every agent 모든 에이전트. Never 커스텀 에이전트, 개인화, 기본 에이전트 for a supplied one.
+- a person who builds and fixes BMO itself → 메인테이너; the switch saying so → 메인테이너로 활동합니다, what it holds → 메인테이너 설정.
+  Never 관리자, which is another standing, 개발자 모드 or 유지보수자.
 - a person's own roles on the roles tab at 나 → 제공된 역할 for the ones supplied, 내 역할 for those they made; a field
   written over a supplied role → the switch 개별 설정, the line naming them `개별 설정 항목: {fields}`, put back by 되돌리기; a supplied
   the switch that keeps a role in use → 사용, a role switched off → 사용 안 함, one a unit turned off → 쓸 수 없는 역할; one their jobs run on → Job 실행에 필요한 역할이라 끌 수 없음; the chain withholding the
@@ -1415,6 +1417,7 @@
 - 고객의 소리 → Customer voice / お客様の声 / 客户之声; 문의 → Contact / お問い合わせ / 联系我们; 출처 → Source / 提供元 / 来源.
 - 마켓플레이스 → Marketplace / マーケットプレイス / 插件市场; 플러그인 → plugin / プラグイン / 插件; 회수 → recall / 回収 / 收回; 복제 → clone / 複製 / 复制.
 - 스킬 → skill / スキル / 技能; 스킬 적용 → attach / 付ける / 附加.
+- 메인테이너 → maintainer / メンテナー / 维护者.
 - the settings block holding an agent's messages, voice messages and briefings each to a language → 출력 언어; its
   three fields → 텍스트 메시지, 음성 메시지, 보이스브리핑; none chosen → 상대방 언어에 맞춤. Never 응답 언어, 강제 언어.
 - an agent's line taken back in a live talk before it was heard → 취소된 메시지 (Canceled message /

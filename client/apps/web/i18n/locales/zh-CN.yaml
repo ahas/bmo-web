@@ -2857,9 +2857,12 @@ own_agents:
     organisation_instructions: "组织指示"
     instructions: "我的指示"
   status:
+    maintainer_loading: "正在加载维护者设置…"
     rest_loading: "正在加载自动休息时间…"
     loading: "正在加载我的智能体…"
   label:
+    maintainer: "我以维护者身份工作"
+    maintainer_note: "将开发和修复 BMO 所需的指示与技能添加到你的主管和 Job。主管从下一次回答开始适用，Job 从下一个开始的阶段适用，进行中的阶段不受影响。"
     rest_default: "（默认）"
     rest_without: "不使用默认值的供应商"
     rest_without_none: "无"
@@ -2914,6 +2917,7 @@ own_agents:
     remove: "删除这个智能体?"
     remove_effect: "只删除自己添加的智能体，从组织收到的智能体会保留。"
   error:
+    maintainer_read_failed: "无法加载维护者设置。"
     rest_read_failed: "无法加载自动休息时间。"
     label_taken: "已有同名的智能体。"
     bad_label: "名称最多 64 个字符，且不能换行。"

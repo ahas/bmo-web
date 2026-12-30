@@ -554,7 +554,9 @@ room:
     quote_choose_words: 인용할 부분을 선택해 주세요.
     invite_code: "초대 코드 만드는 중"
   error:
+    talk_change: "바꾸지 못했습니다."
     talk_invite: "초대를 보내지 못했습니다."
+    talk_level_read: "대화 참여 강도를 불러오지 못했습니다."
     talk_server_address: "서버 주소가 올바르지 않습니다."
     restore_failed: "되살리지 못했습니다."
     resend_failed: 다시 보내지 못했습니다.

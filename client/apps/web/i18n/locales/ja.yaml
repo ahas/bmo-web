@@ -547,7 +547,9 @@ room:
     quote_choose_words: 引用する部分を選んでください。
     invite_code: "招待コードを作成中"
   error:
+    talk_change: "変更できませんでした。"
     talk_invite: "招待を送れませんでした。"
+    talk_level_read: "会話への参加度を読み込めませんでした。"
     talk_server_address: "サーバーのアドレスが正しくありません。"
     restore_failed: "復元できませんでした。"
     resend_failed: 再送信できませんでした。

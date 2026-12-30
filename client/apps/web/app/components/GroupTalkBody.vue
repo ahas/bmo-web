@@ -186,7 +186,7 @@ async function readLevel(seat: GroupSeat): Promise<void> {
 
     levels.value = { ...levels.value, [agent]: view.liveForwardness };
   } catch (error) {
-    void island.fail(error, t("common.error.not_loaded"));
+    void island.fail(error, t("room.error.talk_level_read"));
   }
 }
 
@@ -195,7 +195,7 @@ async function setLevel(agent: string, level: LiveForwardness): Promise<void> {
     await $fetch(settingsOf(agent), { method: "PATCH", body: { liveForwardness: level } });
     levels.value = { ...levels.value, [agent]: level };
   } catch (error) {
-    void island.fail(error, t("common.error.not_saved"));
+    void island.fail(error, t("common.error.save_failed"));
   }
 }
 

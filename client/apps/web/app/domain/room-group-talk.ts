@@ -108,7 +108,7 @@ export function useRoomGroupTalk({ chatId, t, acts, refresh }: RoomTalkDeps) {
       try {
         await session.change(seat, change);
       } catch (error) {
-        void island.fail(error, t("common.error.not_saved"));
+        void island.fail(error, t("room.error.talk_change"));
       }
     },
     async copyLink() {
@@ -124,7 +124,7 @@ export function useRoomGroupTalk({ chatId, t, acts, refresh }: RoomTalkDeps) {
         link.value = null;
         island.say({ title: t("room.message.talk_link_closed"), tone: "success" });
       } catch (error) {
-        void island.fail(error, t("common.error.not_saved"));
+        void island.fail(error, t("room.error.talk_change"));
       }
     }
   };

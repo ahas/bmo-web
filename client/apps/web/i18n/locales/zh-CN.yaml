@@ -547,7 +547,9 @@ room:
     quote_choose_words: 请选择要引用的部分。
     invite_code: "正在生成邀请码"
   error:
+    talk_change: "未能更改。"
     talk_invite: "邀请未发送。"
+    talk_level_read: "无法加载对话参与度。"
     talk_server_address: "服务器地址无效。"
     restore_failed: "未能恢复。"
     resend_failed: 无法重新发送。

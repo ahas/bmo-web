@@ -117,7 +117,7 @@ async function change(seat: number, next: SeatChange): Promise<void> {
   try {
     await session.change(seat, next);
   } catch (failed) {
-    void island.fail(failed, t("common.error.not_saved"));
+    void island.fail(failed, t("room.error.talk_change"));
   }
 }
 

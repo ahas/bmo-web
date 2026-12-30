@@ -547,7 +547,9 @@ room:
     quote_choose_words: Select the part to quote.
     invite_code: "Creating an invite code"
   error:
+    talk_change: "The change was not made."
     talk_invite: "The invitation was not sent."
+    talk_level_read: "The participation level did not load."
     talk_server_address: "That server address is not valid."
     restore_failed: "Couldn't restore it."
     resend_failed: Could not send it again.

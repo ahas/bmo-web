@@ -254,6 +254,8 @@
   what it is used for → 카테고리 (파일 및 문서, 커뮤니케이션, 생산성, 데이터 및 분석, 개발, 디자인 및 미디어, 업무 운영,
   연구 및 학습, 유틸리티, 기타); its listing's fields → 이름, 한 줄 소개, 자세한 설명, 아이콘, 문서, 지원, 웹사이트,
   개인정보 처리방침, 개발자, 등록일.
+- what a plugin's maker registers to be seen beside its text → 이미지: 아이콘 for its mark, 소개 이미지 for those shown on
+  its page, 이미지 파일 for a file of either; counted in 장. Never 그림 (the drawing app's name), 스크린샷.
 - the public lists of plugins the deployment reads → 플러그인 목록 (the platform's tab), each one's address → 목록 주소;
   a repository or its owner left out of them → 차단, taken out of either list → 제거; before an install our reviewer's
   pass → 검토. Never 인덱스, 마켓, 블랙리스트. The marketplace's two views → 회사, 공개; what a public list names is

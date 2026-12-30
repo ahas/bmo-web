@@ -12,16 +12,21 @@
       aria-hidden="true"
     />
     <img v-else-if="svg !== null" :src="source" alt="" :class="['object-contain', props.large ? 'size-16' : 'size-8']" />
-    <img
-      v-else-if="raster !== null"
-      :src="appUrl(raster)"
-      :srcset="drawnSet(appUrl(raster))"
-      :sizes="props.large ? '64px' : '32px'"
-      alt=""
-      :class="['object-contain', props.large ? 'size-16' : 'size-8']"
-      @error="broken = raster"
-    />
-    <UIcon v-else :name="name" :class="['text-muted', props.large ? 'size-9' : 'size-5']" :aria-label="label" role="img" />
+    <template v-else>
+      <!-- Hidden rather than left out until it arrives, so it loads while the kind's icon stands. -->
+      <img
+        v-if="raster !== null"
+        v-show="loaded === raster"
+        :src="appUrl(raster)"
+        :srcset="drawnSet(appUrl(raster))"
+        :sizes="props.large ? '64px' : '32px'"
+        alt=""
+        :class="['object-contain', props.large ? 'size-16' : 'size-8']"
+        @load="loaded = raster"
+        @error="broken = raster"
+      />
+      <UIcon v-if="raster === null || loaded !== raster" :name="name" :class="['text-muted', props.large ? 'size-9' : 'size-5']" :aria-label="label" role="img" />
+    </template>
   </span>
 </template>
 
@@ -42,6 +47,7 @@ const mark = computed(() => itemIcon(props.app, props.pictureAt));
 const name = computed(() => mark.value.name);
 const fetched = ref<{ sha256: string; text: string } | null>(null);
 const broken = ref<string | null>(null);
+const loaded = ref<string | null>(null);
 const vector = computed(() => (mark.value.picture?.type === "image/svg+xml" ? mark.value.picture : null));
 const raster = computed(() => {
   const picture = mark.value.picture;
@@ -69,7 +75,7 @@ onMounted(() => {
 
       const text = await svgText(sha256, () => $fetch<string>(picture.address, { responseType: "text" }));
 
-      if (text !== null) fetched.value = { sha256, text };
+      if (text !== null && vector.value?.sha256 === sha256) fetched.value = { sha256, text };
     },
     { immediate: true }
   );

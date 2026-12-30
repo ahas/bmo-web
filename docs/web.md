@@ -7497,7 +7497,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
     stands as a skeleton, and a read that cannot be made says so with 새로고침, never drawn as nothing. In order:
     the stage cards, **지금 하는 일** (an ended item's **결과**), the **미결**, **목표**, **처음 한 말**, **지나온 일**
     and the workspace, with **논의** and **관리** beside them.
-  - **Stage cards** stand the stages of the newest job, two across where the column is narrow and four where it is wide:
+  - **Stage cards** stand the stages of the newest job, two across where the column is narrow; where it is wide, as many
+    across as there are cards while each keeps room for its words, the rest on further rows:
     each its name, state mark and time, 예정 for one not begun, pressed for that stage's log. After them stands the
     deployment's card while the item waits on it. A job's stages are the administrator's alone to read.
   - **지금 하는 일** is one line under the stage cards, with no title of its own: while a job goes on, the step its
@@ -7541,7 +7542,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
   - **지나온 일** carries the times the work was sent back beside its title. It stands the 병합 card, then everything
     that happened to the item as one line, the latest first: every report but the closing one (bmo-job's
     `docs/api.md`, 「Reports」), every entry of the item's 보고 (「Reviews」) and what each settled question became. Each
-    entry is headed by its kind, its stage and round, the check, who wrote it and when, over its words held to two
+    entry is headed by its kind, its stage and round, the check, who wrote it and, at its right end, the time, with the date only on another day and the whole stamp
+    in its tooltip, over its words held to two
     lines and pressed open in place; a 반려 stands in the warning colour and a 수락 in the success colour. An entry whose
     body holds no letter and no figure says as much in one line. Under the line stand the folded **Job 기록** and
     **지시**. No list of approvals stands here: the head's 상세 already names the latest 결재 and 추천.

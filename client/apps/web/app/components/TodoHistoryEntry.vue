@@ -16,7 +16,9 @@
         <span class="font-medium" :class="face.word">{{ face.title }}</span>
         <span v-for="(part, at) in face.parts" :key="at" class="min-w-0 break-words text-muted">{{ part }}</span>
       </span>
-      <span class="shrink-0 text-muted tabular-nums">{{ clockUnder(props.entry.at, dayKey(props.now)) }}</span>
+      <UTooltip :text="formatStamp(props.entry.at)">
+        <span class="shrink-0 text-muted tabular-nums">{{ clockUnder(props.entry.at, dayKey(props.now)) }}</span>
+      </UTooltip>
       <UIcon v-if="clipped" name="i-material-symbols-keyboard-arrow-down" class="mt-0.5 size-4 shrink-0 text-muted" :class="open ? 'rotate-180' : ''" aria-hidden="true" />
     </component>
 
@@ -56,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { clockUnder, dayKey } from "bmo-ui/app/domain/time";
+import { clockUnder, dayKey, formatStamp } from "bmo-ui/app/domain/time";
 import { questionCard, questionTone } from "~/domain/questions";
 import { receivedWord } from "~/domain/received-word";
 import { REPORT_KIND_LABELS, REVIEW_KIND_LABELS, reviewCheckLabel } from "~/domain/todos";

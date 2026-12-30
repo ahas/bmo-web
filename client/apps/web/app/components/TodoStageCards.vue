@@ -7,7 +7,7 @@
       <UButton size="sm" color="neutral" variant="subtle" @click="emit('reread')" :loading="props.asking">{{ $t("common.action.refresh") }}</UButton>
     </div>
 
-    <ol class="grid grid-cols-2 gap-2 @lg:auto-cols-fr @lg:grid-flow-col @lg:grid-cols-none">
+    <ol class="grid grid-cols-2 gap-2 @lg:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]">
       <template v-if="props.pending">
         <li v-for="one in 4" :key="one" class="rounded-lg border border-default px-3 py-2" aria-hidden="true">
           <USkeleton class="my-0.5 h-4 w-16" />

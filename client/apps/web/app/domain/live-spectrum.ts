@@ -18,6 +18,9 @@ const HILL_REACH_FEWEST = 8;
 const HILL_REACH_MOST = 16;
 // The share of a height that the hill holds; the point's own loudness ripples on the rest.
 const HILL_SHARE = 0.58;
+// How far a hill's flank runs down from it, and how high it starts, so that the light slopes between two groups of peaks.
+const SLOPE_REACH = 80;
+const SLOPE_SHARE = 0.75;
 // What stays of the loudest height everywhere while anything sounds.
 const FOOT_SHARE = 0.12;
 
@@ -106,26 +109,37 @@ const reaches = Array.from({ length: SPECTRUM_POINTS }, (_, point) => {
   return Math.round(Math.min(HILL_REACH_MOST, Math.max(HILL_REACH_FEWEST, points)));
 });
 
-// Each point's own height, raised onto a smooth hill over the peaks around it. The hill is the highest within reach,
-// averaged within the same reach, so it never stands under the point's own height.
+const clamped = (point: number): number => Math.min(SPECTRUM_POINTS - 1, Math.max(0, point));
+
+// The average around a point, its neighbours weighing less the further they are, down to nought past `reach`.
+function around(values: readonly number[], point: number, reach: number): number {
+  let sum = 0;
+  let weights = 0;
+
+  for (let step = -reach; step <= reach; step++) {
+    const weight = 1 + Math.cos((Math.PI * step) / (reach + 1));
+
+    sum += weight * values[clamped(point + step)]!;
+    weights += weight;
+  }
+
+  return sum / weights;
+}
+
+// The flank of the hills around a point: the highest of them, each lowered the further it is.
+const taper = Array.from({ length: SLOPE_REACH + 1 }, (_, away) => 0.5 + 0.5 * Math.cos((Math.PI * away) / SLOPE_REACH));
+const flank = (hills: readonly number[], point: number): number =>
+  Math.max(...taper.map((share, away) => share * Math.max(hills[clamped(point - away)]!, hills[clamped(point + away)]!)));
+
+// Each point's own height, raised onto a smooth hill over the peaks around it. The near hill is the highest within
+// reach, averaged within the same reach, so it never stands under the point's own height.
 function onHills(own: readonly number[]): number[] {
-  const clamped = (point: number): number => Math.min(SPECTRUM_POINTS - 1, Math.max(0, point));
   const highest = own.map((_, point) => Math.max(...own.slice(clamped(point - reaches[point]!), point + reaches[point]! + 1)));
+  const hills = own.map((_, point) => around(highest, point, reaches[point]!));
   const foot = FOOT_SHARE * Math.max(...own);
 
   return own.map((height, point) => {
-    const reach = reaches[point]!;
-    let sum = 0;
-    let weights = 0;
-
-    for (let step = -reach; step <= reach; step++) {
-      const weight = 1 + Math.cos((Math.PI * step) / (reach + 1));
-
-      sum += weight * highest[clamped(point + step)]!;
-      weights += weight;
-    }
-
-    const hill = Math.max(foot, sum / weights);
+    const hill = Math.max(foot, hills[point]!, SLOPE_SHARE * flank(hills, point));
 
     return HILL_SHARE * hill + (1 - HILL_SHARE) * height;
   });

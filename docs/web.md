@@ -4744,9 +4744,10 @@ Four bounds keep it from growing forever.
   reflection 150 ms behind it. Where less movement is asked for, both hold one still shape. The heights are read off
   each sound's latest samples with no smoothing over time (`app/domain/live-spectrum.ts`, drawn by
   `app/domain/live-light.ts`): the agent's at the moment the context says is heard, the person's from the newest. Each
-  height stands on a smooth hill over the peaks around it, and its own pitch only ripples the hill's top. The words are the person's last,
-  shown as they are heard, and the agent's line that sounds, each under their name, or, at the head's button, every
-  line of this talk; either is kept at its end unless the reader scrolled up.
+  height stands on a smooth hill over the peaks around it, whose flanks run down towards the next, and its own pitch
+  only ripples the hill's top. The words are the person's last, shown as they are heard, and the agent's line that
+  sounds, each under their name, or, at the head's button, every line of this talk; either is kept at its end unless
+  the reader scrolled up.
 - **The times** are the receiver's stages of the last answer, from the end of what was said to the first sound heard
   of it: silence, transcription, saving, delivery, memory, lookups, thinking, sending, voice, playback, the rest and their total, a stage
   it does not know left out. A press on them shrinks the view and goes to the words they were measured on.

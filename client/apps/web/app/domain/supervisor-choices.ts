@@ -19,6 +19,11 @@ export function choiceChange(now: ChoiceDraft, held: ChoiceDraft): SupervisorCho
   };
 }
 
+/** Whether a supervisor's photo may be offered to the reader: another person's own BMO's is theirs alone. */
+export function wearablePicture(name: string, user: number | null): boolean {
+  return !/^u\d+$/.test(name) || name === `u${user}`;
+}
+
 export function voiceChoices(view: SupervisorChoices | null): VoiceChoice[] {
   return view === null ? [] : [...view.voice.installed, ...view.voice.own];
 }

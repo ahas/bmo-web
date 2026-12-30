@@ -47,7 +47,7 @@
         <template v-else-if="making && draft !== null">
           <GuideSupervisorName v-if="step === 'supervisor-name'" v-model:name="draft.name" v-model:holding="pictureHeld" :registration="registration" :face="face" @pictured="pictured" />
           <GuideSupervisorModel v-else-if="step === 'supervisor-model'" v-model:provider="draft.provider" v-model:model="draft.model" :answering="guide.answering" @connect="void connectOther()" />
-          <GuideSupervisorPersona v-else v-model:persona="draft.persona" v-model:text="draft.personaText" :title="draft.personaTitle" :keep="keepDraft" @picked="takePersona" />
+          <GuideSupervisorPersona v-else v-model:persona="draft.persona" v-model:text="draft.personaText" v-model:wear="wearPicture" :picture="personaPicture" :title="draft.personaTitle" :keep="keepDraft" @picked="takePersona" />
           <GuideGreeting :draft="draft" :face="face" :ready="complete" :keep="keepDraft" />
         </template>
         <ContentSkeleton v-else-if="making" :rows="3" :label="$t('guide.status.loading')">
@@ -96,7 +96,9 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useConfirm } from "~/domain/confirm";
 import { draftComplete, filledDraft, personaChosen } from "~/domain/first-supervisor";
 import { guideOpensAgain } from "~/domain/guide";
+import { pictureReads } from "~/domain/picture-setting";
 import { roadLabel } from "~/domain/supply";
+import { appUrl } from "~/domain/urls";
 import { useVisibleShell } from "~/domain/overlay";
 
 import { REGISTRY_ROAD, guideProgress, stepBeside } from "#shared/guide";
@@ -132,6 +134,14 @@ const registration = ref<string | null>(null);
 const pictureHeld = ref(false);
 // The picture saved in this visit: the receiver answers an agent's picture only once the agent is registered.
 const picture = ref<string | null>(null);
+// The marketplace persona picked in this visit, and whether its picture is to be worn: held here alone.
+const picked = ref<PersonaPick | null>(null);
+const wearPicture = ref(false);
+const personaPicture = computed(() => {
+  const address = picked.value !== null && picked.value.item === draft.value?.personaItem ? picked.value.picture : null;
+
+  return address === null || address.startsWith("data:") ? address : appUrl(address);
+});
 const making = computed(() => step.value === "supervisor-name" || step.value === "supervisor-model" || step.value === "supervisor-persona");
 const complete = computed(() => guide.value !== null && draftComplete(draft.value, guide.value.answering));
 const face = computed(() => ({ alt: draft.value?.name.trim() ?? "", ...(picture.value === null ? {} : { src: picture.value }) }));
@@ -168,8 +178,10 @@ async function keepDraft(): Promise<boolean> {
   return await change(draftBody());
 }
 
-function takePersona(picked: PersonaPick): void {
-  if (draft.value !== null) draft.value = { ...draft.value, persona: "marketplace", personaItem: picked.item, personaTitle: picked.title };
+function takePersona(taken: PersonaPick): void {
+  picked.value = taken;
+  wearPicture.value = false;
+  if (draft.value !== null) draft.value = { ...draft.value, persona: "marketplace", personaItem: taken.item, personaTitle: taken.title };
 }
 
 async function connectOther(): Promise<void> {
@@ -181,13 +193,27 @@ async function make(): Promise<void> {
 
   busy.value = true;
   failure.value = "";
+  const worn = wearPicture.value && draft.value?.persona === "marketplace" && personaPicture.value !== null ? draft.value.personaItem : null;
+  const name = registration.value;
+
   try {
     stood(await $fetch<GuideView>("/api/me/guide/supervisor", { method: "POST" }));
+    if (worn !== null && name !== null) await wearPersonaPicture(name, worn);
     await guideOpensAgain();
   } catch (error) {
     failure.value = failureText(error, t("guide.error.failed"));
   } finally {
     busy.value = false;
+  }
+}
+
+// The supervisor is registered by now, so a picture that cannot be set is said and the guide goes on.
+async function wearPersonaPicture(name: string, item: string): Promise<void> {
+  try {
+    await $fetch(`/api/supervisors/${encodeURIComponent(name)}/persona-picture`, { method: "PUT", body: { item } });
+    await refreshNuxtData(pictureReads("agent"));
+  } catch (error) {
+    failure.value = failureText(error, t("guide.error.picture_failed"));
   }
 }
 

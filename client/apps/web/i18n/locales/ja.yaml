@@ -2738,6 +2738,7 @@ guide:
     supervisor_missing: "スーパーバイザーがまだありません。作成すると、ルーム、メッセンジャー、予約した作業が動きます。"
     supervisor_preparing: "管理者がスーパーバイザーを準備しています。"
   error:
+    picture_failed: "監督者は作成しましたが、プロフィール写真は変更できませんでした。"
     draft_incomplete: "先に名前とモデルを選んでください。"
     greeting_closed: "現在このモデルに接続できるログインがありません。プロバイダーを接続してからもう一度お試しください。"
     greeting_unanswered: "モデルから挨拶の回答がありませんでした。もう一度試すか、別のモデルを選んでください。"
@@ -5222,6 +5223,7 @@ personal_voices:
 
 supervisor_choices:
   label:
+    wear_picture: "このペルソナの画像をプロフィール写真に使う"
     section: "ペルソナと声"
     persona: "ペルソナ"
     voice: "声"

@@ -1,4 +1,4 @@
-import { localized } from "~/domain/app-catalogue";
+import { localized, itemIcon, pictureAt } from "~/domain/app-catalogue";
 
 import { DRAFT_MOST } from "#shared/guide";
 
@@ -64,6 +64,8 @@ export function heldKinds(plugin: CataloguePublicPlugin): { kind: keyof Catalogu
 export interface PersonaPick {
   item: string;
   title: string;
+  // The address its plugin's icon is drawn from, none where it has no picture.
+  picture: string | null;
 }
 
 /** The repositories the reader has installed, as `repositoryKey` spells them. */
@@ -76,13 +78,22 @@ export function installedCopy(apps: readonly CatalogueApp[], repository: string)
   return apps.find((app) => app.installed !== null && app.origin !== null && repositoryKey(app.origin.repository) === repositoryKey(repository));
 }
 
+// A plugin's own picture: its SVG icon inline, else its PNG or JPEG's address.
+function iconAddress(app: CatalogueApp): string | null {
+  const { svg, picture } = itemIcon(app, pictureAt(app.id));
+
+  return svg === null ? (picture?.address ?? null) : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 /** The personas of the version installed, which may be older than the newest. */
 export function installedPersonas(app: CatalogueApp, locale: string): PersonaPick[] {
   const held = app.versions.find((one) => one.version === app.installed?.version);
 
+  const picture = iconAddress(app);
+
   return (held?.parts ?? []).flatMap((part) =>
     part.kind !== "persona" || part.piece === null
       ? []
-      : [{ item: part.piece, title: (localized(part.titles, locale, app.language).text || part.name).slice(0, DRAFT_MOST.personaTitle) }]
+      : [{ item: part.piece, title: (localized(part.titles, locale, app.language).text || part.name).slice(0, DRAFT_MOST.personaTitle), picture }]
   );
 }

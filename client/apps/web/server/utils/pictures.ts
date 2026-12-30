@@ -69,6 +69,14 @@ export async function setPicture(event: H3Event): Promise<unknown> {
   return await receiverRoute(addressOf(kind, subject, acting(signed)), { method: "PUT", body: form, headers: ownerHeaders(signed) }, { passStatus: PASSED, codes: CODES });
 }
 
+/** A picture the console drew itself set as an agent's, the receiver judging who may. */
+export async function setAgentPicture(signed: SignedIn, agent: string, picture: { bytes: Uint8Array; type: string }): Promise<void> {
+  const form = new FormData();
+
+  form.set("picture", new Blob([new Uint8Array(picture.bytes)], { type: picture.type }), "picture.png");
+  await receiverRoute(addressOf("agent", agent, acting(signed)), { method: "PUT", body: form, headers: ownerHeaders(signed) }, { passStatus: PASSED, codes: CODES });
+}
+
 /** The console's picture of a subject dropped, so the provider's stands again. */
 export async function dropPicture(event: H3Event): Promise<unknown> {
   const signed = await signedInUser(event);

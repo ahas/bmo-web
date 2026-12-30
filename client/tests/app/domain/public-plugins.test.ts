@@ -35,8 +35,8 @@ const app = (installed: string | null): CatalogueApp =>
 
 test("the personas offered are those of the version installed, not of the newest", () => {
   expect(installedPersonas(app("1"), "en")).toEqual([
-    { item: "voices/persona/calm", title: "calm" },
-    { item: "voices/persona/bright", title: "bright" }
+    { item: "voices/persona/calm", title: "calm", picture: null },
+    { item: "voices/persona/bright", title: "bright", picture: null }
   ]);
   expect(installedPersonas(app(null), "en")).toEqual([]);
 });

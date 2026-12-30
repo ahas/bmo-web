@@ -2728,6 +2728,7 @@ guide:
     supervisor_missing: "There is no supervisor yet. Rooms, messengers and scheduled work start once you create one."
     supervisor_preparing: "Your administrator is getting the supervisor ready."
   error:
+    picture_failed: "The supervisor was made, but its profile photo could not be set."
     draft_incomplete: "Choose a name and a model first."
     greeting_closed: "No login can reach this model right now. Connect a provider and try again."
     greeting_unanswered: "The model did not answer with a greeting. Try again or choose another model."
@@ -5204,6 +5205,7 @@ personal_voices:
 
 supervisor_choices:
   label:
+    wear_picture: "Use this persona's picture as the profile photo"
     section: "Persona and voice"
     persona: "Persona"
     voice: "Voice"

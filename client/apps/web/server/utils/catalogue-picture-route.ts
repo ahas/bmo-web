@@ -9,7 +9,7 @@ import { fail } from "./fail";
 import type { H3Event } from "h3";
 
 // What a picture is answered with beside its type: opened by its own address, an SVG runs nothing.
-const PICTURE_HEADERS = {
+export const PICTURE_HEADERS = {
   "x-content-type-options": "nosniff",
   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
   "cache-control": "private, max-age=31536000, immutable"

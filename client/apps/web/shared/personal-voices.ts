@@ -59,6 +59,8 @@ export interface PersonalPersonas {
 export interface PersonaChoice {
   item: string;
   title: VoiceTitle;
+  // Whether its plugin has a picture to read.
+  picture?: boolean;
 }
 
 export interface VoiceChoice {

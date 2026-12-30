@@ -12,6 +12,8 @@
       <UFormField :label="$t('supervisor_choices.label.persona')">
         <ChoiceSelect v-model="draft.persona" :items="personaItems" value-key="value" class="w-full" :disabled="busy" />
       </UFormField>
+      <PersonaPictureSwitch v-if="offered !== null" v-model="wear" :src="offered" :disabled="busy" />
+      <p v-if="pictureRefusal !== ''" role="alert" class="break-words text-sm text-error">{{ pictureRefusal }}</p>
       <!-- A persona is installed into the reader's own account, so only their own supervisor can take one here. -->
       <template v-if="props.owned">
         <UButton color="neutral" variant="outline" size="sm" class="-mt-2 self-end" icon="i-material-symbols-travel-explore" :label="$t('persona_picker.action.browse')" :disabled="busy" @click="picking = true" />
@@ -48,8 +50,10 @@ import { useFormPart, useOpenedWith } from "bmo-ui/app/domain/form-save";
 
 import { previewText } from "~/domain/app-catalogue";
 import { refusalOf } from "~/domain/axes";
+import { pictureReads } from "~/domain/picture-setting";
 import { useSamplePlayer } from "~/domain/sample-player";
-import { choiceChange, choiceDraft, voiceChoices } from "~/domain/supervisor-choices";
+import { choiceChange, choiceDraft, voiceChoices, wearablePicture } from "~/domain/supervisor-choices";
+import { appUrl } from "~/domain/urls";
 
 import { engineVoiceName } from "#shared/personal-voices";
 
@@ -75,6 +79,10 @@ const reading = ref(false);
 const busy = ref(false);
 const refusal = ref("");
 const picking = ref(false);
+// Whether the newly picked persona's picture is to be worn: off at each pick.
+const wear = ref(false);
+const pictureRefusal = ref("");
+const { user } = useUserSession();
 const player = useSamplePlayer((reason) => (refusal.value = reason));
 
 const address = computed(() => `/api/supervisors/${encodeURIComponent(props.name)}/choices`);
@@ -100,6 +108,35 @@ const voiceItems = computed(() => {
 
   return [[{ value: "", label: original }], ...group("supervisor_choices.label.installed", voice.installed), ...group("supervisor_choices.label.own", voice.own)];
 });
+
+// The address of the newly picked persona's picture, where it has one and the photo is the reader's to set.
+const offered = computed(() => {
+  const item = draft.value?.persona ?? "";
+
+  if (view.value === null || item === "" || item === (view.value.persona.chosen ?? "")) return null;
+  if (!wearablePicture(props.name, user.value?.id ?? null) || view.value.persona.installed.find((one) => one.item === item)?.picture !== true) return null;
+
+  return appUrl(`${picture.value}?item=${encodeURIComponent(item)}`);
+});
+const picture = computed(() => `/api/supervisors/${encodeURIComponent(props.name)}/persona-picture`);
+
+watch(
+  () => draft.value?.persona,
+  () => {
+    wear.value = false;
+    pictureRefusal.value = "";
+  }
+);
+
+// The persona is saved by now, so a picture that cannot be set is said and leaves it saved.
+async function wearPicture(item: string): Promise<void> {
+  try {
+    await $fetch(picture.value, { method: "PUT", body: { item } });
+    await refreshNuxtData(pictureReads("own-bmo"));
+  } catch (error) {
+    pictureRefusal.value = refusalOf(t, error).text;
+  }
+}
 
 const chosen = computed(() => voiceChoices(view.value).find((one) => one.item === draft.value?.voice) ?? null);
 // The voice chosen in the field, where the reader can hear it.
@@ -145,17 +182,25 @@ async function take(picked: PersonaPick): Promise<void> {
 async function save(): Promise<boolean> {
   if (view.value === null || draft.value === null) return true;
 
+  pictureRefusal.value = "";
   const change = choiceChange(draft.value, choiceDraft(view.value));
 
   if (Object.keys(change).length === 0) return true;
 
   busy.value = true;
   refusal.value = "";
+  const worn = wear.value && offered.value !== null ? (change.persona ?? null) : null;
 
   try {
     hold(await $fetch<SupervisorChoices>(address.value, { method: "PUT", body: change }));
+    if (worn !== null) await wearPicture(worn);
 
-    return true;
+    if (pictureRefusal.value === "") return true;
+
+    // A photo that could not be set keeps the dialog open over its words, the persona saved and nothing left to discard.
+    await changes.take();
+
+    return false;
   } catch (error) {
     refusal.value = refusalOf(t, error).text;
 
@@ -171,10 +216,11 @@ useFormPart({
   discard: () => {
     draft.value = view.value === null ? null : choiceDraft(view.value);
     refusal.value = "";
+    pictureRefusal.value = "";
   }
 });
 
-defineExpose({ refused: computed(() => refusal.value !== "") });
+defineExpose({ refused: computed(() => refusal.value !== "" || pictureRefusal.value !== "") });
 
 onMounted(() => void read());
 </script>

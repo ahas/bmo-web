@@ -1781,6 +1781,11 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
   face beside its lines, on a chat service's road and on the record road alike, where its words stand under no
   number of their own. A notice the receiver says in a room's voice wears the face of the agent the room answers as. Where a chat agent stands as a mark instead, it is the mark the agency answers for its kind,
   as every other agent's is (「Fonts」).
+- **A persona's picture is worn only where asked.** Choosing a persona whose plugin has a picture, in a supervisor's
+  settings or in the start guide, shows a switch beside it, off at each pick; turned on, the console draws the
+  picture as a square PNG and sets it as that supervisor's photo (`PUT /api/supervisors/{name}/persona-picture`):
+  the reader's own BMO's in its BMO profile, another supervisor's on the receiver, which judges who may, and another
+  person's BMO's never. The photo is a copy, so taking the persona off leaves it standing.
 - **A picture is set in the console as readily as a provider hands one in.** A picture is the receiver's to keep,
   filled by a chat service handing a person's or a room's photo in and by the console setting one (the receiver's
   `PUT /avatars/{kind}/{subject}`, its `docs/api.md`); the newer of the two stands, and an agent's picture is the

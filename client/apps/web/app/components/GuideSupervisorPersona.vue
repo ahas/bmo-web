@@ -10,6 +10,7 @@
       <span class="min-w-0 flex-1 basis-40 break-words font-medium text-highlighted">{{ props.title }}</span>
       <UButton color="neutral" variant="outline" size="sm" :label="$t('persona_picker.action.other')" @click="picking = true" />
     </div>
+    <PersonaPictureSwitch v-if="persona === 'marketplace' && props.picture !== null" v-model="wear" :src="props.picture" />
     <PersonaPicker v-model:open="picking" install-path="/api/me/guide/persona" :before="keptForInstall" @picked="(picked: PersonaPick) => emit('picked', picked)" />
   </div>
 </template>
@@ -23,7 +24,10 @@ const props = defineProps<{
   title: string;
   // Keeps the choices, whose model an install is reviewed on; false where they were not kept.
   keep: () => Promise<boolean>;
+  // The picture of the persona picked in this visit, where it has one.
+  picture: string | null;
 }>();
+const wear = defineModel<boolean>("wear", { required: true });
 const persona = defineModel<GuidePersonaKind>("persona", { required: true });
 const text = defineModel<string>("text", { required: true });
 const emit = defineEmits<{ picked: [persona: PersonaPick] }>();

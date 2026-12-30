@@ -447,7 +447,7 @@ async function replyQuoteOf(
 async function messagesOf(chatId: number, received: readonly ReceivedMessage[]): Promise<ArchivedMessage[]> {
   const agents = new Map(received.map((message) => [message.messageId, agentOf(message) !== undefined]));
   // What each agent is called, as the agency holds it, so an agent's row stands under its label for every reader; in a
-  // person's own BMO's private room that agent's rows stand under the name the room stands under (docs/web.md, 「An
+  // agent's private room that agent's rows stand under the name the room stands under (docs/web.md, 「An
   // agent's private room stands as its agent」). Who each reactor is, named by the receiver, so a reactor with no words
   // on the page is named all the same.
   const roomNamesAsked = memberNames(chatId);

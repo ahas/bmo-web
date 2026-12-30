@@ -375,6 +375,9 @@ const receiver = standIn("RECEIVER", (one) => {
   // A person's own BMO's private room, one line its agent said in it.
   if (path === "/rooms/-24/answerers") return answer({ default: "", voice: "", items: [{ agentName: "u7", defaultAnswerer: false }], more: false });
   if (path === "/rooms/-24/messages") return answer({ items: [message(31, { room: -24, senderId: null, senderName: "Person B Dear", agentName: "u7", text: "an answer" })], more: false });
+  // The private room of a supervisor a person holds beside their own BMO.
+  if (path === "/rooms/-43/answerers") return answer({ default: "", voice: "", items: [], more: false });
+  if (path === "/rooms/-43/messages") return answer({ items: [message(32, { room: -43, senderId: null, senderName: "Person B Dear", agentName: "agent-c", text: "an answer" })], more: false });
   // One room's own read, as the list holds it.
   const listedRoom = rooms.find((one) => path === `/rooms/${String(one.id)}`);
   if (listedRoom !== undefined) return answer(listedRoom);
@@ -410,6 +413,9 @@ const agency = standIn("AGENCY", (one) => {
       items: [
         { name: "agent-a", label: "Agent A" },
         { name: "agent-b", label: null },
+        { name: "agent-c", label: "Agent C", ownerAccount: 7 },
+        { name: "agent-d", label: "Agent D", ownerAccount: 11 },
+        { name: "agent-e", label: "Agent E", ownerAccount: 12 },
         { name: "u7", label: "Person B Dear", ownerAccount: 7 },
         { name: "u8", label: "Person C BMO", ownerAccount: 8 },
         { name: "u10", label: "Person D BMO", ownerAccount: 10 }
@@ -444,6 +450,8 @@ const accounts = standIn("WEB_SERVER", (one) => {
   // The BMO profiles standing for two people: one named by their company, one the deployment's own.
   if (one.path === "/users/7/agent") return answer(profileNamed({ from: "company", name: "Dear" }));
   if (one.path === "/users/8/agent") return answer(profileNamed({ from: "deployment" }));
+  if (one.path === "/users/11/agent") return answer(profileNamed({ from: "company", name: "Mild" }));
+  if (one.path === "/users/12/agent") return answer(profileNamed({ from: "deployment" }));
   if (one.path === "/users/10/agent") return answer(profileNamed({ from: "company", name: "Kind" }));
 
   return answer({ code: "unknown-code", error: "the pack holds no line" }, 404);
@@ -574,6 +582,25 @@ describe("the rooms", () => {
       rooms.splice(rooms.length - own.length, own.length);
     }
   });
+
+  test("a supervisor a person holds beside their own BMO stands under its own label, the default answerer or not", async () => {
+    const other = room(-43, { title: "Person B", lastMessageAt: 8_000, supervisors: ["agent-c"], privateOf: 7 });
+
+    rooms.push(other);
+
+    try {
+      for (const named of ["", "agent-c"]) {
+        answering = named;
+
+        expect((await listRooms()).find((one) => one.chatId === -43)).toMatchObject({ title: "Agent C", agent: "agent-c" });
+        expect(await roomTitleOf(-43)).toBe("Agent C");
+        expect((await readMessagePage(-43, null, 50)).messages.map((one) => one.speakerLabel)).toEqual(["Agent C"]);
+      }
+    } finally {
+      answering = "";
+      rooms.splice(rooms.indexOf(other), 1);
+    }
+  });
 });
 
 describe("a private room naming no supervisor", () => {
@@ -589,6 +616,26 @@ describe("a private room naming no supervisor", () => {
     } finally {
       answering = "";
       rooms.splice(rooms.indexOf(own), 1);
+    }
+  });
+
+  test("stands as the own BMO of an account with no `u<account>`: under its profile's name, or its label where that names none", async () => {
+    try {
+      for (const [account, agent, title] of [[11, "agent-d", "Mild"], [12, "agent-e", "Agent E"]] as const) {
+        const own = room(-44, { title: "Person E", lastMessageAt: 4_000, listened: true, privateOf: account });
+
+        rooms.push(own);
+        answering = agent;
+
+        try {
+          expect((await listRooms()).find((one) => one.chatId === -44)).toMatchObject({ title, agent });
+          expect(await roomTitleOf(-44)).toBe(title);
+        } finally {
+          rooms.splice(rooms.indexOf(own), 1);
+        }
+      }
+    } finally {
+      answering = "";
     }
   });
 });

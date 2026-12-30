@@ -872,9 +872,11 @@ The contract's text is bmo-app-sdk's `docs/attach.md`; this service keeps what i
 - **Every account's own BMO stands under a profile:** the name it is called, the names that call it in a room, its
   and its picture; its persona is its supervisor's own, set on the supervisor's pieces on the agency and on no profile
   here. The account's own BMO is the supervisor the account owns (「Whose BMO a supervisor is」) that it was given as
-  it was made ready, named `u<user>`, the one a person calls 내 BMO. Any other supervisor the account owns — one added
-  under it by its own name — keeps the name, the call names and the picture it stands with, as the owner's own BMO and
-  the supervisor that answers rooms naming none do.
+  it was made ready, named `u<user>`, the one a person calls 내 BMO; an account holding no `u<user>` has as its own the
+  default answerer where it owns it, and otherwise none. The profile is applied to `u<user>` alone: every other
+  supervisor, the default answerer among them, keeps the name, the call names and the picture it stands with, though the
+  console names the private room of an account's own BMO by the profile's name (`docs/web.md`, 「An agent's private
+  room stands as its agent」).
 - **The service is where the profile is decided.** It keeps a company's default, each person's own choice and who
   may make one, and answers the profile that stands for a person. The agency keeps the supervisor's label and call
   names, and the receiver its picture, as the console applies them from this answer (`docs/web.md`,

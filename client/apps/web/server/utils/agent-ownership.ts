@@ -39,6 +39,14 @@ export function supervisorOwner(row: object): SupervisorOwner {
   return account === null ? null : { of: "account", id: account };
 }
 
+/** The supervisor that is an account's own BMO: of those filed under it, `u<account>`, else the default answerer; none
+ * where it holds neither, however many others it holds (docs/accounts.md, 「A person's BMO profile」). */
+export function ownBmoAmong<Row extends { name: string }>(rows: readonly Row[], account: number, answerer: string | null): Row | null {
+  const held = rows.filter((row) => filedAccount(row) === account);
+
+  return held.find((row) => row.name === `u${account}`) ?? held.find((row) => row.name === answerer) ?? null;
+}
+
 /** Whose a role agent or a repository is: the account it is filed under's, else the unit's, else nobody's. */
 export function rowOwner(row: object): Owner {
   const account = supervisorOwner(row);

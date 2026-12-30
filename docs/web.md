@@ -1763,11 +1763,11 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
 - **An agent's private room stands as its agent.** A room the receiver names someone's private room (its
   `privateOf`), the owner's as anyone's, is named and drawn by the agent that answers it wherever a room
   stands: the sidebar and its search, the room list, the home screen, the agents' lists, a notification, the room's
-  bar and 대화방 정보's head. Its name is the one the agent answers to in the room: for the agent the room's own account
-  holds, the name that account's BMO profile stands with (`docs/accounts.md`, 「A person's BMO profile」), the pack's
-  word for a BMO where the profile names none, and for an agent that account holds not, its label; never a label made
-  with the person's name. In a person's own
-  BMO's room that agent's own rows stand under the same name. A private room is answered by the supervisor it names,
+  bar and 대화방 정보's head. Its name is the one the agent answers to in the room: for the room account's own BMO
+  (`docs/accounts.md`, 「A person's BMO profile」), the name that account's BMO profile stands with; for every other
+  agent, one the account holds among them, its label. Where the profile names none or cannot be read, `u<user>` stands
+  under the pack's word for a BMO, never a label made with the person's name, and the default answerer under its label.
+  In an agent's private room that agent's own rows stand under the same name. A private room is answered by the supervisor it names,
   the one its account holds first, and one naming none by the receiver's default answerer, else the chat agent the
   settings name, as the receiver answers every room naming none. Its picture is the one set for the room in the
   console where one stands, else the face that agent wears everywhere (above), its name's letter on the agent's own

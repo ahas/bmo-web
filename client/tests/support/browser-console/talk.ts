@@ -16,7 +16,19 @@ let cancelled = false;
 // Each talk opened in the room takes a new id, since an ended one's sockets may stand a while yet.
 let opened = 100;
 
-const groupTalk = (talkId = TALK) => ({
+interface Seat {
+  seat: number;
+  name: string;
+  muted: boolean;
+  mine: boolean;
+  supervisor?: boolean;
+  agentName?: string | null;
+  guest?: boolean;
+  deafened?: boolean;
+  out?: boolean;
+}
+
+const groupTalk = (talkId = TALK): { talkId: number; seats: Seat[] } => ({
   talkId,
   seats: [
     { seat: 1, name: "tester", supervisor: false, muted: false, mine: false },

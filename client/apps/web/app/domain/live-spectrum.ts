@@ -24,6 +24,10 @@ const SLOPE_SHARE = 0.75;
 // What stays of the loudest height everywhere while anything sounds.
 const FOOT_SHARE = 0.12;
 
+// A voice falls off towards its high pitches: what each octave above this pitch is raised by.
+const TILT_FROM_HZ = 1000;
+const TILT_DB_PER_OCTAVE = 4;
+
 // The decibels spread from no height to the full one.
 interface Range {
   floor: number;
@@ -31,8 +35,9 @@ interface Range {
 }
 
 const AGENT_RANGE: Range = { floor: -65, ceiling: -25 };
-// A microphone's sound is quieter, as no gain is applied to it.
-const MIC_RANGE: Range = { floor: -75, ceiling: -35 };
+// A microphone's sound is quieter, as no gain is applied to it. Nor is its noise suppressed, so the floor stands over a
+// room's steady noise.
+const MIC_RANGE: Range = { floor: -65, ceiling: -35 };
 
 /** What tells the time of a sound context's output. */
 export type HeardContext = Pick<AudioContext, "currentTime" | "baseLatency" | "outputLatency" | "getOutputTimestamp">;
@@ -102,6 +107,11 @@ const hertz = (pitch: number): number => 700 * (Math.exp(pitch / 1127) - 1);
 
 const LOWEST_PITCH = mel(LOWEST_HZ);
 const PITCH_STEP = (mel(HIGHEST_HZ) - LOWEST_PITCH) / (SPECTRUM_POINTS - 1);
+const tilts = Array.from({ length: SPECTRUM_POINTS }, (_, point) => {
+  const octaves = Math.log2(hertz(LOWEST_PITCH + PITCH_STEP * point) / TILT_FROM_HZ);
+
+  return TILT_DB_PER_OCTAVE * Math.max(0, octaves);
+});
 const reaches = Array.from({ length: SPECTRUM_POINTS }, (_, point) => {
   const pitch = LOWEST_PITCH + PITCH_STEP * point;
   const points = HILL_REACH_HZ / (hertz(pitch + PITCH_STEP) - hertz(pitch));
@@ -126,20 +136,29 @@ function around(values: readonly number[], point: number, reach: number): number
   return sum / weights;
 }
 
-// The flank of the hills around a point: the highest of them, each lowered the further it is.
-const taper = Array.from({ length: SLOPE_REACH + 1 }, (_, away) => 0.5 + 0.5 * Math.cos((Math.PI * away) / SLOPE_REACH));
-const flank = (hills: readonly number[], point: number): number =>
-  Math.max(...taper.map((share, away) => share * Math.max(hills[clamped(point - away)]!, hills[clamped(point + away)]!)));
+const taper = Float32Array.from({ length: SLOPE_REACH + 1 }, (_, away) => 0.5 + 0.5 * Math.cos((Math.PI * away) / SLOPE_REACH));
+
+// The highest of `values` within `reach` of a point, each counted by what `share` gives for its distance.
+function highestAround(values: readonly number[], point: number, reach: number, share?: Float32Array): number {
+  let highest = 0;
+
+  for (let at = Math.max(0, point - reach); at <= Math.min(SPECTRUM_POINTS - 1, point + reach); at++) {
+    highest = Math.max(highest, values[at]! * (share?.[Math.abs(at - point)] ?? 1));
+  }
+
+  return highest;
+}
 
 // Each point's own height, raised onto a smooth hill over the peaks around it. The near hill is the highest within
-// reach, averaged within the same reach, so it never stands under the point's own height.
+// reach, averaged within the same reach, so it never stands under the point's own height; the hills' flanks run down
+// from it.
 function onHills(own: readonly number[]): number[] {
-  const highest = own.map((_, point) => Math.max(...own.slice(clamped(point - reaches[point]!), point + reaches[point]! + 1)));
+  const highest = own.map((_, point) => highestAround(own, point, reaches[point]!));
   const hills = own.map((_, point) => around(highest, point, reaches[point]!));
   const foot = FOOT_SHARE * Math.max(...own);
 
   return own.map((height, point) => {
-    const hill = Math.max(foot, hills[point]!, SLOPE_SHARE * flank(hills, point));
+    const hill = Math.max(foot, hills[point]!, SLOPE_SHARE * highestAround(hills, point, SLOPE_REACH, taper));
 
     return HILL_SHARE * hill + (1 - HILL_SHARE) * height;
   });
@@ -171,7 +190,7 @@ function heightsAt(from: number, length: number, rate: number, { floor, ceiling 
 
     for (let bin = Math.ceil(low); bin <= high; bin++) loudest = Math.max(loudest, loudness[bin]!);
 
-    return Math.min(1, Math.max(0, (20 * Math.log10(loudest) - floor) / (ceiling - floor)));
+    return Math.min(1, Math.max(0, (20 * Math.log10(loudest) + tilts[point]! - floor) / (ceiling - floor)));
   });
 
   return onHills(own);

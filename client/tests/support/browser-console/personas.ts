@@ -3,22 +3,22 @@
 
 import type { UnitAnswer } from "./state";
 
-const titled = (ko: string, en: string, ja: string, zh: string) => ({ ko, en, ja, "zh-CN": zh });
+const titled = (text: string) => ({ en: text });
 
 const PLUGINS: Record<string, { title: Record<string, string>; personas: Record<string, Record<string, string>> }> = {
   "owner/calm-voice": {
-    title: titled("차분한 상담가", "Calm counsellor", "落ち着いた相談役", "沉稳顾问"),
-    personas: { calm: titled("차분한 상담가", "Calm counsellor", "落ち着いた相談役", "沉稳顾问") }
+    title: titled("Calm counsellor"),
+    personas: { calm: titled("Calm counsellor") }
   },
   "owner/pair-of-personas-with-a-very-long-repository-name-to-wrap": {
-    title: titled("성격이 둘인 페르소나 모음: 다정한 조력자와 꼼꼼한 검토자", "Two personas: a warm helper and a meticulous reviewer of everything", "二人のペルソナ：優しい助手と几帳面な確認役", "两个人设：温暖的帮手与一丝不苟的审阅者"),
+    title: titled("Two personas: a warm helper and a meticulous reviewer of everything"),
     personas: {
-      warm: titled("언제나 다정하게 이야기를 끝까지 들어 주는 조력자", "A warm helper who always listens to the very end", "いつも最後まで話を聞いてくれる優しい助手", "总是耐心听完的温暖帮手"),
-      exact: titled("꼼꼼한 검토자", "Meticulous reviewer", "几帳面な確認役", "严谨的审阅者")
+      warm: titled("A warm helper who always listens to the very end"),
+      exact: titled("Meticulous reviewer")
     }
   },
-  "owner/held": { title: titled("이미 설치한 페르소나", "Installed persona", "導入済みペルソナ", "已安装的人设"), personas: { held: titled("이미 설치한 페르소나", "Installed persona", "導入済みペルソナ", "已安装的人设") } },
-  "owner/refused": { title: titled("검토에 걸리는 페르소나", "Refused persona", "確認で断られるペルソナ", "审查被拒的人设"), personas: { bad: titled("거절", "Refused", "拒否", "拒绝") } }
+  "owner/held": { title: titled("Installed persona"), personas: { held: titled("Installed persona") } },
+  "owner/refused": { title: titled("Refused persona"), personas: { bad: titled("Refused") } }
 };
 
 const installed = new Set(["owner/held"]);
@@ -54,7 +54,7 @@ export const answerPersonas: UnitAnswer = async (path, request) => {
     if (new URL(request.url).searchParams.get("q") === "fail") return Response.json({ code: "unreachable", error: "no list" }, { status: 502 });
 
     const items = Object.entries(PLUGINS).map(([repository, one], at) => ({
-      repository, commit: "c".repeat(40), name: keyOf(repository), kind: "persona", titles: one.title, descriptions: titled("대화 방식과 성격을 바꿉니다.", "Changes how it talks and behaves.", "話し方と性格を変えます。", "改变说话方式和性格。"),
+      repository, commit: "c".repeat(40), name: keyOf(repository), kind: "persona", titles: one.title, descriptions: titled("Changes how it talks and behaves."),
       language: "ko", category: null, developer: null, iconName: null, kinds: { persona: Object.keys(one.personas).length }, stars: 40 - at, updatedAt: "2026-12-01T00:00:00Z", adult: false, source: "list"
     }));
 

@@ -1768,7 +1768,6 @@ todo:
     say_to_bmo: 消息
     search: 搜索
   status:
-    no_workspace: "尚无分支"
     workspace_landed: "已合并"
     workspace_open: "未提交"
     workspace_server_no_address: "运行中 · 无地址"

@@ -139,6 +139,15 @@ export function questionsOfTodo(
   return questions.filter((question) => question.todoId === todoId).map((question) => questionCard(t, question, now));
 }
 
+// The colours a question's card wears: still waiting, his own answer, or the recommendation its time ran out on.
+export function questionTone(card: QuestionCard): string {
+  if (card.state === "open") {
+    return "border-warning/40 bg-warning/5 text-warning";
+  }
+
+  return card.state === "owner" ? "border-primary/30 bg-primary/5 text-primary" : "border-default text-muted";
+}
+
 // What the panel's head says when a job is waiting on him, or null when none is. It stands
 // beside the queue's own count, and it is what a folded panel shows too.
 export function questionSummary(t: Translate, questions: JobQuestion[], now: number = toUnixSeconds(Date.now())): string | null {

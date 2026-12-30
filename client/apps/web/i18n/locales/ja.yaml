@@ -1768,7 +1768,6 @@ todo:
     say_to_bmo: メッセージ
     search: 検索
   status:
-    no_workspace: "まだブランチなし"
     workspace_landed: "マージ済み"
     workspace_open: "未コミット"
     workspace_server_no_address: "実行中 · アドレスなし"

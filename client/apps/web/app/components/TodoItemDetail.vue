@@ -326,7 +326,18 @@
                     <StageStepper v-if="plannedStages.length > 0" class="mt-2" :stages="plannedStages" :label="$t('todo.title.coworkers')" />
                   </section>
 
-                  <TodoJobRecord :jobs="itemJobs" :now="now" :reading="runsReading" @open="(job: ItemJob, stage?: number) => emit('job-log', job, stage)" @reread="void readRuns()" />
+                  <TodoJobRecord
+                    :key="opened ?? 0"
+                    :jobs="itemJobs"
+                    :now="now"
+                    :reading="runsReading"
+                    :stages="jobStages"
+                    :stages-pending="stagesPending"
+                    :stages-failed="stagesFailed"
+                    :stages-read-at="stagesReadAt"
+                    @open="(job: ItemJob, stage?: number) => emit('job-log', job, stage)"
+                    @reread="rereadJobs"
+                  />
 
                   <TodoWorkspace :item-id="openedItem.id" :title="openedItem.title" :standing="workspaceStanding" @changed="void readRuns()" />
 
@@ -419,7 +430,10 @@
                   <UButton size="sm" color="neutral" variant="subtle" :loading="itemReading" @click="void loadItem(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
                 </div>
 
-                <TodoInstruction v-else :item="openedItem" />
+                <template v-else>
+                  <TodoInstruction :item="openedItem" show="asked" />
+                  <TodoInstruction :item="openedItem" show="goal" />
+                </template>
 
                 <!-- Words added to an item that already stands. What he thinks of an hour into
                      the work is said here. The chat agent is the one that judges it and rewrites the item's own
@@ -518,82 +532,17 @@
                 </div>
               </section>
 
-              <template v-else-if="shownLeft === 'order'">
-                <ContentSkeleton v-if="!itemTextsReady && !itemFailed" :rows="1" listClass="flex flex-col gap-2">
-                  <div class="rounded-md border border-default p-3">
-                    <SkeletonLine width="w-24" />
-                    <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
-                  </div>
-                </ContentSkeleton>
-
-                <div v-else-if="itemFailed" class="flex flex-wrap items-center justify-between gap-2">
-                  <p class="text-sm text-error">{{ $t("todo.error.item_read_failed", { id: openedItem.id }) }}</p>
-                  <UButton size="sm" color="neutral" variant="subtle" :loading="itemReading" @click="void loadItem(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
-                </div>
-
-                <!-- The item's brief: the one text of a row raised before an item's own words were three, the chat
-                     agent's organized instruction, written once in the original a job reads and standing in that
-                     original with its translation a press away. A row raised after carries no brief and stands no
-                     block for one: its goal is read on the request's own words. -->
-                <div v-else-if="openedItem.instruction.trim() !== ''" class="flex flex-col gap-4 rounded-lg border border-default p-3">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-sm font-medium text-muted">{{ $t("todo.title.brief") }}</p>
-                  </div>
-
-                  <TranslatedText :text="openedItem.instruction" />
-                </div>
-
-                <!-- What the work itself was told: every job that carried the item, newest first, each standing the
-                     words it was started on — the same reading the work view's work order stands, with the English
-                     its worker was handed where that says something else — and under them the sentence its plan wrote
-                     for each of its stages (docs/web.md, the TODO modal's section). The words are read off the job
-                     service and the agency the first time the tab is opened; a read that cannot be made says so with
-                     the press that asks for it again, and is never shown as no instruction. -->
-                <div class="flex flex-col gap-4 rounded-lg border border-default p-3">
-                  <p class="text-sm font-medium text-muted">{{ $t("todo.title.job_instructions") }}</p>
-
-                  <ContentSkeleton
-                    v-if="orderReading && orderRead === null"
-                    :rows="1"
-                    listClass="flex flex-col gap-2"
-                    :label="$t('todo.status.order_loading')"
-                  >
-                    <div class="rounded-md border border-default p-3">
-                      <SkeletonLine width="w-24" />
-                      <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
-                    </div>
-                  </ContentSkeleton>
-
-                  <div v-else-if="orderFailed" class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-sm text-error">{{ $t("todo.error.order_load_failed") }}</p>
-                    <UButton size="sm" color="neutral" variant="subtle" :loading="orderReading" @click="void readOrder()">{{ $t("common.action.refresh") }}</UButton>
-                  </div>
-
-                  <EmptyState v-else-if="orderJobs.length === 0" :text="$t('todo.status.no_instructions')" />
-
-                  <article v-for="one in orderJobs" :key="one.job" class="rounded-md border border-default bg-elevated/40 p-3">
-                    <p class="flex flex-wrap items-center gap-x-2 text-sm">
-                      <span class="font-medium tabular-nums">#{{ one.job }}</span>
-                      <span v-if="one.agent !== ''" class="break-all text-muted">{{ one.agent }}</span>
-                      <span class="text-muted tabular-nums">{{ formatStamp(one.startedAt) }}</span>
-                    </p>
-
-                    <p v-if="one.prompt !== null" class="mt-1 text-sm break-words whitespace-pre-wrap text-highlighted">{{ one.prompt.text }}</p>
-
-                    <template v-if="one.prompt !== null && one.prompt.english !== null && one.prompt.english !== ''">
-                      <p class="mt-1 text-sm text-muted">{{ $t("todo.label.order_english") }}</p>
-                      <p class="font-mono text-sm break-words whitespace-pre-wrap text-highlighted">{{ one.prompt.english }}</p>
-                    </template>
-
-                    <ul v-if="one.stages.length > 0" class="mt-2 flex flex-col gap-1">
-                      <li v-for="stage in one.stages" :key="stage.n" class="flex min-w-0 gap-2">
-                        <span class="shrink-0 pt-1 text-sm text-muted tabular-nums">{{ stage.n }}</span>
-                        <TranslatedText :text="stage.label" class="min-w-0 flex-1" />
-                      </li>
-                    </ul>
-                  </article>
-                </div>
-              </template>
+              <TodoGivenWords
+                v-else-if="shownLeft === 'order'"
+                :item="openedItem"
+                :texts-ready="itemTextsReady"
+                :item-failed="itemFailed"
+                :item-reading="itemReading"
+                :jobs="itemJobs"
+                :runs-reading="runsReading"
+                @retry="void loadItem(openedItem.id)"
+                @reread="void readRuns()"
+              />
             </div>
           </div>
 
@@ -968,7 +917,7 @@ import { useNarrow } from "bmo-ui/app/domain/screen";
 import { TAB_ROW_LINE, TAB_ROW_UI } from "bmo-ui/app/domain/tabs";
 import { countText } from "~/domain/numbers";
 import { receivedWord } from "~/domain/received-word";
-import { questionsOfTodo } from "~/domain/questions";
+import { questionsOfTodo, questionTone } from "~/domain/questions";
 import { isWritten } from "~/domain/written-body";
 import { formatStamp } from "bmo-ui/app/domain/time";
 import {
@@ -997,6 +946,7 @@ import {
   waitingMoment
 } from "~/domain/todos";
 import { usePolling } from "~/domain/polling";
+import { standingStages, useJobStages } from "~/domain/job-stages";
 import { planStages } from "~/domain/stepper";
 import { itemFiguresLine } from "~/domain/stage-figures";
 import { useOpenedReadings } from "~/domain/text-reading";
@@ -1009,9 +959,7 @@ import type {
   ItemJob,
   ItemRuns,
   JobLine,
-  JobPrompt,
   JobQuestion,
-  JobStages,
   StandingNote,
   TodoAction,
   TodoActionResult,
@@ -1201,6 +1149,25 @@ const itemJobs = computed<ItemJob[] | null | undefined>(() => {
 
   return runsFailed.value ? null : undefined;
 });
+
+// The stages of the newest job, which the record and the stage cards both stand. A job's stages are the
+// administrator's alone to read (docs/web.md, 「Access」), and only the panel that draws the dialog reads them.
+const newestJob = computed(() => itemJobs.value?.[0] ?? null);
+const stagesJobId = computed(() => (props.shows && administrator.value ? (newestJob.value?.job ?? null) : null));
+const {
+  stages: readStages,
+  failed: stagesFailed,
+  answered: stagesAnswered,
+  readAt: stagesReadAt,
+  read: rereadStages
+} = useJobStages(stagesJobId, computed(() => newestJob.value?.state === "running"));
+const jobStages = computed(() => standingStages(readStages.value));
+const stagesPending = computed(() => stagesJobId.value !== null && !stagesAnswered.value);
+
+function rereadJobs(): void {
+  void readRuns();
+  void rereadStages();
+}
 
 // Where the item and its jobs stand, which the workspace reads itself again on as it moves, so a job reaching its last
 // stage brings its merge up while the dialog stands open.
@@ -1417,103 +1384,6 @@ watch(
 const shownLeft = computed(() => (twoColumns.value ? leftTab.value : singleTab.value));
 const shownRight = computed(() => (twoColumns.value ? rightTab.value : singleTab.value));
 
-// One of the item's jobs as the instruction tab reads it: the words it was started on, as the job service reads
-// them, and the sentence its plan wrote for each stage that left one.
-interface OrderJob {
-  job: number;
-  agent: string;
-  startedAt: number;
-  prompt: JobPrompt | null;
-  stages: { n: number; label: string }[];
-}
-
-// What each of the item's jobs was told, read off the job service and the agency the first time the tab is opened
-// for the item (docs/web.md, the TODO modal's section): the newest job first, as the job record lists them. A read
-// that cannot be made says so with the press that asks for it again, and is never shown as no instruction.
-const orderRead = ref<{ id: number; jobs: OrderJob[] } | null>(null);
-const orderReading = ref(false);
-const orderFailed = ref(false);
-let orderGeneration = 0;
-
-// The jobs whose words say something: a job started on no prompt, or whose plan wrote no sentence, stands nowhere.
-const orderJobs = computed<OrderJob[]>(() =>
-  (orderRead.value?.jobs ?? []).filter((one) => (one.prompt !== null && one.prompt.text.trim() !== "") || one.stages.length > 0)
-);
-
-async function readOrder(): Promise<void> {
-  const item = openedItem.value;
-
-  if (item === null) return;
-
-  const id = item.id;
-  const mine = ++orderGeneration;
-  const latest = (): boolean => mine === orderGeneration && openedItem.value?.id === id;
-
-  orderReading.value = true;
-  orderFailed.value = false;
-
-  try {
-    let jobs = itemJobs.value;
-
-    if (jobs === null || jobs === undefined) {
-      await readRuns();
-      jobs = itemJobs.value;
-    }
-
-    if (!latest()) return;
-
-    // Nothing to list is not the same as nothing read: where the runs stand no list at all, the words are unread.
-    if (jobs === null || !Array.isArray(jobs)) {
-      orderFailed.value = true;
-
-      return;
-    }
-
-    const read = await Promise.all(
-      jobs.map(async (one): Promise<OrderJob | null> => {
-        try {
-          const [prompted, staged] = await Promise.all([
-            $fetch<{ prompt: JobPrompt | null }>(`/api/agents/${encodeURIComponent(one.agent)}/job-prompt`, { query: { job: one.job } }),
-            $fetch<JobStages>(`/api/jobs/${one.job}/stages`)
-          ]);
-
-          return {
-            job: one.job,
-            agent: one.agent,
-            startedAt: one.startedAt,
-            prompt: prompted.prompt,
-            stages: staged.stages.flatMap((stage) => (stage.label === null || stage.label.trim() === "" ? [] : [{ n: stage.n, label: stage.label.trim() }]))
-          };
-        } catch {
-          return null;
-        }
-      })
-    );
-
-    if (!latest()) return;
-
-    orderFailed.value = read.some((one) => one === null);
-    orderRead.value = { id, jobs: read.filter((one): one is OrderJob => one !== null) };
-  } finally {
-    if (latest()) orderReading.value = false;
-  }
-}
-
-// The tab reads once, the first time it is opened for the item; the refresh press beside a failed read is the only
-// other ask. Another item opened takes the reading back to none.
-watch(shownLeft, (tab) => {
-  if (tab === "order" && openedItem.value !== null && orderRead.value?.id !== openedItem.value.id && !orderReading.value) void readOrder();
-});
-watch(
-  () => openedItem.value?.id ?? null,
-  () => {
-    orderGeneration++;
-    orderRead.value = null;
-    orderReading.value = false;
-    orderFailed.value = false;
-  }
-);
-
 // The open item's questions waiting on the owner's answer, out of the console's one reading of them: what its chip
 // reads, and whether its card stands.
 const waitingQuestions = computed(() =>
@@ -1660,15 +1530,6 @@ async function loadSettled(id: number): Promise<void> {
   } finally {
     if (latest()) settledLoading.value = false;
   }
-}
-
-// How a question reads at a glance: still waiting, his own answer, or the recommendation its time ran out on.
-function questionTone(card: QuestionCard): string {
-  if (card.state === "open") {
-    return "border-warning/40 bg-warning/5 text-warning";
-  }
-
-  return card.state === "owner" ? "border-primary/30 bg-primary/5 text-primary" : "border-default text-muted";
 }
 
 // The panel has just opened a row or let go of one. Opening brings up whatever word is already on

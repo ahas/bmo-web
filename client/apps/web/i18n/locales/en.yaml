@@ -1764,7 +1764,6 @@ todo:
     say_to_bmo: Message
     search: Search
   status:
-    no_workspace: "No branch yet"
     workspace_landed: "Merged"
     workspace_open: "Uncommitted"
     workspace_server_no_address: "Running · no address"

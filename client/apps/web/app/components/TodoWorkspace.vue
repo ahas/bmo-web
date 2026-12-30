@@ -3,7 +3,7 @@
        far it stands from main, the files it changes and its diff, the dev server of the checkout on it, and the files
        another item at work changes too; then the merge, which passes the job's last stage so its close lands the
        branch, and the clean, which takes the checkouts and the dev server down once no job of it works. -->
-  <section class="min-w-0 rounded-md border border-default p-3" :aria-label="$t('todo.title.workspace')" data-item-workspace>
+  <section v-if="standsWorkspace" class="min-w-0 rounded-md border border-default p-3" :aria-label="$t('todo.title.workspace')" data-item-workspace>
     <div class="flex min-h-8 flex-wrap items-center gap-2">
       <p class="text-sm font-medium">{{ $t("todo.title.workspace") }}</p>
       <span v-if="workspace !== null && workspace !== undefined" class="min-w-0 break-all font-mono text-sm text-muted">{{ workspace.branch }}</span>
@@ -61,8 +61,6 @@
           </span>
         </li>
       </ul>
-
-      <EmptyState v-if="workspace.branches.length === 0" class="mt-1" :text="$t('todo.status.no_workspace')" />
 
       <article v-for="branch in workspace.branches" :key="branch.repository" class="mt-3 flex min-w-0 flex-col gap-2" :data-workspace-branch="branch.repository">
         <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -153,6 +151,13 @@ const acting = ref<"merge" | "clean" | null>(null);
 
 // The job a merge passes: the newest under review at the last stage of its plan.
 const mergeable = computed<WorkspaceJob | null>(() => workspace.value?.jobs.find((job) => job.lastStage) ?? null);
+
+// Nothing stands where the item, once read, has no branch, no file shared with another and no job to merge.
+const standsWorkspace = computed(() => {
+  const read = workspace.value;
+
+  return read === undefined || read === null || read.branches.length > 0 || read.overlaps.length > 0 || mergeable.value !== null;
+});
 
 async function read(): Promise<void> {
   const asked = props.itemId;

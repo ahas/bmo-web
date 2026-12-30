@@ -7540,24 +7540,23 @@ that arrives or changes later is followed by a screen that asks as it draws.
       and lays those texts over the row's live fields. Until that read lands the tab stands a loading skeleton, and
       a read that cannot be made says so with 새로고침; the **지시** tab reads its brief from the same read and says
       the same while it waits or fails. An item says three things of itself and each
-      stands in a cell of its own, in this order and nowhere out of it (bmo-job's `docs/api.md`, 「Its three
-      texts」):
+      stands apart, unboxed, in this order (bmo-job's `docs/api.md`, 「Its three texts」), the owner's approval comment
+      after the first two:
       - **오간 대화** — the words the item was asked in, copied as they were said, one line each with who wrote it and
         when. That time reads as Seoul time like the console's other times.
       - **배경** — what stands around the work, where the item has any.
-      - **목표** — what the work is to reach.
+      - **목표** — what the work is to reach, under its own title.
       Nothing that belongs to the plan stands in the three: which repository a step changes, and where the work is
-      examined, are read below, where the plan stands. A text the item does not carry stands no cell, so a row
-      raised with a goal alone is one cell. Each cell stands at its whole length with no scroll of its own; the tab
-      is the one scroll.
+      examined, are read below, where the plan stands. A text the item does not carry stands nothing, title and
+      all. Each stands at its whole length with no scroll of its own; the tab is the one scroll.
       - **An item with no goal is one raised before the three were fields,** and its brief is the one text it
-        carries: it stands here as it was written, part by part in a cell of its own where a chat agent wrote it in
-        parts — the cell names are the instruction's own, and the order is the one set for reading an item, which
+        carries: it stands under 목표 as it was written, part by part where a chat agent wrote it in
+        parts — the part names are the instruction's own, and the order is the one set for reading an item, which
         this screen and whoever reads a row whole stand alike, so it is not an order this screen assigns
-        itself — or whole in one cell where it was never built in parts. An item that carries a goal and still
+        itself — or whole where it was never built in parts. An item that carries a goal and still
         carries the brief it was raised with, because it was rewritten after, stands its three texts here and its
         brief on **지시**, where every brief stands.
-      The owner's approval comment stands at the end of this group, and after it **추가 지시**, the words added to the
+      After this group stands **추가 지시**, the words added to the
       item, each with who said it and when, a 지우기 that takes one back, and the box 지시 사항 that adds one. A note
       is carried to the job working on the item as words added to the send it works now, and it widens no step of the
       plan that job runs in and leaves the stage under way as it is (the agency's `docs/api.md`, 「Words and notes for
@@ -7569,7 +7568,7 @@ that arrives or changes later is followed by a screen that asks as it draws.
       calls and tokens and how far the job has come move as they happen, and the 작업 단계 move with every task that starts or ends, not only at a
       job's or a stage's end. It reads it again as the item's job starts and as it ends — the board the dialog stands
       over is read again on every word the agency says of a job — so the ended job stands its own figures and its end.
-    - **지시** is what the work is told. The brief of an item raised before an item's own words were three stands
+    - **지시** is what the work is told, in one part that stands folded under its title. The brief of an item raised before an item's own words were three stands
       first, where the row carries one: in the original a job reads, with its translation a press away (「The
       original, and its translation in its place」). An item raised after carries no brief and stands no block for one,
       since its goal is read on **요청 원문**.
@@ -7578,9 +7577,10 @@ that arrives or changes later is followed by a screen that asks as it draws.
         the English its worker was handed standing beside it where that says something else, as the work view's
         **작업 지시** reads it — and under them the sentence the job's plan wrote for each of its stages, each by its
         place in the plan. A job started on no prompt whose plan wrote no sentence stands nowhere, and an item no
-        job carried, or whose jobs left nothing to read, says **지시 없음**. These words are the job service's and
+        job carried stands no list of them, one whose jobs left nothing to read says **지시 없음**, and with no brief and no
+        job the part is not drawn, title and all. These words are the job service's and
         the agency's, not the item's own, so the tab reads them from `GET /api/agents/{agent}/job-prompt?job={job}`
-        and `GET /api/jobs/{job}/stages` the first time it is opened for the item, and again only on the 새로고침
+        and `GET /api/jobs/{job}/stages` the first time the part is unfolded for the item, and again only on the 새로고침
         the failure beside them offers. A read that cannot be made says so there, with that press: a failure is
         never shown as no instruction.
   - **The original, and its translation in its place.** A text a worker or a job wrote is read in the language it
@@ -7676,16 +7676,16 @@ that arrives or changes later is followed by a screen that asks as it draws.
   the plan is the job's own work and that job's log is opened from **Job 기록** (below). With no plan and no figures
   of the job's work the part is not drawn, title and all; with figures alone it holds the figures.
 - **Job 기록** stands on the 진행 tab under the 작업 단계: every job that carried the item, newest first, in every state
-  the item stands in, done and dropped among them, since a finished item's work is read here and nowhere else. Each
+  the item stands in, done and dropped among them, since a finished item's work is read here and nowhere else. It
+  stands folded under its title, and is not drawn, title and all, for an item no job has carried. Each job
   is one line: how it stands as a mark (실행 중, 끝남 or 중지됨), its run's name (`job-<번호>`), the agent that did the
   work, when it started and how long it ran, the time standing under the name where the row is too narrow for both.
   For the administrator (「Access」), pressing a line opens that job's log at the job (「Where the log comes from」), the same dialog the line's Job 로그
-  opens. An item no job has carried says 아직 실행된 Job 없음, and where the jobs cannot be read the list says 불러오지 못함
-  with 새로고침.
+  opens. Where the jobs cannot be read the part says 불러오지 못함 with 새로고침, folded or not.
   Over the lines stand, for the administrator, the **진행 단계** of the newest job alone, where its answer holds two or more of them, drawn as
   the work view draws them and re-read while the job runs, with **시간 통계** (「Stage time statistics」) and **전체
   로그** beside their title. Pressing a stage opens the job log held on that stage; 전체 로그 opens it on the job whole.
-  A read of the stages that fails says so in their place.
+  A read of the stages that fails says so in their place, with 새로고침. Only the dialog that is drawn reads them.
 - **Boxes grow with their text.** On a phone no box in the modal has a ceiling, so the modal's own scroll is never caught
   by a box; on a wide screen a box stops at a ceiling and scrolls inside, and the talk's box always does, since the talk
   above it must stay in view.
@@ -8530,7 +8530,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
   main, the files it changes with their counts, its diff in a closed section coloured as a diff, the dev server of
   the checkout on it with its addresses and last log lines, and the other items at work changing the same files.
   The tab built again shows the item's last read at once, and reads it afresh only once that read is thirty seconds
-  old or the item has moved.
+  old or the item has moved. Once read, a workspace with no branch, no file shared with another item and no job to
+  merge is not drawn, title and all.
   Its 병합 button stands while a job of the item waits under review at its plan's last stage and passes that stage
   as the owner, so the job's close lands the branch on main; its 정리 button takes the item's checkouts and dev
   servers down and deletes a branch already on main, refused while a job of the item is at work. Each asks first.

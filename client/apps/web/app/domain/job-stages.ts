@@ -57,6 +57,11 @@ export function jobStageSteps(t: Translate, stages: readonly JobStage[], sinceRe
   });
 }
 
+/** The stages a screen stands of a job: a job of one stage runs no plan of stages, so there is no line to stand. */
+export function standingStages(stages: readonly JobStage[]): readonly JobStage[] {
+  return stages.length >= 2 ? stages : [];
+}
+
 export interface JobStageRead {
   // The stages as the last read answered them, in the plan's order; empty where the screen stands no job, where
   // no read has answered yet, or where the job runs no plan of stages — which is what a job of one stage does.
@@ -70,6 +75,8 @@ export interface JobStageRead {
   answered: Ref<boolean>;
   // The second the last read answered, so a stage going now counts on from here with the screen's own clock.
   readAt: Ref<number>;
+  // Reads the job standing now once more, which a failed read is asked again by.
+  read: () => Promise<void>;
 }
 
 /**
@@ -129,5 +136,5 @@ export function useJobStages(jobId: Readonly<Ref<number | null>>, live: Readonly
     if (live.value) void read();
   }, everyMs);
 
-  return { stages, failed, asking, answered, readAt };
+  return { stages, failed, asking, answered, readAt, read };
 }

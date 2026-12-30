@@ -1772,7 +1772,6 @@ todo:
     say_to_bmo: 메시지
     search: 검색
   status:
-    no_workspace: "아직 브랜치 없음"
     workspace_landed: "병합됨"
     workspace_open: "커밋 전"
     workspace_server_no_address: "실행 중 · 주소 없음"

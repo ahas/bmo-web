@@ -4596,8 +4596,6 @@ deploy:
     step_hung: "{step} 중지 · 출력 없음"
     title: 배포
     track: "{total}단계 중 {at}단계"
-  message:
-    log_empty: 로그 없음
 documents:
   label:
     from_translation: 번역에서

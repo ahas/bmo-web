@@ -4604,8 +4604,6 @@ deploy:
     step_hung: "{step} 停止 · 出力なし"
     title: デプロイ
     track: "全{total}段階中{at}段階"
-  message:
-    log_empty: ログなし
 documents:
   label:
     from_translation: 翻訳から

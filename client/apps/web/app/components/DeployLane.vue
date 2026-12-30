@@ -84,13 +84,12 @@
         <DeployCarried :items="[]" :brings="run.brings" :commit="run.commit" :settled="settled" @leave="emit('leave')" />
 
         <!-- The run's own log, its unit's journal, read again every few seconds while the run goes. -->
-        <div class="flex flex-col gap-1">
+        <div v-if="logFailed || log === null || log.length > 0" class="flex flex-col gap-1">
           <p class="font-medium text-highlighted">{{ $t("deploy.label.log") }}</p>
           <p v-if="logFailed" class="text-error">{{ $t("deploy.error.log_failed") }}</p>
           <ContentSkeleton v-else-if="log === null" :rows="3" listClass="flex flex-col gap-1" :label="$t('deploy.label.log')">
             <SkeletonLine width="w-full" />
           </ContentSkeleton>
-          <EmptyState v-else-if="log.length === 0" :text="$t('deploy.message.log_empty')" />
           <div v-else ref="logBox" class="max-h-60 overflow-y-auto rounded-md bg-muted p-2 font-mono">
             <p v-for="(line, index) in log" :key="index" class="break-words whitespace-pre-wrap">{{ line.text }}</p>
           </div>
@@ -216,14 +215,14 @@ const passedOpen = ref(false);
 const entries = computed<Entry[]>(() => {
   const { passed, focus, rollback, left } = split.value;
   const stageEntry = (row: StageRow, card = ""): Entry => ({ key: row.key, kind: "stage", row, card, mark: markOf(row) });
-  const whole = props.run.end === "live" || props.run.end === "unchanged";
+  const whole = props.run.end === "live";
   const summary: Entry[] = passed.length === 0 ? [] : [{
     key: "passed",
     kind: "passed",
     words: whole ? t("deploy.label.all_done", { n: passed.length.toLocaleString() }) : passed.map((row) => stageLabel(t, row.stage)).join(", "),
     seconds: passed.reduce((sum, row) => sum + (row.seconds ?? 0), 0)
   }];
-  const edge = failedRun(props.run) ? "border-error/55" : props.run.phase === "running" ? "border-primary/55 bg-primary/7" : "border-default";
+  const edge = failedRun(props.run) || rollback !== null ? "border-error/55" : props.run.phase === "running" ? "border-primary/55 bg-primary/7" : "border-default";
 
   return [
     ...summary,

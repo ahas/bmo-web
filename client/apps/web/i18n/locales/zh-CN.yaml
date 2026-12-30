@@ -4604,8 +4604,6 @@ deploy:
     step_hung: "{step} 已停止 · 无输出"
     title: 部署
     track: "共 {total} 个阶段，第 {at} 个"
-  message:
-    log_empty: 无日志
 documents:
   label:
     from_translation: 来自译文

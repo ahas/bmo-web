@@ -4588,8 +4588,6 @@ deploy:
     step_hung: "{step} stopped · No output"
     title: Deployment
     track: "Stage {at} of {total}"
-  message:
-    log_empty: No log
 documents:
   label:
     from_translation: From translation

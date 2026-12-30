@@ -35,8 +35,9 @@
           </p>
 
           <!-- One line a deployment: the runs under way or just ended, then the hold, then those waiting their turn in
-               the testbed's deployment line, the one begun first first. -->
-          <component :is="settled ? MovingList : 'ul'" v-if="lanes.length > 0 || view?.hold || line.length > 0" tag="ul" class="flex flex-col divide-y divide-default">
+               the testbed's deployment line, the one begun first first. The list is one element from the first frame, since
+               a line holds what it was opened to and read. -->
+          <MovingList v-if="lanes.length > 0 || view?.hold || line.length > 0" tag="ul" class="flex flex-col divide-y divide-default">
             <li v-for="lane in lanes" :key="lane.id">
               <DeployLane
                 :open="opened(lane.id, failedRun(lane.run))"
@@ -61,7 +62,7 @@
                 <template #content>
                   <div class="flex flex-col gap-3 pe-4 ps-10 pt-1 pb-3">
                     <DeployCarried :items="items" :brings="[]" :commit="null" :settled="settled" @leave="open = false" />
-                    <div class="flex flex-col gap-1">
+                    <div v-if="view.hold.waitingOn === null || view.hold.waitingOn.length > 0 || (view.hold.waitingFor ?? []).length > 0" class="flex flex-col gap-1">
                       <p class="font-medium text-highlighted">{{ $t("todo.label.deploy_hold_jobs") }}</p>
                       <ul v-if="(view.hold.waitingFor ?? []).length > 0" class="flex flex-col gap-1">
                         <li v-for="item in view.hold.waitingFor" :key="item" class="flex min-w-0">
@@ -75,7 +76,6 @@
                         </li>
                       </ul>
                       <p v-if="view.hold.waitingOn === null" class="text-muted">{{ $t("todo.status.unreadable") }}</p>
-                      <EmptyState v-else-if="view.hold.waitingOn.length === 0" :text="$t('todo.status.deploy_hold_no_jobs')" />
                       <p v-for="reason in view.hold.waitingOn ?? []" :key="reason" class="font-mono break-words text-muted">{{ reason }}</p>
                     </div>
                     <div v-if="view.hold.breaks === null || view.hold.breaks.length > 0" class="flex flex-col gap-1">
@@ -90,11 +90,11 @@
             </li>
 
             <li v-for="(one, index) in line" :key="one.unit">
-              <UCollapsible :open="opened(`line-${one.unit}`)" @update:open="(value) => toggled.set(`line-${one.unit}`, value)">
+              <UCollapsible v-if="one.commit !== null || one.brings.length > 0" :open="opened(`line-${one.unit}`)" @update:open="(value) => toggled.set(`line-${one.unit}`, value)">
                 <button type="button" class="focus-inset flex w-full items-center gap-2 px-4 py-3 text-start transition-colors hover:bg-elevated active:bg-accented">
                   <UIcon name="i-material-symbols-radio-button-unchecked" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                   <span class="min-w-0 flex-1 truncate font-semibold text-muted">{{ one.unitName }}</span>
-                  <span class="shrink-0 text-muted">{{ index === 0 ? $t("deploy.label.next") : $t("deploy.label.place", { n: (index + 1).toLocaleString() }) }}</span>
+                  <span class="shrink-0 text-muted">{{ placeWords(index) }}</span>
                   <span class="shrink-0 tabular-nums text-muted">{{ spanClock($t, Math.max(0, (now - one.since) / 1000)) }}</span>
                 </button>
                 <template #content>
@@ -103,8 +103,14 @@
                   </div>
                 </template>
               </UCollapsible>
+              <div v-else class="flex w-full items-center gap-2 px-4 py-3">
+                <UIcon name="i-material-symbols-radio-button-unchecked" class="size-4 shrink-0 text-muted" aria-hidden="true" />
+                <span class="min-w-0 flex-1 truncate font-semibold text-muted">{{ one.unitName }}</span>
+                <span class="shrink-0 text-muted">{{ placeWords(index) }}</span>
+                <span class="shrink-0 tabular-nums text-muted">{{ spanClock($t, Math.max(0, (now - one.since) / 1000)) }}</span>
+              </div>
             </li>
-          </component>
+          </MovingList>
 
           <div v-if="view?.hold || newer" class="flex justify-end gap-2 px-4 py-3">
             <UButton v-if="view?.hold" class="xl:hidden" color="neutral" variant="outline" size="sm" :label="$t('todo.action.open_todo')" @click="openTodo" />
@@ -150,7 +156,6 @@ onDeactivated(() => (standing.value = false));
 // Whether the open popover stands where it opens and has finished growing, from which moment its lists move their
 // items (docs/web.md, 「Floating things」). The popover is drawn once before it is placed, then placed and grown; a
 // list moving its items through that would carry them in from where it was first drawn.
-const MovingList = resolveComponent("MovingList");
 const body = useTemplateRef<HTMLElement>("body");
 const settled = ref(false);
 
@@ -228,6 +233,11 @@ const counts = computed(() => {
 
   return said.filter((part) => part !== "").join(" · ");
 });
+
+// A waiting deployment's place in the line, the first to go being the next.
+function placeWords(index: number): string {
+  return index === 0 ? t("deploy.label.next") : t("deploy.label.place", { n: countText(index + 1) });
+}
 
 // The lines a reader opened or closed; any other stands closed, but a failed run's, which opens by itself. Each
 // opening of the popover starts afresh.

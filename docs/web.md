@@ -11635,7 +11635,8 @@ What a screen or a dialog that keeps settings and records is held to, after the 
   nothing inside it moves on its own: a list in it moves its items only once the popover stands where it opens and
   has finished growing, so no item slides in from where the popover was drawn before it was placed. A list that
   changes while the popover stands moves as any list does (「Motion」). The deployment's popover in the title bar is
-  such a one, its stages and their steps a list.
+  such a one, its stages and their steps a list; its lines, each holding what it was opened to, are one moving list
+  from the first frame.
 - **A dialog that fills the screen stands and goes at once.** The picture viewer and every other dialog drawn
   fullscreen neither grows nor fades: its final shape is the screen itself, and any size it passed through on the
   way would be a shape that fits nothing. The browser's own fullscreen — a video, the remote screen — is the

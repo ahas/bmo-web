@@ -8699,7 +8699,7 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
     with its language, source and state, why a failed one failed, its sample heard, shared to the marketplace once
     ready, and deleted once asked. 음성 추가 takes the addresses of its files in a public GitHub repository, what the
     recording says, its language among those the voice engine reads (`GET /voices` `languages`, handed on with the
-    list), the reader's console language first chosen, and its source and terms of use. A list holding a voice still being fetched is read again until
+    list; one the browser cannot name is shown by its code), the reader's console language first chosen, and its source and terms of use. A list holding a voice still being fetched is read again until
     none is.
   - **메신저 계정 sets the messenger account the reader uses on each chat service** (docs/accounts.md, 「A person's
     messenger accounts」): each chat service the receiver lists stands as a row under its name in the pack (「A chat road's name」), and after them each node service a unit declared (docs/accounts.md, 「Node services」) under the name it declares, read through a node alone and saying 내 PC에 이 프로그램이 설치돼 있고 로그인돼 있어야 해요. for what must stand there, each row saying the account set there, 선택

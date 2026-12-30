@@ -5091,6 +5091,7 @@ personal_voices:
     address: "语音文件地址"
     adapter: "适配器文件地址"
     speaks: "语言"
+    language_code: "语言代码 {code}"
     reference: "录音中说的话"
     source: "来源"
     license: "使用条件"

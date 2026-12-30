@@ -5073,6 +5073,7 @@ personal_voices:
     address: "Voice file address"
     adapter: "Adapter file address"
     speaks: "Language"
+    language_code: "Language code {code}"
     reference: "Words spoken in the recording"
     source: "Source"
     license: "Terms of use"

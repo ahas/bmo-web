@@ -78,7 +78,12 @@ const languageItems = computed(() =>
 
       return current === code || !props.languages.includes(current);
     })
-    .map((value) => ({ value, label: languageNameIn(value, locale.value) }))
+    .map((value) => {
+      const name = languageNameIn(value, locale.value);
+
+      // A browser may hold no name for a code the service reads.
+      return { value, label: name === value ? t("personal_voices.label.language_code", { code: value }) : name };
+    })
     .sort((left, right) => left.label.localeCompare(right.label, locale.value))
 );
 const nameFault = computed(() => {

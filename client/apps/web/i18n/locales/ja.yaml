@@ -5091,6 +5091,7 @@ personal_voices:
     address: "音声ファイルのアドレス"
     adapter: "アダプターファイルのアドレス"
     speaks: "言語"
+    language_code: "言語コード {code}"
     reference: "録音で話している言葉"
     source: "出典"
     license: "利用条件"

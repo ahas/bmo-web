@@ -5083,6 +5083,7 @@ personal_voices:
     address: "음성 파일 주소"
     adapter: "어댑터 파일 주소"
     speaks: "언어"
+    language_code: "언어 코드 {code}"
     reference: "녹음에서 하는 말"
     source: "출처"
     license: "사용 조건"

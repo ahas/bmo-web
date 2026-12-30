@@ -4565,20 +4565,27 @@ deploy:
   error:
     log_failed: ログを読み込めませんでした。
   label:
-    also_running: 同時にデプロイ中
+    all_done: "全{n}段階が完了"
     commit: コミット
     contained_in: "{live} に既に含まれる"
     exit_code: "終了コード {code}"
+    failed_at: "{stage}で失敗"
     go_back: 戻すには deploy rollback
+    going: "実行中 {n}"
     items: 項目
-    line: 順番待ち
+    left: "残り{n}段階"
     line_more: "{unit} ほか {n}"
     log: ログ
+    next: 次の順番
     part_check: 確認
     part_pack: 圧縮
     part_snapshot: スナップショット
+    place: "{n}番目"
+    queued: "待機中 {n}"
     rest: "ほか {n}"
     runs_more: "{unit} ほか {n}"
+    serving_rolled_back: 以前のバージョンに戻しました。
+    serving_untouched: 以前のバージョンがそのまま稼働しています。
     stage_after: 仕上げ
     stage_backup: バックアップ
     stage_before: 切り替え前の段階
@@ -4589,13 +4596,14 @@ deploy:
     stage_starting: 準備
     stage_stay_up: ヘルスチェック
     stage_tree: リリース準備
-    stages: 段階
     state_ahead: 予定
     state_current: 進行中
     state_done: 完了
     state_failed: 失敗
     step_failed: "{step} 終了コード {code}"
     step_hung: "{step} 停止 · 出力なし"
+    title: デプロイ
+    track: "全{total}段階中{at}段階"
   message:
     log_empty: ログなし
 documents:

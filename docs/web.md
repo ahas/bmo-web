@@ -1629,9 +1629,8 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
     state: 「배포 중 · bmo-web · 빌드 · 2분 14초」; a member hears nothing of a run (「Access」).
   - **Several runs under way stand together.** The testbed's deployment line has a seat for each machine that
     builds, so deployments of several units run at once. The mark stands for the one begun last and names how many
-    more run beside it, 「배포 중 · bmo-web 외 1 · 빌드 · 2분 14초」, and the popover lists those others under 함께 배포
-    중, the one begun last first, each by its unit, the stage it stands in and its time ticking. The testbed's
-    status names every seat's holder as holding the line, so none of them stands under 순서 대기.
+    more run beside it, 「배포 중 · bmo-web 외 1 · 빌드 · 2분 14초」. The testbed's status names every seat's holder as
+    holding the line, so none of them stands as waiting.
   - **What `/api/deploy` hands the administrator beside the standing run:** every run under way; `ended`, every run of
     any unit no longer under way whose end still stands, each with why the testbed says it ended; and `stageSeconds`,
     how long each stage last took in a run of that unit that went live, kept in the console server's memory.
@@ -1649,60 +1648,47 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
     is, with its unit, the whole commit it asks for and when it asked; a repository and commit stand once there,
     whatever name the commit was asked by. With no run under way and no
     hold standing, the mark stands them in the info colour behind an hourglass, the first in the line named:
-    「배포 순서 대기 · bmo-job」, or 「배포 순서 대기 · bmo-job 외 4」 for several. The popover of any mark lists them
-    under 순서 대기, each by its place in the line, the first to go being 1, its unit, its commit's short hash and
-    how long it has waited. A member hears nothing of
+    「배포 순서 대기 · bmo-job」, or 「배포 순서 대기 · bmo-job 외 4」 for several. A member hears nothing of
     them. The console looks every second at the deploy units standing, whose coming and going is the line moving,
     and tells every tab `deploy` when they change.
   - Wide, it is a spinning mark, 「배포 중」, the stage and the time since the deployment began,
     ticking each second in tabular figures. On a short bar (「The title bar」) it is the spinning mark alone, its
     words in its tooltip. Whatever its state, its words and its icon take the badges' darker step of its colour, so they
     read at 4.5:1 on the bar in both themes.
-  - Pressed, it opens a popover: the stages first, then what the deploy brings live — every commit since the deploy
-    before it, oldest first, each by its short hash and subject, and the commit itself, the very commits a TODO
-    row's 배포 중 is read from, so the popover and the panel name the same items — then the last lines of the deployment unit's journal, read with `journalctl` again every few seconds
-    while the popover stands. A commit whose subject names an item (`#NNNN`) opens that item in the TODO panel, as
-    the hold's items do. The commits are read from the deployed log and from the build tree's own git log, found at the first folder below `deploy-expand` that holds a `.git` (the testbed places the working tree at the repository's original absolute path; links are not followed),
-    between the two deploys.
-  - **The stages, what goes up and the journal are the standing run's alone:** a run under way, or one ended within
-    the two minutes its end stands. Under a hold or the line with no such run, the popover shows no run's.
-  - **The mark's own words head the popover on a short bar alone.** On a bar that is not short they already stand
-    beside the mark, so the popover opens on the stages; on a short bar, which folds them into the tooltip, they
-    stand at the popover's head with the mark, in its tone. The same holds for the hold and for the end.
-  - **What goes up stands folded, as a long quote of a Telegram message does.** The list under 항목 — the carried
-    commits, or the items a hold puts up — stands under a leading rule, and past three entries it opens closed: the
-    first three, then 「외 {n}」 for the rest, with a chevron in its corner. A press on the list opens it whole in
-    place, the entries that were left out unfolding where they land as 「외 {n}」 folds away, and the next press closes
-    it to its three again; a press on an entry's link is the link's own. The press is named 항목 확장 or 항목 축소 for the reader
-    who cannot see the chevron. The popover opens closed every time.
-  - The stages stand whole from the run's first moment, in the order of the run's plan — 검사·테스트, 백업,
-    릴리스 준비, 빌드, 전환 전 단계, 서비스 재시작, 헬스 체크, 마무리, and 롤백 where one is put back
-    (the testbed's `docs/deploy.md`, 「What a deployment says of itself as it runs」) — so what is done, what is under way and what is
-    left read at a glance: one passed carries a check and how long it took, the one under way a
-    spinning mark and its time ticking, each one still to come an empty circle and muted words, with
-    no time.
-  - Under each stage stand its heavy steps by their names — a part of the backup by the part alone,
-    스냅샷, 압축, 확인 — told the same three ways: one ended carries a check and how long it took,
-    its wait for the machine's turn and its run together, a failed one in the error colour with its
-    exit code; the step under way spins with its time ticking; the steps written as ahead stand
-    with an empty circle, in order. So the steps of the stage under way add up to its time, the
-    running one included.
-  - The quieter the row, the further from now: an ended step a step quieter than the one under way,
-    one still to come quieter again, each still reading at 4.5:1 in both themes.
-  - Once the run has ended or been cut off, nothing still to come stands: only what happened.
+  - **Pressed, it opens a popover of one line a service,** headed 배포 with how many go and how many wait: the runs
+    that failed, then those under way, then the other ends, then the hold, then the deployments waiting in the line.
+    - A run's line says its unit, the stage it stands in (「{단계}에서 실패」 or its end once ended) and its time,
+      over a bar of the planned stages. The bar's cells are as long as the stages last took where every one is kept,
+      else alike.
+    - A waiting line says its unit, its place (다음 차례, then {n}번째) and how long it has waited, with no bar.
+    - A line opens in place. Every line stands closed as the popover opens but a failed run's, and a run that fails
+      while it stands opens unless the reader closed it.
+  - **An open run's line** says first where and why a failed run stopped, whether the version before still serves,
+    and the testbed's own words of why. Then the stages: those passed on one line with their time, which opens to each
+    stage and its heavy steps; the one under way or stopped at with its steps, each with its time and a failed one's
+    exit code; the rollback; and those not reached on one line. Then what goes up and the unit's journal, read with
+    `journalctl` only while the line stands open and again every few seconds while the run goes.
+  - **What goes up** is every commit since the deploy before it, oldest first, each by its short hash and subject, and
+    the commit itself, the very commits a TODO row's 배포 중 is read from. A commit whose subject names an item
+    (`#NNNN`) opens that item in the TODO panel. The commits are read from the deployed log and from the build tree's
+    own git log, found at the first folder below `deploy-expand` that holds a `.git` (the testbed places the working
+    tree at the repository's original absolute path; links are not followed), between the two deploys. Past three
+    entries the list stands folded as a long quote of a Telegram message does: the first three, then 「외 {n}」, a press
+    opening it whole in place and the next closing it; a press on an entry's link is the link's own. The press is
+    named 항목 확장 or 항목 축소 for the reader who cannot see the chevron.
 - **A deployment's hold on the queue stands in the same place** while no run is under way, in the warning
   colour: 「배포 대기 · #1389 종료 후 배포」, the items whose Jobs must end before the batch goes up, or how
   many Jobs where their items could not be read. The hold is one queue's hold — the first among the queues'
   holds, read from `GET /queues` as the TODO panel reads them. How long it may wait is not a time the
   deployment ends, so the mark never says it.
-  - Its popover is the one place the hold stands whole: what goes up, each item by number and title, folded past
-    three as the carried commits are; the
+  - Its line in the popover, named 배포 대기 with what it waits for, is the one place the hold stands whole once
+    opened: what goes up, each item by number and title, folded past three as the carried commits are; the
     Jobs it waits for, by their items' numbers and titles and each with why; what the batch takes away;
     the limit, said as what happens then — 「02:37까지 끝나지 않으면 대기를 해제합니다.」 — and the 해제
     button, which lets that one hold go, named by its queue and key, leaving any hold another caller stood on a
     queue. A hold standing with no run behind it is shown the same way.
-- **The end stands for two minutes, then goes,** with the run's unit after it, in one of six words. Its popover is
-  the same as the run's, with the end at its head on a short bar.
+- **The end stands for two minutes, then goes,** with the run's unit after it, in one of six words. Its line stands
+  in the popover as long.
   - 「배포 완료」 in the success colour, for a run that went live.
   - 「배포 변경 없음」 in the quiet neutral colour, for a run that laid nothing down because the commit live already
     contains the one it was asked for: the record ends live and names that live commit as `containedIn` (the
@@ -1714,7 +1700,7 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
     failed at and, where a heavy step failed it, that step and how it ended: 「배포 실패 · bmo-agency · 검사·테스트 ·
     tests 중지 · 출력 없음」 for a step the testbed ended as hung (its exit code 124), 「… · tests 종료 코드 1」 for any
     other. A stage that failed outside any step, as a service that did not come up, stands alone. The testbed's own
-    sentence of why stands in the log below, in its English.
+    sentence of why stands in the line's open body, in its English.
   - 「배포 실패 · 롤백」 in the error colour, for a run that failed and put the release before it back, with the
     stage it failed at.
   - 「배포 거부됨」 in the warning colour, for a run the testbed refused before it began: the record ends stopped

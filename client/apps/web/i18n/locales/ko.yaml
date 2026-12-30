@@ -4557,20 +4557,27 @@ deploy:
   error:
     log_failed: 로그를 불러오지 못했습니다.
   label:
-    also_running: 함께 배포 중
+    all_done: "{n}단계 모두 완료"
     commit: 커밋
     contained_in: "{live}에 이미 포함"
     exit_code: "종료 코드 {code}"
+    failed_at: "{stage}에서 실패"
     go_back: 되돌리기는 deploy rollback
+    going: "진행 {n}"
     items: 항목
-    line: 순서 대기
+    left: "{n}단계 남음"
     line_more: "{unit} 외 {n}"
     log: 로그
+    next: 다음 차례
     part_check: 확인
     part_pack: 압축
     part_snapshot: 스냅샷
+    place: "{n}번째"
+    queued: "대기 {n}"
     rest: "외 {n}"
     runs_more: "{unit} 외 {n}"
+    serving_rolled_back: 이전 버전으로 되돌렸습니다.
+    serving_untouched: 기존 버전이 계속 실행 중입니다.
     stage_after: 마무리
     stage_backup: 백업
     stage_before: 전환 전 단계
@@ -4581,13 +4588,14 @@ deploy:
     stage_starting: 준비
     stage_stay_up: 헬스 체크
     stage_tree: 릴리스 준비
-    stages: 단계
     state_ahead: 예정
     state_current: 진행 중
     state_done: 완료
     state_failed: 실패
     step_failed: "{step} 종료 코드 {code}"
     step_hung: "{step} 중지 · 출력 없음"
+    title: 배포
+    track: "{total}단계 중 {at}단계"
   message:
     log_empty: 로그 없음
 documents:

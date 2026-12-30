@@ -1088,8 +1088,8 @@
   for its repository's batch deployment, and for the deployment's hold on the queue; 배포 순서 대기 for a deployment
   started and waiting its place in the testbed's deployment line; 배포 중 for a deployment under way. Each names its
   repository after ` · ` where one is known: 배포 중 · bmo-drive, 배포 중 · bmo-web 외 1, 배포 순서 대기 · bmo-job
-  외 4. The list of the deployments waiting in the line → 순서 대기; the list of the deployments under way beside
-  the one shown → 함께 배포 중. Never 줄 서는 중, 대기열 or 배포 큐 for the line.
+  외 4. The popover's title → 배포, with how many go (진행 {n}) and wait (대기 {n}); a waiting line's place → 다음 차례,
+  then {n}번째; the stages a run has not reached → {n}단계 남음. Never 줄 서는 중, 대기열 or 배포 큐 for the line.
 - a merged commit its goal holds from deploying, on a TODO row → `목표 {title} · #<번호> 병합 후 <저장소> 배포`,
   in search 목표 대기. Never 종료 후 배포, which is the queue's hold, nor 기다리는 중.
 - the minutes between the agency's flushes, each putting every commit 배포 대기 live at once, those waiting for

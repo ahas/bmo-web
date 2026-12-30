@@ -202,11 +202,16 @@ function lastForwardStage(run: DeployRunView): DeployStage | null {
 // rollback, and why, where a heavy step of that stage failed it: the last such step and how it ended. A stage that
 // failed outside any step, as a service that did not come up does, stands alone.
 function failedDetail(t: Translate, run: DeployRunView): string {
+  return runDetail(run, stoppedAt(t, run));
+}
+
+/** Where a run that failed stopped, and why where a heavy step of that stage failed it. */
+export function stoppedAt(t: Translate, run: DeployRunView): string {
   const stopped = lastForwardStage(run);
   const span = stageSpans(run, run.endedAt ?? Date.now()).findLast((one) => one.stage === stopped);
   const step = span?.steps.findLast((one) => one.code !== 0);
 
-  return runDetail(run, stageLabel(t, span?.stage ?? null), step === undefined ? "" : stepFailure(t, step));
+  return [stageLabel(t, span?.stage ?? null), step === undefined ? "" : stepFailure(t, step)].filter((part) => part !== "").join(" · ");
 }
 
 function endedMark(t: Translate, run: DeployRunView): DeployMark {
@@ -259,20 +264,26 @@ export function otherRuns(view: DeployView | null | undefined, shown: DeployRunV
   return (view?.runs ?? []).filter((one) => one.phase === "running" && !same(one)).sort((one, other) => other.startedAt - one.startedAt);
 }
 
-/** The run that stands in the popover: one under way, or one ended within the two minutes its end stands. */
-export function standingRun(view: DeployView | null | undefined, now: number): DeployRunView | null {
-  const run = view?.run ?? null;
-
-  if (run === null) return null;
-
-  return stands(run, now) ? run : null;
-}
-
 function stands(run: DeployRunView, now: number): boolean {
   return run.phase === "running" || (run.endedAt !== null && now - run.endedAt < ENDING_SHOWN_MS);
 }
 
-function failedRun(run: DeployRunView): boolean {
+/** What a line of the popover says of its run after the unit, with the mark ahead of it. */
+export function laneHead(t: Translate, run: DeployRunView): { icon: string; spin: boolean; tone: DeployTone; words: string } {
+  if (run.phase === "running") return { icon: "i-material-symbols-progress-activity", spin: true, tone: "primary", words: stageLabel(t, currentStage(run)) };
+
+  const mark = endedMark(t, run);
+  const stopped = failedRun(run) ? lastForwardStage(run) : null;
+
+  return { icon: mark.icon, spin: false, tone: mark.tone, words: stopped === null ? mark.label : t("deploy.label.failed_at", { stage: stageLabel(t, stopped) }) };
+}
+
+/** What a run is known by across readings, under way and ended alike. */
+export function laneKey(run: DeployRunView): string {
+  return `${run.unitName}|${run.startedAt}`;
+}
+
+export function failedRun(run: DeployRunView): boolean {
   return run.end === "failed" || run.end === "rolled-back";
 }
 
@@ -286,7 +297,7 @@ export function deployLanes(view: DeployView | null | undefined, now: number): D
   const once = new Map<string, DeployRunView>();
 
   for (const run of named) {
-    const identity = `${run.unitName}|${run.startedAt}`;
+    const identity = laneKey(run);
 
     if (!once.has(identity) && stands(run, now)) once.set(identity, run);
   }

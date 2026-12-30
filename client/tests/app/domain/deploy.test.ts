@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { wording } from "../../../apps/web/shared/wording";
 
-import { deployLanes, deployMarkOf, holdLimit, holdWaits, itemWaysLive, itemWayLiveLabel, otherRuns, stageRows, stageSpans, stageSplit, stageTrack, standingRun, stepLabel, stillServing } from "../../../apps/web/app/domain/deploy";
+import { deployLanes, deployMarkOf, holdLimit, holdWaits, itemWaysLive, itemWayLiveLabel, laneHead, otherRuns, stageRows, stageSpans, stageSplit, stageTrack, stepLabel, stillServing } from "../../../apps/web/app/domain/deploy";
 import { ENDING_SHOWN_MS } from "../../../apps/web/shared/config";
 import { placeOf } from "../../support/item-place";
 import type { ItemOnItsWayLive } from "../../../apps/web/app/domain/deploy";
@@ -424,15 +424,6 @@ describe("the line", () => {
     expect(deployMarkOf(wording, view({ line, run: run({ phase: "ended", end: "live", endedAt: NOW - 1_000 }) }), RELEASE, NOW)?.kind).toBe("line");
     expect(deployMarkOf(wording, view({ line, detailed: false }), RELEASE, NOW)).toBeNull();
   });
-
-  test("leaves the popover no run but one under way or ended within its two minutes", () => {
-    const ended = run({ phase: "ended", end: "live", endedAt: NOW - 1_000 });
-
-    expect(standingRun(view({ run: run() }), NOW)).not.toBeNull();
-    expect(standingRun(view({ run: ended }), NOW)).toBe(ended);
-    expect(standingRun(view({ run: ended }), NOW + ENDING_SHOWN_MS)).toBeNull();
-    expect(standingRun(view(), NOW)).toBeNull();
-  });
 });
 
 describe("the popover's lines", () => {
@@ -449,6 +440,14 @@ describe("the popover's lines", () => {
 
     expect(lanes.map((one) => one.unitName)).toEqual(["unit-failed", "unit-back", "unit-late", "unit-early", "unit-live"]);
     expect(deployLanes(view({ run: ended("unit-old", "live", ENDING_SHOWN_MS) }), NOW)).toEqual([]);
+  });
+});
+
+describe("what a line says of its run", () => {
+  test("names the stage a failed run stopped at, not the rollback that followed it", () => {
+    const rolled = run({ phase: "ended", end: "rolled-back", endedAt: NOW, stages: [{ stage: "restart", at: NOW - 2_000 }, { stage: "rollback", at: NOW - 1_000 }] });
+
+    expect(laneHead(wording, rolled).words).toBe(wording("deploy.label.failed_at", { stage: wording("deploy.label.stage_restart") }));
   });
 });
 

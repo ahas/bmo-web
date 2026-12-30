@@ -4565,20 +4565,27 @@ deploy:
   error:
     log_failed: 无法读取日志。
   label:
-    also_running: 同时部署中
+    all_done: "{n} 个阶段全部完成"
     commit: 提交
     contained_in: "已包含在 {live} 中"
     exit_code: "退出码 {code}"
+    failed_at: "在{stage}失败"
     go_back: 回退请用 deploy rollback
+    going: "进行中 {n}"
     items: 条目
-    line: 排队中
+    left: "剩余 {n} 个阶段"
     line_more: "{unit} 等 {n} 项"
     log: 日志
+    next: 下一个
     part_check: 检查
     part_pack: 打包
     part_snapshot: 快照
+    place: "第 {n} 位"
+    queued: "等待中 {n}"
     rest: "等 {n} 项"
     runs_more: "{unit} 等 {n} 项"
+    serving_rolled_back: 已恢复到之前的版本。
+    serving_untouched: 之前的版本仍在运行。
     stage_after: 收尾
     stage_backup: 备份
     stage_before: 切换前步骤
@@ -4589,13 +4596,14 @@ deploy:
     stage_starting: 准备
     stage_stay_up: 健康检查
     stage_tree: 准备发布
-    stages: 阶段
     state_ahead: 待进行
     state_current: 进行中
     state_done: 完成
     state_failed: 失败
     step_failed: "{step} 退出码 {code}"
     step_hung: "{step} 已停止 · 无输出"
+    title: 部署
+    track: "共 {total} 个阶段，第 {at} 个"
   message:
     log_empty: 无日志
 documents:

@@ -37,6 +37,8 @@ export function useRoomGroupTalk({ chatId, t, acts, refresh }: RoomTalkDeps) {
   // Whether the room's live talk is one of several.
   const several = computed(() => on.value || talkId.value !== null || acts()?.group?.opens === true);
   const others = computed(() => people.value.some((person) => person.account !== String(me.value)));
+  // Whether pressing the room's live talk button would open a talk and invite into it.
+  const inviting = computed(() => several.value && others.value && !on.value && talkId.value === null);
   const faces = computed(
     () => new Map(people.value.flatMap((person) => (person.account === null || person.face === null ? [] : [[Number(person.account), person.face] as const])))
   );
@@ -97,7 +99,7 @@ export function useRoomGroupTalk({ chatId, t, acts, refresh }: RoomTalkDeps) {
     link,
     faces,
     several,
-    others,
+    inviting,
     talkId,
     press,
     invite,

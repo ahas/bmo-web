@@ -45,7 +45,7 @@
       </div>
     </div>
 
-    <p v-if="absent !== '' && !strip" class="shrink-0 px-4 py-1 text-center text-sm text-muted">{{ absent }}</p>
+    <p v-if="absent !== ''" class="shrink-0 px-4 py-1 text-center text-sm text-muted">{{ absent }}</p>
     <div v-if="said.length > 0" class="mx-auto flex w-full max-w-2xl shrink-0 flex-col gap-2 px-4 py-2" data-talk-lines>
       <div v-for="line in said" :key="line.key" class="min-w-0" :class="props.look === 'tiles' ? 'text-center' : ''">
         <span v-if="props.look !== 'tiles'" class="block text-sm text-muted">{{ line.name }}</span>

@@ -498,7 +498,7 @@
                 :on="talkOn || liveState !== 'off'"
                 :opening="liveOpening || talkState.stage === 'joining'"
                 :disabled="leaving"
-                :label="talkSeveral && talkOthers ? $t('room.action.talk_invite') : undefined"
+                :label="talkInviting ? $t('room.action.talk_invite') : undefined"
                 @toggle="talkSeveral ? pressTalk() : toggleLive()"
               />
             </template>
@@ -1045,7 +1045,7 @@ const {
   link: talkLink,
   faces: talkFaces,
   several: talkSeveral,
-  others: talkOthers,
+  inviting: talkInviting,
   talkId: talkStands,
   press: pressTalk,
   invite: inviteToTalk,

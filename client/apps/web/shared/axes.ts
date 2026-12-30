@@ -47,6 +47,8 @@ export interface ProviderView {
   // provider declares them; none where it takes none.
   takesAdvisor: boolean;
   advisorWords: string[];
+  // Whether an effort chosen on it is used with thinking off.
+  effortWithoutThinking: boolean;
   // The same of the model a role agent's road names for its subagents.
   takesSubagentModel: boolean;
   subagentModelWords: string[];
@@ -419,6 +421,16 @@ export interface LiveRoad {
   model: string;
 }
 
+// What the next separate live talk session takes, the agency's defaults filled in and what its model does not take left
+// out; no effort where the model takes no level.
+export interface LiveTaken {
+  provider: string;
+  model: string;
+  effort: string | null;
+  thinking: boolean;
+  advisor: string | null;
+}
+
 export interface SupervisorSettingsView {
   name: string;
   sessions: number;
@@ -432,6 +444,12 @@ export interface SupervisorSettingsView {
   liveAnswer: LiveAnswer;
   liveRoad: LiveRoad | null;
   liveExchange: boolean;
+  // The separate session's own effort, thinking and advisor, each null for the default.
+  liveEffort: string | null;
+  liveThinking: boolean | null;
+  liveAdvisor: string | null;
+  // None where the agency names no model the talk could take.
+  liveTaken: LiveTaken | null;
   // The registered speech services chosen and the waits set, each null for the default.
   liveHearing: number | null;
   liveVoice: number | null;

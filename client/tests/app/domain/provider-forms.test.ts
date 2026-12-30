@@ -24,6 +24,7 @@ function custom(over: Partial<ProviderFormView> = {}): ProviderFormView {
     workspace: null,
     ownersEngine: true,
     takesAdvisor: false,
+    effortWithoutThinking: true,
     advisorWords: [],
     takesSubagentModel: false,
     subagentModelWords: [],

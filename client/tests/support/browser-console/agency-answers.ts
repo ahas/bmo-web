@@ -310,7 +310,7 @@ export function provider(name: string, label: string, extra: Record<string, unkn
   return {
     name, code: name, label, enabled: true, registered: false, coworker: true, gateway: false, ownersEngine: true, lines: ["chat", "worker", "search", "browse"],
     quota: { left: 0.6, window: "week", balance: null, resetsAt: null }, reason: null, reasonCode: null, foldRatioDefault: 0.85,
-    takesAdvisor: false, advisorWords: [], builtIn: true, road: name, protocol: "openai", addresses: null, models: null, ...extra
+    takesAdvisor: false, advisorWords: [], effortWithoutThinking: true, builtIn: true, road: name, protocol: "openai", addresses: null, models: null, ...extra
   };
 }
 

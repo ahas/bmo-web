@@ -22,8 +22,12 @@ const agency = standIn("AGENCY", (one) => {
       liveOn: one.body?.liveOn === true,
       liveAnswer: one.body?.liveAnswer ?? null,
       liveRoad: one.body?.liveRoad ?? null,
-      liveExchange: one.body?.liveExchange ?? null
+      liveExchange: one.body?.liveExchange ?? null,
+      liveEffort: one.body?.liveEffort ?? null,
+      liveThinking: one.body?.liveThinking ?? null,
+      liveAdvisor: one.body?.liveAdvisor ?? null
     },
+    liveTaken: { provider: "provider-a", model: "model-a", effort: "low", thinking: false, advisor: null },
     registrations: [{ name: "model-a", label: "Model A" }]
   });
 });
@@ -70,6 +74,17 @@ describe("a supervisor's live talk settings", () => {
 
     expect(refused.status).toBe(400);
     expect(refused.data).toMatchObject({ field: "liveRoad" });
+  });
+
+  test("carry the separate session's effort, thinking and advisor, and answer what its next one takes", async () => {
+    for (const change of [{ liveEffort: "high", liveThinking: true, liveAdvisor: "word-a" }, { liveEffort: null, liveThinking: null, liveAdvisor: null }]) {
+      agency.asked.length = 0;
+
+      const saved = await asked(route, { params: { name: "u1" }, body: change });
+
+      expect(agency.asked.find((one) => one.method === "PATCH")!.body).toEqual({ by: "tester", ...change });
+      expect(saved.answer).toMatchObject({ ...change, liveTaken: { provider: "provider-a", model: "model-a", effort: "low", thinking: false, advisor: null } });
+    }
   });
 
   test("name speech services the supervisor's owner may use, and waits, each cleared by null", async () => {

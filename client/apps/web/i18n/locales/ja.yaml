@@ -3394,6 +3394,7 @@ agents:
     repository_removal_failed: リポジトリを削除できませんでした。
     umbrella_refused: アンブレラリポジトリにはノードチェックアウトを置けません。
     advisor_refused: このモデルでは使えないアドバイザーです。
+    live_effort_refused: "このモデルはその思考の強さを受け付けません。"
     session_history_read_failed: セッション履歴を読み込めませんでした。
     supervisors_read_failed: スーパーバイザーを読み込めませんでした。
     bot_accounts_read_failed: "ボットアカウントを読み込めませんでした。"
@@ -3476,6 +3477,7 @@ agents:
     live_answer_separate: "別のセッション"
     live_answer_working: "現在のセッション"
     live_road_supervisor: "監督者と同じモデル"
+    live_effort_unset: "指定なし"
     live_exchange: "2つのセッションの連携"
     sleep_hour: "睡眠の時刻"
     memory_share_with: "記憶を共有するスーパーバイザー"
@@ -3872,6 +3874,10 @@ agents:
     advisor_follows: 依頼したスーパーバイザーのアドバイザーを使います。
     road_outside_owner: "このスーパーバイザーは、このデバイスでオーナーのシステムユーザーとして実行されます。\nツール制限がないか、program.files、program.shell、room.tools のいずれかを許可していると、そのユーザーが読めるものはすべて {provider} に渡る可能性があります。\nデータルートと env/ 以下にあるすべてのユニットのトークンや設定ファイルも含まれます。\n登録モデルやオーナーのアカウントの Claude Code 以外のプロバイダーは、オーナーが自分で決めた場合にだけ使うか、ツール制限からこの 3 つを外してください。"
     live_exchange_hint: "オフにすると、会話で頼んだ作業は引き継がれません。"
+    live_working_unused: "現在のセッションは監督の設定で応答するため、以下の設定は使われません。"
+    live_effort_needs_thinking: "思考をオフにすると、このプロバイダーは強さを使いません。"
+    live_effort_none: "このモデルには強さの段階がありません。"
+    live_value_unused: "このモデルでは使われません。"
     repository_delete_confirm: このリポジトリを削除しますか？
     workspace_hint: "組織のキーはどのワークスペースにも属さないため、要求ごとにワークスペースを指定します。ワークスペース内で作ったキーなら既定を選んでください。"
     live_silence_hint: "この長さの無音で話し終わりとみなします。{min}～{max}秒、空欄は{fallback}秒。"

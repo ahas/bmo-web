@@ -1,5 +1,5 @@
 import { LIVE_FORWARDNESS } from "#shared/axes";
-import type { LiveRoad, SupervisorSettingsView } from "#shared/axes";
+import type { LiveRoad, LiveTaken, SupervisorSettingsView } from "#shared/axes";
 import type { H3Event } from "h3";
 
 const text = (value: unknown): string | null => (typeof value === "string" ? value : null);
@@ -19,6 +19,13 @@ const liveRoadOf = (value: unknown): LiveRoad | null => {
   const model = text(road.model);
 
   return provider === null || model === null ? null : { provider, model };
+};
+
+const liveTakenOf = (value: unknown): LiveTaken | null => {
+  const road = liveRoadOf(value);
+  const taken = record(value);
+
+  return road === null ? null : { ...road, effort: text(taken.effort), thinking: taken.thinking === true, advisor: text(taken.advisor) };
 };
 
 /**
@@ -45,6 +52,10 @@ export function supervisorSettingsOf(answer: unknown): SupervisorSettingsView {
     liveAnswer: settings.liveAnswer === "working" ? "working" : "separate",
     liveRoad: liveRoadOf(settings.liveRoad),
     liveExchange: settings.liveExchange !== false,
+    liveEffort: text(settings.liveEffort),
+    liveThinking: typeof settings.liveThinking === "boolean" ? settings.liveThinking : null,
+    liveAdvisor: text(settings.liveAdvisor),
+    liveTaken: liveTakenOf(item.liveTaken),
     liveHearing: whole(settings.liveHearing),
     liveVoice: whole(settings.liveVoice),
     liveSilenceMs: whole(settings.liveSilenceMs),

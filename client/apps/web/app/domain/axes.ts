@@ -168,6 +168,16 @@ export function effortChoices(provider: ProviderView | undefined, models: Provid
   return models?.models.find((one) => one.id === model)?.efforts ?? [];
 }
 
+// The agency's scale of efforts, lowest first (its `policy/reasoning.toml`); a live talk's effort is one of them.
+const EFFORT_SCALE = ["low", "medium", "high", "xhigh", "max"];
+
+/** The levels a live talk may name for a model, lowest first, so the first is its default. */
+export function liveEffortChoices(provider: ProviderView | undefined, models: ProviderModelsView | null, model: string): string[] {
+  const taken = effortChoices(provider, models, model);
+
+  return EFFORT_SCALE.filter((level) => taken.includes(level));
+}
+
 // The models each provider holds, read once a screen asks for them and held while the page stands; a read that failed
 // keeps its sentence, and asking again reads again.
 export interface ProviderModelsState {

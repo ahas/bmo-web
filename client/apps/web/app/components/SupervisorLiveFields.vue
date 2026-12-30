@@ -1,6 +1,7 @@
 <template>
   <!-- A supervisor's live talk as a tab of its settings form (docs/web.md, 「Live talk」): whether it is on, which
-       session answers it and, for a separate one, its model and whether the two sessions talk to each other; then what
+       session answers it, the model, effort, thinking and advisor a separate one runs on (kept and shown off while the
+       current session answers) and, for a separate one, whether the two sessions talk to each other; then what
        hears and says it and how long a pause ends what is said, and how far it joins into a talk of several. Each
        change waits for the form's one save. -->
   <section class="flex min-w-0 flex-col gap-3">
@@ -17,17 +18,35 @@
         <ChoiceSelect v-model="draft.liveAnswer" :items="answerItems" value-key="value" class="w-full" :disabled="busy" :aria-label="$t('agents.label.live_answer')" />
       </UFormField>
 
-      <template v-if="draft.liveAnswer === 'separate'">
-        <div>
-          <RoadField v-model="roadShown" :line="SUPERVISOR_LINE" :whole="false" follows :follows-label="followsLabel" :disabled="busy" :runs-as-owner="props.runsAsOwner" />
-        </div>
+      <!-- What the separate session runs on. A value its model does not take keeps its control usable, so it can be
+           set back: the agency judges all of them at once. -->
+      <div class="flex min-w-0 flex-col gap-2" data-live-session>
+        <p v-if="working" class="break-keep text-sm text-muted">{{ $t("agents.message.live_working_unused") }}</p>
+        <RoadField v-model="roadShown" :line="SUPERVISOR_LINE" :whole="false" follows :follows-label="followsLabel" :refusal="roadRefusal" :disabled="off" :runs-as-owner="props.runsAsOwner" />
 
-        <UFormField :description="$t('agents.message.live_exchange_hint')">
-          <SettingsRow class="py-0!" :label="$t('agents.label.live_exchange')">
-            <USwitch v-model="draft.liveExchange" :disabled="busy" :aria-label="$t('agents.label.live_exchange')" />
-          </SettingsRow>
-        </UFormField>
-      </template>
+        <div class="grid min-w-0 items-start gap-2 sm:grid-cols-2">
+          <UFormField :label="$t('agents.label.thinking')" name="liveThinking" :error="errorAt('liveThinking')" class="min-w-0">
+            <ChoiceSelect v-model="thinkingShown" :items="thinkingItems" value-key="value" class="w-full" :disabled="off" :aria-label="$t('agents.label.thinking')" />
+          </UFormField>
+
+          <UFormField v-if="effortStands" :label="$t('agents.label.effort')" name="liveEffort" :error="errorAt('liveEffort')" :description="effortNote" class="min-w-0">
+            <ChoiceSelect v-model="effortShown" :items="effortItems" value-key="value" class="w-full" :loading="models.reading" :disabled="off || effortIdle" :aria-label="$t('agents.label.effort')" />
+          </UFormField>
+          <p v-else-if="effortMissing" class="break-keep text-sm text-muted">{{ $t("agents.message.live_effort_none") }}</p>
+
+          <UFormField v-if="advisorItems.length > 0" :label="$t('agents.label.advisor')" name="liveAdvisor" :error="errorAt('liveAdvisor')" :description="advisorNote" class="min-w-0">
+            <ChoiceSelect v-model="advisorChosen" :items="advisorItems" value-key="value" class="w-full min-w-0" :loading="models.reading" :disabled="off" :aria-label="$t('agents.label.advisor')" />
+          </UFormField>
+        </div>
+        <p v-if="advisorItems.length === 0 && elsewhere !== ''" class="break-keep text-sm text-muted">{{ elsewhere }}</p>
+        <p v-if="models.failure !== null" role="alert" class="break-words text-sm text-error">{{ models.failure }}</p>
+      </div>
+
+      <UFormField v-if="!working" :description="$t('agents.message.live_exchange_hint')">
+        <SettingsRow class="py-0!" :label="$t('agents.label.live_exchange')">
+          <USwitch v-model="draft.liveExchange" :disabled="busy" :aria-label="$t('agents.label.live_exchange')" />
+        </SettingsRow>
+      </UFormField>
 
       <UFormField v-for="side in SIDES" :key="side.field" :label="$t(SPEECH_KIND_WORDS[side.kind])" :name="side.field" :description="sentTo(draft[side.field])">
         <ChoiceSelect v-model="draft[side.field]" :items="serviceItems(side.kind, draft[side.field])" value-key="value" class="w-full" :disabled="busy" :loading="servicesStatus === 'pending'" :aria-label="$t(SPEECH_KIND_WORDS[side.kind])" />
@@ -42,7 +61,7 @@
         <ChoiceSelect v-model="draft.liveForwardness" :items="forwardnessItems" value-key="value" class="w-full" :disabled="busy" :aria-label="$t('agents.label.live_forwardness')" />
       </UFormField>
 
-      <p v-if="refusal !== null" role="alert" class="break-words text-sm text-error">{{ refusal }}</p>
+      <p v-if="formRefusal !== undefined" role="alert" class="break-words text-sm text-error">{{ formRefusal }}</p>
     </template>
   </section>
 </template>
@@ -51,7 +70,7 @@
 import { FORWARDNESS_WORDS } from "~/domain/group-talk-view";
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { emptyRoad, markedDefault, SUPERVISOR_LINE } from "~/domain/axes";
+import { ADVISOR_NONE, advisorChoices, advisorElsewhere, advisorPicked, advisorShown, emptyRoad, liveEffortChoices, markedDefault, refusalOf, refusedAt, SUPERVISOR_LINE, useProviderModels, useProviders } from "~/domain/axes";
 import { sameValue } from "~/domain/form-values";
 import { SPEECH_KIND_WORDS } from "~/domain/speech-services";
 import { useSupervisorSettingsDraft } from "~/domain/supervisor-settings-draft";
@@ -61,7 +80,8 @@ import { LIVE_FORWARDNESS } from "#shared/axes";
 import type { LiveAnswer, LiveForwardness, LiveRoad, RoadView, SupervisorSettingsView } from "#shared/axes";
 import type { SpeechKind, SpeechProvider, SpeechService } from "#shared/speech-services";
 
-const props = defineProps<{ name: string; runsAsOwner: boolean }>();
+// `road` is the supervisor's own in use, which a talk naming no model follows.
+const props = defineProps<{ name: string; runsAsOwner: boolean; road: RoadView | null }>();
 
 const { t } = useI18n();
 
@@ -70,6 +90,10 @@ interface Draft {
   liveAnswer: LiveAnswer;
   liveRoad: LiveRoad | null;
   liveExchange: boolean;
+  // Null for the default.
+  liveEffort: string | null;
+  liveThinking: boolean | null;
+  liveAdvisor: string | null;
   // A registration's number, DEFAULT for none chosen.
   liveHearing: number;
   liveVoice: number;
@@ -80,6 +104,8 @@ interface Draft {
 }
 
 const DEFAULT = 0;
+// The choice that names no effort, where the model takes no level and one is still saved.
+const NO_EFFORT = ":none";
 
 const SIDES = [
   { field: "liveHearing", kind: "hearing" },
@@ -91,7 +117,7 @@ const WAITS = [
   { field: "livePatienceMs", label: "agents.label.live_patience", line: "agents.message.live_patience_hint" }
 ] as const;
 
-const FIELDS = ["liveOn", "liveAnswer", "liveRoad", "liveExchange", "liveHearing", "liveVoice", "liveSilenceMs", "livePatienceMs", "liveForwardness"] as const;
+const FIELDS = ["liveOn", "liveAnswer", "liveRoad", "liveExchange", "liveEffort", "liveThinking", "liveAdvisor", "liveHearing", "liveVoice", "liveSilenceMs", "livePatienceMs", "liveForwardness"] as const;
 
 function draftOf(view: SupervisorSettingsView): Draft {
   return {
@@ -99,6 +125,9 @@ function draftOf(view: SupervisorSettingsView): Draft {
     liveAnswer: view.liveAnswer,
     liveRoad: view.liveRoad,
     liveExchange: view.liveExchange,
+    liveEffort: view.liveEffort,
+    liveThinking: view.liveThinking,
+    liveAdvisor: view.liveAdvisor,
     liveHearing: view.liveHearing ?? DEFAULT,
     liveVoice: view.liveVoice ?? DEFAULT,
     liveSilenceMs: view.liveSilenceMs === null ? null : view.liveSilenceMs / 1000,
@@ -134,14 +163,132 @@ const followsLabel = computed(() => markedDefault(t, t("agents.label.live_road_s
 const roadShown = computed<RoadView>({
   get: () => ({ ...emptyRoad(), ...draft.value?.liveRoad }),
   set: (road) => {
-    if (draft.value !== null) draft.value.liveRoad = road.provider === "" ? null : { provider: road.provider, model: road.model };
+    const now = draft.value;
+
+    if (now === null) return;
+
+    const picked = road.provider === "" ? null : { provider: road.provider, model: road.model };
+
+    if (sameValue(picked, now.liveRoad)) return;
+
+    // Another model starts on the defaults.
+    now.liveRoad = picked;
+    now.liveEffort = null;
+    now.liveAdvisor = null;
   }
 });
 
-const { held: view, draft, failed, busy, refusal } = useSupervisorSettingsDraft<Draft, string>(() => props.name, {
+const { held: view, draft, failed, busy, refusal } = useSupervisorSettingsDraft<Draft, { field: string | null; text: string }>(() => props.name, {
   draftOf,
   changeOf: (now, opened) => Object.fromEntries(FIELDS.filter((field) => !sameValue(held(now, field), held(opened, field))).map((field) => [field, held(now, field)])),
-  refusalOf: (failure) => failureText(failure, t("common.error.save_failed"))
+  refusalOf: (failure) => refusalOf(t, failure)
+});
+
+const working = computed(() => draft.value?.liveAnswer === "working");
+const off = computed(() => busy.value || working.value);
+
+// The model the separate session would take: its own, else the supervisor's.
+const talkRoad = computed(() => draft.value?.liveRoad ?? { provider: props.road?.provider ?? "", model: props.road?.model ?? "" });
+const { data: roadProviders } = useProviders();
+const talkProvider = computed(() => roadProviders.value?.find((one) => one.name === talkRoad.value.provider));
+const catalogues = useProviderModels();
+const models = computed(() => catalogues.stateOf(talkRoad.value.provider).value);
+
+watch(() => talkRoad.value.provider, (name) => {
+  if (name !== "") void catalogues.read(name, (error) => failureText(error, t("agents.error.provider_models_read_failed")));
+}, { immediate: true });
+
+const unused = () => t("agents.message.live_value_unused");
+
+// Whether a saved value, left as it was, is not what the agency says the next session takes on this model.
+function notTaken(field: "liveEffort" | "liveAdvisor"): boolean {
+  const saved = view.value;
+  const taken = saved?.liveTaken ?? null;
+
+  if (saved === null || taken === null || draft.value === null || saved[field] === null || draft.value[field] !== saved[field]) return false;
+  if (!sameValue(draft.value.liveRoad, saved.liveRoad)) return false;
+  if (taken.provider !== talkRoad.value.provider || taken.model !== talkRoad.value.model) return false;
+
+  return (field === "liveEffort" ? taken.effort : taken.advisor) !== saved[field];
+}
+
+const thinkingItems = computed(() => [
+  { label: t("agents.label.switch_on"), value: "on" },
+  { label: markedDefault(t, t("agents.label.switch_off"), true), value: "off" }
+]);
+
+const thinkingShown = computed({
+  get: () => (draft.value?.liveThinking === true ? "on" : "off"),
+  set: (value: string) => {
+    if (draft.value !== null) draft.value.liveThinking = value === "on" ? true : null;
+  }
+});
+
+// The lowest level the model takes is the default, saved as none.
+const levels = computed(() => liveEffortChoices(talkProvider.value, models.value.view, talkRoad.value.model));
+const effortSaved = computed(() => draft.value?.liveEffort ?? null);
+const effortTaken = computed(() => effortSaved.value === null || levels.value.includes(effortSaved.value));
+const effortMissing = computed(() => models.value.view !== null && levels.value.length === 0 && effortSaved.value === null);
+const effortStands = computed(() => levels.value.length > 0 || effortSaved.value !== null || models.value.reading);
+const effortItems = computed(() => [
+  ...(levels.value.length > 0
+    ? levels.value.map((level, at) => ({ label: markedDefault(t, level, at === 0), value: level }))
+    : [{ label: t("agents.label.live_effort_unset"), value: NO_EFFORT }]),
+  ...(effortSaved.value === null || levels.value.includes(effortSaved.value) ? [] : [{ label: effortSaved.value, value: effortSaved.value, disabled: true }])
+]);
+
+const effortShown = computed({
+  get: () => effortSaved.value ?? levels.value[0],
+  set: (value: string | undefined) => {
+    if (draft.value !== null) draft.value.liveEffort = value === NO_EFFORT || value === levels.value[0] ? null : (value ?? null);
+  }
+});
+
+const thinkingStopsEffort = computed(() => draft.value?.liveThinking !== true && talkProvider.value?.effortWithoutThinking === false);
+const effortIdle = computed(() => thinkingStopsEffort.value && effortTaken.value);
+const effortNote = computed(() => {
+  if (thinkingStopsEffort.value) return t("agents.message.live_effort_needs_thinking");
+
+  return notTaken("liveEffort") ? unused() : undefined;
+});
+
+const advisorSaved = computed(() => draft.value?.liveAdvisor ?? null);
+const refusesAdvisor = computed(() => talkProvider.value !== undefined && !talkProvider.value.takesAdvisor);
+const elsewhere = computed(() => (refusesAdvisor.value ? advisorElsewhere(t, roadProviders.value) : ""));
+const advisorItems = computed(() => {
+  if (!refusesAdvisor.value) return advisorChoices(t, talkProvider.value, models.value.view, advisorSaved.value);
+  if (advisorSaved.value === null) return [];
+
+  return [[{ label: markedDefault(t, t("agents.label.switch_off"), true), value: ADVISOR_NONE }, { label: advisorSaved.value, value: advisorSaved.value, disabled: true }]];
+});
+
+const advisorChosen = computed({
+  get: () => advisorShown(advisorSaved.value),
+  set: (value: string) => {
+    if (draft.value !== null) draft.value.liveAdvisor = advisorPicked(value);
+  }
+});
+
+const advisorNote = computed(() => {
+  if (elsewhere.value !== "") return elsewhere.value;
+
+  return notTaken("liveAdvisor") || (refusesAdvisor.value && advisorSaved.value !== null) ? unused() : undefined;
+});
+
+// A refusal stands under the field it names where one is shown, else at the tab's foot.
+const shownFields = computed(() => [
+  "liveRoad",
+  "liveThinking",
+  ...(effortStands.value ? ["liveEffort"] : []),
+  ...(advisorItems.value.length > 0 ? ["liveAdvisor"] : [])
+]);
+const errorAt = (field: string) => refusedAt(refusal.value, shownFields.value, field);
+const formRefusal = computed(() => refusedAt(refusal.value, shownFields.value, "form"));
+// The road field names no `liveRoad` of its own, so that refusal stands under its model, else its provider.
+const roadRefusal = computed(() => {
+  const text = errorAt("liveRoad");
+
+  return text === undefined ? null : { field: draft.value?.liveRoad === null ? "provider" : "model", text };
 });
 
 // What the supervisor's owner may use, and the providers' names.

@@ -3680,7 +3680,9 @@ table.
   apiece offering 상대방 언어에 맞춤 and the languages the agency offers for that kind, under a line that always says a
   language chosen here comes before the other person's and the account's, the account's being for the console's
   screens, notices and mail alone (the agency's `docs/supervisors.md`, 「Its settings」). The 실시간 대화 tab holds whether
-  its live talk is on, which session answers it and, for a separate one, its model and whether the two sessions talk
+  its live talk is on, which session answers it, the model, effort, thinking and advisor the separate session runs on
+  (by default the supervisor's model, its lowest effort, thinking off and no advisor; shown disabled with a line saying
+  they are unused while the current session answers) and, for a separate one, whether the two sessions talk
   to each other, then what hears it (듣기) and says it (목소리), the two waits (「Live talk」) and 대화 참여 강도,
   how far it joins into a talk of several (`liveForwardness`, 부를 때만 where none was saved);
   and, for a supervisor whose sends its settings'

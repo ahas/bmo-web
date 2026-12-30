@@ -39,13 +39,13 @@ export default defineEventHandler(async (event): Promise<SupervisorSettingsView>
       ...(typeof body.generation === "object" && body.generation !== null ? { generation: body.generation } : {}),
       ...(typeof body.liveOn === "boolean" ? { liveOn: body.liveOn } : {}),
       // Null clears one; the agency judges the value.
-      ...Object.fromEntries((["liveAnswer", "liveRoad", "liveExchange", "liveForwardness"] as const).flatMap((field) => (body[field] === undefined ? [] : [[field, body[field]]]))),
+      ...Object.fromEntries((["liveAnswer", "liveRoad", "liveExchange", "liveForwardness", "liveEffort", "liveThinking", "liveAdvisor"] as const).flatMap((field) => (body[field] === undefined ? [] : [[field, body[field]]]))),
       ...Object.fromEntries(OUTPUT_LANGUAGE_FIELDS.flatMap((field) => (typeof body[field] === "string" || body[field] === null ? [[field, body[field]]] : []))),
       ...Object.fromEntries(
         (["liveHearing", "liveVoice", "liveSilenceMs", "livePatienceMs"] as const).flatMap((field) => (typeof body[field] === "number" || body[field] === null ? [[field, body[field]]] : []))
       )
     },
-    {},
+    { fields: { liveEffort: "agents.error.live_effort_refused", liveAdvisor: "agents.error.advisor_refused" } },
     event
   );
 

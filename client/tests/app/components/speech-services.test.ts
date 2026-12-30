@@ -24,6 +24,10 @@ const settings = {
   liveAnswer: "working",
   liveRoad: null,
   liveExchange: true,
+  liveEffort: null,
+  liveThinking: null,
+  liveAdvisor: null,
+  liveTaken: null,
   liveHearing: 77,
   liveVoice: null,
   liveSilenceMs: 500,
@@ -33,6 +37,13 @@ const settings = {
 };
 const sent: { url: string; method: string; body: unknown }[] = [];
 let confirmed = false;
+// What the settings route answers beside the base, and the roads' two providers, one of which takes no advisor.
+let answered: Record<string, unknown> = {};
+const roadProviders = [
+  { name: "road-a", label: "Road A", takesAdvisor: true, advisorWords: ["word-a"], effortWithoutThinking: true, lines: [], registered: false },
+  { name: "road-b", label: "Road B", takesAdvisor: false, advisorWords: [], effortWithoutThinking: false, lines: [], registered: false }
+];
+const roadModels = (provider: string) => ({ provider, staleReadAt: null, models: [{ id: "model-a", efforts: ["high", "low"], inService: true }, { id: "model-b", efforts: ["low"], inService: true }] });
 
 beforeAll(() => {
   Object.assign(globalThis, {
@@ -43,12 +54,15 @@ beforeAll(() => {
     useFetch: (url: string | (() => string)) => {
       const address = typeof url === "string" ? url : url();
 
+      if (address === "/api/providers") return { data: ref(roadProviders), status: ref("success") };
+
       return { data: ref(address.endsWith("/providers") ? providers : [saved]), status: ref("success") };
     },
     $fetch: async (url: string, options?: { method?: string; body?: unknown }) => {
       if (options?.method !== undefined) sent.push({ url, method: options.method, body: options.body });
       if (url.endsWith("/tests")) throw Object.assign(new Error("refused"), { data: { message: "test voice: said no" } });
-      if (url.endsWith("/settings")) return settings;
+      if (url.endsWith("/settings")) return { ...settings, ...answered };
+      if (url.startsWith("/api/provider-models/")) return roadModels(url.split("/").at(-1)!);
       if (url.endsWith("/providers")) return providers;
 
       return [saved, shared];
@@ -59,6 +73,7 @@ beforeAll(() => {
 beforeEach(() => {
   sent.length = 0;
   confirmed = false;
+  answered = {};
 });
 
 const slotted = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_, { slots }) => () => h(tag, slots.default?.()) });
@@ -87,7 +102,21 @@ const STAND_INS: Record<string, Component> = {
   UFormField: defineComponent({ props: { name: String, description: String }, setup: (props, { slots }) => () => h("div", { "data-field": props.name }, [props.description, slots.default?.()]) }),
   SettingsDialog: slotted("section"),
   SettingsRow: slotted("div"),
-  ChoiceSelect: defineComponent({ props: { items: { type: Array, default: () => [] } }, setup: (props) => () => h("ul", (props.items as { label: string }[]).map((one) => h("li", one.label))) }),
+  ChoiceSelect: defineComponent({
+    props: { items: { type: Array, default: () => [] }, disabled: Boolean },
+    emits: ["update:modelValue"],
+    setup: (props, { emit }) => () =>
+      h(
+        "ul",
+        { "data-disabled": String(props.disabled) },
+        (props.items.flat() as { label: string; value: string | number }[]).map((one) => h("li", { "data-value": String(one.value), onClick: () => emit("update:modelValue", one.value) }, one.label))
+      )
+  }),
+  // A press picks another model on the road.
+  RoadField: defineComponent({
+    emits: ["update:modelValue"],
+    setup: (_, { emit }) => () => h("button", { "data-road": "", onClick: () => emit("update:modelValue", { provider: "road-a", model: "model-b" }) })
+  }),
   USwitch: slotted("span"),
   PickList: slotted("div"),
   UAlert: slotted("div"),
@@ -190,14 +219,14 @@ describe("the reader's speech services", () => {
 });
 
 describe("a supervisor's live talk", () => {
-  async function opened() {
+  async function opened(provider = "road-a") {
     const Fields = await load("SupervisorLiveFields");
     let form!: FormSave;
     const Form = defineComponent({
       setup() {
         form = useFormSave((key) => key);
 
-        return () => h(Fields, { name: "helper", runsAsOwner: false });
+        return () => h(Fields, { name: "helper", runsAsOwner: false, road: { provider, model: "model-a", effort: null, thinking: null, answerTokens: null, advisor: null, subagentModel: null } });
       }
     });
     const root = mounted(() => h(Form), STAND_INS);
@@ -224,5 +253,56 @@ describe("a supervisor's live talk", () => {
     await form.save();
 
     expect(sent).toEqual([{ url: "/api/supervisors/helper/settings", method: "PATCH", body: { liveSilenceMs: null, livePatienceMs: 2500 } }]);
+  });
+
+  const choice = (root: HTMLElement, field: string, value: string) => root.querySelector(`[data-field="${field}"] [data-value="${value}"]`);
+  const bodies = () => sent.map((one) => one.body);
+  // The form reads a change as the reader's only after a press of theirs.
+  async function pick(element: Element | null): Promise<void> {
+    element!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await press(element);
+  }
+
+  test("saves only the talk session's setting that moved, the lowest level as the default", async () => {
+    answered = { liveAnswer: "separate", liveEffort: "high" };
+    const { root, form } = await opened();
+
+    await pick(choice(root, "liveEffort", "low"));
+    await form.save();
+
+    expect(bodies()).toEqual([{ liveEffort: null }]);
+  });
+
+  test("clears the effort and the advisor when the talk's model changes", async () => {
+    answered = { liveAnswer: "separate", liveEffort: "high", liveAdvisor: "word-a" };
+    const { root, form } = await opened();
+
+    await pick(root.querySelector("[data-road]"));
+    await form.save();
+
+    expect(bodies()).toEqual([{ liveRoad: { provider: "road-a", model: "model-b" }, liveEffort: null, liveAdvisor: null }]);
+  });
+
+  test("keeps the talk session's values while the current session answers", async () => {
+    answered = { liveAnswer: "separate", liveEffort: "high", liveAdvisor: "word-a" };
+    const { root, form } = await opened();
+
+    await pick(choice(root, "liveAnswer", "working"));
+
+    expect(root.querySelector('[data-field="liveAdvisor"] ul')!.getAttribute("data-disabled")).toBe("true");
+
+    await form.save();
+
+    expect(bodies()).toEqual([{ liveAnswer: "working" }]);
+  });
+
+  test("lets an advisor its provider does not take be set back to none", async () => {
+    answered = { liveAnswer: "separate", liveAdvisor: "word-a" };
+    const { root, form } = await opened("road-b");
+
+    await pick(choice(root, "liveAdvisor", ":none"));
+    await form.save();
+
+    expect(bodies()).toEqual([{ liveAdvisor: null }]);
   });
 });

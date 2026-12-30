@@ -93,6 +93,7 @@ export function providerViewOf(provider: Provider): ProviderView {
     ownersEngine: provider.ownersEngine,
     takesAdvisor: provider.takesAdvisor,
     advisorWords: provider.takesAdvisor ? provider.advisorWords : [],
+    effortWithoutThinking: held.effortWithoutThinking !== false,
     takesSubagentModel: held.takesSubagentModel === true,
     subagentModelWords: held.takesSubagentModel === true ? list(held.subagentModelWords).filter((one): one is string => typeof one === "string") : [],
     peakHours: list(held.peakHours).map(heldRestWindowOf).filter((one): one is HeldRestWindow => one !== null)

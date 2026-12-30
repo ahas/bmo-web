@@ -48,7 +48,7 @@
       </template>
 
       <template #live>
-        <SupervisorLiveFields ref="liveBlock" :name="props.name" :runs-as-owner="supervisor.runsAsOwner" />
+        <SupervisorLiveFields ref="liveBlock" :name="props.name" :runs-as-owner="supervisor.runsAsOwner" :road="supervisor.road" />
       </template>
 
       <template #prompt>

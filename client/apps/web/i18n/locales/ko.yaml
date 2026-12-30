@@ -3390,6 +3390,7 @@ agents:
     repository_removal_failed: 저장소를 삭제하지 못했습니다.
     umbrella_refused: 우산 저장소에는 노드 체크아웃을 만들 수 없습니다.
     advisor_refused: 이 모델에서 사용할 수 없는 어드바이저입니다.
+    live_effort_refused: "이 모델에서 받지 않는 생각 강도입니다."
     session_history_read_failed: 세션 기록을 불러오지 못했습니다.
     supervisors_read_failed: 감독관을 불러오지 못했습니다.
     bot_accounts_read_failed: "봇 계정을 불러오지 못했습니다."
@@ -3472,6 +3473,7 @@ agents:
     live_answer_separate: "별도 세션"
     live_answer_working: "현재 세션"
     live_road_supervisor: "감독관과 같은 모델"
+    live_effort_unset: "지정 안 함"
     live_exchange: "세션 간 소통"
     sleep_hour: "수면 시각"
     memory_share_with: "기억을 공유할 감독관"
@@ -3866,6 +3868,10 @@ agents:
     advisor_follows: 요청한 감독관의 어드바이저를 씁니다.
     road_outside_owner: "이 감독관은 이 기기에서 소유자의 시스템 사용자로 실행됩니다.\n도구 제한이 없거나 program.files, program.shell, room.tools 중 하나라도 허용하면 그 사용자가 읽을 수 있는 모든 내용이 {provider}에 전달될 수 있습니다.\n데이터 루트와 env/ 아래 모든 서비스의 토큰과 설정 파일도 포함됩니다.\n등록 모델이나 소유자 계정의 Claude Code가 아닌 공급자는 소유자가 직접 선택한 경우에만 사용하거나, 도구 제한에서 이 세 가지를 제외해 주세요."
     live_exchange_hint: "끄면 대화 중 요청한 작업이 전달되지 않습니다."
+    live_working_unused: "현재 세션은 감독관 설정으로 답하므로 아래 설정은 쓰이지 않습니다."
+    live_effort_needs_thinking: "생각을 끄면 이 공급자는 강도를 쓰지 않습니다."
+    live_effort_none: "이 모델은 강도를 나누지 않습니다."
+    live_value_unused: "이 모델에서는 쓰이지 않습니다."
     repository_delete_confirm: 이 저장소를 삭제할까요?
     workspace_hint: "조직 키는 특정 워크스페이스에 연결되어 있지 않아 요청할 때마다 워크스페이스를 지정해야 합니다. 워크스페이스 안에서 만든 키라면 기본 워크스페이스를 선택하세요."
     live_silence_hint: "이만큼 조용하면 말을 마친 것으로 봅니다. {min}~{max}초, 비우면 {fallback}초."

@@ -3871,7 +3871,7 @@ agents:
     workspace_hint: "組織のキーはどのワークスペースにも属さないため、要求ごとにワークスペースを指定します。ワークスペース内で作ったキーなら既定を選んでください。"
     live_silence_hint: "この長さの無音で話し終わりとみなします。{min}～{max}秒、空欄は{fallback}秒。"
     live_patience_hint: "言いかけに聞こえるときはこの長さまで待ちます。{min}～{max}秒、空欄は{fallback}秒。"
-    live_review_hint: "会話が終わると、不自然だった点を振り返って直します。"
+    live_review_hint: "会話が終わると、不自然だった点を振り返って直します。管理者とプラットフォームのスーパーバイザーにのみ適用されます。"
     live_forwardness_hint: "複数人のリアルタイム会話に適用されます。"
   placeholder:
     provider_name: "my-engine"

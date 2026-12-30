@@ -9,7 +9,7 @@
     <DeployFlushSetting v-if="part === 'deploy'" />
 
     <NoticeSwitchSetting v-if="part === 'kinds'" />
-    <OverrunSettings v-else-if="part === 'developer'" />
+    <DeveloperOptions v-else-if="part === 'developer'" />
     <NoticeSettingsGroup v-else :part="part" />
   </div>
 </template>

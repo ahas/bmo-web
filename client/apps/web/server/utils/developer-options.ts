@@ -1,4 +1,4 @@
-import type { OverrunKindLimit, OverrunSettingsView } from "#shared/overrun-settings";
+import type { DeveloperOptionsView, OverrunKindLimit } from "#shared/developer-options";
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isMinutes = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
@@ -18,9 +18,13 @@ function kindLimitOf(value: unknown): OverrunKindLimit[] {
   ];
 }
 
-// The published agency client names neither field, so each is read off the `GET /settings` answer.
-export function overrunSettingsOf(settings: object): OverrunSettingsView {
+// The published agency client names none of these fields, so each is read off the `GET /settings` answer.
+export function developerOptionsOf(settings: object): DeveloperOptionsView {
   const limits: unknown = Reflect.get(settings, "overrunLimits");
 
-  return { watch: Reflect.get(settings, "overrunWatch") === true, kinds: Array.isArray(limits) ? limits.flatMap(kindLimitOf) : [] };
+  return {
+    watch: Reflect.get(settings, "overrunWatch") === true,
+    kinds: Array.isArray(limits) ? limits.flatMap(kindLimitOf) : [],
+    liveReview: Reflect.get(settings, "liveReview") === true
+  };
 }

@@ -64,7 +64,6 @@ describe("a supervisor's own settings as its form holds them", () => {
     liveVoice: null,
     liveSilenceMs: null,
     livePatienceMs: null,
-    liveReview: false,
     liveForwardness: "asked",
     liveWaits: null,
     messageLanguage: null,

@@ -476,6 +476,7 @@ export const agencySettings: Record<string, unknown> = {
   deepseekLoginSecret: null,
   ...Object.fromEntries(Object.entries(FIGURE_SETTINGS).map(([field, { byDefault }]) => [field, byDefault])),
   overrunWatch: false,
+  liveReview: false,
   overrunLimits: [
     { kind: "test", defaultMinutes: 15, minutes: null, repositories: {} },
     { kind: "stage", defaultMinutes: 40, minutes: 60, repositories: { "repo-b": 90 } }

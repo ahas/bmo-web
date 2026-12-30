@@ -619,7 +619,7 @@
   verification, the second factor and the devices signed in → 인증; the sign-ins tried → 로그인 기록; the shared
   memories about the reader → 조직에 공유한 내 정보. Never 현황, 묶음 or 그룹 for a branch, nor 탭 for a page.
 - the platform administrator's tab of options for developing the deployment → 개발자 옵션; the watch for work past its
-  time → 초과 감시; the time a kind of work is meant to take → 기준 시간: 종류별 기준 시간, 저장소별 기준 시간; the stage
+  time → 초과 감시; the switch there that has ended live talks looked back over → 자체 대화 개선 모드; the time a kind of work is meant to take → 기준 시간: 종류별 기준 시간, 저장소별 기준 시간; the stage
   of a job → Job 단계. Never 제한 시간 or 상한 for 기준 시간, since passing it stops nothing.
 - the chart page's sections → 조직 구성, where units are added, renamed, moved and deleted (하위 조직 추가, 이름 변경,
   이동, 영구 삭제), and 조직 정보, the unit chosen with its heads and people; a unit whose own heads may edit the units under
@@ -1422,7 +1422,8 @@
 - a talk held aloud with an agent, each side answering as the other stops → 실시간 대화: 실시간 대화, 실시간 대화 설정; its switch → 실시간 대화 사용; the model that answers it first → 답하는 모델, none of its own → 따로 두지 않음 (never 사용 안 함, which reads as the talk turned off), listed as 공급자 모델 and 로컬 모델. Never 음성 채팅, 통화, 라이브 토크.
 - how far a supervisor joins into a talk of several → 대화 참여 강도: 부를 때만 (the default), 틈날 때도, 자유롭게. Never 나서는 정도, 응답 방식.
 - a talk held aloud by several people and supervisors in one room → 실시간 대화, the same word as a talk with one; whoever sits in it → 참여자, taking part → 참여, its link → 참여 링크. Never 통화, 음성 채팅, 게스트.
-- the switch that has an agent look back over an ended live talk and fix what felt awkward in it → 자체 대화 개선 모드
+- the administrator's switch in 개발자 옵션 that has the supervisors of administrators and of the platform look back over
+  an ended live talk and fix what felt awkward in it → 자체 대화 개선 모드
   (Self-improving conversations / 会話の自己改善モード / 对话自我改进模式).
 - the words the transcriber mishears kept with what was said, and its settings section → 받아쓰기 교정 (Hearing
   corrections / 文字起こしの補正 / 转写纠正); one row → 교정: 교정 추가, 교정 삭제, 교정 없음; its two sides → 잘못 들은

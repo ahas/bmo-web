@@ -1,27 +1,33 @@
-import { overrunSettingsOf } from "../utils/overrun-settings";
+import { developerOptionsOf } from "../utils/developer-options";
 import { wording } from "#shared/wording";
 
-import type { OverrunKindLimit, OverrunSettingAsk, OverrunSettingsView } from "#shared/overrun-settings";
+import type { DeveloperOptionAsk, DeveloperOptionsView, OverrunKindLimit } from "#shared/developer-options";
 
-// One change of the overrun settings (the agency's `docs/api.md`, 「settings」). The agency takes the target times as
+// One change of the developer options (the agency's `docs/api.md`, 「settings」). The agency takes the target times as
 // one list replacing what was set, so a change of one figure is written into the list it holds now. Which figures and
 // names it takes is the agency's to say.
-export default defineEventHandler(async (event): Promise<OverrunSettingsView> => {
+export default defineEventHandler(async (event): Promise<DeveloperOptionsView> => {
   await requireAdministrator(event);
 
-  const ask = askOf(await readBody<unknown>(event));
-  const body: Record<string, unknown> =
-    "watch" in ask ? { overrunWatch: ask.watch } : { overrunLimits: written(overrunSettingsOf(await agencyCall(agency().GET("/settings"))).kinds, ask) };
+  const body = await patchOf(askOf(await readBody<unknown>(event)));
 
-  return overrunSettingsOf(
+  return developerOptionsOf(
     await agencyCall(agency().PATCH("/settings", { body }), { fields: { overrunLimits: "agents.error.overrun_minutes_refused" } })
   );
 });
 
-function askOf(body: unknown): OverrunSettingAsk {
-  const { watch, kind, repository, minutes } = (body ?? {}) as Record<string, unknown>;
+async function patchOf(ask: DeveloperOptionAsk): Promise<Record<string, unknown>> {
+  if ("watch" in ask) return { overrunWatch: ask.watch };
+  if ("liveReview" in ask) return { liveReview: ask.liveReview };
+
+  return { overrunLimits: written(developerOptionsOf(await agencyCall(agency().GET("/settings"))).kinds, ask) };
+}
+
+function askOf(body: unknown): DeveloperOptionAsk {
+  const { watch, liveReview, kind, repository, minutes } = (body ?? {}) as Record<string, unknown>;
 
   if (typeof watch === "boolean") return { watch };
+  if (typeof liveReview === "boolean") return { liveReview };
   if (
     typeof kind === "string" &&
     (repository === null || (typeof repository === "string" && repository !== "")) &&
@@ -33,7 +39,7 @@ function askOf(body: unknown): OverrunSettingAsk {
   throw fail(400, wording("common.error.bad_action"));
 }
 
-function written(kinds: OverrunKindLimit[], ask: Extract<OverrunSettingAsk, { kind: string }>): Omit<OverrunKindLimit, "defaultMinutes">[] {
+function written(kinds: OverrunKindLimit[], ask: Extract<DeveloperOptionAsk, { kind: string }>): Omit<OverrunKindLimit, "defaultMinutes">[] {
   const list = kinds.map(({ kind, minutes, repositories }) => ({ kind, minutes, repositories }));
   let limit = list.find((one) => one.kind === ask.kind);
 

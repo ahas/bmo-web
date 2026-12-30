@@ -3690,8 +3690,7 @@ table.
   language chosen here comes before the other person's and the account's, the account's being for the console's
   screens, notices and mail alone (the agency's `docs/supervisors.md`, 「Its settings」). The 실시간 대화 tab holds whether
   its live talk is on, which session answers it and, for a separate one, its model and whether the two sessions talk
-  to each other, then what hears it (듣기) and says it (목소리), the two waits (「Live talk」) and 자체 대화 개선 모드,
-  whether the agent looks back over a talk once it ends (`liveReview`, off where none was saved), and 대화 참여 강도,
+  to each other, then what hears it (듣기) and says it (목소리), the two waits (「Live talk」) and 대화 참여 강도,
   how far it joins into a talk of several (`liveForwardness`, 부를 때만 where none was saved);
   and, for a supervisor whose sends its settings'
   pieces make (its `promptShape`), its own
@@ -10992,7 +10991,7 @@ a row shows of a key is the secret's name, and of a login the path it is reached
 - **A page of its own at 전체, the platform's operations apart from its supply:** how often the agency puts the
   waiting commits live and how it tells of the queue, in four tabs: 배포 (the flush, the delayed deploy's notice and
   the failed log's lines), Job 알림 (the queue's other spans and sizes), 알림 (the owner's switches) and 개발자 옵션 (the
-  overrun watch). It stands at no other node.
+  look back over ended live talks and the overrun watch). It stands at no other node.
 - **The deployment's rest stands as a band at the page's head** while it rests: the whole deployment resting while the
   platform's own Claude logins are at their usage limit or the service is down (the agency's `docs/api.md`,
   「accounts, rest and usage」). The band holds a recharging battery in the warning tone, `휴식 중 · {until}까지`, the
@@ -11050,12 +11049,14 @@ a row shows of a key is the secret's name, and of a login the path it is reached
   they are first read the group stands a skeleton row, and a failed read stands its reason with 새로고침. The
   console's `GET /api/notice-switches` and `PUT /api/notice-switches/{kind}`, `kind` `restart` or `rest` and the body
   `on`, the administrator's alone, read both and set one, answering both.
-- **개발자 옵션** — the overrun watch (the agency's `docs/api.md`, 「settings」, `overrunWatch` and `overrunLimits`):
-  its switch, off by default; one box of minutes for each kind the agency answers, the agency's default as its
+- **개발자 옵션** — first 자체 대화 개선 모드, one switch for the whole installation, off by default (the agency's
+  `docs/api.md`, 「settings」, `liveReview`): while it is on, a supervisor of an administrator or of the platform looks
+  back over a live talk once it ends, and no other supervisor does. Then the overrun watch (the same section,
+  `overrunWatch` and `overrunLimits`): its switch, off by default; one box of minutes for each kind the agency answers, the agency's default as its
   placeholder, emptied to return to it; and the minutes a repository has of its own for a kind, added in a dialog,
   changed in their box and deleted by their row. A kind the pack has no name for shows as the agency names it. The
-  console's `GET` and `PUT /api/overrun-settings`, the administrator's alone, read the settings and change one figure
-  or the switch, writing a changed figure into the list the agency holds.
+  console's `GET` and `PUT /api/developer-options`, the administrator's alone, read the options and change one switch
+  or one figure, writing a changed figure into the list the agency holds.
 - Every change here takes effect as it is made, as everything on this screen does.
 
 #### 보안

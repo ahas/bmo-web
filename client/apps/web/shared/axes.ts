@@ -438,7 +438,6 @@ export interface SupervisorSettingsView {
   liveSilenceMs: number | null;
   livePatienceMs: number | null;
   liveWaits: Record<"liveSilenceMs" | "livePatienceMs", { min: number; max: number; default: number }> | null;
-  liveReview: boolean;
   liveForwardness: LiveForwardness;
   messageLanguage: string | null;
   voiceLanguage: string | null;

@@ -3857,7 +3857,7 @@ agents:
     workspace_hint: "An organisation's key belongs to no one workspace, so every request names one. For a key made inside a workspace, choose the default."
     live_silence_hint: "This much quiet counts as finished. {min}–{max} s, {fallback} s if empty."
     live_patience_hint: "When speech sounds unfinished, it waits this long. {min}–{max} s, {fallback} s if empty."
-    live_review_hint: "After a talk ends, it looks back over what felt awkward and fixes it."
+    live_review_hint: "After a talk ends, it looks back over what felt awkward and fixes it. Applies only to administrators' and the platform's supervisors."
     live_forwardness_hint: "Applies to a live talk of several people."
   placeholder:
     provider_name: "my-engine"

@@ -1,6 +1,7 @@
 <template>
-  <!-- The overrun watch (docs/web.md, 「System and organisation」, the developer options tab): its switch, the target
-       time of each kind of work, and the times a repository has of its own. -->
+  <!-- The developer options (docs/web.md, 「System and organisation」, the developer options tab): the switch that has
+       ended live talks looked back over, then the overrun watch: its switch, the target time of each kind of work,
+       and the times a repository has of its own. -->
   <div class="flex flex-col gap-4">
     <ContentSkeleton v-if="held === null && failure === ''" :rows="4" list-class="flex flex-col divide-y divide-default" :label="$t('agents.status.overrun_settings_loading')">
       <div class="flex items-center gap-4 py-3">
@@ -15,6 +16,13 @@
     <FailedRead v-else-if="held === null" class="py-3" :message="failure" :reading="reading" @retry="void read()" />
 
     <template v-else>
+      <SettingsGroup>
+        <SettingsRow :label="$t('agents.label.live_review')" :description="$t('agents.message.live_review_hint')">
+          <USwitch :model-value="held.liveReview" :loading="reviewSwitching" :disabled="reviewSwitching" :aria-label="$t('agents.label.live_review')" @update:model-value="(on: boolean) => void turnReview(on)" />
+        </SettingsRow>
+        <p v-if="reviewFailure !== ''" role="alert" class="break-words py-2 text-sm text-error">{{ reviewFailure }}</p>
+      </SettingsGroup>
+
       <SettingsGroup>
         <SettingsRow :label="$t('agents.label.overrun_watch')" :description="$t('agents.label.overrun_watch_note')">
           <USwitch :model-value="held.watch" :loading="switching" :disabled="switching" :aria-label="$t('agents.label.overrun_watch')" @update:model-value="(on: boolean) => void turn(on)" />
@@ -73,16 +81,18 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { countText } from "~/domain/numbers";
 import { overrunKindName } from "~/domain/overruns";
 
-import type { OverrunSettingAsk, OverrunSettingsView } from "#shared/overrun-settings";
+import type { DeveloperOptionAsk, DeveloperOptionsView } from "#shared/developer-options";
 
 const { t } = useI18n();
 
-const held = ref<OverrunSettingsView | null>(null);
+const held = ref<DeveloperOptionsView | null>(null);
 // A failed read stands until a read goes through.
 const failure = ref("");
 const reading = ref(false);
 const switching = ref(false);
 const switchFailure = ref("");
+const reviewSwitching = ref(false);
+const reviewFailure = ref("");
 const removeFailure = ref("");
 const adding = ref(false);
 
@@ -95,7 +105,7 @@ const kindName = (kind: string): string => overrunKindName(kind, t);
 async function read(): Promise<void> {
   reading.value = true;
   try {
-    held.value = await $fetch<OverrunSettingsView>("/api/overrun-settings");
+    held.value = await $fetch<DeveloperOptionsView>("/api/developer-options");
     failure.value = "";
   } catch (error) {
     failure.value = failureText(error, t("agents.error.overrun_settings_read_failed"));
@@ -107,9 +117,9 @@ async function read(): Promise<void> {
 // Each change rewrites the whole list at the agency, so they go one after another.
 let queue: Promise<unknown> = Promise.resolve();
 
-function change(body: OverrunSettingAsk): Promise<void> {
+function change(body: DeveloperOptionAsk): Promise<void> {
   const sent = queue.then(async () => {
-    held.value = await $fetch<OverrunSettingsView>("/api/overrun-settings", { method: "PUT", body });
+    held.value = await $fetch<DeveloperOptionsView>("/api/developer-options", { method: "PUT", body });
   });
 
   queue = sent.catch(() => undefined);
@@ -126,6 +136,18 @@ async function turn(on: boolean): Promise<void> {
     switchFailure.value = failureText(error, t("common.error.save_failed"));
   } finally {
     switching.value = false;
+  }
+}
+
+async function turnReview(on: boolean): Promise<void> {
+  reviewSwitching.value = true;
+  try {
+    await change({ liveReview: on });
+    reviewFailure.value = "";
+  } catch (error) {
+    reviewFailure.value = failureText(error, t("common.error.save_failed"));
+  } finally {
+    reviewSwitching.value = false;
   }
 }
 

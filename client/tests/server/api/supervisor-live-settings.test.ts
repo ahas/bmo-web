@@ -22,8 +22,7 @@ const agency = standIn("AGENCY", (one) => {
       liveOn: one.body?.liveOn === true,
       liveAnswer: one.body?.liveAnswer ?? null,
       liveRoad: one.body?.liveRoad ?? null,
-      liveExchange: one.body?.liveExchange ?? null,
-      liveReview: one.body?.liveReview ?? null
+      liveExchange: one.body?.liveExchange ?? null
     },
     registrations: [{ name: "model-a", label: "Model A" }]
   });
@@ -46,15 +45,12 @@ describe("a supervisor's live talk settings", () => {
     }
   });
 
-  test("carry whether an ended talk is looked back over, off where none was saved", async () => {
-    for (const [change, held] of [[{}, false], [{ liveReview: true }, true], [{ liveReview: false }, false]] as const) {
-      agency.asked.length = 0;
+  test("carry no look back over ended talks, which is a developer option and not the supervisor's setting", async () => {
+    agency.asked.length = 0;
 
-      const saved = await asked(route, { params: { name: "u1" }, body: change });
+    await asked(route, { params: { name: "u1" }, body: { liveReview: true } });
 
-      expect(agency.asked.find((one) => one.method === "PATCH")!.body).toEqual({ by: "tester", ...change });
-      expect(saved.answer).toMatchObject({ liveReview: held });
-    }
+    expect(agency.asked.find((one) => one.method === "PATCH")!.body).toEqual({ by: "tester" });
   });
 
   test("carry who answers it, its road and the exchange, null and absent read as the defaults", async () => {

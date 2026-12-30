@@ -50,7 +50,6 @@ export function supervisorSettingsOf(answer: unknown): SupervisorSettingsView {
     liveSilenceMs: whole(settings.liveSilenceMs),
     livePatienceMs: whole(settings.livePatienceMs),
     liveWaits: (item.liveWaits ?? null) as SupervisorSettingsView["liveWaits"],
-    liveReview: settings.liveReview === true,
     liveForwardness: LIVE_FORWARDNESS.find((one) => one === settings.liveForwardness) ?? "asked",
     messageLanguage: text(settings.messageLanguage),
     voiceLanguage: text(settings.voiceLanguage),

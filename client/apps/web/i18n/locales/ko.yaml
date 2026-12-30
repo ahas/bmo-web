@@ -3865,7 +3865,7 @@ agents:
     workspace_hint: "조직 키는 특정 워크스페이스에 연결되어 있지 않아 요청할 때마다 워크스페이스를 지정해야 합니다. 워크스페이스 안에서 만든 키라면 기본 워크스페이스를 선택하세요."
     live_silence_hint: "이만큼 조용하면 말을 마친 것으로 봅니다. {min}~{max}초, 비우면 {fallback}초."
     live_patience_hint: "말이 덜 끝난 듯하면 이만큼 더 기다립니다. {min}~{max}초, 비우면 {fallback}초."
-    live_review_hint: "대화가 끝나면 어색했던 점을 돌아보고 고칩니다."
+    live_review_hint: "대화가 끝나면 어색했던 점을 돌아보고 고칩니다. 관리자와 플랫폼의 감독관에게만 적용됩니다."
     live_forwardness_hint: "여러 명이 함께하는 실시간 대화에 적용됩니다."
   placeholder:
     provider_name: "my-engine"

@@ -3871,7 +3871,7 @@ agents:
     workspace_hint: "组织密钥不属于任何工作区，因此每个请求都要指定工作区。在工作区内创建的密钥请选择默认。"
     live_silence_hint: "安静这么久即视为说完。{min}～{max}秒,留空为{fallback}秒。"
     live_patience_hint: "话像是没说完时最多等这么久。{min}～{max}秒,留空为{fallback}秒。"
-    live_review_hint: "对话结束后，回顾并改正不自然的地方。"
+    live_review_hint: "对话结束后，回顾并改正不自然的地方。仅适用于管理员和平台的主管。"
     live_forwardness_hint: "适用于多人参与的实时对话。"
   placeholder:
     provider_name: "my-engine"

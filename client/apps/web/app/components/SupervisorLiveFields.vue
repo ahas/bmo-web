@@ -1,8 +1,8 @@
 <template>
   <!-- A supervisor's live talk as a tab of its settings form (docs/web.md, 「Live talk」): whether it is on, which
        session answers it and, for a separate one, its model and whether the two sessions talk to each other; then what
-       hears and says it and how long a pause ends what is said, and whether a talk is looked back
-       over, and how far it joins into a talk of several. Each change waits for the form's one save. -->
+       hears and says it and how long a pause ends what is said, and how far it joins into a talk of several. Each
+       change waits for the form's one save. -->
   <section class="flex min-w-0 flex-col gap-3">
     <p v-if="failed" role="alert" class="text-sm text-error">{{ $t("agents.error.live_read_failed") }}</p>
     <ContentSkeleton v-else-if="draft === null" :rows="1" :label="$t('agents.status.live_loading')">
@@ -36,12 +36,6 @@
 
       <UFormField v-for="wait in waits" :key="wait.field" :label="$t(wait.label)" :name="wait.field" :description="wait.line">
         <UInputNumber v-model="draft[wait.field]" :step="0.1" :step-snapping="false" :min="wait.min" :max="wait.max" :placeholder="wait.fallback" class="w-32" :disabled="busy" :aria-label="$t(wait.label)" />
-      </UFormField>
-
-      <UFormField :description="$t('agents.message.live_review_hint')">
-        <SettingsRow class="py-0!" :label="$t('agents.label.live_review')">
-          <USwitch v-model="draft.liveReview" :disabled="busy" :aria-label="$t('agents.label.live_review')" />
-        </SettingsRow>
       </UFormField>
 
       <UFormField :label="$t('agents.label.live_forwardness')" name="liveForwardness" :description="$t('agents.message.live_forwardness_hint')">
@@ -82,7 +76,6 @@ interface Draft {
   // Seconds; none for the default.
   liveSilenceMs: number | null | undefined;
   livePatienceMs: number | null | undefined;
-  liveReview: boolean;
   liveForwardness: LiveForwardness;
 }
 
@@ -98,7 +91,7 @@ const WAITS = [
   { field: "livePatienceMs", label: "agents.label.live_patience", line: "agents.message.live_patience_hint" }
 ] as const;
 
-const FIELDS = ["liveOn", "liveAnswer", "liveRoad", "liveExchange", "liveHearing", "liveVoice", "liveSilenceMs", "livePatienceMs", "liveReview", "liveForwardness"] as const;
+const FIELDS = ["liveOn", "liveAnswer", "liveRoad", "liveExchange", "liveHearing", "liveVoice", "liveSilenceMs", "livePatienceMs", "liveForwardness"] as const;
 
 function draftOf(view: SupervisorSettingsView): Draft {
   return {
@@ -110,7 +103,6 @@ function draftOf(view: SupervisorSettingsView): Draft {
     liveVoice: view.liveVoice ?? DEFAULT,
     liveSilenceMs: view.liveSilenceMs === null ? null : view.liveSilenceMs / 1000,
     livePatienceMs: view.livePatienceMs === null ? null : view.livePatienceMs / 1000,
-    liveReview: view.liveReview,
     liveForwardness: view.liveForwardness
   };
 }

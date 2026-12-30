@@ -9274,10 +9274,11 @@ another screen reaches the same setting it is a door to this one (「App catalog
 shows a person, the apps and the skills their own BMO made on their PC, and the voice briefing are the settings
 dialog's (「Settings」); the reader's own agents, supply, apps and secrets are set here, at 나, and the sidebar lists
 플랫폼 for every reader who holds such a link (「Sidebar」). The research supervisor's setting is the 리서치 감독관 tab of the
-page of agent policies, for the administrator at the platform node. Beside it stands the 기억 검수 tab, the
-administrator's alone too: which agent reviews the memories a recall brings up, read and written through the brain's
-`GET` and `PUT /reviewer` — the default agent, any of the agency's agents but its declarations, each with its name,
-provider and model, or off — with why the review is paused under it.
+page of agent policies, for the administrator at the platform node. Beside it stands the 기능별 에이전트 tab, the
+administrator's alone too: one row each for the memory review, read and written through the brain's `GET` and
+`PUT /reviewer`, and for every feature the agency names, read and written through its `GET /agent-functions` and
+`PUT /agent-functions/{name}`. A row's agent is the default, off, or any of the agency's agents but its declarations,
+each with its name, provider and model, with why the feature rests under it.
 
 - **It stands at `/organization`: a scope bar at its head, the node chosen under it.**
   - **The scope bar** stands under the title bar across the screen, one row of the link nodes and the organisation:
@@ -9333,7 +9334,7 @@ provider and model, or off — with why the review is paused under it.
   supervisor's row menu opens the agent's own detail at `/agents/<name>` for a reader who reads the supervisors; 저장소 — 저장소, at 나 the reader's own, and 내 저장소 in its place for a reader
   the table does not stand for, then the unit's own repository list with its add at a company or a unit; 조직 기억 — 기억, 제안 (검토 at 전체), 상위 조직의 기억 and 읽기 범위; 모델·공급 — 로그인·키, 공급자, 등록 모델, 모델 파일 and 크레딧 (the credits and the plans), and at 나 로그인·키, 공급 순서, 로컬 AI, 등록 모델 and 사용량;
   앱·도구·스킬 — 목록, and 플랫폼 앱 요청 and 콘솔 앱 at 전체; 메일 — 시스템 메일; 인증 — the second factor the people under the node must hold
-  (「보안」); 자격 증명 — 비밀 보관함 alone, no page at 전체; 로그인·키 stands on 모델·공급; 에이전트 정책 — 감독관 (those given at sign-up), 구성원 에이전트, 지침·권한, 감독관 설정 권한 at a company or a unit, 역할, 리서치 감독관 and 기억 검수 at 전체 and 기본 프롬프트, and at 나 받은 역할 and 내 역할; 사용 정책 — 모델 제공, 공급 규칙 (the organisation supply, the accounts' rule, the allowance and the platform's credit settings), 개인 앱, 조직 기억 쓰기 권한 and 비밀 종류; 배포·알림 — 배포, Job 알림 and 알림, at 전체 alone (「배포·알림」).
+  (「보안」); 자격 증명 — 비밀 보관함 alone, no page at 전체; 로그인·키 stands on 모델·공급; 에이전트 정책 — 감독관 (those given at sign-up), 구성원 에이전트, 지침·권한, 감독관 설정 권한 at a company or a unit, 역할, 리서치 감독관 and 기능별 에이전트 at 전체 and 기본 프롬프트, and at 나 받은 역할 and 내 역할; 사용 정책 — 모델 제공, 공급 규칙 (the organisation supply, the accounts' rule, the allowance and the platform's credit settings), 개인 앱, 조직 기억 쓰기 권한 and 비밀 종류; 배포·알림 — 배포, Job 알림 and 알림, at 전체 alone (「배포·알림」).
 - **The head row** stands over the page, as tall as a tab row: on a narrow screen the settings tree's button first,
   carrying the page's name, a name cut short reading whole in its tooltip; then the page's tabs where it holds two or
   more, else its name; the agent tabs' search where the page holds one of them; and the add of the tab open, where it
@@ -9346,7 +9347,7 @@ provider and model, or off — with why the review is paused under it.
   `memory`, `memory-proposals`, `memory-review`, `memory-inherited`, `memory-layers`, `providers`, `supply-credentials`, `local-ai`, `supply-sources`, `models`, `model-files`, `credits`,
   `supply-usage`, `apps`, `app-requests`, `console-apps`, `plugin-indexes`, `storage`, `mail-servers`,
   `system-mail`, `security`, `secrets`, `signup-supervisors`, `declarations`, `agent-rules`, `supervisor-permissions`,
-  `roles`, `supplied-roles`, `own-roles`, `memory-reviewer`, `base-prompts`, `model-providers`, `supply-policy`, `personal-apps`,
+  `roles`, `supplied-roles`, `own-roles`, `agent-functions`, `base-prompts`, `model-providers`, `supply-policy`, `personal-apps`,
   `memory-writers`, `secret-kinds`, `operations`, `job-notices`, `notice-kinds` and `developer-options`, 조직 구성 being the node's own address. A page's key —
   `organization`, `supply`, `mail`, `credentials`, `agent-policies` and `use-policies` among them — opens the page's first tab. A shared link opens the
   same tab, moving between pages and tabs is a step of the history and keeps the node chosen, and a key naming nothing

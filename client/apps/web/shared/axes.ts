@@ -474,7 +474,8 @@ export interface MemoryReviewerView {
   resting: string | null;
 }
 
-export interface ReviewerAgentView {
+// One agent a feature may be given to, with the provider and model of its road where it names one.
+export interface ChoosableAgentView {
   name: string;
   label: string | null;
   provider: string | null;
@@ -482,7 +483,22 @@ export interface ReviewerAgentView {
 }
 
 export interface MemoryReviewerChoicesView extends MemoryReviewerView {
-  agents: ReviewerAgentView[];
+  agents: ChoosableAgentView[];
+}
+
+// One feature an agent is picked for, as the agency holds it: the agent's name, `off` or null for the default, the
+// provider and model that would take it now where the agency names them, and the code of why it rests where it does.
+export interface AgentFunctionView {
+  name: string;
+  agent: string | null;
+  provider: string | null;
+  model: string | null;
+  code: string | null;
+}
+
+export interface AgentFunctionChoicesView {
+  functions: AgentFunctionView[];
+  agents: ChoosableAgentView[];
 }
 
 // One room a supervisor's rounds went into (the agency's `docs/api.md`, 「supervisors」): how many of its runs went there

@@ -346,9 +346,9 @@ export const ORGANIZATION_TABS: readonly OrganizationTab[] = [
   // The supervisor a search or browse run no supervisor delegated writes its brain for, as the agency's settings hold
   // it, at the platform's own link and the administrator's alone.
   { value: "research-supervisor", page: "agent-policies", label: "agents.label.research_supervisor", icon: "i-material-symbols-travel-explore", opens: platformNodeOnlyOpens, keys: [], wide: false, load: () => import("~/components/ResearchSupervisor.vue"), links: { platform: () => import("~/components/ResearchSupervisor.vue") }, opensLink: administratorOpens },
-  // Which agent reviews the memories a recall brings up, as the brain holds it, at the platform's own link and the
-  // administrator's alone.
-  { value: "memory-reviewer", page: "agent-policies", label: "agents.label.memory_reviewer", icon: "i-material-symbols-fact-check-outline", opens: platformNodeOnlyOpens, keys: [], wide: false, load: () => import("~/components/MemoryReviewer.vue"), links: { platform: () => import("~/components/MemoryReviewer.vue") }, opensLink: administratorOpens },
+  // Which agent takes each feature that needs a model, the review of recalled memories among them, at the platform's
+  // own link and the administrator's alone.
+  { value: "agent-functions", page: "agent-policies", label: "agents.label.agent_functions", icon: "i-material-symbols-assignment-ind-outline", opens: platformNodeOnlyOpens, keys: [], wide: false, load: () => import("~/components/AgentFunctions.vue"), links: { platform: () => import("~/components/AgentFunctions.vue") }, opensLink: administratorOpens },
   // The base prompts a run's system prompt may open with, at the platform's own link and the administrator's alone, as
   // the agency lets the owner alone change them (the agency's `docs/base-prompts.md`).
   {
@@ -392,7 +392,9 @@ const MOVED_AWAY: Readonly<Record<string, { path: string; query: LocationQuery; 
   plans: { path: ORGANIZATION_PATH, query: { tab: "credits" }, carries: [ORGANIZATION_KEY, UNIT_KEY] },
   // The provider tools' secrets stand in their provider's settings.
   "provider-secrets": { path: ORGANIZATION_PATH, query: { tab: "providers" }, carries: [ORGANIZATION_KEY] },
-  briefing: { path: ORGANIZATION_PATH, query: { [SETTINGS_QUERY]: "briefing" } }
+  briefing: { path: ORGANIZATION_PATH, query: { [SETTINGS_QUERY]: "briefing" } },
+  // The memory review's agent is a row of the agents by feature.
+  "memory-reviewer": { path: ORGANIZATION_PATH, query: { tab: "agent-functions" }, carries: [ORGANIZATION_KEY, UNIT_KEY] }
 };
 
 /** Where the `/agents` address lands: the platform node's own link, with the agent tab its `tab=` key names

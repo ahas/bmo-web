@@ -142,8 +142,12 @@
   에이전트, 저장소, 등록 모델, 모델 파일. Never 에이전트 관리 for them.
 - the tab of 플랫폼 where a unit's or a person's own agent settings stand → 에이전트 설정, beside the
   에이전트 tab of the rows.
-- the second read of the memories a recall brings up, and the agent chosen for it → 기억 검수, 검수 에이전트: its
-  choices 기본 에이전트, an agent, 끔; while it cannot run, 검수가 일시 중지되었습니다. Never 판정 모델, 분류기.
+- the second read of the memories a recall brings up, and the agent chosen for it → 기억 검수. Never 판정 모델,
+  분류기.
+- the tab where each feature that needs a model is given its agent → 기능별 에이전트, its columns 기능 and 에이전트;
+  its rows 기억 검수, 사진 읽기, 확인 그림 읽기 (the picture a web page asks to be read before it opens), PC 화면
+  지켜보기, 리서치 and 리서치 문서 검토; a row's choices 기본 에이전트, an agent, 끔; while a feature cannot run,
+  `… 일시 중지되었습니다.` after the reason. Never 조사 for 리서치, 캡차 for 확인 그림.
 - one seat of a role, on one road → 에이전트: 에이전트, 에이전트 추가, 에이전트 없음. An agent that names no road, and
   the setting by which an agent or a role follows its asker while naming a road of its own →
   요청한 감독관 설정 사용, its choices 켬 and 끔; what it lays over its role's preset → 역할 위에 덮어쓰기; one that carries a run → 실행 중. Never
@@ -1361,6 +1365,7 @@
 - 플랫폼 → platform / プラットフォーム / 平台.
 - 계정 서비스 → account service / アカウントサービス / 账号服务.
 - 에이전트 → agent / エージェント / 智能体.
+- 기능별 에이전트 → Agents by feature / 機能別エージェント / 各功能的智能体.
 - 브레인 → Brain / ブレイン / Brain.
 - 미결 → open issues / 未決事項 / 待决事项.
 - 보류 → on hold / 保留 / 暂缓.

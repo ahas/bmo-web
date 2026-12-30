@@ -7291,7 +7291,10 @@ that arrives or changes later is followed by a screen that asks as it draws.
   does coming back to the tab or opening the drawer again. Until a read of this opening has answered, no order is
   dragged and no row's menu opens (opening an item does), and a small mark in the tabs' row says when the rows were
   read. A read that fails leaves them, with that time beside the failure; one refused (401, 403, 404) takes the rows
-  and their copy away. With no copy the list is read once the goals have named their headings. One list is read at a time: news arriving during a read has it read once more after.
+  and their copy away. With no copy the
+  list is read once the goals have named their headings. A panel nobody is reading hands its board to the tab, so the
+  drawer opened on a phone starts from it. One list is read at a time: news arriving during a read has it read once
+  more after.
 - **Every login reads a TODO panel.** The administrator and a member who reads the live section read the whole
   board; any other member, in the member's own shell, reads the items their own supervisors filed alone, the ones
   agency labels `account` with their account (agency's `docs/api.md`, 「agent filings」), each such item whole and

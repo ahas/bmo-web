@@ -33,6 +33,9 @@ export interface TodoKeptStore {
   load: (login: string, question: BoardQuestion) => Promise<KeptBoard | null>;
   // Held in the tab alone, for what is not worth writing the browser's store over.
   hold: (login: string, question: BoardQuestion, kept: KeptBoard) => void;
+  // What a panel nobody is reading read: held in the tab for the one that is opened next. The place a reader left
+  // stays, and a board read earlier than the one held is passed over.
+  holdUnread: (login: string, question: BoardQuestion, kept: KeptBoard) => void;
   // Written only for the login the last purge named; what a search found is never kept.
   save: (login: string, question: BoardQuestion, kept: KeptBoard) => Promise<void>;
   // Whether the read was refused, which lets the copy go; any other failure keeps it.
@@ -69,6 +72,13 @@ export function todoKeptStore(shelf: KeptShelf | null, build: string): TodoKeptS
 
   return {
     hold,
+    holdUnread: (login, question, kept) => {
+      const before = held.get(keyOf(question));
+
+      if (before !== undefined && before.readAt > kept.readAt) return;
+
+      hold(login, question, { ...kept, place: before?.place ?? kept.place });
+    },
     load: async (login, question) => {
       if (login !== holder || question.query !== "") return null;
 

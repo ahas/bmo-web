@@ -81,6 +81,19 @@ describe("the TODO boards' saved copies", () => {
     expect(records.size).toBe(0);
   });
 
+  test("take a hidden panel's board without losing the reader's place or going back", async () => {
+    const records = new Map<string, KeptRecord>();
+    const store = await tab(shelf(records), "user:1");
+    const place = { id: "7", offset: -3 };
+
+    await store.save("user:1", whole, { ...copy(2), place });
+    store.holdUnread("user:1", whole, { ...copy(3), place: null });
+    expect(await store.load("user:1", whole)).toEqual({ ...copy(3), place });
+
+    store.holdUnread("user:1", whole, { ...copy(1), place: null });
+    expect(await store.load("user:1", whole)).toEqual({ ...copy(3), place });
+  });
+
   test("keep the boards saved last", async () => {
     const records = new Map<string, KeptRecord>();
     const store = await tab(shelf(records), "user:1");

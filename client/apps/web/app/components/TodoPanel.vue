@@ -1011,11 +1011,15 @@ async function read(limit: number, more = false): Promise<void> {
     try {
       const answer = await $fetch<TodoBoard>("/api/todos", {
         query: { done: size, ...named, ...queueQuery(), ...(query === "" ? {} : { q: query }), ...conditionQuery(conditions) },
+        // The hidden panel asks the same address: a browser that may cache the answer holds one behind the other.
+        cache: "no-store",
         signal: cut
       });
       if (cut.aborted) return;
-      // The same list read again leaves what is being read where it stands, unless it is read from its top.
-      const held = JSON.stringify(question) === JSON.stringify(answered.value) && (listRoot.value?.scrollTop ?? 0) > 0 ? heldRow() : null;
+      // The same list read again leaves what is being read where it stands, unless it is read from its top. A list
+      // still at its top with a place to stand at has not been able to take it yet.
+      const same = JSON.stringify(question) === JSON.stringify(answered.value);
+      const held = !same ? null : (listRoot.value?.scrollTop ?? 0) > 0 ? heldRow() : place.value;
 
       // Every item that came back as it was stays the one its row was drawn from.
       board.value = sameItemsKept(board.value, answer);
@@ -1079,28 +1083,32 @@ async function restore(): Promise<void> {
   holdRow(copy.place);
 }
 
-// Only the panel being read keeps its board: a hidden one does not know where the reader stands.
 function keptNow(): { owner: string; question: BoardQuestion; kept: KeptBoard } | null {
   const question = answered.value;
 
-  if (owner === null || question === null || readAt.value === null || goals.value === null || !loaded.value || !showsDetail.value) return null;
+  if (owner === null || question === null || readAt.value === null || goals.value === null || !loaded.value) return null;
 
   const kept = { board: toRaw(board.value), goals: toRaw(goals.value), headings: lastRead.value, reach: reach.value, readAt: readAt.value, place: place.value };
 
   return { owner, question, kept };
 }
 
+// A hidden panel does not know where the reader stands, so it hands its board to the tab alone, which is where the
+// drawer opened next to it starts from.
 function keepBoard(): void {
   const now = keptNow();
 
-  if (now !== null) void keptTodos.save(now.owner, now.question, now.kept);
+  if (now === null) return;
+
+  if (showsDetail.value) void keptTodos.save(now.owner, now.question, now.kept);
+  else keptTodos.holdUnread(now.owner, now.question, now.kept);
 }
 
 watch([board, goals], keepBoard, { flush: "post" });
 
 // A scroll is held in the tab; the browser's store has it once the panel is left.
 watch(place, () => {
-  const now = keptNow();
+  const now = showsDetail.value ? keptNow() : null;
 
   if (now !== null) keptTodos.hold(now.owner, now.question, now.kept);
 });

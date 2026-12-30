@@ -31,10 +31,9 @@ globalsRestoredAfter(["requireAdministrator"]);
 
 describe("the deployment log", () => {
   test("reads the named unit's journal by its record's deploy unit, and starts nothing for a name no root bears", async () => {
-    const spawned = spyOn(Bun, "spawnSync").mockImplementation((() => ({
-      exitCode: 0,
-      stdout: Buffer.from(JSON.stringify({ MESSAGE: "built", __REALTIME_TIMESTAMP: "2000000" }))
-    })) as unknown as typeof Bun.spawnSync);
+    // The route reads the exit code and the output alone of what the process answers.
+    const journal = { exitCode: 0, stdout: Buffer.from(JSON.stringify({ MESSAGE: "built", __REALTIME_TIMESTAMP: "2000000" })) } as ReturnType<typeof Bun.spawnSync>;
+    const spawned = spyOn(Bun, "spawnSync").mockReturnValue(journal);
 
     try {
       expect((await asked(read, { query: { unit: "deploy-unit-a" } })).answer).toEqual([]);

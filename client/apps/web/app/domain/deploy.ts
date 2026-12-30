@@ -286,9 +286,9 @@ export function deployLanes(view: DeployView | null | undefined, now: number): D
   const once = new Map<string, DeployRunView>();
 
   for (const run of named) {
-    const key = `${run.unitName}|${run.startedAt}`;
+    const identity = `${run.unitName}|${run.startedAt}`;
 
-    if (!once.has(key) && stands(run, now)) once.set(key, run);
+    if (!once.has(identity) && stands(run, now)) once.set(identity, run);
   }
 
   const group = (run: DeployRunView): number => (failedRun(run) ? 0 : run.phase === "running" ? 1 : 2);

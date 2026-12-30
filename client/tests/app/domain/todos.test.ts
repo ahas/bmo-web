@@ -143,7 +143,6 @@ function item(id: number, over: Partial<TodoItem> = {}): TodoItem {
   };
 }
 
-const CHOICES: TodoBoard["choices"] = { workers: [], requesters: [] };
 const NO_STANDING: TodoBoard["standing"] = { queue: 0, running: 0, deploy: 0, pending: 0, held: 0, merged: 0 };
 
 const board: TodoBoard = {
@@ -152,7 +151,6 @@ const board: TodoBoard = {
   held: [], merged: [],
   done: [item(4, { done: true, doneAt: 1_756_900_000, status: "done" })],
   doneTotal: 1, dropped: [], droppedTotal: 0,
-  choices: CHOICES,
   standing: { queue: 3, running: 1, deploy: 0, pending: 1, held: 0, merged: 0 },
   paused: false, deployHold: null
 };
@@ -245,7 +243,7 @@ describe("the panel's sections", () => {
 
   test("an empty section says so rather than standing blank", () => {
     const sections = todoSections(wording, { queue: [], pending: [], held: [], merged: [],
-    done: [], doneTotal: 0, dropped: [], droppedTotal: 0, choices: CHOICES, standing: NO_STANDING, paused: false, deployHold: null });
+    done: [], doneTotal: 0, dropped: [], droppedTotal: 0, standing: NO_STANDING, paused: false, deployHold: null });
 
     expect(sections.map((section) => section.empty)).toEqual([
       wording("todo.message.section_pending_empty"),
@@ -1248,7 +1246,6 @@ describe("the row a job is going on for standing first", () => {
     held: [], merged: [],
     done: [],
     doneTotal: 0, dropped: [], droppedTotal: 0,
-    choices: CHOICES,
     standing: NO_STANDING,
     paused: false, deployHold: null
   };
@@ -1447,17 +1444,17 @@ describe("the line under the finished list", () => {
 describe("what a search found", () => {
   test("counts every list, since a search reaches the whole table and not the finished alone", () => {
     expect(searchTally({ queue: [item(1)], pending: [item(2)], held: [], merged: [],
-    done: [item(3)], doneTotal: 12, dropped: [], droppedTotal: 0, choices: CHOICES, standing: NO_STANDING, paused: false, deployHold: null })).toBe(14);
+    done: [item(3)], doneTotal: 12, dropped: [], droppedTotal: 0, standing: NO_STANDING, paused: false, deployHold: null })).toBe(14);
   });
 
   test("is zero where nothing anywhere matched", () => {
     expect(searchTally({ queue: [], pending: [], held: [], merged: [],
-    done: [], doneTotal: 0, dropped: [], droppedTotal: 0, choices: CHOICES, standing: NO_STANDING, paused: false, deployHold: null })).toBe(0);
+    done: [], doneTotal: 0, dropped: [], droppedTotal: 0, standing: NO_STANDING, paused: false, deployHold: null })).toBe(0);
   });
 
   test("counts the ones behind the page rather than the ones on the screen", () => {
     expect(searchTally({ queue: [], pending: [], held: [], merged: [],
-    done: [item(3)], doneTotal: 40, dropped: [], droppedTotal: 0, choices: CHOICES, standing: NO_STANDING, paused: false, deployHold: null })).toBe(40);
+    done: [item(3)], doneTotal: 40, dropped: [], droppedTotal: 0, standing: NO_STANDING, paused: false, deployHold: null })).toBe(40);
   });
 });
 
@@ -1465,7 +1462,7 @@ describe("what a search found", () => {
 // its own section below the queue, where it can be read without being in the way of the work.
 describe("an item set aside", () => {
   const aside = item(7, { status: "held", heldAt: 1_756_900_000, heldReason: "not now" });
-  const board: TodoBoard = { queue: [item(1)], pending: [item(9, { approved: false, awaitingApproval: true })], held: [aside], merged: [], done: [], doneTotal: 0, dropped: [], droppedTotal: 0, choices: CHOICES, standing: { queue: 1, running: 0, deploy: 0, pending: 1, held: 1, merged: 0 }, paused: false, deployHold: null };
+  const board: TodoBoard = { queue: [item(1)], pending: [item(9, { approved: false, awaitingApproval: true })], held: [aside], merged: [], done: [], doneTotal: 0, dropped: [], droppedTotal: 0, standing: { queue: 1, running: 0, deploy: 0, pending: 1, held: 1, merged: 0 }, paused: false, deployHold: null };
 
   test("stands under its own section below the queue on the all tab, and in no queue row", () => {
     const sections = todoSections(wording, board, { ...DEFAULT_VIEW, filter: "all" });
@@ -1512,7 +1509,6 @@ describe("an item merged into another", () => {
     merged: [merged],
     done: [],
     doneTotal: 0, dropped: [], droppedTotal: 0,
-    choices: CHOICES,
     standing: { queue: 1, running: 0, deploy: 0, pending: 0, held: 0, merged: 1 },
     paused: false, deployHold: null
   };
@@ -1978,7 +1974,7 @@ describe("what the job under way waits for", () => {
 });
 
 describe("a queue's lines under the lender's headings", () => {
-  const empty: TodoBoard = { queue: [], pending: [], held: [], merged: [], done: [], doneTotal: 0, dropped: [], droppedTotal: 0, choices: { workers: [], requesters: [] }, standing: { queue: 0, running: 0, deploy: 0, pending: 0, held: 0, merged: 0 }, paused: false, deployHold: null };
+  const empty: TodoBoard = { queue: [], pending: [], held: [], merged: [], done: [], doneTotal: 0, dropped: [], droppedTotal: 0, standing: { queue: 0, running: 0, deploy: 0, pending: 0, held: 0, merged: 0 }, paused: false, deployHold: null };
   const lines: TodoBoard = {
     ...empty,
     queue: [item(1, { group: "a" }), item(2), item(3, { group: "gone" }), item(4, { group: "a", place: place(4, "working", { job: 9 }) })],

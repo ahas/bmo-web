@@ -709,6 +709,7 @@ try {
 
   if (mode !== "--run") {
     console.log(origin);
+    console.log(`BMO_CONSOLE_TEST_URL=${origin}`);
     // The stand-in bmo-mail, whose `GET /sent` the account security files read the mails from.
     console.log(`BMO_CONSOLE_TEST_MAIL=${mailAddress}`);
   } else {

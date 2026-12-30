@@ -3770,6 +3770,10 @@ agents:
     notice_wait_raise_seconds_note: A job waiting longer than this is told to the owner too.
     notice_starting_seconds: Slow start notice
     notice_starting_seconds_note: A job starting longer than this is told once more.
+    notice_session_temp_keep_hours: Temporary folder retention
+    notice_session_temp_keep_hours_note: An ended session's folder is deleted this long after its last change.
+    notice_session_temp_large_gb: Large temporary folder notice
+    notice_session_temp_large_gb_note: A temporary folder larger than this is told to the owner.
     notice_deploy_stale_minutes: Deploy delay notice
     notice_deploy_stale_minutes_note: A commit waiting to deploy longer than this is told as not live.
     notice_deploy_journal_lines: Failed deploy log lines
@@ -3777,6 +3781,8 @@ agents:
     notice_unit_seconds: s
     notice_unit_minutes: min
     notice_unit_lines: lines
+    notice_unit_hours: h
+    notice_unit_gigabytes: GB
     notice_no_limit: No limit
     key_held: "Key set · {time}"
     key_missing: No key

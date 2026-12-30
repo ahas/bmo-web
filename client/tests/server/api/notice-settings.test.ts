@@ -19,6 +19,8 @@ const DEFAULTS = {
   waitRetellSeconds: 900,
   waitRaiseSeconds: 3600,
   startingSeconds: 900,
+  sessionTempKeepHours: 72,
+  sessionTempLargeGb: 10,
   deployStaleMinutes: 360,
   deployJournalLines: 20
 } satisfies NoticeSettingsView;

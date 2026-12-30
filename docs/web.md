@@ -11023,11 +11023,13 @@ a row shows of a key is the secret's name, and of a login the path it is reached
   `GET`/`PUT /api/deploy-flush-minutes`, the administrator's alone, read the minutes and change them, `minutes` a
   number or null; a number that is no whole number is the agency's to refuse.
 - **Job 알림** — the spans and sizes of the agency's queue notices (its `docs/api.md`, 「settings」, the queue notices'
-  spans and sizes; its `docs/agent-control.md`, 「An item's change is told to its orderer」), one row each in this
+  spans and sizes; its `docs/agent-control.md`, 「An item's change is told to its orderer」) and of its ended sessions'
+  temporary folders (its `docs/sessions.md`, 「A session's temporary folders」), one row each in this
   order, each with the number box the 배포 row holds and its unit after the figure: 대기 항목 표시 수
   (`standingMostItems`, 개), 대기 현황 유지 시간 (`standingFreshSeconds`, 초), 알림 재전송 간격
   (`noticeRetellSeconds`, 초), 알림 유예 시간 (`noticeOweGraceSeconds`, 초), 대기 Job 재알림 간격
   (`waitRetellSeconds`, 초), 대기 Job 소유자 알림 (`waitRaiseSeconds`, 초), 시작 지연 알림 (`startingSeconds`, 초),
+  임시 폴더 유지 시간 (`sessionTempKeepHours`, 시간), 큰 임시 폴더 알림 (`sessionTempLargeGb`, GB),
   배포 지연 알림 (`deployStaleMinutes`, 분) and 배포 실패 로그 줄 수 (`deployJournalLines`, 줄). Each figure is in the
   agency's own unit, never converted. A box shows the figure the agency answers in force and saves as the 배포 row's
   box does: a figure written and left is sent at once, a figure unchanged is not, words that are no figure are written

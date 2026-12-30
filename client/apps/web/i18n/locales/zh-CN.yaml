@@ -3782,6 +3782,10 @@ agents:
     notice_wait_raise_seconds_note: 等待中的 Job 超过此时间也会通知所有者。
     notice_starting_seconds: 启动延迟通知
     notice_starting_seconds_note: 启动中的 Job 超过此时间会再通知一次。
+    notice_session_temp_keep_hours: 临时文件夹保留时间
+    notice_session_temp_keep_hours_note: 已结束会话的临时文件夹在最后一次更改超过此时间后删除。
+    notice_session_temp_large_gb: 大型临时文件夹通知
+    notice_session_temp_large_gb_note: 临时文件夹超过此大小时通知所有者。
     notice_deploy_stale_minutes: 部署延迟通知
     notice_deploy_stale_minutes_note: 待部署的提交超过此时间会通知未上线。
     notice_deploy_journal_lines: 部署失败日志行数
@@ -3789,6 +3793,8 @@ agents:
     notice_unit_seconds: 秒
     notice_unit_minutes: 分钟
     notice_unit_lines: 行
+    notice_unit_hours: 小时
+    notice_unit_gigabytes: GB
     notice_no_limit: 无限制
     key_held: "已有密钥 · {time}"
     key_missing: 没有密钥

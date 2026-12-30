@@ -450,7 +450,7 @@ export const models = new Map<string, Record<string, unknown>>([
   ["model-b", { key: "registered::model-b", name: "model-b", provider: "registered", model: "model-b-7b", cardService: "service-b", roleFiles: true, tier: null, healthy: false, lastAnsweredAt: null, usedBy: [] }]
 ]);
 // The agency's own settings, so the providers tab reads and changes the secrets its tools read, the deploy queue's
-// flush minutes and the queue notices' spans and sizes; a secret whose name starts with `refused-` is refused as the
+// flush minutes, the queue notices' spans and sizes and the temporary folders' two figures; a secret whose name starts with `refused-` is refused as the
 // agency refuses a name, and a figure that is no positive whole number or one below its least as it refuses them, each
 // naming the field it was asked for. A figure set to null reads as its default.
 const POLICY_FLUSH_MINUTES = 60;
@@ -463,6 +463,8 @@ export const FIGURE_SETTINGS: Record<string, { byDefault: number | null; least: 
   waitRetellSeconds: { byDefault: 900, least: 1 },
   waitRaiseSeconds: { byDefault: 3600, least: 1 },
   startingSeconds: { byDefault: 900, least: 1 },
+  sessionTempKeepHours: { byDefault: 72, least: 1 },
+  sessionTempLargeGb: { byDefault: 10, least: 1 },
   deployStaleMinutes: { byDefault: 360, least: 1 },
   deployJournalLines: { byDefault: 20, least: 1 }
 };

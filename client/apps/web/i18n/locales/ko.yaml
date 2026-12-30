@@ -3778,6 +3778,10 @@ agents:
     notice_wait_raise_seconds_note: 대기 중인 Job이 이 시간을 넘기면 소유자에게도 알립니다.
     notice_starting_seconds: 시작 지연 알림
     notice_starting_seconds_note: 시작 중인 Job이 이 시간을 넘기면 한 번 더 알립니다.
+    notice_session_temp_keep_hours: 임시 폴더 유지 시간
+    notice_session_temp_keep_hours_note: 끝난 세션의 임시 폴더는 마지막 변경 후 이 시간이 지나면 삭제합니다.
+    notice_session_temp_large_gb: 큰 임시 폴더 알림
+    notice_session_temp_large_gb_note: 임시 폴더가 이 크기를 넘으면 소유자에게 알립니다.
     notice_deploy_stale_minutes: 배포 지연 알림
     notice_deploy_stale_minutes_note: 배포 대기 커밋이 이 시간을 넘기면 배포되지 않았다고 알립니다.
     notice_deploy_journal_lines: 배포 실패 로그 줄 수
@@ -3785,6 +3789,8 @@ agents:
     notice_unit_seconds: 초
     notice_unit_minutes: 분
     notice_unit_lines: 줄
+    notice_unit_hours: 시간
+    notice_unit_gigabytes: GB
     notice_no_limit: 제한 없음
     key_held: "키 있음 · {time}"
     key_missing: 키 없음

@@ -1,4 +1,4 @@
-// The spans and sizes of the agency's queue notices (docs/web.md, 「System and organisation」, the providers tab; the
+// The spans and sizes of the agency's queue notices and of its ended sessions' temporary folders (docs/web.md, 「System and organisation」, the providers tab; the
 // agency's `docs/api.md`, 「settings」): each by the field the agency keeps it under, the unit its figure is in, and
 // the pack's keys for its label and its note. A setting of the same shape is one more entry here and its words in
 // the pack. Which figures each takes, its least among them, is the agency's to say.
@@ -7,7 +7,9 @@ export const NOTICE_UNITS = {
   items: "agents.label.notice_unit_items",
   seconds: "agents.label.notice_unit_seconds",
   minutes: "agents.label.notice_unit_minutes",
-  lines: "agents.label.notice_unit_lines"
+  lines: "agents.label.notice_unit_lines",
+  hours: "agents.label.notice_unit_hours",
+  gigabytes: "agents.label.notice_unit_gigabytes"
 } as const;
 
 export type NoticeUnit = keyof typeof NOTICE_UNITS;
@@ -30,6 +32,8 @@ export const NOTICE_SETTINGS = [
   { field: "waitRetellSeconds", part: "job", unit: "seconds", label: "agents.label.notice_wait_retell_seconds", note: null },
   { field: "waitRaiseSeconds", part: "job", unit: "seconds", label: "agents.label.notice_wait_raise_seconds", note: "agents.label.notice_wait_raise_seconds_note" },
   { field: "startingSeconds", part: "job", unit: "seconds", label: "agents.label.notice_starting_seconds", note: "agents.label.notice_starting_seconds_note" },
+  { field: "sessionTempKeepHours", part: "job", unit: "hours", label: "agents.label.notice_session_temp_keep_hours", note: "agents.label.notice_session_temp_keep_hours_note" },
+  { field: "sessionTempLargeGb", part: "job", unit: "gigabytes", label: "agents.label.notice_session_temp_large_gb", note: "agents.label.notice_session_temp_large_gb_note" },
   { field: "deployStaleMinutes", part: "deploy", unit: "minutes", label: "agents.label.notice_deploy_stale_minutes", note: "agents.label.notice_deploy_stale_minutes_note" },
   { field: "deployJournalLines", part: "deploy", unit: "lines", label: "agents.label.notice_deploy_journal_lines", note: null }
 ] as const satisfies readonly NoticeSettingEntry[];

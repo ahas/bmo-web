@@ -3782,6 +3782,10 @@ agents:
     notice_wait_raise_seconds_note: 待機中の Job がこの時間を超えるとオーナーにも通知します。
     notice_starting_seconds: 開始遅延の通知
     notice_starting_seconds_note: 開始中の Job がこの時間を超えるともう一度通知します。
+    notice_session_temp_keep_hours: 一時フォルダーの保持時間
+    notice_session_temp_keep_hours_note: 終了したセッションの一時フォルダーは、最後の変更からこの時間が過ぎると削除します。
+    notice_session_temp_large_gb: 大きい一時フォルダーの通知
+    notice_session_temp_large_gb_note: 一時フォルダーがこのサイズを超えるとオーナーに通知します。
     notice_deploy_stale_minutes: デプロイ遅延の通知
     notice_deploy_stale_minutes_note: デプロイ待ちのコミットがこの時間を超えると未デプロイとして通知します。
     notice_deploy_journal_lines: デプロイ失敗ログの行数
@@ -3789,6 +3793,8 @@ agents:
     notice_unit_seconds: 秒
     notice_unit_minutes: 分
     notice_unit_lines: 行
+    notice_unit_hours: 時間
+    notice_unit_gigabytes: GB
     notice_no_limit: 制限なし
     key_held: "キーあり · {time}"
     key_missing: キーなし

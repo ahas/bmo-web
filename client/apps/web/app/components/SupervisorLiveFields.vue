@@ -32,12 +32,14 @@
           <UFormField v-if="effortStands" :label="$t('agents.label.effort')" name="liveEffort" :error="errorAt('liveEffort')" :description="effortNote" class="min-w-0">
             <ChoiceSelect v-model="effortShown" :items="effortItems" value-key="value" class="w-full" :loading="models.reading" :disabled="off || effortIdle" :aria-label="$t('agents.label.effort')" />
           </UFormField>
+          <!-- empty-line: it stands in the effort field's place to say why this model offers none. -->
           <p v-else-if="effortMissing" class="break-keep text-sm text-muted">{{ $t("agents.message.live_effort_none") }}</p>
 
           <UFormField v-if="advisorItems.length > 0" :label="$t('agents.label.advisor')" name="liveAdvisor" :error="errorAt('liveAdvisor')" :description="advisorNote" class="min-w-0">
             <ChoiceSelect v-model="advisorChosen" :items="advisorItems" value-key="value" class="w-full min-w-0" :loading="models.reading" :disabled="off" :aria-label="$t('agents.label.advisor')" />
           </UFormField>
         </div>
+        <!-- empty-line: it stands in the advisor field's place to say which providers take one. -->
         <p v-if="advisorItems.length === 0 && elsewhere !== ''" class="break-keep text-sm text-muted">{{ elsewhere }}</p>
         <p v-if="models.failure !== null" role="alert" class="break-words text-sm text-error">{{ models.failure }}</p>
       </div>

@@ -441,8 +441,7 @@ export const agencyUnit: UnitAnswer = async (path, request) => {
         provider("claude-code", "Claude Code", { takesAdvisor: true, advisorWords: ["fable", "opus", "sonnet"], takesSubagentModel: true, subagentModelWords: ["haiku", "opus", "sonnet"] }),
         provider("deepseek", "DeepSeek", {
           gateway: true,
-          ownersEngine: false,
-          effortWithoutThinking: false,
+          ownersEngine: false, effortWithoutThinking: false,
           quota: { left: null, window: null, balance: 12.5, currency: "USD", balanceSeenAt: Math.floor(LINE_AT / 1000) - 120, requests: { used: 12, limit: 1_000, left: 988, scope: "free-models" }, resetsAt: null }
         }),
         provider("registered", "Registered models", { registered: true, gateway: true, lines: ["chat", "worker"], quota: null })

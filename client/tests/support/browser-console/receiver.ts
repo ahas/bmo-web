@@ -39,9 +39,9 @@ function chime(): Uint8Array<ArrayBuffer> {
 const CHIME = chime();
 
 export const receiverUnit: UnitAnswer = async (path, request) => {
-  const talked = talkAnswer(path, request.method);
+  const several = talkAnswer(path, request.method);
 
-  if (talked !== null) return talked;
+  if (several !== null) return several;
 
   const now = Date.now();
   const refused = await privateRefusal(path, request);

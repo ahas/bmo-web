@@ -32,7 +32,7 @@
         <p v-if="sat" role="status">{{ $t("room.message.talk_left") }}</p>
         <UForm :state="form" class="flex flex-col gap-4" @submit="enter">
           <UFormField v-if="!moving" :label="$t('room.label.talk_name')" name="name" required>
-            <UInput v-model="form.name" class="w-full" maxlength="40" autocomplete="name" />
+            <UInput v-model="form.name" class="w-full" maxlength="40" autocomplete="name" :disabled="!ready" />
           </UFormField>
           <UButton
             type="submit"
@@ -101,7 +101,12 @@ const closed = computed(() => !moving && error.value !== undefined && error.valu
 
 const form = reactive({ name: "", server: "" });
 
-onMounted(() => (form.name = user.value?.name ?? ""));
+// Words typed before the page is live would be wiped as it comes alive.
+const ready = ref(false);
+onMounted(() => {
+  form.name = user.value?.name ?? "";
+  ready.value = true;
+});
 useHead({ title: () => t("room.action.live_talk") });
 
 async function enter(): Promise<void> {

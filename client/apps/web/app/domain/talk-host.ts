@@ -12,11 +12,12 @@ function askBeforeLeaving(event: BeforeUnloadEvent): void {
   event.preventDefault();
 }
 
-export function useTalkHost(t: Translate): void {
+/** Carries the talk where this document's desk is its own, and answers that desk; null in a framed page. */
+export function useTalkHost(t: Translate) {
   const { desk, view, hosts } = useTalkDesk();
 
   // A page framed by the console asks the desk of the window framing it.
-  if (!hosts) return;
+  if (!hosts) return null;
 
   const { loggedIn } = useUserSession();
   const ask = useTalkAsk(t);
@@ -37,4 +38,6 @@ export function useTalkHost(t: Translate): void {
     window.removeEventListener("beforeunload", askBeforeLeaving);
     for (const release of releases) release();
   });
+
+  return { desk, view };
 }

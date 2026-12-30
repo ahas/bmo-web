@@ -4763,6 +4763,12 @@ Four bounds keep it from growing forever.
 - **A talk's lines in the room** stand as any message, a spoken one with its play chip (「소리 듣기」).
 - **A briefing that comes by itself** while a talk is on plays without a sound and the tab shows no player, and
   moving to another page leaves the talk going.
+- **A talk with no screen of its own stands as a small window** (`app/components/LiveTalkWindow.vue`): its name, its
+  state or who is heard, the mute of one's own seat in a talk of several, a button back to the talk's screen at the
+  full view and the end button. It is dragged by any part of it or moved with the arrow keys, rests on the left or
+  right side of the page area between the bars at its head and foot, under the title row and above a phone's own
+  bar, and is kept there in this browser, a narrow screen apart from a wide one (`app/domain/talk-window-place.ts`).
+  It stands on the layer of what plays over the sheets, and a press on it closes none of them.
 - **A talk started over another is asked about:** the room's talk button, joining, taking up an invitation and a
   link's join button ask first where a talk stands at the desk or on another page of the browser. Another device's
   talk is not known of before the press: the later one takes over, and the earlier says why.
@@ -11558,7 +11564,7 @@ What a screen or a dialog that keeps settings and records is held to, after the 
   given to each kind through the theme, never by a number a screen picks for itself. From the bottom: the page and
   its sidebar, at their own order among themselves; a sheet's shade and the sheet — a dialog, a drawer, a slideover,
   the sidebar's search palette — over them whatever an element of the page is given, a later sheet over an earlier
-  one by standing after it; the briefing's player while it plays, over the sheets, so a briefing tried from a
+  one by standing after it; a live talk's small window (「Live talk」) and the briefing's player while it plays, over the sheets, so a briefing tried from a
   settings dialog is seen and pressed over that dialog, and a press on it is outside none of them, so its close
   mark closes it alone and the panel or dialog under it stays; what drops from a control — a menu, a select's list, a
   popover, a tooltip — over those, since it is opened from them; a notice over all of those; and the tip that reads

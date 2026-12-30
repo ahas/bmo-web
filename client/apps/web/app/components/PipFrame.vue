@@ -1,7 +1,7 @@
 <template>
   <!-- A small window floating over the page area like a picture-in-picture one (docs/web.md, 「Messages」, the
-       briefing's player; 「Presence and typing」, the room's typing picture). It stands inside the layout rather than
-       over it, so what opens over the screen covers it like the rest. Where it stands and how it is placed there,
+       briefing's player; 「Presence and typing」, the room's typing picture; 「Live talk」, the talk's window). Whether it
+       stands inside the layout or over what opens above the screen is its caller's too. Where it stands and how it is placed there,
        how it comes and goes and what it holds are its caller's.
 
        It stands in the dark theme whatever the page's: its surface is a shade darker than that theme's ground, so it

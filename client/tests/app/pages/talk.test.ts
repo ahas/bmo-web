@@ -1,23 +1,28 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 
 import { globalsRestoredAfter } from "../../support/globals";
 import "../../support/render-page";
 import { createApp } from "../document-app";
 
-import type { Component } from "vue";
+import type { TalkSeating } from "../../../apps/web/app/domain/talk-desk";
+import type { Component, Ref } from "vue";
 
 // The two pages a talk is reached by from outside its room (docs/web.md, 「The talk of several」): neither sends a
-// person or a request anywhere before a press. Each is mounted with the card, the library's controls and the network
-// stood in for.
+// person or a request anywhere before a press. Each is mounted with the card and its talk desk, the library's
+// controls and the network stood in for.
 
 const TOKEN = "5a".repeat(32);
 const LINK = `https://talk.example.test/bmo/talk/${TOKEN}`;
 
 const own: { path: string; body: unknown }[] = [];
 const abroad: string[] = [];
+// Where the page went, and each end of a standing talk, in order.
 const left: string[] = [];
+const joined: TalkSeating[] = [];
+const kept = new Map<string, Ref<unknown>>();
+let mine: (seating: TalkSeating) => boolean;
 let connection = "on";
 let elsewhere: (address: string, init: RequestInit) => Response = () => new Response("");
 let query: Record<string, string> = {};
@@ -26,26 +31,27 @@ let meta: Record<string, unknown> = {};
 
 const realFetch = globalThis.fetch;
 
-globalsRestoredAfter(["computed", "ref", "reactive", "watch", "onMounted", "onBeforeUnmount", "useI18n", "useState", "useRoute", "useUserSession", "useRuntimeConfig", "useRequestFetch", "useFetch", "navigateTo", "definePageMeta", "$fetch"]);
+globalsRestoredAfter(["computed", "ref", "shallowRef", "reactive", "watch", "onMounted", "onBeforeUnmount", "useI18n", "useState", "useRoute", "useUserSession", "useRuntimeConfig", "useRequestFetch", "useFetch", "navigateTo", "definePageMeta", "$fetch"]);
 
 async function $fetch(path: string, options?: { body?: unknown }): Promise<unknown> {
   own.push({ path, body: options?.body });
   if (path.endsWith("/api/talk-ready")) return { connection };
   if (path === "/api/me/sections") return [{ section: "rooms", read: true, write: true }];
 
-  return { chatId: -5, seat: 1, groupTalk: { talkId: 5, seats: [] } };
+  throw new Error(`unexpected request: ${path}`);
 }
 
 Object.assign(globalThis, {
   computed,
   ref,
+  shallowRef,
   reactive,
   watch,
   onMounted,
   onBeforeUnmount,
   $fetch,
   useI18n: () => ({ t: (key: string) => key }),
-  useState: <T>(_: string, made: () => T) => ref(made()),
+  useState: <T>(key: string, made: () => T) => kept.get(key) ?? kept.set(key, ref(made())).get(key),
   useRoute: () => ({ query, params }),
   useUserSession: () => ({ user: ref({ id: 2, name: "tester" }) }),
   useRuntimeConfig: () => ({ app: { baseURL: "/bmo/" } }),
@@ -58,7 +64,19 @@ Object.assign(globalThis, {
 const passed = (tag: string) => defineComponent({ setup: (_, { slots }) => () => h(tag, slots.default?.()) });
 const STANDINS: Record<string, Component> = {
   LinkedTalk: defineComponent({
-    setup: (_, { slots }) => () => h("div", slots.default?.({ state: { stage: "off" }, join: (seating: () => Promise<unknown>) => seating() }))
+    props: { mine: { type: Function, required: true } },
+    emits: ["started"],
+    setup(props, { slots, emit }) {
+      mine = props.mine as typeof mine;
+
+      const join = (seating: TalkSeating) => {
+        // The desk copies what it is handed, as it must for a framed page.
+        joined.push(structuredClone(seating));
+        emit("started");
+      };
+
+      return () => h("div", slots.default?.({ state: { stage: "off" }, join, end: () => left.push("end") }));
+    }
   }),
   UButton: defineComponent({ inheritAttrs: false, props: { label: String }, setup: (props, { attrs }) => () => h("button", attrs, props.label) }),
   UInput: defineComponent({
@@ -94,6 +112,8 @@ beforeEach(() => {
   own.length = 0;
   abroad.length = 0;
   left.length = 0;
+  joined.length = 0;
+  kept.clear();
   connection = "on";
 });
 
@@ -130,16 +150,28 @@ describe("the arrival page", () => {
     expect(meta).toEqual({ layout: false, everyLogin: true });
   });
 
-  test("asks the link's server nothing before the press, then joins by the code it gives", async () => {
+  test("asks the link's server nothing, and joins by the link, whose talk it then knows as its own", async () => {
     query = { text: `Join us: ${LINK}` };
-    elsewhere = () => Response.json({ code: "code-a" });
     const root = await mounted("talk/move");
 
-    expect(abroad).toEqual([]);
     await press(button(root, "talk_join"));
 
-    expect(abroad).toEqual([`${LINK.replace("/talk/", "/api/talk-links/")}/moves`]);
-    expect(own.at(-1)).toEqual({ path: "/bmo/api/rooms/live-join", body: { code: "code-a" } });
+    expect(abroad).toEqual([]);
+    expect(joined).toEqual([{ how: "move-link", link: { link: LINK, base: "https://talk.example.test/bmo/", token: TOKEN, host: "talk.example.test" } }]);
+    expect(mine(joined[0]!)).toBe(true);
+    expect(mine({ how: "link", token: TOKEN, name: "visitor" })).toBe(false);
+  });
+
+  test("sends a code another page gave once, whether or not the person left in between", async () => {
+    query = { code: "code-a" };
+    const root = await mounted("talk/move");
+
+    await press(button(root, "talk_join"));
+    expect(mine(joined[0]!)).toBe(true);
+    const back = await mounted("talk/move");
+
+    expect(button(back, "talk_join").hasAttribute("disabled")).toBe(true);
+    expect(joined).toEqual([{ how: "move", code: "code-a" }]);
   });
 
   test("holds the join where this server's connection is off, and keeps the way in as a visitor", async () => {
@@ -172,11 +204,11 @@ describe("the link page", () => {
     return root;
   }
 
-  test("goes to a server that says it can join, carrying this link and keeping no address unasked", async () => {
+  test("ends a talk standing here, then goes to a server that can join, keeping no address unasked", async () => {
     elsewhere = () => Response.json({ connection: "on" });
     await typed("own.example.test/bmo");
 
-    expect(left).toEqual([`https://own.example.test/bmo/talk/move?link=${encodeURIComponent(`https://console.example.test/bmo/talk/${TOKEN}`)}`]);
+    expect(left).toEqual(["end", `https://own.example.test/bmo/talk/move?link=${encodeURIComponent(`https://console.example.test/bmo/talk/${TOKEN}`)}`]);
     expect(window.localStorage.length).toBe(0);
   });
 
@@ -190,6 +222,7 @@ describe("the link page", () => {
     root.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
     await settled();
 
-    expect(own.at(-1)).toEqual({ path: `/bmo/api/talk-links/${TOKEN}/seats`, body: { name: "visitor" } });
+    expect(joined).toEqual([{ how: "link", token: TOKEN, name: "visitor" }]);
+    expect(mine(joined[0]!)).toBe(true);
   });
 });

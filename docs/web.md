@@ -4880,7 +4880,7 @@ console by these roads.
   server only on a press, after that server says it can join, and by the address the person typed or chose to keep.
 - **The arrival page,** `/talk/move`, stands for every signed-in login. It takes a link (`link`, or what an app
   shared) or a code another server's page gave (`code`), and asks the link's server for nothing until the person
-  presses to join. The room screen's join by invite code takes a talk link there too, and the account settings
+  presses to join, the code being taken as the desk asks for the seat. The room screen's join by invite code takes a talk link there too, and the account settings
   offer the scheme's registration.
 - **A person's own server is asked from the link's page** at `GET api/talk-ready`, which needs no sign-in and says
   only whether that server joins other servers' talks. That route and the link's `moves` route are readable from any

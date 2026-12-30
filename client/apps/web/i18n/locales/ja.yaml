@@ -1135,6 +1135,7 @@ room:
     quote_delete_note: 送信したメッセージからこの引用とコメントを外すよう、メッセージを編集します。
     invite_code_until: "{time}まで、1人が使えます。"
     talk_discloses: "参加すると、そのサーバーに自分の名前とBMOサーバーのアドレスが送られます。"
+    talk_code_used: "もう一度参加するには、参加リンクを開き直してください。"
     talk_address_readable: "このリンクを作ったサーバーのページは、保存したアドレスを読み取れます。"
     talk_not_opened: "開きませんでした。自分のBMOサーバーのアドレスを入力してください。"
     talk_links_help: "他のBMOサーバーの参加リンクをこのサーバーで開きます。"

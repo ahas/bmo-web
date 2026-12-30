@@ -1,6 +1,6 @@
 <template>
   <!-- A talk of several by its participation link, opened with no sign-in (docs/web.md, 「The talk of several」). -->
-  <LinkedTalk v-slot="{ state, join }" :road="road">
+  <LinkedTalk v-slot="{ state, join, end }" :mine="mine">
     <UAlert v-if="closed" color="warning" variant="subtle" :description="$t('room.message.talk_link_gone')" />
 
     <template v-else>
@@ -10,14 +10,14 @@
           <p class="text-sm break-all text-muted">{{ kept }}</p>
           <div class="flex flex-wrap justify-end gap-2">
             <UButton color="neutral" variant="ghost" :label="$t('room.action.talk_forget')" @click="forget()" />
-            <UButton color="primary" variant="soft" :label="$t('room.action.talk_mine')" :loading="asking === 'kept'" :disabled="asking !== null" @click="void go('kept', kept)" />
+            <UButton color="primary" variant="soft" :label="$t('room.action.talk_mine')" :loading="asking === 'kept'" :disabled="asking !== null" @click="void go('kept', kept, end)" />
           </div>
-          <TalkServerOutcome v-if="outcome?.from === 'kept'" :found="outcome.found" @anyway="leave" />
+          <TalkServerOutcome v-if="outcome?.from === 'kept'" :found="outcome.found" @anyway="goThere($event, end)" />
         </div>
         <USeparator />
       </template>
 
-      <UForm :state="form" class="flex flex-col gap-4" @submit="void join(linkedTalk(token, form.name.trim()))">
+      <UForm :state="form" class="flex flex-col gap-4" @submit="join({ how: 'link', token, name: form.name.trim() })">
         <UFormField :label="$t('room.label.talk_name')" name="name" required>
           <UInput v-model="form.name" class="w-full" maxlength="40" autocomplete="name" :disabled="!ready" />
         </UFormField>
@@ -30,15 +30,15 @@
         <template #content>
           <div class="flex flex-col gap-4 pt-2">
             <template v-if="registrable">
-              <UButton color="neutral" variant="soft" class="self-end" :label="$t('room.action.talk_open_registered')" @click="openRegistered()" />
+              <UButton color="neutral" variant="soft" class="self-end" :label="$t('room.action.talk_open_registered')" @click="openRegistered(end)" />
               <p v-if="notOpened" class="text-sm text-muted" role="status">{{ $t("room.message.talk_not_opened") }}</p>
             </template>
-            <UForm :state="form" class="flex flex-col gap-3" @submit="void go('typed', form.server)">
+            <UForm :state="form" class="flex flex-col gap-3" @submit="void go('typed', form.server, end)">
               <UFormField :label="$t('room.label.talk_server_address')" name="server">
                 <UInput v-model="form.server" class="w-full" type="text" inputmode="url" autocapitalize="off" spellcheck="false" />
               </UFormField>
               <UCheckbox v-model="form.keep" :label="$t('room.label.talk_keep_address')" :description="$t('room.message.talk_address_readable')" />
-              <TalkServerOutcome v-if="outcome?.from === 'typed'" :found="outcome.found" @anyway="leave" />
+              <TalkServerOutcome v-if="outcome?.from === 'typed'" :found="outcome.found" @anyway="goThere($event, end)" />
               <UButton type="submit" color="neutral" variant="soft" class="self-end" :label="$t('room.action.talk_move')" :loading="asking === 'typed'" :disabled="asking !== null || form.server.trim() === ''" />
             </UForm>
           </div>
@@ -50,12 +50,12 @@
 
 <script setup lang="ts">
 import { watchAppOpening } from "~/domain/app-opening";
-import { guestRoad, linkedTalk } from "~/domain/group-talk-room";
 import { canRegisterTalkLinks, findOwnServer, forgetOwnServer, keepOwnServer, keptOwnServer } from "~/domain/own-server";
 import { appUrl } from "~/domain/urls";
 import { TALK_SCHEME } from "#shared/talk-link";
 
 import type { OwnServer } from "~/domain/own-server";
+import type { TalkSeating } from "~/domain/talk-desk";
 
 definePageMeta({ layout: false });
 
@@ -63,7 +63,7 @@ const route = useRoute();
 const { user } = useUserSession();
 
 const token = String(route.params.token);
-const road = guestRoad(token);
+const mine = (seating: TalkSeating) => seating.how === "link" && seating.token === token;
 
 const { error } = useFetch(`/api/talk-links/${token}`, { key: `talk-link:${token}`, server: false });
 const closed = computed(() => error.value !== undefined && error.value !== null);
@@ -90,12 +90,14 @@ onBeforeUnmount(() => endWatch?.());
 // This link as another server is handed it.
 const here = () => `${window.location.origin}${appUrl(`/talk/${token}`)}`;
 
-function leave(base: string): void {
+// A talk standing here ends first, so nobody sits twice.
+function goThere(base: string, end: () => void): void {
+  end();
   window.location.assign(`${base}talk/move?link=${encodeURIComponent(here())}`);
 }
 
 // Nobody is sent to a server that has not said it can join.
-async function go(from: "kept" | "typed", address: string): Promise<void> {
+async function go(from: "kept" | "typed", address: string, end: () => void): Promise<void> {
   asking.value = from;
   outcome.value = null;
 
@@ -110,7 +112,7 @@ async function go(from: "kept" | "typed", address: string): Promise<void> {
   }
 
   if (from === "typed" && form.keep) keepOwnServer(found.base);
-  leave(found.base);
+  goThere(found.base, end);
 }
 
 function forget(): void {
@@ -119,10 +121,11 @@ function forget(): void {
   outcome.value = null;
 }
 
-function openRegistered(): void {
+function openRegistered(end: () => void): void {
   notOpened.value = false;
   endWatch?.();
   endWatch = watchAppOpening(() => (notOpened.value = true));
+  end();
   window.location.assign(`${TALK_SCHEME}:${here()}`);
 }
 </script>

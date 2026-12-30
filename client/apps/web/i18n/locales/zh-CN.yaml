@@ -1135,6 +1135,7 @@ room:
     quote_delete_note: 将编辑已发送的消息，去掉此引用及其评论。
     invite_code_until: "可供一人在 {time} 前使用。"
     talk_discloses: "参与后，你的姓名和 BMO 服务器地址会发送给该服务器。"
+    talk_code_used: "如需再次加入，请重新打开参与链接。"
     talk_address_readable: "生成此链接的服务器页面可以读取已保存的地址。"
     talk_not_opened: "未能打开。请输入你的 BMO 服务器地址。"
     talk_links_help: "在此服务器上打开其他 BMO 服务器的参与链接。"

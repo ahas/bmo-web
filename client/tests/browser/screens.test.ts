@@ -220,6 +220,12 @@ describe.skipIf(!origin || !touchReady())("every screen at a desk's width and a 
       await signedIn.addCookies([{ name: cookie.slice(0, at), value: cookie.slice(at + 1), url: origin! }]);
 
       const found: string[] = [];
+      // The console compiles as its first screen is asked for, which may outlast a visit's wait.
+      const first = await signedIn.newPage();
+
+      await first.goto(`${origin}/`, { waitUntil: "load" });
+      await first.waitForFunction(() => window.useNuxtApp?.().isHydrating === false, null, { timeout: 120_000 });
+      await first.close();
 
       for (const [holder, visits] of [[signedIn, signedInVisits(company)], [signedOut, SIGNED_OUT.map((address) => ({ address }))]] as const) {
         // A page of its own for each visit, so an address the screen before rewrites late never cuts the next one off.

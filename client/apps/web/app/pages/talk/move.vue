@@ -1,7 +1,7 @@
 <template>
   <!-- A talk of another server joined from this one, by its link or by the code that server gave (docs/web.md, 「The
        talk of several」). Nothing is asked of that server until the person presses to join. -->
-  <LinkedTalk v-slot="{ state, join }" :road="road">
+  <LinkedTalk v-slot="{ state, join }" :mine="mine" @started="started">
     <form v-if="code === '' && link === null" class="flex flex-col gap-4" @submit.prevent="paste()">
       <UFormField :label="$t('room.label.talk_link')" name="link" :error="unread ? $t('room.error.talk_link_unread') : undefined">
         <UInput v-model="pasted" class="w-full" type="text" inputmode="url" autocapitalize="off" spellcheck="false" />
@@ -26,16 +26,16 @@
         <UAlert color="warning" variant="subtle" :description="$t(BLOCKED[standing])" data-talk-blocked />
         <UButton v-if="standing === 'down'" color="neutral" variant="soft" class="self-end" :label="$t('room.action.talk_check_again')" @click="void check()" />
       </template>
-      <UAlert v-if="failure !== ''" color="error" variant="subtle" :description="failure" />
+      <p v-if="used && state.stage === 'off'" class="text-sm text-muted" role="status">{{ $t("room.message.talk_code_used") }}</p>
 
       <div class="flex flex-wrap justify-end gap-2">
         <UButton v-if="link !== null" color="neutral" variant="ghost" :label="$t('room.action.talk_guest')" :to="link.link" external />
         <UButton
           icon="i-material-symbols-graphic-eq"
           :label="$t('room.action.talk_join')"
-          :loading="taking || state.stage === 'joining'"
-          :disabled="standing !== 'ready' || taking"
-          @click="void enter(join)"
+          :loading="state.stage === 'joining'"
+          :disabled="standing !== 'ready' || used"
+          @click="enter(join)"
         />
       </div>
 
@@ -47,14 +47,13 @@
 <script setup lang="ts">
 import { useIsland } from "bmo-ui/app/domain/island";
 
-import { guestRoad, movedTalk } from "~/domain/group-talk-room";
-import { canRegisterTalkLinks, registerTalkLinks, takeMoveCode, talkLinksRegistered } from "~/domain/own-server";
+import { canRegisterTalkLinks, registerTalkLinks, talkLinksRegistered } from "~/domain/own-server";
 import { ensureSectionAccess } from "~/domain/section-access";
 import { appUrl } from "~/domain/urls";
 import { mayWrite } from "#shared/sections";
 import { talkLinkIn } from "#shared/talk-link";
 
-import type { Seating } from "~/domain/group-talk-room";
+import type { TalkSeating } from "~/domain/talk-desk";
 
 // Every signed-in login joins from here, whatever it may open otherwise; the server judges the joining.
 definePageMeta({ layout: false, everyLogin: true });
@@ -68,18 +67,18 @@ const island = useIsland(t);
 
 // The code another server's page gave stands in place of a link.
 const code = typeof route.query.code === "string" ? route.query.code : "";
-const road = guestRoad("move");
 
 // Where a link is handed in: by the registered scheme, or by what another app shared.
 const handed = ["link", "url", "text", "title"].map((name) => route.query[name]).filter((words) => typeof words === "string" && words !== "");
-const link = ref(handed.map((words) => talkLinkIn(words as string)).find((found) => found !== null) ?? null);
+const link = shallowRef(handed.map((words) => talkLinkIn(words as string)).find((found) => found !== null) ?? null);
 const pasted = ref("");
 const unread = ref(link.value === null && handed.length > 0);
 
 const standing = ref<"checking" | "ready" | "off" | "down" | "denied">("checking");
-const taking = ref(false);
-const failure = ref("");
 const offered = ref(false);
+// A code another page gave joins once: these have been sent.
+const sent = useState<string[]>("talk-codes-sent", () => []);
+const used = computed(() => code !== "" && sent.value.includes(code));
 
 onMounted(() => {
   offered.value = canRegisterTalkLinks() && !talkLinksRegistered();
@@ -95,6 +94,10 @@ function stayOrGo(): void {
 function paste(): void {
   link.value = talkLinkIn(pasted.value);
   unread.value = link.value === null;
+  if (link.value === null) return;
+
+  // Kept in the address, so that coming back finds the link and its talk.
+  void navigateTo({ query: { link: link.value.link } }, { replace: true });
   stayOrGo();
 }
 
@@ -111,18 +114,19 @@ async function check(): Promise<void> {
   }
 }
 
-async function enter(join: (seating: () => Promise<Seating>) => Promise<void>): Promise<void> {
-  failure.value = "";
+function mine(seating: TalkSeating): boolean {
+  if (code !== "") return seating.how === "move" && seating.code === code;
 
-  if (link.value === null) return await join(movedTalk(code));
+  return seating.how === "move-link" && seating.link.link === link.value?.link;
+}
 
-  taking.value = true;
-  const taken = await takeMoveCode(link.value);
-  taking.value = false;
+function enter(join: (seating: TalkSeating) => void): void {
+  if (link.value === null) join({ how: "move", code });
+  else join({ how: "move-link", link: link.value });
+}
 
-  if (taken.state === "refused") failure.value = taken.sentence;
-  else if (taken.state === "unreadable") failure.value = t("room.error.talk_move_unread");
-  else await join(movedTalk(taken.code));
+function started(): void {
+  if (code !== "") sent.value = [...sent.value, code];
 }
 
 function register(): void {

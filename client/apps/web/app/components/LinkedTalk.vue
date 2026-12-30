@@ -15,7 +15,7 @@
       :invitable="false"
       :link="null"
       @look="choose"
-      @leave="session.leave()"
+      @leave="end"
       @change="change"
     />
     <EmptyState v-if="on && look === 'strip'" class="m-auto p-4" :text="$t('room.status.talk_no_lines')" />
@@ -27,29 +27,37 @@
 
       <div class="flex flex-col gap-4">
         <p v-if="sat" role="status">{{ $t("room.message.talk_left") }}</p>
-        <slot :state="state" :join="join" />
+        <slot :state="state" :join="join" :end="end" />
       </div>
     </UCard>
   </div>
 </template>
 
 <script setup lang="ts">
-import { useIsland } from "bmo-ui/app/domain/island";
-
-import { useGroupTalk } from "~/domain/group-talk-room";
 import { useTalkLook } from "~/domain/group-talk-view";
+import { useTalkAsk } from "~/domain/talk-ask";
+import { useTalkScreen } from "~/domain/talk-desk";
 
-import type { GroupTalkState, SeatChange, Seating, SeatRoad } from "~/domain/group-talk-room";
+import type { GroupTalkState, SeatChange } from "~/domain/group-talk-room";
+import type { TalkSeating } from "~/domain/talk-desk";
 import type { AvatarIndex } from "~/domain/avatars";
 
-const props = defineProps<{ road: SeatRoad }>();
-defineSlots<{ default(props: { state: GroupTalkState; join: (seating: () => Promise<Seating>) => Promise<void> }): unknown }>();
+// `mine` says whether a standing talk, known by how its seat was asked for, is this page's.
+const props = defineProps<{ mine: (seating: TalkSeating) => boolean }>();
+const emit = defineEmits<{ started: [] }>();
+defineSlots<{ default(props: { state: GroupTalkState; join: (seating: TalkSeating) => void; end: () => void }): unknown }>();
 
 const { t } = useI18n();
+const route = useRoute();
 const { user } = useUserSession();
-const island = useIsland(t);
 
-const { state, session } = useGroupTalk(null, props.road, t);
+// The console holds the talk, which goes on as this page is left.
+const { desk, here, standing: atDesk } = useTalkScreen((talk) => talk.kind === "group" && props.mine(talk.seating));
+const state = computed<GroupTalkState>(() => {
+  const talk = here.value?.kind === "group" ? here.value : null;
+
+  return talk?.engine ?? { stage: talk === null ? "off" : "joining", uneven: false, seat: null, talk: null, speaking: new Set() };
+});
 const { look, choose } = useTalkLook(() => user.value?.id ?? null);
 
 const on = computed(() => state.value.stage !== "off" && state.value.stage !== "joining");
@@ -64,13 +72,31 @@ watch(on, (stands) => (sat.value ||= stands));
 
 useHead({ title: () => t("room.action.live_talk") });
 
-const join = (seating: () => Promise<Seating>) => session.join(seating);
+const ask = useTalkAsk(t);
 
-async function change(seat: number, next: SeatChange): Promise<void> {
-  try {
-    await session.change(seat, next);
-  } catch (failed) {
-    void island.fail(failed, t("room.error.talk_change"));
-  }
+// Within the press: the desk asks for the microphone as it starts.
+function join(seating: TalkSeating): void {
+  if (here.value !== null) return;
+
+  ask(atDesk.value, () => {
+    emit("started");
+    desk.start({
+      kind: "group",
+      chatId: null,
+      returnTo: route.fullPath,
+      name: t("room.action.live_talk"),
+      // A member's room shows the talk's lines from here on; `sentAt` counts seconds.
+      since: Math.floor(Date.now() / 1000),
+      seating
+    });
+  });
+}
+
+function end(): void {
+  if (here.value !== null) desk.end();
+}
+
+function change(seat: number, next: SeatChange): void {
+  desk.acts("group")?.change(seat, next);
 }
 </script>

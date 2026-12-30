@@ -9,6 +9,7 @@ import { useLiveTalks } from "./live-talk-hold";
 import { LIVE_WAITS, PER_MS } from "./live-sound";
 import { faultOf } from "./live-microphone";
 import { openTalkDevice, talkRoad } from "./live-talk-device";
+import { takeMoveCode } from "./own-server";
 import { appUrl } from "./urls";
 
 import type { GroupMixer } from "./group-talk-sound";
@@ -18,6 +19,7 @@ import type { TalkEngine, TalkReport, TalkStart } from "./talk-desk";
 import { LIVE_CLOSING_MS } from "./live-talk";
 import type { EarHandlers, TalkEars } from "./live-talk";
 import type { GroupSeat, GroupTalk, LiveSocketEvent } from "#shared/live-talk";
+import type { TalkLink } from "#shared/talk-link";
 import type { Translate } from "#shared/wording";
 import type { ExactMessageId } from "#shared/types";
 
@@ -421,6 +423,16 @@ export const movedTalk = (code: string) => async (): Promise<Seating> => {
   return { ...seatOf(sat), road: memberRoad(sat.chatId), chatId: sat.chatId };
 };
 
+/** Another server's talk joined by its link: the code is taken from that server only as the seat is asked for. */
+export const linkMovedTalk = (link: TalkLink, unreadable: string) => async (): Promise<Seating> => {
+  const taken = await takeMoveCode(link);
+
+  if (taken.state === "taken") return movedTalk(taken.code)();
+
+  // Shaped as a refusal of this console's server, whose sentence the failure shows.
+  throw Object.assign(new Error("no moving code was had"), { data: { message: taken.state === "refused" ? taken.sentence : unreadable } });
+};
+
 /** The road of a signed-in person of the room. */
 export function memberRoad(chatId: number): SeatRoad {
   const talks = `/api/rooms/${chatId}/group-talks`;
@@ -531,9 +543,9 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
 
   function start(asked: TalkStart<"group">, report: TalkReport<"group">): void {
     const { seating, chatId } = asked;
-    const key = seating.how === "link" ? `link:${seating.token}` : seating.how === "move" ? `move:${seating.code}` : `room:${chatId}`;
+    const key = seating.how === "link" ? `link:${seating.token}` : seating.how === "move" ? `move:${seating.code}` : seating.how === "move-link" ? `move-link:${seating.link.link}` : `room:${chatId}`;
     // A seat taken by a moving code answers its own road.
-    const road = seating.how === "link" ? guestRoad(seating.token) : seating.how === "move" ? guestRoad("") : memberRoad(chatId!);
+    const road = seating.how === "link" ? guestRoad(seating.token) : seating.how === "move" || seating.how === "move-link" ? guestRoad("") : memberRoad(chatId!);
     const at = place?.key === key ? place : placeOf(key, road, chatId, report);
 
     at.report = report;
@@ -545,7 +557,8 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
       : seating.how === "running" ? runningTalk(seating.talkId)
       : seating.how === "invite" ? acceptedTalk(chatId!, seating.messageId)
       : seating.how === "link" ? linkedTalk(seating.token, seating.name)
-      : movedTalk(seating.code);
+      : seating.how === "move" ? movedTalk(seating.code)
+      : linkMovedTalk(seating.link, t("room.error.talk_move_unread"));
 
     // Not awaited: the session asks for the microphone before anything else.
     const joined = at.session.join(async () => {

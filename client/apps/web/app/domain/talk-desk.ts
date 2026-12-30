@@ -2,6 +2,7 @@ import type { GroupTalkState, SeatChange } from "./group-talk-room";
 import type { TalkWaits } from "./live-sound";
 import type { Captions, LiveState, LiveTimes, SaidMessage, TalkVoices } from "./live-talk";
 import type { TalkTaps } from "./live-talk-device";
+import type { TalkLink as ForeignTalkLink } from "#shared/talk-link";
 import type { ExactMessageId } from "#shared/types";
 
 // The one place that holds a live talk, outside the pages: an engine carries it, and screens subscribe and draw it.
@@ -41,7 +42,9 @@ export type TalkSeating =
   | { how: "running"; talkId: number }
   | { how: "invite"; messageId: ExactMessageId }
   | { how: "link"; token: string; name: string }
-  | { how: "move"; code: string };
+  | { how: "move"; code: string }
+  // Another server's talk by its link, whose code is taken as the seat is asked for.
+  | { how: "move-link"; link: ForeignTalkLink };
 
 export interface TalkPlace {
   // Null on a talk link until its seat names a room.

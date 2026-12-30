@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { GroupTalkSession } from "../../../apps/web/app/domain/group-talk-room";
+import { globalsRestoredAfter } from "../../support/globals";
+import { GroupTalkSession, linkMovedTalk } from "../../../apps/web/app/domain/group-talk-room";
 import { SEAT_REPLACED } from "../../../apps/web/shared/live-talk";
+import { talkLinkIn } from "../../../apps/web/shared/talk-link";
 
 import type { GroupDeps, GroupTalkState } from "../../../apps/web/app/domain/group-talk-room";
 import type { TalkSocket } from "../../../apps/web/app/domain/live-link";
@@ -146,5 +148,34 @@ describe("a seat of a talk of several in the browser", () => {
     expect(left).toEqual([1]);
     expect(sockets[1]!.closed).toBe(true);
     expect(state().stage).toBe("off");
+  });
+});
+
+describe("a talk of another server joined by its link", () => {
+  globalsRestoredAfter(["fetch", "$fetch", "useRuntimeConfig"]);
+
+  const link = talkLinkIn(`https://talk.example.test/bmo/talk/${"5a".repeat(32)}`)!;
+
+  test("takes a fresh code at each asking and joins here by it, or says why none was had", async () => {
+    const codes = [Response.json({ code: "code-a" }), Response.json({ message: "refused-a" }, { status: 409 }), new Response("old"), Response.json({ code: "code-b" })];
+    const joinedBy: unknown[] = [];
+
+    Object.assign(globalThis, {
+      fetch: async () => codes.shift()!,
+      useRuntimeConfig: () => ({ app: { baseURL: "/" } }),
+      $fetch: async (_path: string, options: { body: unknown }) => {
+        joinedBy.push(options.body);
+
+        return { chatId: -5, seat: 1, groupTalk: { talkId: TALK, seats: [] } };
+      }
+    });
+
+    const seat = linkMovedTalk(link, "unread-a");
+
+    expect((await seat()).chatId).toBe(-5);
+    await expect(seat()).rejects.toMatchObject({ data: { message: "refused-a" } });
+    await expect(seat()).rejects.toMatchObject({ data: { message: "unread-a" } });
+    await seat();
+    expect(joinedBy).toEqual([{ code: "code-a" }, { code: "code-b" }]);
   });
 });

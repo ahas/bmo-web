@@ -1135,6 +1135,7 @@ room:
     quote_delete_note: The sent message is edited so this quote and its comment are taken out.
     invite_code_until: "One person can join with it, until {time}."
     talk_discloses: "Joining sends your name and your BMO server's address to that server."
+    talk_code_used: "To join again, open the join link again."
     talk_address_readable: "The pages of the server that made this link can read the saved address."
     talk_not_opened: "Nothing opened. Enter your BMO server's address."
     talk_links_help: "Join links from other BMO servers open on this server."

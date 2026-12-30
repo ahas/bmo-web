@@ -199,7 +199,7 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
     for (let at = 0; at < ms; at += 32) {
       clock += 32;
       mic += FRAME;
-      ears.frame(new Int16Array(FRAME).fill(1), voice);
+      ears.frame(new Int16Array(FRAME).fill(1), voice, voice);
     }
   };
 

@@ -1,7 +1,9 @@
 // A talk of several as the receiver's and the speech service's stand-ins answer it (`../../browser/group-talk.test.ts`):
-// behind one link, which lets one guest in until it is cancelled, and opened in one room by a signed-in person. A seat is
-// marked as speaking once its sound arrives, so a page sees that its microphone reached here; a room talk's sound comes
-// back as another seat's, so a page sees it arrive.
+// behind one link, which lets one guest in until it is cancelled, and opened in one room by a signed-in person. A seat's
+// sound comes back as another seat's with its voice bit set, so a page sees that its microphone reached here and that
+// the sound arrived.
+
+import { VOICED_FRAME } from "../../../apps/web/shared/live-talk";
 
 import { RECORD_CHAT } from "./rooms";
 
@@ -76,8 +78,10 @@ export async function talkAnswer(path: string, request: Request): Promise<Respon
   return path === `${link}/seats/${SEAT}` ? Response.json(method === "DELETE" ? {} : { groupTalk: groupTalk() }) : null;
 }
 
-// Where a seat's frame holds the seat that spoke, before its number and rate.
+// Where a seat's frame holds the seat that spoke and the frame's number, before its rate.
 const SEAT_AT = 0;
+const NUMBER_AT = 4;
+let sent = 0;
 
 /** The sockets of a talk: the speech service's hearing, which only takes what it is sent, and a seat's sound. */
 export const talkSockets: WebSocketHandler<{ seat: boolean; heard: boolean }> = {
@@ -86,12 +90,13 @@ export const talkSockets: WebSocketHandler<{ seat: boolean; heard: boolean }> = 
 
     if (!socket.data.heard) {
       socket.data.heard = true;
-      socket.send(JSON.stringify({ seats: groupTalk().seats.map(({ seat, muted }) => ({ seat, muted })), speaking: [SEAT] }));
+      socket.send(JSON.stringify({ seats: groupTalk().seats.map(({ seat, muted }) => ({ seat, muted })) }));
     }
 
     const frame = Buffer.from(message);
 
     frame.writeUInt32LE(1, SEAT_AT);
+    frame.writeUInt32LE((VOICED_FRAME | ++sent) >>> 0, NUMBER_AT);
     socket.send(frame);
   }
 };

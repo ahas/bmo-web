@@ -81,6 +81,8 @@ export type LiveSocketWord =
   | { type: "uncut" }
   // The talk is ended and the socket kept for its last words alone.
   | { type: "leaving" }
+  // A talk of several: whether the sound sent from here on carries this person's voice.
+  | { type: "voiced"; on: boolean }
   // A line began to sound `agoMs` ago, its first sound having been held `playMs` before it played.
   | { type: "sounded"; messageId: ExactMessageId; agoMs: number; playMs: number }
   // A line's sound could not be played, or ran out while it played.
@@ -164,8 +166,8 @@ export type LiveSocketEvent =
   // A talk of several: this socket's seat, and the talk as its reader sees it, told again as it changes.
   | { type: "seat"; seat: number; groupTalk: GroupTalk }
   | { type: "group-talk"; groupTalk: GroupTalk }
-  // Who sits in it, who is muted and which people are heard.
-  | { type: "standing"; seats: { seat: number; muted: boolean }[]; speaking: number[] }
+  // Who sits in it and who is muted.
+  | { type: "standing"; seats: { seat: number; muted: boolean }[] }
   // A supervisor's line starting or stopping to sound on its seat.
   | { type: "line-sound"; seat: number; messageId: ExactMessageId | null; on: boolean }
   // The talk is over for this seat.
@@ -184,6 +186,9 @@ export interface LivePlace {
   second: number;
   at: number;
 }
+
+/** The bit of a talk of several's frame number that says the frame carries a voice; the number is the other 31. */
+export const VOICED_FRAME = 0x8000_0000;
 
 /** The close of a seat's socket whose seat another socket took over; no new one is opened for it. */
 export const SEAT_REPLACED = 4001;

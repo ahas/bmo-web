@@ -4809,7 +4809,8 @@ five seconds.
   first sounds, which the console's server tells the receiver at once (`live-lines/{messageId}/sounded`); and
   `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`); and
   `beat {n, sleptMs, unmadeMs, hidden, offline, broke}`, answered at once with `beat {n}`; and `leaving` as the talk is
-  ended and the socket kept for its last words.
+  ended and the socket kept for its last words. A seat of a talk of several says `voiced {on}` (「The talk of
+  several」).
 - **`over` and `cut` belong to the first part whose sound ends past where they were said,** and said while words are
   heard they stand where the last part told ended, as the words they were said of may have ended meanwhile. No words
   of agreement are sent: the receiver judges them by its own settings.
@@ -4866,9 +4867,12 @@ console by these roads.
   server of their own takes a code there, which `/api/rooms/live-join` joins by.
 - **Another server's connection,** `/api/federation/v1/talks/{talk}/stream/{ticket}`, is relayed to the receiver
   frame by frame with no credential of the console's.
-- **In the browser** `group-talk-room` holds one seat: who sits, who is muted and who is speaking, as the receiver
-  tells them, and the socket, opened again for the same seat where it breaks. `group-talk-sound` gathers each other
-  seat's frames a little and plays them in order on one output, with echo cancellation on.
+- **In the browser** `group-talk-room` holds one seat: who sits and who is muted, as the receiver tells them, and the
+  socket, opened again for the same seat where it breaks. `group-talk-sound` gathers each other seat's frames a
+  little and plays them in order on one output, with echo cancellation on.
+- **Who is speaking** is judged in the speaker's browser: `voice-mark` reads the voice detector, the seat's own mark
+  follows it at once, and `voiced {on}` has the console's server set the top bit of the frame's number. Another
+  seat's mark is lit as its marked sound is heard; a supervisor's while its line sounds.
 - **The room screen** opens or joins the talk from the live talk's button where the room's talk is one of several,
   inviting as it opens one where the room has other people; an open talk shows a row to join it by, and its
   invitation carries the same press. A talk of one is unchanged.

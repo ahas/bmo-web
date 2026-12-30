@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { exactJson } from "./exact-json";
 import { attachmentsStand } from "./console-manifests";
 import { speakerOf } from "./console-rooms";
-import { SEAT_REPLACED } from "#shared/live-talk";
+import { SEAT_REPLACED, VOICED_FRAME } from "#shared/live-talk";
 import { TALK_TOKEN } from "#shared/talk-link";
 import { cookiesOf, signedIn } from "./bundle-relay";
 import { seatEars } from "./live-talk";
@@ -67,6 +67,8 @@ export abstract class GroupSocket extends LiveSocket {
   protected seat = 0;
   private listening: WebSocket | null = null;
   private muted = false;
+  // Whether the browser says its sound carries a voice.
+  private voiced = false;
   private shown = "";
   private standing = "";
   // Until when the others' sound is not sent to this browser.
@@ -156,9 +158,10 @@ export abstract class GroupSocket extends LiveSocket {
 
     if (typeof data === "string") {
       // The receiver plays the supervisors' lines itself, so of the browser's words only its beat is carried.
-      const type = wordType(data);
+      const { type, on } = wordOf(data);
 
-      if (type === "beat" || type === "leaving") super.message(data);
+      if (type === "voiced") this.voiced = on === true;
+      else if (type === "beat" || type === "leaving") super.message(data);
 
       return;
     }
@@ -290,13 +293,13 @@ export abstract class GroupSocket extends LiveSocket {
 
     if ("messageId" in said) return this.tell({ ...said, type: "line-sound" });
 
-    const { seats, speaking } = said as Extract<LiveSocketEvent, { type: "standing" }>;
+    const { seats } = said as Extract<LiveSocketEvent, { type: "standing" }>;
     const standing = JSON.stringify(seats);
     const changed = this.standing !== "" && standing !== this.standing;
 
     this.standing = standing;
     this.muted = seats.find((one) => one.seat === this.seat)?.muted ?? this.muted;
-    this.tell({ type: "standing", seats, speaking });
+    this.tell({ type: "standing", seats });
     // Someone came, went or was muted: the talk as this reader sees it is read at once.
     if (changed) this.renew();
   }
@@ -308,7 +311,8 @@ export abstract class GroupSocket extends LiveSocket {
       const samples = sound.subarray(from, from + Math.min(FRAME_BYTES, (sound.byteLength - from) & ~1));
       const frame = Buffer.alloc(HEAD_BYTES + samples.byteLength);
 
-      // The receiver writes the seat and the number itself.
+      // The receiver writes the seat and the number itself, and keeps the number's voice bit.
+      frame.writeUInt32LE(this.voiced ? VOICED_FRAME : 0, 4);
       frame.writeUInt32LE(SAMPLE_RATE, 8);
       frame.set(samples, HEAD_BYTES);
       this.listening.send(frame);
@@ -316,12 +320,12 @@ export abstract class GroupSocket extends LiveSocket {
   }
 }
 
-// The kind of a word the browser sent; undefined where it reads as none.
-function wordType(word: string): unknown {
+// A word the browser sent, empty where it reads as none.
+function wordOf(word: string): { type?: unknown; on?: unknown } {
   try {
-    return (JSON.parse(word) as { type?: unknown } | null)?.type;
+    return (JSON.parse(word) as { type?: unknown; on?: unknown } | null) ?? {};
   } catch {
-    return undefined;
+    return {};
   }
 }
 

@@ -136,7 +136,8 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     if (turn.ready !== null) await turn.ready;
 
     const chosen = keptAudioChoice();
-    const thresholds = thresholdsOf(chosen.sensitivity, chosen.speaker);
+    const echoCancelled = options.echoCancelled ?? !chosen.speaker;
+    const thresholds = thresholdsOf(chosen.sensitivity, !echoCancelled);
     speaker = chosen.speaker;
     askedAt = performance.now();
     // All are asked for before anything else is awaited: a phone allows sound and microphone from a press.
@@ -145,7 +146,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     // Android fixes which volume keys a context follows as it is made, so there it waits for the microphone's call mode.
     const early = onAndroid() ? null : contextOf();
 
-    const asked = navigator.mediaDevices.getUserMedia(microphoneAsked(chosen.input, options.echoCancelled ?? !chosen.speaker));
+    const asked = navigator.mediaDevices.getUserMedia(microphoneAsked(chosen.input, echoCancelled));
     wake(context);
     if (early !== null) wake(early);
     stream = await asked;
@@ -182,7 +183,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       minSpeechMs: 250,
       onFrameProcessed: (probabilities, frame) => {
         watch.frame(probabilities.isSpeech, frame);
-        handlers.frame(samplesOf(frame), probabilities.isSpeech >= thresholds.end);
+        handlers.frame(samplesOf(frame), probabilities.isSpeech >= thresholds.end, probabilities.isSpeech >= threshold);
       },
       onSpeechStart: () => watch.voice(),
       onSpeechRealStart: () => handlers.started()

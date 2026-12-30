@@ -33,7 +33,7 @@ afterAll(async () => {
 async function sit(page: Page): Promise<void> {
   await page.getByLabel(wording("room.label.talk_name")).fill("visitor");
   await page.getByRole("button", { name: wording("room.action.talk_join"), exact: true }).click();
-  // The seat is marked speaking only once its sound has reached the receiver.
+  // A seat is marked speaking only once sound has reached the receiver and come back.
   await page.locator("[data-talk-seat][data-speaking]").waitFor({ timeout: 60_000 });
 }
 

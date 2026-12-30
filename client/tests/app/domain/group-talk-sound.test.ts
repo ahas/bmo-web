@@ -8,12 +8,12 @@ const RATE = 16_000;
 const LOUD = 1_000;
 
 // A tenth of a second of the seat's, every sample the frame's number.
-function frame(seat: number, number: number, quiet = false): ArrayBuffer {
+function frame(seat: number, number: number, quiet = false, voiced = false): ArrayBuffer {
   const data = new ArrayBuffer(12 + 3_200);
   const head = new DataView(data);
 
   head.setUint32(0, seat, true);
-  head.setUint32(4, number, true);
+  head.setUint32(4, voiced ? (number | 0x8000_0000) >>> 0 : number, true);
   head.setUint32(8, RATE, true);
   new Int16Array(data, 12).fill(quiet ? 0 : LOUD + number);
 
@@ -25,6 +25,7 @@ function output() {
   const clock = { now: 0 };
   const mixer = groupMixer((rate) => ({
     now: () => clock.now,
+    heard: () => clock.now,
     piece: (samples) => {
       const piece = { number: Math.round(samples[0]! * 0x8000) - LOUD, at: -1, stopped: false };
 
@@ -79,5 +80,44 @@ describe("a talk's mixer", () => {
 
     expect(played.map((one) => [one.number, one.stopped])).toEqual([[500, true], [1, false], [2, false], [0, false]]);
     expect(played[2]!.at).toBeCloseTo(1 + GATHER_SECONDS);
+  });
+
+  test("marks a seat while its marked sound is heard, a little ahead of it and past its end", () => {
+    const { mixer, clock } = output();
+    const at = (now: number): [number[], boolean] => {
+      clock.now = now;
+
+      return [[...mixer.speaking()], mixer.loud()];
+    };
+
+    // An unmarked tenth of a second, then a marked one, heard from 0.18 to 0.28.
+    mixer.frame(frame(1, 1));
+    mixer.frame(frame(1, 2, false, true));
+
+    expect(at(0.1)).toEqual([[], false]);
+    // A clock standing still lights nothing early.
+    expect(at(0.1)).toEqual([[], false]);
+    expect(at(0.12)).toEqual([[1], false]);
+    expect(at(0.2)).toEqual([[1], true]);
+    expect(at(0.37)).toEqual([[1], true]);
+    expect(at(0.4)).toEqual([[], true]);
+    expect(at(0.5)).toEqual([[], false]);
+  });
+
+  test("keeps a seat's order where its voice bit changes and its number starts over, and unmarks one that left", () => {
+    const { mixer, played, clock } = output();
+    const last = 0x7fff_ffff;
+
+    mixer.frame(frame(1, last - 1, false, true));
+    mixer.frame(frame(1, last));
+    mixer.frame(frame(1, 0, false, true));
+    mixer.frame(frame(1, last, false, true));
+
+    expect(played.length).toBe(3);
+    mixer.frame(frame(2, 1));
+    clock.now = 0.1;
+    expect([...mixer.speaking()]).toEqual([1]);
+    mixer.drop(1);
+    expect([...mixer.speaking()]).toEqual([]);
   });
 });

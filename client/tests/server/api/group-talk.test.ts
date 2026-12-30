@@ -252,6 +252,13 @@ describe("a seat of a talk of several", () => {
     expect(shared[0]!.readUInt32LE(8)).toBe(16_000);
     expect([...shared[0]!.subarray(12)]).toEqual([...samples(1, 2, 3, 4)]);
 
+    socket.send(JSON.stringify({ type: "voiced", on: true }));
+    socket.send(samples(5, 6));
+    socket.send(JSON.stringify({ type: "voiced", on: false }));
+    socket.send(samples(7, 8));
+    await until(() => shared.length === 3);
+    expect(shared.map((frame) => frame.readUInt32LE(4))).toEqual([0, 0x8000_0000, 0]);
+
     hearing.socket!.send(told(0, 4));
     await until(() => heard.some((event) => event.type === "part"));
     expect(parts.length).toBe(1);

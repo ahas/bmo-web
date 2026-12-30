@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { globalsRestoredAfter } from "../../support/globals";
-import { GroupTalkSession, linkMovedTalk } from "../../../apps/web/app/domain/group-talk-room";
+import { GroupTalkSession, linkMovedTalk, MARK_LOOK_MS } from "../../../apps/web/app/domain/group-talk-room";
 import { SEAT_REPLACED } from "../../../apps/web/shared/live-talk";
 import { talkLinkIn } from "../../../apps/web/shared/talk-link";
 
@@ -20,12 +20,16 @@ function session() {
   const failures: string[] = [];
   const left: number[] = [];
   let ears: EarHandlers;
+  const looks: (() => void)[] = [];
+  // What the mixer answers of the others' sound.
+  const others = { speaking: new Set<number>(), loud: false };
+  const asked: boolean[] = [];
 
   const deps: GroupDeps = {
     open: async (handlers) => {
       ears = handlers;
 
-      return { ears: { close: () => {} }, mixer: { frame: () => {}, drop: () => {}, close: () => {} } };
+      return { ears: { close: () => {}, speaking: (on) => void asked.push(on) }, mixer: { frame: () => {}, drop: () => {}, close: () => {}, speaking: () => others.speaking, loud: () => others.loud } };
     },
     road: {
       socket: (_talkId, since, at) => {
@@ -46,13 +50,20 @@ function session() {
 
       return () => {};
     },
-    every: () => () => {},
+    every: (ms, run) => {
+      if (ms === MARK_LOOK_MS) looks.push(run);
+
+      return () => {};
+    },
     page: () => ({ hidden: false, offline: false })
   };
   const talk = new GroupTalkSession(deps);
   const told = (event: object): void => sockets.at(-1)!.onmessage!({ data: JSON.stringify(event) });
 
-  return { talk, sockets, told, waits, failures, left, state: () => states.at(-1)!, say: (samples: Int16Array, voiced = false) => ears.frame(samples, voiced) };
+  const say = (samples: Int16Array, voiced = false, sure = false): void => ears.frame(samples, voiced, sure);
+  const look = (): void => looks.at(-1)!();
+
+  return { talk, sockets, told, waits, failures, left, others, asked, look, state: () => states.at(-1)!, say };
 }
 
 const seats = [
@@ -64,7 +75,7 @@ const seating = async () => ({ talkId: TALK });
 
 describe("a seat of a talk of several in the browser", () => {
   test("is held once, and taken up again where the connection broke, with what was not yet kept", async () => {
-    const { talk, sockets, told, waits, say, state } = session();
+    const { talk, sockets, told, waits, say, state, others } = session();
 
     await Promise.all([talk.join(seating), talk.join(seating)]);
     await talk.join(seating);
@@ -77,11 +88,12 @@ describe("a seat of a talk of several in the browser", () => {
     say(new Int16Array([3, 4]));
     // The first two samples stand in a kept part.
     told({ type: "quiet", to: 2 });
-    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: true }], speaking: [1] });
+    others.speaking = new Set([1]);
+    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: true }] });
     told({ type: "line-sound", seat: 2, messageId: 9, on: true });
     expect([...state().speaking]).toEqual([1, 2]);
     // A server dropped mid-line: its seat is gone and never says its line stopped.
-    told({ type: "standing", seats: [{ seat: 1, muted: false }], speaking: [1] });
+    told({ type: "standing", seats: [{ seat: 1, muted: false }] });
     expect([...state().speaking]).toEqual([1]);
 
     sockets[0]!.onclose!({ code: 1011 });
@@ -96,6 +108,78 @@ describe("a seat of a talk of several in the browser", () => {
     expect([...new Int16Array(sockets[1]!.sent[0] as ArrayBuffer)]).toEqual([3, 4]);
     expect(state()).toMatchObject({ stage: "on", seat: 1 });
     expect(state().talk!.seats.map((one) => one.seat)).toEqual([1, 2]);
+  });
+
+  test("marks its own voice at once, telling the console ahead of the sound, and not while muted or a device is heard", async () => {
+    const { talk, sockets, told, waits, say, state } = session();
+    let read = 0;
+    // What the standing socket was sent since the last asking: a sound's first sample, or a voice word.
+    const sent = (): unknown[] => {
+      const all = sockets.at(-1)!.sent.slice(read);
+
+      read += all.length;
+
+      return all.map((one) => (typeof one === "string" ? JSON.parse(one) : new Int16Array(one as ArrayBuffer)[0])).filter((one) => typeof one === "number" || one.type === "voiced");
+    };
+    const speak = (first: number): void => say(new Int16Array(512).fill(first), true, true);
+    const ready = (): void => {
+      told(sat);
+      told({ type: "ready", betweenLinesMs: 800 });
+    };
+
+    await talk.join(seating);
+    sockets[0]!.onopen!();
+    ready();
+    speak(1);
+    speak(2);
+    expect(sent()).toEqual([1, { type: "voiced", on: true }, 2]);
+    expect([...state().speaking]).toEqual([1]);
+
+    told({ type: "group-talk", groupTalk: { talkId: TALK, seats: [{ ...seats[0]!, muted: true }, seats[1]!] } });
+    expect(sent()).toEqual([{ type: "voiced", on: false }]);
+    expect([...state().speaking]).toEqual([]);
+    told({ type: "group-talk", groupTalk: { talkId: TALK, seats } });
+    expect(sent()).toEqual([{ type: "voiced", on: true }]);
+
+    told({ type: "background", on: true });
+    expect(sent()).toEqual([{ type: "voiced", on: false }]);
+    told({ type: "speaking", on: true });
+    expect(sent()).toEqual([{ type: "voiced", on: true }]);
+    told({ type: "background", on: false });
+
+    // Nothing is said to a broken connection; the next one is told anew.
+    sockets[0]!.onclose!({ code: 1011 });
+    speak(3);
+    waits.at(-1)!();
+    read = 0;
+    sockets[1]!.onopen!();
+    expect(sent().filter((one) => typeof one !== "number")).toEqual([]);
+    ready();
+    expect(sent()).toEqual([{ type: "voiced", on: true }]);
+
+    talk.leave();
+    expect(sent()).toEqual([{ type: "voiced", on: false }, 0]);
+  });
+
+  test("asks more of a voice beginning while others sound here", async () => {
+    const { talk, sockets, told, others, asked, look, state } = session();
+
+    await talk.join(seating);
+    sockets[0]!.onopen!();
+    told(sat);
+    told({ type: "ready", betweenLinesMs: 800 });
+    others.speaking = new Set([2]);
+    others.loud = true;
+    look();
+    look();
+    expect([asked, [...state().speaking]]).toEqual([[true], [2]]);
+
+    others.speaking = new Set();
+    others.loud = false;
+    look();
+    told({ type: "line-sound", seat: 2, messageId: 9, on: true });
+    told({ type: "line-sound", seat: 2, messageId: 9, on: false });
+    expect([asked, [...state().speaking]]).toEqual([[true, false, true, false], []]);
   });
 
   test("keeps its socket for what was just said before it is given up", async () => {

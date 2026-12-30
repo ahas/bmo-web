@@ -10,6 +10,7 @@ import { LIVE_WAITS, PER_MS } from "./live-sound";
 import { faultOf } from "./live-microphone";
 import { openTalkDevice, talkRoad } from "./live-talk-device";
 import { takeMoveCode } from "./own-server";
+import { VoiceMark } from "./voice-mark";
 import { appUrl } from "./urls";
 
 import type { GroupMixer } from "./group-talk-sound";
@@ -32,7 +33,8 @@ export interface GroupTalkState {
   uneven: boolean;
   seat: number | null;
   talk: GroupTalk | null;
-  // The seats now heard: people as the receiver hears them, supervisors while a line of theirs sounds.
+  // The seats marked as speaking: this one as its microphone is judged here, others as their voice is heard here, and
+  // supervisors while a line of theirs sounds.
   speaking: ReadonlySet<number>;
 }
 
@@ -69,7 +71,7 @@ export interface Seating {
 }
 
 export interface GroupDevice {
-  ears: Pick<TalkEars, "close">;
+  ears: Pick<TalkEars, "close" | "speaking">;
   mixer: GroupMixer;
 }
 
@@ -85,6 +87,8 @@ const OFF: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: nul
 
 // Sent as a seat is left just after it spoke, which ends the last part; longer than a hearing waits for more.
 const CLOSING_SILENCE_MS = 5_000;
+// How often what reaches the ear is looked at for the marks.
+export const MARK_LOOK_MS = 30;
 
 interface Sitting {
   talkId: number;
@@ -92,6 +96,7 @@ interface Sitting {
   road: SeatRoad;
   device: GroupDevice;
   link: LiveLink;
+  calledOff: () => void;
 }
 
 // A seat left whose last words are still being cut into their part, which only an open socket keeps.
@@ -113,7 +118,14 @@ export class GroupTalkSession {
   private abandoned = 0;
   private hearing = false;
   private voicedAt = -Infinity;
-  private people: number[] = [];
+  private mark = new VoiceMark();
+  private marked = false;
+  // What the console's server was last told of the sound sent it.
+  private told = false;
+  // Whether a device's voice is heard, which the detector here does not tell from a person's.
+  private background = false;
+  // Whether others sound here, which asks more of a voice beginning.
+  private loud = false;
   private readonly lines = new Set<number>();
 
   constructor(private readonly deps: GroupDeps) {}
@@ -160,7 +172,7 @@ export class GroupTalkSession {
 
     const road = asked.road ?? this.deps.road;
 
-    this.sitting = { talkId: asked.talkId, seat: asked.seat, road, device, link: this.linked(run, road, asked.talkId, device.mixer) };
+    this.sitting = { talkId: asked.talkId, seat: asked.seat, road, device, link: this.linked(run, road, asked.talkId, device.mixer), calledOff: this.deps.every(MARK_LOOK_MS, () => this.look()) };
   }
 
   /** Gives the seat up, once what was just said is kept. */
@@ -170,6 +182,7 @@ export class GroupTalkSession {
     const muted = state.talk?.seats.find((one) => one.seat === seat)?.muted === true;
     const speaking = !muted && (this.hearing || this.deps.now() - this.voicedAt < LIVE_WAITS.patienceMs);
     const heard = this.hearing && this.deps.now() - this.voicedAt >= LIVE_WAITS.silenceMs;
+    const told = this.told;
 
     if (sitting === null && state.stage === "joining") this.abandoned = this.run;
 
@@ -186,6 +199,7 @@ export class GroupTalkSession {
 
     this.closing = { link: sitting.link, heard, done, calledOff: this.deps.after(LIVE_CLOSING_MS, () => this.closed(sitting.link)) };
     sitting.link.leave();
+    if (told) sitting.link.word({ type: "voiced", on: false });
     sitting.link.sound(new Int16Array(CLOSING_SILENCE_MS * PER_MS));
   }
 
@@ -203,7 +217,10 @@ export class GroupTalkSession {
     const { road, talkId } = this.seated();
     const talk = await road.change(talkId, seat, change);
 
-    if (run === this.run) this.show({ talk });
+    if (run !== this.run) return;
+
+    this.show({ talk });
+    this.look();
   }
 
   async invite(): Promise<Invitation> {
@@ -257,10 +274,13 @@ export class GroupTalkSession {
 
   private handlers(run: number): EarHandlers {
     return {
-      frame: (samples, voiced) => {
+      frame: (samples, voiced, sure) => {
         if (run !== this.run || this.sitting === null) return;
         if (voiced) this.voicedAt = this.deps.now();
 
+        this.marked = this.mark.hear(samples.length, sure, voiced);
+        // Said ahead of the frame it is first true of.
+        this.look();
         this.sitting.link.sound(samples);
       },
       started: () => {},
@@ -296,7 +316,9 @@ export class GroupTalkSession {
         if (run !== this.run) return;
 
         this.hearing = false;
-        this.people = [];
+        this.background = false;
+        // The next socket knows of no voice.
+        this.told = false;
         this.lines.clear();
         this.show({ stage: "reconnecting", speaking: new Set() });
       },
@@ -321,6 +343,13 @@ export class GroupTalkSession {
   }
 
   private event(event: LiveSocketEvent, mixer: GroupMixer): void {
+    const run = this.run;
+
+    this.take(event, mixer);
+    if (run === this.run) this.look();
+  }
+
+  private take(event: LiveSocketEvent, mixer: GroupMixer): void {
     switch (event.type) {
       case "ready":
         return this.show({ stage: "on" });
@@ -332,6 +361,10 @@ export class GroupTalkSession {
         this.hearing = event.on;
 
         return;
+      case "background":
+        this.background = event.on;
+
+        return;
       case "standing": {
         const muted = new Map(event.seats.map((one) => [one.seat, one.muted]));
 
@@ -339,15 +372,13 @@ export class GroupTalkSession {
         // A server that dropped mid-line never says its line stopped.
         for (const seat of this.lines) if (!muted.has(seat)) this.lines.delete(seat);
 
-        this.people = event.speaking;
-
-        return this.show({ talk: this.state.talk && { ...this.state.talk, seats: this.state.talk.seats.map((one) => mutedAs(one, muted.get(one.seat))) }, speaking: this.heard() });
+        return this.show({ talk: this.state.talk && { ...this.state.talk, seats: this.state.talk.seats.map((one) => mutedAs(one, muted.get(one.seat))) } });
       }
       case "line-sound":
         if (event.on) this.lines.add(event.seat);
         else this.lines.delete(event.seat);
 
-        return this.show({ speaking: this.heard() });
+        return;
       case "ended":
         return this.drop();
       case "failed":
@@ -356,8 +387,35 @@ export class GroupTalkSession {
     }
   }
 
-  private heard(): ReadonlySet<number> {
-    return new Set([...this.people, ...this.lines]);
+  // Brings what the console's server is told, what the detector asks and the marks up to what holds now.
+  private look(): void {
+    const { sitting, state } = this;
+
+    if (sitting === null) return;
+
+    const on = state.stage === "on";
+    const muted = state.talk?.seats.find((one) => one.seat === state.seat)?.muted === true;
+    const voiced = on && this.marked && !muted && (!this.background || this.hearing);
+
+    // Nothing is queued for a socket not standing, which would mark sound sent again.
+    if (on && voiced !== this.told) {
+      this.told = voiced;
+      sitting.link.word({ type: "voiced", on: voiced });
+    }
+
+    const loud = sitting.device.mixer.loud() || this.lines.size > 0;
+
+    if (loud !== this.loud) {
+      this.loud = loud;
+      sitting.device.ears.speaking(loud);
+    }
+
+    if (!on) return;
+
+    const speaking = new Set([...sitting.device.mixer.speaking(), ...this.lines]);
+
+    if (this.told && state.seat !== null) speaking.add(state.seat);
+    if (speaking.size !== state.speaking.size || [...speaking].some((seat) => !state.speaking.has(seat))) this.show({ speaking });
   }
 
   // The microphone and the sound let go and the screen told; the socket is its caller's.
@@ -368,8 +426,13 @@ export class GroupTalkSession {
     this.sitting = null;
     this.hearing = false;
     this.voicedAt = -Infinity;
-    this.people = [];
+    this.mark = new VoiceMark();
+    this.marked = false;
+    this.told = false;
+    this.background = false;
+    this.loud = false;
     this.lines.clear();
+    sitting?.calledOff();
     if (sitting !== null) shut(sitting.device);
 
     this.show(OFF);

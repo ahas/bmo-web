@@ -84,8 +84,9 @@ export interface TalkEars {
 }
 
 export interface EarHandlers {
-  // Each piece of the microphone's sound, 16 kHz mono, and whether a voice sounds in it.
-  frame: (samples: Int16Array, voiced: boolean) => void;
+  // Each piece of the microphone's sound, 16 kHz mono, whether a voice sounds in it, and whether one is sure enough
+  // to begin with.
+  frame: (samples: Int16Array, voiced: boolean, sure: boolean) => void;
   // A voice that is surely speech has begun.
   started: () => void;
   failed: (error: unknown) => void;

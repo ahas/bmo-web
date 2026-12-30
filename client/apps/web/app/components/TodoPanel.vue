@@ -675,6 +675,9 @@ const ownGoals = computed(() => consoleGoals(signedUser.value, administrator.val
 const goalApi = computed(() => (props.queue === undefined ? ownGoals.value : props.goals!));
 const { goals, failure: goalFailure, reading: goalReading, load: readGoals, attempt, setState: setGoalState, remove: removeGoal } = useTodoGoals(() => goalApi.value);
 const { folds, setFold } = useTodoFolds(props.queue);
+// The first read of the board waits for the goals, or for their read to fail, so it is read without the rows of the
+// headings left folded.
+const goalsAwaited = computed(() => !props.itemOnly && !loaded.value && goals.value === null && goalFailure.value === "");
 
 // Whether a line is being carried by its handle, and whether an order is on its way to the bot.
 // The panel does not re-read while either is going on: a re-read in the middle of it would put the
@@ -950,7 +953,8 @@ function moveLine(run: TodoSection, from: number, to: number): Promise<void> | u
 // is being searched for goes with it: the search reaches the archive, not the rows in hand, so
 // a row still in the queue is found as readily as one finished months ago.
 async function read(limit: number, more = false): Promise<void> {
-  if (props.itemOnly) return;
+  // Whatever asks while the goals are awaited is answered by the read that follows them.
+  if (props.itemOnly || goalsAwaited.value) return;
 
   const generation = ++boardGeneration;
   const query = search.value.trim();
@@ -1752,10 +1756,12 @@ function watchFoot(): void {
 }
 
 onMounted(() => {
-  // The goals come first, so the board is read without the rows of the headings left folded.
-  const first = props.itemOnly ? reload() : readGoals().then(reload);
-
-  void first.then(openAsked);
+  if (props.itemOnly) {
+    void reload().then(openAsked);
+  } else {
+    watch(goalsAwaited, () => void reload().then(openAsked), { once: true });
+    loadGoals();
+  }
 
   // A foot left in view says nothing again until it is watched afresh, so it is watched again
   // whenever the list is redrawn around it.

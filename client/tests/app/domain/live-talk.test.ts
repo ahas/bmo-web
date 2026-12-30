@@ -1206,7 +1206,7 @@ describe("words that were not said aloud", () => {
     expect(["bad-request", "unconverted-run", "unknown-emotion", "spoken-needed"].map(of)).toEqual(Array(4).fill("live_voice.unreadable"));
     expect(["not-found", "retired-voice", "unspoken-language"].map(of)).toEqual(Array(3).fill("live_voice.unusable"));
     expect(of("unreachable")).toBe("live_voice.unreachable");
-    expect(["failed", "speaking-failed", "speech-slow"].map(of)).toEqual(Array(3).fill("live_voice.unmade"));
+    expect(["failed", "speaking-failed", "speech-slow", "undecided"].map(of)).toEqual(Array(4).fill("live_voice.unmade"));
     expect(of("service-gone")).toBe("live_service.gone");
     expect([of("toString"), of(undefined)]).toEqual(["live_voice_failed", "live_voice_failed"]);
   });

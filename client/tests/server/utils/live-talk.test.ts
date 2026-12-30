@@ -21,6 +21,8 @@ let supervisor: Record<string, unknown> = { name: "agent-a", ownerAccount: OWNER
 let unsaid: string | null = null;
 // What the receiver answers when asked the words of a message; where it is null, it refuses.
 let worded: { text: string; language: string | null } | null = null;
+// Set, the receiver refuses the words as not settled.
+let undecided = false;
 // The sound each sentence is answered with, by its words.
 const sounds: Record<string, number[]> = {};
 
@@ -29,6 +31,7 @@ const receiver = standIn("RECEIVER", (one) => {
 
   if (path === `/rooms/${ROOM}`) return answer({ id: ROOM, title: null, privateOf: OWNER, sealed: false });
   if (path === `/rooms/${ROOM}/own-room`) return answer({ supervisor: null });
+  if (path === `/rooms/${ROOM}/messages/51/spoken-words` && undecided) return answer({ code: "undecided", error: "Not settled." }, 502);
   if (path === `/rooms/${ROOM}/messages/51/spoken-words` && worded !== null) return answer(worded);
   if (path === `/rooms/${ROOM}/answerers`) return answer({ default: "agent-a", items: [], more: false, voice: "agent-a" });
   if (path === `/rooms/${ROOM}/messages/51`) return answer({ id: 51, agentName: "agent-a", files: [], text: "The first one. The second one." });
@@ -289,6 +292,36 @@ describe("a message's words as the receiver says them", () => {
 
     for (const words of [null, { text: " ", language: "en" }])
       expect(await said(words)).toMatchObject({ texts: ["The first one.", "The second one."], languages: [undefined, undefined], warned: 1 });
+  });
+
+  test("that are not settled, or not answered in time, leave the line unsaid", async () => {
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    const unheard = async () => {
+      voice.asked.length = 0;
+
+      const found = await lines((await asked(speechRoute, { ...room, body: { messageId: "51" } })).answer);
+
+      expect(found).toEqual([{ type: "failed", code: "voice", handed: false, answerId: null, reason: "undecided" }]);
+      expect(voice.asked).toEqual([]);
+    };
+
+    try {
+      undecided = true;
+      await unheard();
+      undecided = false;
+
+      const late = spyOn(AbortSignal, "timeout").mockImplementation((ms) => (ms === 50_000 ? AbortSignal.abort(new DOMException("late", "TimeoutError")) : timeout(ms)));
+
+      try {
+        await unheard();
+      } finally {
+        late.mockRestore();
+      }
+    } finally {
+      undecided = false;
+      warn.mockRestore();
+    }
   });
 
   test("are never asked for a line the route refuses", async () => {

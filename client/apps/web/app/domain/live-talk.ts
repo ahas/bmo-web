@@ -51,7 +51,7 @@ export function serviceFailureText(t: Translate, what: TalkFailure, reason: stri
   return t(key, { side: t(what === "voice" ? "room.error.live_service.voice" : "room.error.live_service.hearing") });
 }
 
-// The voice engine's codes for why a line was not said aloud, each with the pack's key saying so.
+// The codes for why a line was not said aloud, the voice engine's and the receiver's, each with the pack's key saying so.
 const VOICE_REASONS: Readonly<Record<string, string>> = {
   "bad-request": "room.error.live_voice.unreadable",
   "unconverted-run": "room.error.live_voice.unreadable",
@@ -63,7 +63,8 @@ const VOICE_REASONS: Readonly<Record<string, string>> = {
   unreachable: "room.error.live_voice.unreachable",
   failed: "room.error.live_voice.unmade",
   "speaking-failed": "room.error.live_voice.unmade",
-  "speech-slow": "room.error.live_voice.unmade"
+  "speech-slow": "room.error.live_voice.unmade",
+  undecided: "room.error.live_voice.unmade"
 };
 
 /** What is said of a line that was not heard: a chosen service's reason, the engine's own, or only that it was not. */

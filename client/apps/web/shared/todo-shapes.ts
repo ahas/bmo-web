@@ -544,6 +544,9 @@ export interface TodoBoard {
   // hand reaches, and how many there are behind it.
   dropped: TodoItem[];
   droppedTotal: number;
+  // How many finished and discarded items each heading holds, of those that match the search and the conditions, the
+  // heading of the rows under none being "". Absent where the read named no headings.
+  finishedUnder?: { done: Record<string, number>; dropped: Record<string, number> };
   // What the table's own columns hold, for the panel's conditions to be picked from: every worker
   // that does a row (an unassigned row being the built-in worker's), every room a request came from (null for one filed outside every room) and
   // every name a request was filed under. Read from the whole table and never narrowed, so a

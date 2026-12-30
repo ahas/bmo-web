@@ -171,9 +171,8 @@ export const BROWSER_LOGIN_SECONDS = BROWSER_LOGIN_HOURS * 60 * 60;
 // next page as they reach the end of what they have.
 export const DONE_PAGE_SIZE = 20;
 
-// The most finished items one read will carry, however far down they have scrolled. It is far past
-// what this table holds; what it is there for is that a number in an address is a number anybody
-// may type.
+// The most finished items one read will carry under each heading, however far down they have scrolled.
+// It bounds a number in an address, which anybody may type.
 export const DONE_MAX = 500;
 
 // How long the board keeps what it read of an item's reports while the item is unchanged. bmo-job's rows count no

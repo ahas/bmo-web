@@ -44,6 +44,14 @@ export function queueOf(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
+// The headings named by a repeated query, which comes as a string where it stands once and as a list where it stands
+// more often; "" is the heading of the rows under none. Null where the query is not there.
+export function headingsOf(value: unknown): string[] | null {
+  if (value === undefined) return null;
+
+  return (Array.isArray(value) ? value : [value]).filter((one): one is string => typeof one === "string");
+}
+
 // The numbers asked for, as `?ids=1,2,3`; anything that is not a whole number is passed over.
 export function idsOf(value: unknown, limit: number): number[] {
   const raw = typeof value === "string" ? value.split(",") : [];
@@ -1018,20 +1026,54 @@ export async function readBoardRows(ids: readonly number[], account: number | nu
   });
 }
 
+// The page of a finished list: the newest `limit` under each heading left unfolded, and every one `kept` names,
+// in the list's own order, with how many the list holds under each heading. A heading not named counts under "".
+function pageByHeading(
+  found: readonly Item[],
+  headings: readonly string[],
+  folded: ReadonlySet<string>,
+  limit: number,
+  kept: (item: Item) => boolean = () => false
+): { page: Item[]; under: Record<string, number> } {
+  const under = new Map(["", ...headings].map((heading) => [heading, 0]));
+  const page = found.filter((item) => {
+    const group = groupOf(item.labels) ?? "";
+    const heading = under.has(group) ? group : "";
+    const rank = under.get(heading)!;
+
+    under.set(heading, rank + 1);
+
+    return (!folded.has(heading) && rank < limit) || kept(item);
+  });
+
+  return { page, under: Object.fromEntries(under) };
+}
+
 /**
  * The lists the panel stands on, read from bmo-job: the queue, what waits on the owner, what is set aside and what
  * is finished, narrowed by its conditions and its search. The items are read whole in one walk; a finished item
- * beyond the page in hand is not read at all. Asked for a queue, it reads that queue's items alone, whatever their
- * scope, and names them all in `members`.
+ * beyond the page in hand is not read at all. Given the headings, the finished and discarded pages are taken under
+ * each, none under a folded one but a done item whose job is under way. Asked for a queue, it reads that queue's
+ * items alone, whatever their scope, and names them all in `members`.
  */
 export async function readTodoBoard(
-  input: { limit?: number; query?: string | null; conditions?: TodoConditions; account?: number | null; queue?: string | null } = {}
+  input: {
+    limit?: number;
+    query?: string | null;
+    conditions?: TodoConditions;
+    account?: number | null;
+    queue?: string | null;
+    headings?: readonly string[] | null;
+    folded?: readonly string[];
+  } = {}
 ): Promise<TodoBoard> {
   const queue = input.queue ?? null;
   const limit = input.limit ?? DONE_PAGE_SIZE;
   const query = input.query ?? null;
   const conditions = input.conditions ?? NO_CONDITIONS;
   const account = input.account ?? null;
+  const headings = input.headings ?? null;
+  const folded = new Set(input.folded);
   // A member's board holds the items their own supervisors filed alone (docs/web.md, the TODO panel's section).
   const [read, queues, underWay, awaiting] = await Promise.all([
     allItems({ ...(queue === null ? {} : { queueName: queue }), ...(account === null ? {} : { label: `${ACCOUNT_LABEL}=${account}` }) }),
@@ -1054,12 +1096,14 @@ export async function readTodoBoard(
   const finishedFound = query === null
     ? finished
     : filterRecords(finished, (item) => [{ label: "", text: `#${item.id} ${item.title} ${item.state}`, shown: true }], query);
-  const page = finishedFound.slice(0, limit);
+  const donePage = headings === null ? null : pageByHeading(finishedFound, headings, folded, limit, (item) => underWay.has(item.id));
+  const page = donePage?.page ?? finishedFound.slice(0, limit);
   const dropped = matching.filter((item) => listOfState(item, all) === "dropped").sort((one, other) => other.id - one.id);
   const droppedFound = query === null
     ? dropped
     : filterRecords(dropped, (item) => [{ label: "", text: `#${item.id} ${item.title} ${item.state}`, shown: true }], query);
-  const droppedPage = droppedFound.slice(0, limit);
+  const droppedByHeading = headings === null ? null : pageByHeading(droppedFound, headings, folded, limit);
+  const droppedPage = droppedByHeading?.page ?? droppedFound.slice(0, limit);
   // Where an item stands is the agency's one answer, and one reading asks it only for the rows it is about to draw:
   // the work that has not ended, which the queue, the holds, the merges and what waits on the owner are made of, and
   // the finished rows this board's page holds. A finished row behind the page is never drawn, so nothing asks where it
@@ -1093,6 +1137,7 @@ export async function readTodoBoard(
     doneTotal: finishedFound.length,
     dropped: droppedPage.flatMap((item) => rows.get(item.id) ?? []),
     droppedTotal: droppedFound.length,
+    ...(donePage === null || droppedByHeading === null ? {} : { finishedUnder: { done: donePage.under, dropped: droppedByHeading.under } }),
     choices,
     standing: standingOf(unended, all, places, stops),
     paused: queues.length > 0 && queues.every((queue) => queue.state === "paused"),

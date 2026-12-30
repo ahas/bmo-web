@@ -1217,6 +1217,27 @@ describe("a line read again on a word naming its item", () => {
   });
 });
 
+describe("a heading's count of finished items", () => {
+  const done = item(4, { done: true, status: "done", group: "goal-a" });
+  const reporting = item(5, { place: place(5, "reporting"), done: true, status: "done", group: "goal-gone" });
+  const counted: TodoBoard = {
+    ...board, queue: [], pending: [], done: [done, reporting],
+    finishedUnder: { done: { "goal-a": 30, "goal-b": 7, "": 3 }, dropped: { "goal-a": 0, "goal-b": 2, "": 0 } }
+  };
+  const counts = (view: typeof DEFAULT_VIEW) =>
+    groupedSections(todoSections(wording, counted, view), ["goal-a", "goal-b"], view).map((group) => [group.value, group.count]);
+
+  test("a heading with no row in hand stands with the board's count, on the finished tabs and under a condition", () => {
+    expect(counts({ ...DEFAULT_VIEW, filter: "done" })).toEqual([["goal-a", 30], ["goal-b", 7], [null, 2]]);
+    expect(counts({ ...DEFAULT_VIEW, filter: "dropped" })).toEqual([["goal-b", 2]]);
+    expect(counts({ ...DEFAULT_VIEW, conditions: { ...NO_CONDITIONS, worker: WORKER } })).toEqual([["goal-a", 30], ["goal-b", 7], [null, 3]]);
+  });
+
+  test("a finished row moved under another heading asks for the whole board", () => {
+    expect(patchedBoard(counted, [{ list: "done", item: { ...done, group: "goal-b" } }])).toBeNull();
+  });
+});
+
 describe("the row a job is going on for standing first", () => {
   // The queue as the archive hands it over: the run is going on for the third of five rows by
   // the owner's own numbering, which is a number the queue came to hold while it ran.

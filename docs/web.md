@@ -7765,7 +7765,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
     agency, or the agency answers no row, the item is answered `unread` and the list is drawn all the same. One reading
     of the board asks it for the rows it is about to draw alone: the work that has not ended, which the queue, the
     holds, the merges and what waits on the owner are made of, and the finished rows its page holds after its sort, its
-    search and its limit. Most of the store is finished work no page reaches, and a row never drawn is never asked
+    search and its limit, the limit taken under each heading and none under a folded one where the read names the
+    headings, a finished item with a job under way excepted. Most of the store is finished work no page reaches, and a row never drawn is never asked
     about; the pages of a longer ask go out at once rather than one after another. A job's own close checking its
     change before the merge changes no chip: the row stays 진행 중, and its
     testbed line says the check it runs, as every command of the job's in the testbed's queue is said there

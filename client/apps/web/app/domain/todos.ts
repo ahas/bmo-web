@@ -22,6 +22,8 @@ export interface TodoSection {
   items: TodoItem[];
   // What stands in the section's place when it holds nothing.
   empty: string;
+  // How many the section holds under each heading, rows in hand or not, where the board counts them.
+  totals?: Record<string, number>;
 }
 
 // What the filter chips name. A code a row wears only on its way out has no chip of its own, and every code whose
@@ -739,13 +741,40 @@ export function todoSections(
     done: board.done.filter((item) => item.place.state !== "reporting")
   };
 
+  const totals: Partial<Record<TodoSection["key"], Record<string, number>>> = board.finishedUnder === undefined
+    ? {}
+    : { dropped: board.finishedUnder.dropped, done: withoutRows(board.finishedUnder.done, reportingOf(board)) };
+
   const shown = SECTIONS
     .filter((section) => holdsFilter(section.key, view.filter, searching))
-    .map((section) => ({ key: section.key, label: filterLabel(t, section.key), empty: t(section.empty), items: held[section.key] }));
+    .map((section) => ({
+      key: section.key,
+      label: filterLabel(t, section.key),
+      empty: t(section.empty),
+      items: held[section.key],
+      ...(totals[section.key] === undefined ? {} : { totals: totals[section.key] })
+    }));
 
   // Under a condition an empty section is the ordinary case rather than news — an outstanding note is only ever
   // on a finished row — so only the sections that hold something stand.
-  return conditionCount(view.conditions) === 0 ? shown : shown.filter((section) => section.items.length > 0);
+  return conditionCount(view.conditions) === 0 ? shown : shown.filter((section) => section.items.length > 0 || totalOf(section) > 0);
+}
+
+function totalOf(section: TodoSection): number {
+  return Object.values(section.totals ?? {}).reduce((sum, count) => sum + count, 0);
+}
+
+// The counts less the rows that are drawn elsewhere, each taken from the heading it was counted under.
+function withoutRows(totals: Record<string, number>, rows: readonly TodoItem[]): Record<string, number> {
+  const left = { ...totals };
+
+  for (const row of rows) {
+    const heading = row.group !== null && Object.hasOwn(left, row.group) ? row.group : "";
+
+    left[heading]! -= 1;
+  }
+
+  return left;
 }
 
 /** The rows a tab picked out as they stand under one heading: a run for each state that holds any, in the order the
@@ -757,7 +786,8 @@ export interface GroupedSection {
 }
 
 /** The sections split under the headings named, in their order, with a row of no heading or an unknown one under a
- * last one. A heading holding nothing stands only on the whole list with nothing narrowing it. */
+ * last one. A heading counts what the board says each section holds under it, else its rows, and one counting
+ * nothing stands only on the whole list with nothing narrowing it. */
 export function groupedSections(
   sections: readonly TodoSection[],
   groups: readonly string[],
@@ -770,11 +800,11 @@ export function groupedSections(
 
   return [...groups, null]
     .map((value) => {
-      const runs = sections
-        .map((section) => ({ ...section, items: section.items.filter((item) => headingOf(item) === value) }))
-        .filter((run) => run.items.length > 0);
+      const under = sections.map((section) => ({ ...section, items: section.items.filter((item) => headingOf(item) === value) }));
+      const key = value ?? "";
+      const count = under.reduce((sum, run) => sum + (run.totals !== undefined && Object.hasOwn(run.totals, key) ? run.totals[key]! : run.items.length), 0);
 
-      return { value, runs, count: runs.reduce((count, run) => count + run.items.length, 0) };
+      return { value, runs: under.filter((run) => run.items.length > 0), count };
     })
     .filter((group) => group.count > 0 || (empties && group.value !== null));
 }
@@ -1159,8 +1189,8 @@ export function sameItemsKept(before: TodoBoard, answer: TodoBoard): TodoBoard {
 
 // The board with the lines a word named read again put in where they stand, each that came back as it was kept as the
 // very item in hand, and the queue's counts moved by what the lines now say (docs/web.md, the TODO panel's section).
-// Null where a line is not on the board in hand or now stands in another list: the lines the board holds changed, and
-// only the whole board says how.
+// Null where a line is not on the board in hand, now stands in another list, or is a finished one now under another
+// heading: the lines the board holds or its counts changed, and only the whole board says how.
 export function patchedBoard(board: TodoBoard, rows: readonly TodoBoardRow[]): TodoBoard | null {
   const lists = { queue: board.queue, pending: board.pending, held: board.held, merged: board.merged, dropped: board.dropped, done: board.done };
   let { running, deploy } = board.standing;
@@ -1178,6 +1208,8 @@ export function patchedBoard(board: TodoBoard, rows: readonly TodoBoardRow[]): T
 
     // A line's place in its list follows its priority, which the whole board says.
     if (after.priority !== before.priority) return null;
+
+    if ((row.list === "done" || row.list === "dropped") && after.group !== before.group) return null;
 
     if (row.list === "queue") {
       const was = before.place.state;

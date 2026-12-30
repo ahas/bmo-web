@@ -268,7 +268,7 @@ afterEach(() => {
   held.notesWhileReports = 0;
 });
 
-const { readBoardRows, readStandingNotes, readTodoBoard, readTodoItem, readTodoItems, readTodoNotes, readPlaces, searchedFor, doneLimit } = await import("../../../apps/web/server/utils/todos");
+const { headingsOf, readBoardRows, readStandingNotes, readTodoBoard, readTodoItem, readTodoItems, readTodoNotes, readPlaces, searchedFor, doneLimit } = await import("../../../apps/web/server/utils/todos");
 const { NO_CONDITIONS } = await import("../../../apps/web/app/domain/todos");
 
 const ids = (rows: { id: number }[]) => rows.map((row) => row.id);
@@ -1176,6 +1176,58 @@ describe("the rows a reading asks the agency where they stand", () => {
   });
 });
 
+describe("the finished lists under their headings", () => {
+  const under = (id: number, goal: string | null, state = "done") => item(id, { state, endedAt: 1_790_000_060_000, ...(goal === null ? {} : { labels: { goal } }) });
+  const reportsRead = (above: number) =>
+    job.asked.flatMap((one) => (one.path.endsWith("/reports") && Number(one.path.split("/")[2]) > above ? [Number(one.path.split("/")[2])] : [])).sort((a, b) => a - b);
+
+  test("a folded heading's finished items are left unread and still counted, and an open one has its own page", async () => {
+    stand([
+      under(30_001, "goal-a"),
+      under(30_002, "goal-a"),
+      under(30_003, "goal-a"),
+      under(30_004, null),
+      under(30_005, "goal-gone"),
+      under(30_006, "goal-b"),
+      under(30_007, "goal-b"),
+      under(30_008, "goal-b"),
+      under(30_009, null, "dropped"),
+      under(30_010, "goal-a", "dropped")
+    ]);
+    job.asked.length = 0;
+
+    const board = await readTodoBoard({ limit: 2, headings: ["goal-a", "goal-b", "goal-c", ""], folded: [""] });
+
+    expect(ids(board.done)).toEqual([30_008, 30_007, 30_003, 30_002]);
+    expect(ids(board.dropped)).toEqual([30_010]);
+    expect(board.finishedUnder).toEqual({ done: { "goal-a": 3, "goal-b": 3, "goal-c": 0, "": 2 }, dropped: { "goal-a": 1, "goal-b": 0, "goal-c": 0, "": 1 } });
+    expect([board.doneTotal, board.droppedTotal]).toEqual([8, 2]);
+    expect(askedAbove(30_000).flat().sort((a, b) => a - b)).toEqual([30_002, 30_003, 30_007, 30_008, 30_010]);
+    expect(reportsRead(30_000)).toEqual([30_002, 30_003, 30_007, 30_008, 30_010]);
+  });
+
+  test("a done item whose job is under way comes from a folded heading and from behind the page", async () => {
+    stand([under(31_001, "goal-a"), under(31_002, "goal-a"), under(31_003, "goal-a"), under(31_004, null), under(31_005, null)]);
+    held.jobs = [{ itemId: 31_001, state: "running", heldFor: null }, { itemId: 31_004, state: "running", heldFor: null }];
+
+    const board = await readTodoBoard({ limit: 2, headings: ["goal-a", ""], folded: [""] });
+
+    expect(ids(board.done)).toEqual([31_004, 31_003, 31_002, 31_001]);
+    expect(board.finishedUnder?.done).toEqual({ "goal-a": 3, "": 2 });
+  });
+
+  test("a search counts what it found, and a read naming no headings counts under none", async () => {
+    stand([under(32_001, "goal-a"), under(32_002, "goal-a"), under(32_003, null)]);
+
+    const searched = await readTodoBoard({ query: "Item 32002", headings: ["goal-a", ""] });
+    const plain = await readTodoBoard({ limit: 2 });
+
+    expect(searched.finishedUnder?.done).toEqual({ "goal-a": 1, "": 0 });
+    expect(ids(plain.done)).toEqual([32_003, 32_002]);
+    expect(plain.finishedUnder).toBeUndefined();
+  });
+});
+
 describe("the reports a row carries on the board", () => {
   const reportsOf = (id: number) => job.asked.filter((one) => one.path === `/items/${id}/reports`).length;
 
@@ -1577,5 +1629,11 @@ describe("what a caller asks for", () => {
     expect(doneLimit("0")).toBe(20);
     expect(doneLimit("nonsense")).toBe(20);
     expect(doneLimit("100000")).toBe(500);
+  });
+
+  test("the headings named, once or more often, the empty one kept", () => {
+    expect(headingsOf(undefined)).toBeNull();
+    expect(headingsOf("")).toEqual([""]);
+    expect(headingsOf(["goal-a", ""])).toEqual(["goal-a", ""]);
   });
 });

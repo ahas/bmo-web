@@ -18,7 +18,7 @@ bmo-app-transport = { path = "../../base/app-sdk/crates/transport" }
 # The statements and pools of the service's database, and the parts of its API document.
 bmo-app-store = { path = "../../base/app-sdk/crates/store" }
 bmo-app-openapi = { path = "../../base/app-sdk/crates/openapi" }
-# The scratch databases and the deployment's mode step the tests share.
+# The scratch databases, the deployment's mode step and the held port the tests share.
 bmo-app-testing = { path = "../../base/app-sdk/crates/testing", features = ["postgres"] }
 # A wording line's marks filled in.
 bmo-text = { path = "../../base/text" }

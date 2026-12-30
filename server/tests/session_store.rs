@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use bmo_app_testing::HeldPort;
 use bmo_web_server::session_store;
 use sumida::infra::settings::session::SessionRedisSettings;
 use tokio::net::{TcpListener, TcpStream};
@@ -41,9 +42,9 @@ fn at(port: u16) -> SessionRedisSettings {
 
 #[tokio::test]
 async fn the_session_store_answers_again_once_valkey_is_back() {
-  let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-  let port = listener.local_addr().unwrap().port();
-  let up = relay(listener);
+  let held = HeldPort::take();
+  let port = held.number;
+  let up = relay(TcpListener::bind(held.address()).await.unwrap());
   let store = session_store::open(&at(port), COMMAND_TIMEOUT).await.expect("the store opens");
   let absent = Id::default();
 
@@ -53,7 +54,7 @@ async fn the_session_store_answers_again_once_valkey_is_back() {
   assert!(up.await.unwrap_err().is_cancelled());
   assert!(store.load(&absent).await.is_err());
 
-  let up = relay(TcpListener::bind(("127.0.0.1", port)).await.unwrap());
+  let up = relay(TcpListener::bind(held.address()).await.unwrap());
   let back = tokio::time::timeout(Duration::from_secs(10), async {
     while store.load(&absent).await.is_err() {
       tokio::time::sleep(Duration::from_millis(20)).await;
@@ -67,8 +68,7 @@ async fn the_session_store_answers_again_once_valkey_is_back() {
 
 #[tokio::test]
 async fn the_session_store_does_not_open_where_no_valkey_answers() {
-  // The port is free again once the listener is dropped.
-  let port = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
+  let port = HeldPort::take().number;
   let opened =
     tokio::time::timeout(Duration::from_secs(10), session_store::open(&at(port), COMMAND_TIMEOUT)).await;
 

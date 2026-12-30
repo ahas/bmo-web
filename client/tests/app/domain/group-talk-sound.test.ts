@@ -5,16 +5,17 @@ import { GATHER_SECONDS, groupMixer } from "../../../apps/web/app/domain/group-t
 // The other seats' sound of a talk of several (docs/web.md, 「The talk of several」).
 
 const RATE = 16_000;
+const LOUD = 1_000;
 
 // A tenth of a second of the seat's, every sample the frame's number.
-function frame(seat: number, number: number): ArrayBuffer {
+function frame(seat: number, number: number, quiet = false): ArrayBuffer {
   const data = new ArrayBuffer(12 + 3_200);
   const head = new DataView(data);
 
   head.setUint32(0, seat, true);
   head.setUint32(4, number, true);
   head.setUint32(8, RATE, true);
-  new Int16Array(data, 12).fill(number);
+  new Int16Array(data, 12).fill(quiet ? 0 : LOUD + number);
 
   return data;
 }
@@ -25,7 +26,7 @@ function output() {
   const mixer = groupMixer((rate) => ({
     now: () => clock.now,
     piece: (samples) => {
-      const piece = { number: Math.round(samples[0]! * 0x8000), at: -1, stopped: false };
+      const piece = { number: Math.round(samples[0]! * 0x8000) - LOUD, at: -1, stopped: false };
 
       return {
         duration: samples.length / rate,
@@ -46,6 +47,23 @@ describe("a talk's mixer", () => {
 
     expect(played.map((one) => one.number)).toEqual([1, 2, 4, 5]);
     expect(played.map((one) => one.at)).toEqual([0, 1, 2, 3].map((after) => expect.closeTo(GATHER_SECONDS + after / 10)));
+  });
+
+  test("catches up at a pause once a burst put a seat behind", () => {
+    const { mixer, played, clock } = output();
+
+    // Half a second arrives at once, then the clock runs on as silence and speech arrive at their own pace.
+    for (let number = 1; number <= 5; number++) mixer.frame(frame(1, number));
+
+    for (let number = 6; number <= 12; number++) {
+      clock.now += 0.1;
+      mixer.frame(frame(1, number, true));
+    }
+
+    clock.now += 0.1;
+    mixer.frame(frame(1, 13));
+
+    expect(played.at(-1)!.at - clock.now).toBeLessThan(0.3);
   });
 
   test("goes on with the other seats where one stops, and counts a seat anew that started over", () => {

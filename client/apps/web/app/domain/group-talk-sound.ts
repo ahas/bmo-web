@@ -9,6 +9,10 @@ const HEAD_BYTES = 12;
 export const GATHER_SECONDS = 0.08;
 // A seat's sound that would be played this far from now is dropped: the talk is not to fall behind.
 export const BEHIND_SECONDS = 1.5;
+// A seat further ahead than this has its near-silent frames left out, so that it catches up at its next pause.
+const CATCH_UP_SECONDS = 0.25;
+// The loudest sample a near-silent frame holds, of full scale.
+const SILENT_PEAK = 0.01;
 // A number this far behind the last played is a late frame; farther, the seat counts anew.
 const LATE_FRAMES = 64;
 
@@ -26,7 +30,8 @@ interface Voice {
   playing: Set<SoundPiece>;
 }
 
-export function groupMixer(outputAt: (rate: number) => Pick<SoundOutput, "now" | "piece">): GroupMixer {
+/** `wake` starts the output again where the device stopped it, whose clock stands still until then. */
+export function groupMixer(outputAt: (rate: number) => Pick<SoundOutput, "now" | "piece">, wake: () => void = () => {}): GroupMixer {
   const voices = new Map<number, Voice>();
   const outputs = new Map<number, Pick<SoundOutput, "now" | "piece">>();
 
@@ -57,12 +62,17 @@ export function groupMixer(outputAt: (rate: number) => Pick<SoundOutput, "now" |
       voice.last = number;
       voices.set(seat, voice);
 
+      wake();
+
+      const samples = Float32Array.from(new Int16Array(data, HEAD_BYTES), (one) => one / 0x8000);
       const output = outputOf(rate);
       const now = output.now();
 
-      if (voice.until - now > BEHIND_SECONDS) return;
+      const ahead = voice.until - now;
 
-      const piece = output.piece(Float32Array.from(new Int16Array(data, HEAD_BYTES), (one) => one / 0x8000));
+      if (ahead > BEHIND_SECONDS || (ahead > CATCH_UP_SECONDS && samples.every((one) => Math.abs(one) < SILENT_PEAK))) return;
+
+      const piece = output.piece(samples);
       const at = voice.until > now ? voice.until : now + GATHER_SECONDS;
 
       piece.start(at, () => voice.playing.delete(piece));

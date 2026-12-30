@@ -6,12 +6,14 @@ import { SEAT_REPLACED } from "#shared/live-talk";
 import { groupMixer } from "./group-talk-sound";
 import { LiveLink, talkSocket } from "./live-link";
 import { useLiveTalks } from "./live-talk-hold";
+import { LIVE_WAITS, PER_MS } from "./live-sound";
 import { faultOf } from "./live-microphone";
 import { openTalkDevice, talkRoad } from "./live-talk-device";
 import { appUrl } from "./urls";
 
 import type { GroupMixer } from "./group-talk-sound";
 import type { LinkDeps, TalkSocket } from "./live-link";
+import { LIVE_CLOSING_MS } from "./live-talk";
 import type { EarHandlers, TalkEars } from "./live-talk";
 import type { GroupSeat, GroupTalk, LiveSocketEvent } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
@@ -52,10 +54,12 @@ export interface SeatRoad {
   unlink?: (talkId: number, linkId: number) => Promise<unknown>;
 }
 
-/** The talk a person asks to sit in, and the seat where asking already gave one. */
+/** The talk a person asks to sit in, the seat where asking already gave one, and the road to it where it is not the
+ * screen's own. */
 export interface Seating {
   talkId: number;
   seat?: number;
+  road?: SeatRoad;
 }
 
 export interface GroupDevice {
@@ -67,23 +71,42 @@ export interface GroupDeps extends Pick<LinkDeps, "after" | "every" | "now" | "p
   open: (handlers: EarHandlers) => Promise<GroupDevice>;
   road: SeatRoad;
   changed: (state: GroupTalkState) => void;
-  // The talk cannot be carried on, or something said was not kept; `code` says why.
-  failed: (what: "open" | "lost" | "turn", error: unknown) => void;
+  // No seat or no microphone was had, the talk cannot be carried on, or something said was not kept.
+  failed: (what: "seat" | "mic" | "lost" | "turn", error: unknown) => void;
 }
 
 const OFF: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set() };
 
+// Sent as a seat is left just after it spoke, which ends the last part; longer than a hearing waits for more.
+const CLOSING_SILENCE_MS = 5_000;
+
 interface Sitting {
   talkId: number;
+  seat: number | undefined;
+  road: SeatRoad;
   device: GroupDevice;
   link: LiveLink;
+}
+
+// A seat left whose last words are still being cut into their part, which only an open socket keeps.
+interface Closing {
+  link: LiveLink;
+  // The hearing is on the part, whose end closes the socket.
+  heard: boolean;
+  done: () => void;
+  calledOff: () => void;
 }
 
 export class GroupTalkSession {
   private state = OFF;
   private sitting: Sitting | null = null;
-  // Counts the joins and leaves, so that what an earlier one still awaits is dropped.
+  private closing: Closing | null = null;
+  // Counts the joins and ends, so that what an earlier one still awaits is dropped.
   private run = 0;
+  // The join the person left before it had a seat.
+  private abandoned = 0;
+  private hearing = false;
+  private voicedAt = -Infinity;
   private people: number[] = [];
   private readonly lines = new Set<number>();
 
@@ -93,12 +116,19 @@ export class GroupTalkSession {
   async join(seating: () => Promise<Seating>): Promise<void> {
     if (this.state.stage !== "off") return;
 
+    // The same seat is taken again, so the earlier socket goes without giving it up.
+    this.shutClosing();
+
     const run = ++this.run;
 
     this.show({ stage: "joining" });
 
     // Asked first and within the press: a phone allows sound and microphone from a press alone.
     const opening = this.deps.open(this.handlers(run));
+
+    // Awaited once the seat is answered.
+    opening.catch(() => {});
+
     let asked: Seating | null = null;
     let device: GroupDevice;
 
@@ -107,62 +137,124 @@ export class GroupTalkSession {
       device = await opening;
     } catch (error) {
       void opening.then(shut, () => {});
-      if (asked?.seat !== undefined) void this.deps.road.leave(asked.talkId, asked.seat).catch(warn);
-      if (run !== this.run) return;
+      if (run !== this.run) return this.giveBack(run, asked);
+      if (asked?.seat !== undefined) this.giveUp(asked.road ?? this.deps.road, asked.talkId, asked.seat);
 
-      this.end();
-      this.deps.failed("open", error);
+      this.drop();
+      this.deps.failed(asked === null ? "seat" : "mic", error);
 
       return;
     }
 
     if (run !== this.run) {
-      if (asked.seat !== undefined) void this.deps.road.leave(asked.talkId, asked.seat).catch(warn);
+      shut(device);
 
-      return shut(device);
+      return this.giveBack(run, asked);
     }
 
-    this.sitting = { talkId: asked.talkId, device, link: this.linked(run, asked.talkId, device.mixer) };
+    const road = asked.road ?? this.deps.road;
+
+    this.sitting = { talkId: asked.talkId, seat: asked.seat, road, device, link: this.linked(run, road, asked.talkId, device.mixer) };
   }
 
-  /** Gives the seat up. */
+  /** Gives the seat up, once what was just said is kept. */
   leave(): void {
     const { sitting, state } = this;
+    const seat = state.seat ?? sitting?.seat;
+    const muted = state.talk?.seats.find((one) => one.seat === seat)?.muted === true;
+    const speaking = !muted && (this.hearing || this.deps.now() - this.voicedAt < LIVE_WAITS.patienceMs);
+    const heard = this.hearing && this.deps.now() - this.voicedAt >= LIVE_WAITS.silenceMs;
 
-    this.end();
+    if (sitting === null && state.stage === "joining") this.abandoned = this.run;
 
-    if (sitting !== null && state.seat !== null) void this.deps.road.leave(sitting.talkId, state.seat).catch(warn);
+    this.release();
+
+    if (sitting === null) return;
+
+    const done = (): void => {
+      sitting.link.close();
+      if (seat !== undefined) this.giveUp(sitting.road, sitting.talkId, seat);
+    };
+
+    if (!speaking) return done();
+
+    this.closing = { link: sitting.link, heard, done, calledOff: this.deps.after(LIVE_CLOSING_MS, () => this.closed(sitting.link)) };
+    sitting.link.sound(new Int16Array(CLOSING_SILENCE_MS * PER_MS));
+  }
+
+  /** Ends the talk on this screen alone, the seat staying its person's. */
+  drop(): void {
+    const { sitting } = this;
+
+    this.shutClosing();
+    this.release();
+    sitting?.link.close();
   }
 
   async change(seat: number, change: SeatChange): Promise<void> {
     const run = this.run;
-    const talk = await this.deps.road.change(this.seated(), seat, change);
+    const { road, talkId } = this.seated();
+    const talk = await road.change(talkId, seat, change);
 
-    if (run === this.run) this.told(talk);
+    if (run === this.run) this.show({ talk });
   }
 
   async invite(): Promise<Invitation> {
-    return await this.deps.road.invite!(this.seated());
+    const { road, talkId } = this.seated();
+
+    return await road.invite!(talkId);
   }
 
   async link(): Promise<{ linkId: number; token: string }> {
-    return await this.deps.road.link!(this.seated());
+    const { road, talkId } = this.seated();
+
+    return await road.link!(talkId);
   }
 
   async unlink(linkId: number): Promise<void> {
-    await this.deps.road.unlink!(this.seated(), linkId);
+    const { road, talkId } = this.seated();
+
+    await road.unlink!(talkId, linkId);
   }
 
-  private seated(): number {
+  private seated(): Sitting {
     if (this.sitting === null) throw new Error("no seat of a talk is held");
 
-    return this.sitting.talkId;
+    return this.sitting;
+  }
+
+  // The seat an abandoned join was given all the same, unless another join wants it now.
+  private giveBack(run: number, asked: Seating | null): void {
+    if (this.abandoned === run && this.state.stage === "off" && asked?.seat !== undefined) this.giveUp(asked.road ?? this.deps.road, asked.talkId, asked.seat);
+  }
+
+  private giveUp(road: SeatRoad, talkId: number, seat: number): void {
+    void road.leave(talkId, seat).catch(warn);
+  }
+
+  private closed(link: LiveLink): void {
+    const closing = this.closing;
+
+    if (closing?.link !== link) return;
+
+    this.closing = null;
+    closing.calledOff();
+    closing.done();
+  }
+
+  private shutClosing(): void {
+    this.closing?.calledOff();
+    this.closing?.link.close();
+    this.closing = null;
   }
 
   private handlers(run: number): EarHandlers {
     return {
-      frame: (samples) => {
-        if (run === this.run) this.sitting?.link.sound(samples);
+      frame: (samples, voiced) => {
+        if (run !== this.run || this.sitting === null) return;
+        if (voiced) this.voicedAt = this.deps.now();
+
+        this.sitting.link.sound(samples);
       },
       started: () => {},
       stalled: () => {},
@@ -170,23 +262,25 @@ export class GroupTalkSession {
         if (run !== this.run) return;
 
         this.leave();
-        this.deps.failed("open", error);
+        this.deps.failed("mic", error);
       }
     };
   }
 
-  private linked(run: number, talkId: number, mixer: GroupMixer): LiveLink {
+  private linked(run: number, road: SeatRoad, talkId: number, mixer: GroupMixer): LiveLink {
     const since = this.deps.now();
-
-    return new LiveLink({
-      socket: (at) => this.deps.road.socket(talkId, since, at),
+    const link: LiveLink = new LiveLink({
+      socket: (at) => road.socket(talkId, since, at),
       after: this.deps.after,
       every: this.deps.every,
       now: this.deps.now,
       page: this.deps.page,
-      heard: (data) => mixer.frame(data),
+      heard: (data) => {
+        if (run === this.run) mixer.frame(data);
+      },
       event: (event) => {
         if (run === this.run) this.event(event, mixer);
+        else this.closingEvent(link, event);
       },
       uneven: (uneven) => {
         if (run === this.run) this.show({ uneven });
@@ -194,17 +288,29 @@ export class GroupTalkSession {
       broke: () => {
         if (run !== this.run) return;
 
+        this.hearing = false;
         this.people = [];
         this.lines.clear();
         this.show({ stage: "reconnecting", speaking: new Set() });
       },
       lost: (code) => {
-        if (run !== this.run) return;
+        if (run !== this.run) return this.closed(link);
 
-        this.end();
+        this.drop();
         this.deps.failed("lost", code ?? "lost");
       }
     });
+
+    return link;
+  }
+
+  private closingEvent(link: LiveLink, event: LiveSocketEvent): void {
+    const closing = this.closing;
+
+    if (closing?.link !== link || event.type !== "speaking") return;
+
+    if (event.on) closing.heard = true;
+    else if (closing.heard) this.closed(link);
   }
 
   private event(event: LiveSocketEvent, mixer: GroupMixer): void {
@@ -212,15 +318,19 @@ export class GroupTalkSession {
       case "ready":
         return this.show({ stage: "on" });
       case "seat":
-        this.show({ seat: event.seat });
-
-        return this.told(event.groupTalk);
+        return this.show({ seat: event.seat, talk: event.groupTalk });
       case "group-talk":
-        return this.told(event.groupTalk);
+        return this.show({ talk: event.groupTalk });
+      case "speaking":
+        this.hearing = event.on;
+
+        return;
       case "standing": {
         const muted = new Map(event.seats.map((one) => [one.seat, one.muted]));
 
         for (const { seat } of this.state.talk?.seats ?? []) if (!muted.has(seat)) mixer.drop(seat);
+        // A server that dropped mid-line never says its line stopped.
+        for (const seat of this.lines) if (!muted.has(seat)) this.lines.delete(seat);
 
         this.people = event.speaking;
 
@@ -232,33 +342,28 @@ export class GroupTalkSession {
 
         return this.show({ speaking: this.heard() });
       case "ended":
-        return this.end();
+        return this.drop();
       case "failed":
         // With no `to` the socket closes next, which the link sees to.
         if (event.to !== undefined) this.deps.failed("turn", event.code);
     }
   }
 
-  private told(talk: GroupTalk): void {
-    this.show({ talk });
-  }
-
   private heard(): ReadonlySet<number> {
     return new Set([...this.people, ...this.lines]);
   }
 
-  private end(): void {
+  // The microphone and the sound let go and the screen told; the socket is its caller's.
+  private release(): void {
     const sitting = this.sitting;
 
     this.run++;
     this.sitting = null;
+    this.hearing = false;
+    this.voicedAt = -Infinity;
     this.people = [];
     this.lines.clear();
-
-    if (sitting !== null) {
-      sitting.link.close();
-      shut(sitting.device);
-    }
+    if (sitting !== null) shut(sitting.device);
 
     this.show(OFF);
   }
@@ -285,6 +390,24 @@ function socketAt(path: string): TalkSocket {
 
   return talkSocket(url.href);
 }
+
+const seatOf = ({ seat, groupTalk }: { seat: number; groupTalk: GroupTalk }): Seating => ({ talkId: groupTalk.talkId, seat });
+
+/** A talk opened in the room, its opener seated. */
+export const openedTalk = (chatId: number) => async (): Promise<Seating> => seatOf(await $fetch(appUrl(`/api/rooms/${chatId}/group-talks`), { method: "POST" }));
+
+/** An invitation taken up. */
+export const acceptedTalk = (chatId: number, messageId: ExactMessageId) => async (): Promise<Seating> => seatOf(await $fetch(appUrl(`/api/rooms/${chatId}/group-talks/invites/${messageId}`), { method: "POST" }));
+
+/** The talk already open in the room, whose socket takes the seat itself. */
+export const runningTalk = (talkId: number) => async (): Promise<Seating> => ({ talkId });
+
+/** A seat taken by a talk link: a person of the room sits by their own account, anyone else as a guest. */
+export const linkedTalk = (token: string, name: string) => async (): Promise<Seating> => {
+  const sat = await $fetch<{ seat: number; groupTalk: GroupTalk } & ({ as: "guest" } | { as: "member"; chatId: number })>(appUrl(`/api/talk-links/${token}/seats`), { method: "POST", body: { name } });
+
+  return { ...seatOf(sat), ...(sat.as === "member" && { road: memberRoad(sat.chatId) }) };
+};
 
 /** The road of a signed-in person of the room. */
 export function memberRoad(chatId: number): SeatRoad {
@@ -326,7 +449,7 @@ export function useGroupTalk(chatId: number | null, road: SeatRoad, t: Translate
       // The lines' player of a talk with one is not used here: every seat's sound goes through the mixer.
       opened.speaker.close();
 
-      return { ears: opened.ears, mixer: groupMixer(opened.output) };
+      return { ears: opened.ears, mixer: groupMixer(opened.output, opened.wakeSound) };
     },
     road,
     now: Date.now,
@@ -349,7 +472,7 @@ export function useGroupTalk(chatId: number | null, road: SeatRoad, t: Translate
     }
   });
 
-  const hold = import.meta.client && chatId !== null ? useLiveTalks().hold(chatId, () => session.leave()) : null;
+  const hold = import.meta.client && chatId !== null ? useLiveTalks().hold(chatId, () => session.drop()) : null;
 
   watch(() => state.value.stage !== "off", (on) => (on ? hold?.on() : hold?.off()));
   onScopeDispose(() => {
@@ -363,11 +486,10 @@ export function useGroupTalk(chatId: number | null, road: SeatRoad, t: Translate
 }
 
 // Why a talk did not open, was lost or left something said unkept.
-function failureWords(t: Translate, what: "open" | "lost" | "turn", error: unknown): string {
+function failureWords(t: Translate, what: "seat" | "mic" | "lost" | "turn", error: unknown): string {
   if (what === "turn") return t("room.error.live_turn_failed");
   if (what === "lost") return t(error === "replaced" ? "room.error.talk_replaced" : error === "unavailable" ? "room.error.live_unavailable" : "room.error.talk_lost");
-  // The console's server answers with a status and its own sentence; anything else is the microphone's or the sound's.
-  if ((error as { statusCode?: number } | null)?.statusCode !== undefined) return failureText(error, t("room.error.live_unavailable"));
+  if (what === "seat") return failureText(error, t("room.error.live_unavailable"));
 
   return t(MICROPHONE_WORDS[faultOf(error)]);
 }

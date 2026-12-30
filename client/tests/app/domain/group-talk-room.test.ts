@@ -50,7 +50,7 @@ function session() {
   const talk = new GroupTalkSession(deps);
   const told = (event: object): void => sockets.at(-1)!.onmessage!({ data: JSON.stringify(event) });
 
-  return { talk, sockets, told, waits, failures, left, state: () => states.at(-1)!, say: (samples: Int16Array) => ears.frame(samples, true) };
+  return { talk, sockets, told, waits, failures, left, state: () => states.at(-1)!, say: (samples: Int16Array, voiced = false) => ears.frame(samples, voiced) };
 }
 
 const seats = [
@@ -78,6 +78,9 @@ describe("a seat of a talk of several in the browser", () => {
     told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: true }], speaking: [1] });
     told({ type: "line-sound", seat: 2, messageId: 9, on: true });
     expect([...state().speaking]).toEqual([1, 2]);
+    // A server dropped mid-line: its seat is gone and never says its line stopped.
+    told({ type: "standing", seats: [{ seat: 1, muted: false }], speaking: [1] });
+    expect([...state().speaking]).toEqual([1]);
 
     sockets[0]!.onclose!({ code: 1011 });
     expect(state()).toMatchObject({ stage: "reconnecting", seat: 1, speaking: new Set() });
@@ -91,6 +94,38 @@ describe("a seat of a talk of several in the browser", () => {
     expect([...new Int16Array(sockets[1]!.sent[0] as ArrayBuffer)]).toEqual([3, 4]);
     expect(state()).toMatchObject({ stage: "on", seat: 1 });
     expect(state().talk!.seats.map((one) => one.seat)).toEqual([1, 2]);
+  });
+
+  test("keeps its socket for what was just said before it is given up", async () => {
+    const { talk, sockets, told, say, left } = session();
+
+    await talk.join(async () => ({ talkId: TALK, seat: 1 }));
+    sockets[0]!.onopen!();
+    say(new Int16Array([1]), true);
+    told({ type: "speaking", on: true });
+    talk.leave();
+    expect([sockets[0]!.closed, left.length]).toEqual([false, 0]);
+
+    told({ type: "speaking", on: false });
+    told({ type: "speaking", on: true });
+    told({ type: "speaking", on: false });
+    expect([sockets[0]!.closed, left]).toEqual([true, [1]]);
+  });
+
+  test("is left alone by a screen another one took the talk from, and given up though left while being taken", async () => {
+    const { talk, sockets, left } = session();
+
+    await talk.join(async () => ({ talkId: TALK, seat: 1 }));
+    talk.drop();
+    expect([sockets[0]!.closed, left.length]).toEqual([true, 0]);
+
+    let answer = (_seating: { talkId: number; seat: number }): void => {};
+    const joining = talk.join(() => new Promise((done) => (answer = done)));
+
+    talk.leave();
+    answer({ talkId: TALK, seat: 1 });
+    await joining;
+    expect([sockets.length, left]).toEqual([1, [1]]);
   });
 
   test("is not asked for again once another screen took it, and is given up on leaving", async () => {

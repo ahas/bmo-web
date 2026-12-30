@@ -986,7 +986,7 @@ for it, and no file or table of that unit is read meanwhile.
 
 - **A live talk.** The receiver's and the agency's published clients name no live talk, so the console asks the
   receiver's live talk routes on its address as every unit call is made, and reads and saves a supervisor's `liveOn`,
-  `liveAnswer`, `liveRoad`, `liveExchange`, `liveHearing`, `liveVoice`, `liveSilenceMs`, `livePatienceMs` and `liveReview` on the agency's address the same way.
+  `liveAnswer`, `liveRoad`, `liveExchange`, `liveHearing`, `liveVoice`, `liveSilenceMs`, `livePatienceMs`, `liveReview` and `liveForwardness` on the agency's address the same way.
 - **A talk of several.** The vendored receiver client names none of its routes (the receiver's `docs/api.md`, 「The
   talk of several」), so the console asks them on the receiver's address.
 - **How the voice briefing reads to an account.** The vendored receiver client does not name

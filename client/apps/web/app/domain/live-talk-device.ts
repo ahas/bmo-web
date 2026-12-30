@@ -64,7 +64,7 @@ function tapOf(context: AudioContext): TalkTaps["mic"] {
   return { analyser, context };
 }
 
-export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string, options: { echoCancelled?: boolean } = {}): Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker; output: (rate: number) => SoundOutput }> {
+export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string, options: { echoCancelled?: boolean } = {}): Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker; output: (rate: number) => SoundOutput; wakeSound: () => void }> {
   const turn = turns.take();
   const contexts: AudioContext[] = [];
   const watching = new AbortController();
@@ -265,7 +265,11 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       waiting,
       follower,
       taps,
-      output: (rate) => soundOutput(sounding, rate, out)
+      output: (rate) => soundOutput(sounding, rate, out),
+      // For sound played past the speaker, which wakes the context for its own lines alone.
+      wakeSound: () => {
+        if (sounding.state !== "running") wake(sounding);
+      }
     };
   } catch (error) {
     // An open a newer one replaced is no failure of the microphone.

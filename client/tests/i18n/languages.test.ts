@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 
 import english from "../../apps/web/i18n/locales/en.yaml";
 import japanese from "../../apps/web/i18n/locales/ja.yaml";
@@ -11,7 +12,8 @@ import type { Pack } from "../../apps/web/shared/wording";
 
 // The console speaks four languages (`docs/web.md`, "Wording and the language pack"): Korean, the source the wording
 // guide governs, and English, Japanese and Simplified Chinese, each holding the source's keys in its order with the
-// marks each of its values carries, none of them Korean, every value one the engine reads.
+// marks each of its values carries, none of them Korean, every value one the engine reads. No pack of the console's or
+// the server's holds an unquoted value that runs onto a later line.
 
 const SOURCE = packEntries();
 const TRANSLATIONS: [string, Pack][] = [
@@ -19,6 +21,10 @@ const TRANSLATIONS: [string, Pack][] = [
   ["ja", japanese as Pack],
   ["zh-CN", chinese as Pack]
 ];
+// The parsed value no longer says whether it was quoted, so the file's text is read.
+const RUNS_ON = /^( *)(?:- )?([\w.-]+): +(?!['"|>#])[^\n]*\n(?:[ \t]*\n)*\1 +(?!#)\S[^\n]*/gm;
+const ROOT = join(import.meta.dir, "../../..");
+const PACK_FILES = ["client/apps/web/i18n/locales/*.yaml", "server/lang/*/*.yaml"];
 const marks = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map(([, name]) => name!).sort();
 
 describe.each(TRANSLATIONS)("the %s pack", (language, pack) => {
@@ -56,6 +62,20 @@ describe.each(TRANSLATIONS)("the %s pack", (language, pack) => {
 
     expect(broken).toEqual([]);
   });
+});
+
+test.each(PACK_FILES)("%s holds no unquoted value running onto a later line", async (pattern) => {
+  const files = [...new Bun.Glob(pattern).scanSync({ cwd: ROOT })].sort();
+  const found: string[] = [];
+
+  for (const file of files) {
+    const text = await Bun.file(join(ROOT, file)).text();
+
+    for (const [, , key] of text.matchAll(RUNS_ON)) found.push(`${file}: ${key}`);
+  }
+
+  expect(files).not.toEqual([]);
+  expect(found).toEqual([]);
 });
 
 describe("a reader's language", () => {

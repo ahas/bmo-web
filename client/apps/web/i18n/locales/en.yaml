@@ -3656,8 +3656,6 @@ agents:
     characters: "Characters"
     provider_prompts_own: "Provider prompts edited by hand: {n}"
     role_prompt_none: None
-
-      Works only with providers that publish their cache lifetime.'
     agent_prompt: System prompt
     agent_skills: Skills
     agent_tab_general: General

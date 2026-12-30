@@ -3668,8 +3668,6 @@ agents:
     characters: "字数"
     provider_prompts_own: "{n} 个供应商提示词已手动编辑"
     role_prompt_none: 无
-
-      仅适用于公开缓存有效期的提供商。'
     agent_prompt: 系统提示词
     agent_skills: 技能
     agent_tab_general: 常规

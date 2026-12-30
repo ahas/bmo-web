@@ -48,6 +48,10 @@
         ]
       },
       {
+        "files": ["tests/i18n/languages.test.ts"],
+        "paths": ["client/apps/web/i18n/locales/**", "server/lang/**"]
+      },
+      {
         "files": ["tests/icons.test.ts"],
         "paths": ["client/apps/web/app/**", "client/apps/web/server/**", "client/apps/web/shared/**"]
       },

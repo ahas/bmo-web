@@ -3668,8 +3668,6 @@ agents:
     characters: "文字数"
     provider_prompts_own: "プロバイダー別プロンプト{n}件を手動で編集"
     role_prompt_none: なし
-
-      キャッシュの有効期間を公開しているプロバイダーでのみ動作します。'
     agent_prompt: システムプロンプト
     agent_skills: スキル
     agent_tab_general: 一般

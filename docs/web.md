@@ -965,7 +965,9 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
     carries. A key added to the Korean is added to the other three in the same change.
   - **A test holds them so** (`client/tests/i18n/languages.test.ts`): it fails on a pack missing a key of the
     Korean, holding one the Korean does not or holding them in another order, on a value whose marks differ from
-    the Korean's, on Korean standing in another language's pack, and on a value the engine cannot read.
+    the Korean's, on Korean standing in another language's pack, and on a value the engine cannot read. It reads the
+    text of the console's four packs and the server's under `server/lang/` too, and fails on an unquoted value
+    running onto a later line.
   - **The console's terms are written one way in each language:** a concept the glossary names has one word in
     English, Japanese and Chinese as well, used wherever the Korean uses its word.
 - **The guide behind the words stands at the repository's root, `WORDING.md`.** It holds the principle a

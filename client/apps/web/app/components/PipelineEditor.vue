@@ -110,6 +110,7 @@
 import { failureText } from "bmo-ui/app/domain/errors";
 import { askDiscard, useLeaveGuard, useOpenedWith } from "bmo-ui/app/domain/form-save";
 import { useIsland } from "bmo-ui/app/domain/island";
+import { useBackClose } from "bmo-ui/app/domain/layers";
 import { useNarrow } from "bmo-ui/app/domain/screen";
 import { TAB_ROW_LINE } from "bmo-ui/app/domain/tabs";
 import { useProviderModels, useProviders } from "~/domain/axes";
@@ -189,6 +190,8 @@ const asked = computed(() => at.value.version);
 const record = ref<PipelineRecord | null>(null);
 const draft = ref<PipelineDraft>({ nodes: [], edges: [] });
 const selection = ref<PipelineSelection | null>(null);
+// The inspector beside the canvas; on a narrow screen it is a drawer, which registers itself.
+useBackClose(computed(() => !narrow.value && selection.value !== null), () => (selection.value = null));
 const faults = ref<PipelineFault>(NO_FAULT);
 const refusal = ref<string | null>(null);
 const readFailureText = ref("");

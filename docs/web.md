@@ -7171,7 +7171,10 @@ five seconds.
 - **Each place keeps its own open document.** A place is a login at a console path, so every room and every address a
   screen stands at is one. A place shows the document last opened in it, or none, and whether it stood on that
   document; both are kept in the browser, for 100 places, so a return and a reload show them again. The empty
-  artifacts tab, chosen by hand or left by closing a document, stands only until the reader goes to another place.
+  artifacts tab, chosen by hand, stands only until the reader goes to another place.
+- **Closing a document puts the panel back as it stood before it was shown,** by its button and by back alike
+  (「Floating things」): folded again, its drawer closed again, and on the tab that was read. A document opened over
+  another keeps what stood before the first.
 - **A document loads once the panel it is in can be seen:** beside the page unfolded, or with the drawer open.
 - **A link marked `data-opens-side` to an address of the console opens in this tab the same way,** its page framed
   bare with `embed=1` (「A room embedded」), while the head copies and opens the plain address; the mark's value,
@@ -7186,8 +7189,7 @@ five seconds.
   `docs/console-bundles.md`): while it stands, its tabs take the place of the three, on the head, the folded strip
   and in the drawer alike, each with its label, icon and count, and go when it does. The acts the screen lends with
   them stand as icon buttons at the right end of the head's tab row, beside the panel's closing button. The one marked as reading shares
-  shows the place's open document over its own list, which closing the document brings back, in place of the
-  artifacts tab; a place standing on its document shows that tab. The lent
+  shows the place's open document over its own list, in place of the artifacts tab; a place standing on its document shows that tab. The lent
   tab each screen last chose is kept per screen in the browser, so a reload or a move to another screen and back opens
   it on that tab, and on its first tab where that one is no longer lent. The screen may choose a tab, which unfolds
   the panel or opens the drawer, and in the administrator's shell open the place the questions are answered in. An
@@ -11530,7 +11532,8 @@ What a screen or a dialog that keeps settings and records is held to, after the 
 - With something floating over the screen, back clears that first. On a phone, back is a gesture to close what is
   being looked at, not to leave the page, and if the page changes leaving something floating, the reading place is
   lost. Only with nothing to clear does the page move. With several stacked, one at a time from the top.
-- **What is cleared** is everything that floats over the screen: a dialog, a sheet, a drawer, a popover, a
+- **What is cleared** is everything that floats over the screen, and a panel a press opened beside it: the side
+  panel's document and the pipeline screen's inspector. Floating are a dialog, a sheet, a drawer, a popover, a
   dropdown menu, a select's list, a context menu, the enlarged photo, the sidebar's search palette, a narrow
   screen's TODO drawer and sidebar drawer, and the questions window, which back folds to its pill. Three things that are states the screen entered rather than drawn over
   it count too, since to the reader they are the same 「place to get out of」: message-select mode, the mail list's
@@ -11594,15 +11597,17 @@ What a screen or a dialog that keeps settings and records is held to, after the 
   way would be a shape that fits nothing. The browser's own fullscreen — a video, the remote screen — is the
   browser's and draws no movement of the console's.
 - **What is not cleared** is a tooltip, which answers hover and keyboard focus rather than a press, and what grows
-  inside the screen instead of floating over it — a spread verdict line, the chat agent's spread thinking-stage line, the
+  inside the screen instead of floating over it, as a panel a press opened beside the page does not — a spread verdict line, the chat agent's spread thinking-stage line, the
   stand-an-item cell in an unfinished-item, the discard's confirm step. Several of those may be spread at once, so
   folding them one by one with back would take ten presses to leave a page.
 - **No screen registers what the component library floats.** The library marks every floating thing it draws as a
   dismissable layer and says on the same element whether it stands open; the console watches the page for those
   marks, so each one becomes a layer the moment it opens and stops being one the moment it closes, on every screen,
   including one written later. Such a layer is closed by the same Esc the library already answers. A screen
-  registers only what the library does not draw — the three states above, and the mail composer docked at the
-  bottom right of a desktop screen, which floats over the page though the library does not draw it.
+  registers only what the library does not draw — the three states above, the panels beside the page, and the mail
+  composer docked at the bottom right of a desktop screen, which floats over the page though the library does not
+  draw it. A test reads the console's components and fails on a side panel or a close control that registers nothing
+  and states no reason; a panel drawn with neither, or by a unit's own screen, is beyond it.
 - Intercepting the gesture is done in one place, with the app's own history entry — one pushed on opening and taken
   back on closing, so opening and closing leaves history as it was. The address stays: what is open is not a place,
   so a refresh or a link should not try to open it.
@@ -11618,6 +11623,11 @@ What a screen or a dialog that keeps settings and records is held to, after the 
     behind, and returning to that place just passes it to the original page. An entry whose floating thing is gone
     — one buried under a newer layer, or one from before the page was loaded again — is passed the same way. One
     back per page is unchanged.
+  - A panel beside the page stays while the reader goes on using the page, so back takes what was done above it
+    first and closes the panel only on going below its entry.
+  - The side panel's document has an entry only where a press brought it into view: the link that opened it, the
+    panel unfolded, its tab or its drawer pressed. Stepping back or reloading onto that entry takes it up again.
+    Coming to a place anew, where the document shows by itself, makes none, and back leaves for the screen before.
   - On the installed app, and on the desktop's back button, shortcut and mouse button, the same gesture enters the
     same place.
 - Taking an entry back is the app's own step, not a move of the reader's: the router never reads it as one. The

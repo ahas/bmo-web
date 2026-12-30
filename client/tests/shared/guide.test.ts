@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import {
   completionsAddress,
+  EMPTY_DRAFT,
+  guideDraftChange,
   guideFlowFor,
   guideLeavable,
   guideOpens,
@@ -214,5 +216,22 @@ describe("the first supervisor still to be made", () => {
     expect(stepAt(steps, "supervisor-persona")).toBe("company");
     expect(madeHere(kept({ flow: "platform", made: true }))).toBe(true);
     expect(madeHere(kept({ flow: "platform", made: true, finished: true }))).toBe(false);
+  });
+});
+
+describe("the choices kept of the first supervisor", () => {
+  test("keep a marketplace persona with its item, and never without it", () => {
+    const chosen = { persona: "marketplace", personaItem: "voices-1", personaTitle: "Calm" } as const;
+
+    expect(guideDraftChange({ ...EMPTY_DRAFT, ...chosen })).toEqual({ ...EMPTY_DRAFT, ...chosen });
+    expect(guideDraftChange({ persona: "marketplace" })).toBeNull();
+    expect(guideDraftChange({ ...EMPTY_DRAFT, persona: "marketplace" })).toBeNull();
+    expect(guideDraftChange({ personaItem: "" })).toBeNull();
+  });
+
+  test("read one kept before the marketplace's was offered", () => {
+    const old = { name: "Helper", provider: "claude-code", model: "model-a", persona: "own", personaText: "Speak briefly." } as const;
+
+    expect(guideDraftChange(old)).toEqual(old);
   });
 });

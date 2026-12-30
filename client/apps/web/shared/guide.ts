@@ -29,8 +29,8 @@ export type GuideStep = (typeof GUIDE_ORDER)[number];
 /** The steps the first supervisor is made in. */
 const MAKING_STEPS = ["supervisor-name", "supervisor-model", "supervisor-persona"] as const satisfies readonly GuideStep[];
 
-/** Whether a supervisor about to be made speaks plainly or in a persona typed by hand. */
-export type GuidePersonaKind = "none" | "own";
+/** Whether a supervisor about to be made speaks plainly, in a persona typed by hand or in one of the marketplace's. */
+export type GuidePersonaKind = "none" | "own" | "marketplace";
 
 /** What has been chosen of the first supervisor before it is made. */
 export interface GuideDraft {
@@ -39,12 +39,15 @@ export interface GuideDraft {
   model: string;
   persona: GuidePersonaKind;
   personaText: string;
+  // The installed marketplace persona chosen, by the name the agency answers it under, and its title as shown.
+  personaItem: string;
+  personaTitle: string;
 }
 
-export const EMPTY_DRAFT: GuideDraft = { name: "", provider: "", model: "", persona: "none", personaText: "" };
+export const EMPTY_DRAFT: GuideDraft = { name: "", provider: "", model: "", persona: "none", personaText: "", personaItem: "", personaTitle: "" };
 
 /** The most characters a draft keeps of each text; the persona's is the agency's own bound. */
-const DRAFT_MOST = { name: 200, provider: 64, model: 200, personaText: 100_000 } as const;
+const DRAFT_MOST = { name: 200, provider: 64, model: 200, personaText: 100_000, personaItem: 500, personaTitle: 500 } as const;
 
 /** How a road is brought: a Claude sign-in, a key typed once, or a local AI's address. */
 export type GuideRoadKind = "login" | "key" | "local";
@@ -267,7 +270,7 @@ export function guideDraftChange(value: unknown): Partial<GuideDraft> | null {
   const held = value as Record<string, unknown>;
   const change: Partial<GuideDraft> = {};
 
-  for (const field of ["name", "provider", "model", "personaText"] as const) {
+  for (const field of ["name", "provider", "model", "personaText", "personaItem", "personaTitle"] as const) {
     const text = held[field];
 
     if (text === undefined) continue;
@@ -275,9 +278,11 @@ export function guideDraftChange(value: unknown): Partial<GuideDraft> | null {
     change[field] = text;
   }
   if (held.persona !== undefined) {
-    if (held.persona !== "none" && held.persona !== "own") return null;
+    if (held.persona !== "none" && held.persona !== "own" && held.persona !== "marketplace") return null;
     change.persona = held.persona;
   }
+  // The marketplace's is never kept without its item: neither chosen without one nor emptied on its own.
+  if (change.persona === "marketplace" ? !change.personaItem : change.persona === undefined && change.personaItem === "") return null;
 
   return change;
 }

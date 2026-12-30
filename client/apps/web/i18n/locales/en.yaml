@@ -2674,6 +2674,7 @@ guide:
     draft_incomplete: "Choose a name and a model first."
     greeting_closed: "No login can reach this model right now. Connect a provider and try again."
     greeting_unanswered: "The model did not answer with a greeting. Try again or choose another model."
+    persona_gone: "The chosen persona is no longer there. Choose a persona again."
     failed: Could not save getting started.
     read_failed: Could not load getting started.
     local_fields: Enter a name, an address and a model.

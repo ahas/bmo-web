@@ -1,6 +1,7 @@
 import { wording, spokenLanguage } from "#shared/wording";
 
 import { listUsers } from "./account-service";
+import { installGithub } from "./app-catalogue";
 import { standSupervisor } from "./account-standing";
 import { agency, agencyCall } from "./agency";
 import { guideMadeSupervisor, guideViewOf, keptGuide } from "./guides";
@@ -9,6 +10,7 @@ import { defaultAnswerer, defaultSupervisorMissing } from "./owner";
 import { receiver, receiverCall, SUPERVISOR_CODES } from "./receiver";
 
 import type { H3Event } from "h3";
+import type { CatalogueApp } from "#shared/app-catalogue";
 import type { SignedIn } from "./accounts";
 import type { GuideDraft, GuideView } from "#shared/guide";
 import type { components } from "@bmo/receiver-client/schema";
@@ -18,6 +20,7 @@ import type { components } from "@bmo/receiver-client/schema";
 
 // The agency's refusals of a greeting, each with the pack's sentence for it.
 const GREETING_CODES: Readonly<Record<string, string>> = {
+  "not-found": "guide.error.persona_gone",
   "no-login-open": "guide.error.greeting_closed",
   "no-answer": "guide.error.greeting_unanswered"
 };
@@ -32,10 +35,26 @@ function chosen(view: GuideView): GuideDraft {
   return draft;
 }
 
-function personaOf(draft: GuideDraft): { persona?: string } {
+// Only the chosen kind's is sent: the agency takes an item over a text.
+function personaOf(draft: GuideDraft): { persona?: string; personaItem?: string } {
+  if (draft.persona === "marketplace") return { personaItem: draft.personaItem };
+
   const text = draft.personaText.trim();
 
   return draft.persona === "own" && text !== "" ? { persona: text } : {};
+}
+
+/** A repository installed from the guide, reviewed on the model chosen while no supervisor stands to review it. */
+export async function installAsChosen(
+  event: H3Event,
+  signed: SignedIn,
+  url: string,
+  pick: { commit: string | null; language: string | null },
+  company: unknown
+): Promise<CatalogueApp> {
+  const { provider, model } = chosen(await guideViewOf(event, signed));
+
+  return await installGithub(signed, url, { ...pick, reviewRoad: { provider, model } }, company);
 }
 
 /** One greeting said as the supervisor about to be made would say it, in the reader's language. */

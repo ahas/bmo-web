@@ -180,6 +180,7 @@ export const SUPERVISOR_CODES: Readonly<Record<string, string>> = {
   provider: "agents.error.supervisor_provider",
   model: "agents.error.supervisor_model",
   persona: "agents.error.supervisor_persona",
+  "persona-item": "guide.error.persona_gone",
   repository: "agents.error.supervisor_repository",
   room: "agents.error.supervisor_room",
   seeded: "agents.error.supervisor_seeded_refused",

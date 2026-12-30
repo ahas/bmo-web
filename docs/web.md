@@ -8630,6 +8630,9 @@ the screen, the screen's whole width on a phone, opened to every signed-in perso
   - **페르소나:** 없음, or 직접 쓰기 with its text.
   - Under each, 인사 들어 보기 asks one greeting with the choices as they stand (`POST /api/me/guide/greeting`), which
     leaves nothing behind; a change of a choice drops it, and a refusal is said with 다시 시도.
+  - A marketplace persona is kept as its item and title. `POST /api/me/guide/persona` installs its repository as
+    저장소에서 설치 does, with the kept provider and model as the road of its review, and the greeting and the making
+    send the item in place of a text.
   - 만들기 (`POST /api/me/guide/supervisor`) registers it, files it under the administrator and gives every member
     with no supervisor of their own theirs; the guide goes on to 회사 이름 or 첫 대화 and never back to the making.
   - The choices are kept with the progress as a step is left and before a greeting or the making, and dropped once

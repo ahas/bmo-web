@@ -337,7 +337,8 @@ function partsOf(value: unknown, sole: () => CataloguePart): CataloguePart[] {
         tools: toolsOf(raw.tools),
         hooks: Array.isArray(raw.hooks) ? raw.hooks.filter((hook): hook is string => typeof hook === "string") : [],
         server: kind === "mcp" ? catalogueServerOf(raw.server) : null,
-        voice: kind === "voice" ? voiceOf(raw.voice) : null
+        voice: kind === "voice" ? voiceOf(raw.voice) : null,
+        piece: nonEmptyText(raw.piece)
       }
     ];
   });
@@ -356,7 +357,7 @@ function solePart(
   permissions: unknown,
   server: CatalogueServer | null
 ): CataloguePart {
-  return { kind: kind === "plugin" ? "app" : kind, name, path: "", titles, descriptions, permissions: permissionsOf(permissions), tools: [], hooks: [], server, voice: null };
+  return { kind: kind === "plugin" ? "app" : kind, name, path: "", titles, descriptions, permissions: permissionsOf(permissions), tools: [], hooks: [], server, voice: null, piece: null };
 }
 
 function leftOutOf(value: unknown): CatalogueLeftOut[] {
@@ -597,10 +598,28 @@ export async function previewGithub(signed: SignedIn, url: string, asked?: unkno
   };
 }
 
+/** The repository an install's body names, with the commit the reader was shown and their language. */
+export function installAsked(body: { url?: unknown; commit?: unknown; language?: unknown } | null): { url: string; commit: string | null; language: string | null } {
+  const url = typeof body?.url === "string" ? body.url.trim() : "";
+
+  if (url === "") throw createError({ statusCode: 400, statusMessage: "an address is required" });
+
+  const language = typeof body?.language === "string" && body.language !== "" ? body.language : null;
+  const commit = typeof body?.commit === "string" && body.commit !== "" ? body.commit : null;
+
+  return { url, commit, language };
+}
+
 /** An item of a GitHub repository installed for the reader, refused where the repository no longer stands on the
- * commit they were shown; a repository a public list names is installed once it passes review. */
-export async function installGithub(signed: SignedIn, url: string, pick: { commit: string | null; language: string | null }, asked?: unknown): Promise<CatalogueApp> {
-  const body = { url, commit: pick.commit ?? undefined, language: pick.language ?? undefined };
+ * commit they were shown; a repository a public list names is installed once it passes review, on `reviewRoad` where no supervisor can
+ * review it. */
+export async function installGithub(
+  signed: SignedIn,
+  url: string,
+  pick: { commit: string | null; language: string | null; reviewRoad?: { provider: string; model: string } },
+  asked?: unknown
+): Promise<CatalogueApp> {
+  const body = { url, commit: pick.commit ?? undefined, language: pick.language ?? undefined, reviewRoad: pick.reviewRoad };
   const read = await agencyRoute<CatalogueApp>(
     "POST",
     withQuery(`/catalogue/${accountOf(signed)}/github/install`, await companyQuery(signed, asked)),

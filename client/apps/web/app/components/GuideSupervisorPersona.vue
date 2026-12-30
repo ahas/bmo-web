@@ -15,8 +15,8 @@ const persona = defineModel<GuidePersonaKind>("persona", { required: true });
 const text = defineModel<string>("text", { required: true });
 
 const { t } = useI18n();
-const items = computed(() => [
-  { value: "none" as const, label: t("guide.label.persona_none"), description: t("guide.label.persona_none_line") },
-  { value: "own" as const, label: t("guide.label.persona_own"), description: t("guide.label.persona_own_line") }
+const items = computed<{ value: GuidePersonaKind; label: string; description: string }[]>(() => [
+  { value: "none", label: t("guide.label.persona_none"), description: t("guide.label.persona_none_line") },
+  { value: "own", label: t("guide.label.persona_own"), description: t("guide.label.persona_own_line") }
 ]);
 </script>

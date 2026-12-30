@@ -62,6 +62,8 @@ export interface CataloguePart {
   hooks: string[];
   server: CatalogueServer | null;
   voice: CataloguePartVoice | null;
+  // The name an installed version's persona is chosen by; none for any other item and in a preview.
+  piece: string | null;
 }
 
 /** What a voice is shown by before it is installed: the language it speaks, where it comes from, the terms it is used

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { draftComplete, filledDraft } from "../../../apps/web/app/domain/first-supervisor";
+import { draftComplete, filledDraft, personaChosen } from "../../../apps/web/app/domain/first-supervisor";
 import { EMPTY_DRAFT } from "../../../apps/web/shared/guide";
 
 const models: Record<string, string[]> = { "road-a": ["a-1", "a-2"], "road-b": ["b-1"], registered: ["registered::mine", "registered::other"] };
@@ -33,4 +33,12 @@ describe("what the first supervisor is made from before anything is chosen", () 
     expect(draftComplete(held, defaults.answering)).toBe(false);
     expect(await filledDraft(held, defaults, modelsOf)).toEqual({ ...held, provider: "road-a", model: "a-1" });
   });
+});
+
+test("a persona is chosen once the kind picked holds what it speaks in", () => {
+  expect(personaChosen(EMPTY_DRAFT)).toBe(true);
+  expect(personaChosen({ ...EMPTY_DRAFT, persona: "own", personaItem: "voices-1" })).toBe(false);
+  expect(personaChosen({ ...EMPTY_DRAFT, persona: "own", personaText: "Speak briefly." })).toBe(true);
+  expect(personaChosen({ ...EMPTY_DRAFT, persona: "marketplace", personaText: "Speak briefly." })).toBe(false);
+  expect(personaChosen({ ...EMPTY_DRAFT, persona: "marketplace", personaItem: "voices-1" })).toBe(true);
 });

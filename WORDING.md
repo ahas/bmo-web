@@ -257,7 +257,7 @@
 - the public lists of plugins the deployment reads → 플러그인 목록 (the platform's tab), each one's address → 목록 주소;
   a repository or its owner left out of them → 차단, taken out of either list → 제거; before an install our reviewer's
   pass → 검토. Never 인덱스, 마켓, 블랙리스트. The marketplace's two views → 회사, 공개; what a public list names is
-  marked 공개, one marked for adults 성인 (the switch 성인물 표시), telling a list's keeper of one → 신고; what a list is
+  marked 공개, picking a persona out of them → 페르소나 고르기: 마켓플레이스에서 고르기, 다른 페르소나 고르기, one marked for adults 성인 (the switch 성인물 표시), telling a list's keeper of one → 신고; what a list is
   ordered by popularity on → GitHub 별; how one's own gets listed → 플러그인 올리기, taken off → 목록에서 내리기.
 - how a plugin is presented, apart from what it holds → 소개: 소개 수정; the share dialog's tabs → 구성 항목, 소개, 공유 대상;
   the name its address carries → 키, as an agent's; a later share under the same key → 새 버전 공유. Never 리스팅, 올리기.

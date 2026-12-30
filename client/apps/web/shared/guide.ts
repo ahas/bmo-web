@@ -47,7 +47,7 @@ export interface GuideDraft {
 export const EMPTY_DRAFT: GuideDraft = { name: "", provider: "", model: "", persona: "none", personaText: "", personaItem: "", personaTitle: "" };
 
 /** The most characters a draft keeps of each text; the persona's is the agency's own bound. */
-const DRAFT_MOST = { name: 200, provider: 64, model: 200, personaText: 100_000, personaItem: 500, personaTitle: 500 } as const;
+export const DRAFT_MOST = { name: 200, provider: 64, model: 200, personaText: 100_000, personaItem: 500, personaTitle: 500 } as const;
 
 /** How a road is brought: a Claude sign-in, a key typed once, or a local AI's address. */
 export type GuideRoadKind = "login" | "key" | "local";

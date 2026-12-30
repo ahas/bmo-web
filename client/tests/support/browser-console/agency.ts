@@ -6,9 +6,13 @@ import { roleLogAnswer } from "../role-log";
 import { usageItemsAnswer } from "../usage-items";
 import { ACTIVITY_AGENT, activityRun, activitySession, agencyRepositories, agencySettings, catalogueEntry, catalogueView, changeSupervisor, coversProvider, CREDENTIAL_AGENT, credentialRoads, credentialsAnswer, customProvider, customProviders, customRefusal, declarationsAnswer, entries, FIGURE_SETTINGS, filedUnderAdministrator, gatewayMembers, heldRepositories, heldSupervisor, localAiAnswers, localAiOwners, localAis, models, organisationSupplyAnswer, ownAgentsAnswer, ownerAsked, ownRolesAnswer, ownSupplyOnly, peakWrite, personalKeys, personAsking, personNodes, platformItems, provider, removalConfirmations, repository, restHoursAnswer, ROLES, subjectSupervisors, supervisor, unitRepositories, unitSpan, usageAccounts, usageFallback, uses, withheldModelsAnswer } from "./agency-answers";
 import { LINE_AT, OWNER_CHAT, PRIVATE_ACCOUNT, UNREAD_CHAT } from "./rooms";
+import { answerPersonas } from "./personas";
 import { notFound, silentStream, state, supervisorUnmade, type UnitAnswer } from "./state";
 
 export const agencyUnit: UnitAnswer = async (path, request) => {
+  const persona = await answerPersonas(path, request);
+
+  if (persona !== null) return persona;
   if (path === "/person-nodes") return Response.json({ items: personNodes, more: false });
   // No pipeline stands, so the pipeline screen draws its empty editor.
   if (path === "/pipelines" && request.method === "GET") return Response.json({ default: "standard", pipelines: [] });

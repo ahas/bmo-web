@@ -23,7 +23,7 @@
               v-model:contents="content"
               v-model:sort="sort"
               :company="ownCompany ? null : String(route.query.company)"
-              :installed="installedRepositories"
+              :installed="installed"
               @pick="pickPublic"
               @read="(read: CataloguePublicSource[]) => (sources = read)"
             />
@@ -120,7 +120,7 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useAdministrator } from "~/domain/access";
 import { CATALOGUE_FILTERS, CATEGORY_FILTERS, CATEGORY_WORDS, CONTENT_FILTERS, CONTENT_WORDS, FILTER_WORDS, NOTICE_WORDS, SORTS, SORT_WORDS, filteredApps, shownText } from "~/domain/app-catalogue";
 
-import { repositoryKey } from "~/domain/public-plugins";
+import { installedRepositories } from "~/domain/public-plugins";
 
 import type { LocationQueryRaw } from "vue-router";
 import type { PublicPick } from "~/domain/public-plugins";
@@ -161,9 +161,7 @@ const viewItems = computed(() => [
   { value: "company", label: t("app_catalogue.label.view_company") },
   { value: "public", label: t("app_catalogue.label.view_public") }
 ]);
-const installedRepositories = computed(
-  () => new Set((catalogue.value?.apps ?? []).flatMap((app) => (app.installed === null || app.origin === null ? [] : [repositoryKey(app.origin.repository)])))
-);
+const installed = computed(() => installedRepositories(catalogue.value?.apps ?? []));
 const filter = kept<CatalogueFilter>("scope", CATALOGUE_FILTERS, "all");
 const category = kept<CategoryFilter>("category", CATEGORY_FILTERS, "all");
 const content = kept<ContentFilter>("contents", CONTENT_FILTERS, "all");

@@ -12,7 +12,7 @@
     "typecheck": "NODE_OPTIONS=--max-old-space-size=4096 bun scripts/typecheck.ts"
   },
   "dependencies": {
-    "@agency/client": "file:../../vendor/agency-client-0.0.0-ce14df3f.tgz",
+    "@agency/client": "file:../../vendor/agency-client-0.0.0-d3792c08.tgz",
     "@bmo/receiver-client": "file:../../vendor/bmo-receiver-client-0.0.0-bfa07d3d.tgz",
     "@internationalized/date": "3.12.4",
     "@nuxt/ui": "4.13.3",

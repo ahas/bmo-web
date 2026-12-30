@@ -1,5 +1,9 @@
+import { localized } from "~/domain/app-catalogue";
+
+import { DRAFT_MOST } from "#shared/guide";
+
 import type { CatalogueSort, CategoryFilter, ContentFilter } from "~/domain/app-catalogue";
-import type { CataloguePublicPlugin } from "#shared/app-catalogue";
+import type { CatalogueApp, CataloguePublicPlugin } from "#shared/app-catalogue";
 
 // The public plugin lists as the marketplace shows them (docs/web.md, 「App catalogue」).
 
@@ -54,4 +58,31 @@ export function reportAddress(report: string, repository: string): string {
 /** A plugin's items by kind, as the list counts them. */
 export function heldKinds(plugin: CataloguePublicPlugin): { kind: keyof CataloguePublicPlugin["kinds"]; count: number }[] {
   return (Object.entries(plugin.kinds) as [keyof CataloguePublicPlugin["kinds"], number][]).map(([kind, count]) => ({ kind, count }));
+}
+
+/** A persona that can be chosen: the name the agency answers it under and its title as shown. */
+export interface PersonaPick {
+  item: string;
+  title: string;
+}
+
+/** The repositories the reader has installed, as `repositoryKey` spells them. */
+export function installedRepositories(apps: readonly CatalogueApp[]): Set<string> {
+  return new Set(apps.flatMap((app) => (app.installed === null || app.origin === null ? [] : [repositoryKey(app.origin.repository)])));
+}
+
+/** The reader's installed copy of a repository. */
+export function installedCopy(apps: readonly CatalogueApp[], repository: string): CatalogueApp | undefined {
+  return apps.find((app) => app.installed !== null && app.origin !== null && repositoryKey(app.origin.repository) === repositoryKey(repository));
+}
+
+/** The personas of the version installed, which may be older than the newest. */
+export function installedPersonas(app: CatalogueApp, locale: string): PersonaPick[] {
+  const held = app.versions.find((one) => one.version === app.installed?.version);
+
+  return (held?.parts ?? []).flatMap((part) =>
+    part.kind !== "persona" || part.piece === null
+      ? []
+      : [{ item: part.piece, title: (localized(part.titles, locale, app.language).text || part.name).slice(0, DRAFT_MOST.personaTitle) }]
+  );
 }

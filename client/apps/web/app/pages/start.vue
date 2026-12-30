@@ -47,7 +47,7 @@
         <template v-else-if="making && draft !== null">
           <GuideSupervisorName v-if="step === 'supervisor-name'" v-model:name="draft.name" v-model:holding="pictureHeld" :registration="registration" :face="face" @pictured="pictured" />
           <GuideSupervisorModel v-else-if="step === 'supervisor-model'" v-model:provider="draft.provider" v-model:model="draft.model" :answering="guide.answering" @connect="void connectOther()" />
-          <GuideSupervisorPersona v-else v-model:persona="draft.persona" v-model:text="draft.personaText" />
+          <GuideSupervisorPersona v-else v-model:persona="draft.persona" v-model:text="draft.personaText" :title="draft.personaTitle" :keep="keepDraft" @picked="takePersona" />
           <GuideGreeting :draft="draft" :face="face" :ready="complete" :keep="keepDraft" />
         </template>
         <ContentSkeleton v-else-if="making" :rows="3" :label="$t('guide.status.loading')">
@@ -94,13 +94,14 @@
 import { failureText } from "bmo-ui/app/domain/errors";
 
 import { useConfirm } from "~/domain/confirm";
-import { draftComplete, filledDraft } from "~/domain/first-supervisor";
+import { draftComplete, filledDraft, personaChosen } from "~/domain/first-supervisor";
 import { guideOpensAgain } from "~/domain/guide";
 import { roadLabel } from "~/domain/supply";
 import { useVisibleShell } from "~/domain/overlay";
 
 import { REGISTRY_ROAD, guideProgress, stepBeside } from "#shared/guide";
 
+import type { PersonaPick } from "~/domain/public-plugins";
 import type { DefaultAnswererView, ProviderModelsView } from "#shared/axes";
 import type { GuideDraft, GuideRoad, GuideStep, GuideView } from "#shared/guide";
 
@@ -167,6 +168,10 @@ async function keepDraft(): Promise<boolean> {
   return await change(draftBody());
 }
 
+function takePersona(picked: PersonaPick): void {
+  if (draft.value !== null) draft.value = { ...draft.value, persona: "marketplace", personaItem: picked.item, personaTitle: picked.title };
+}
+
 async function connectOther(): Promise<void> {
   await change({ step: "provider", ...draftBody() });
 }
@@ -188,7 +193,7 @@ async function make(): Promise<void> {
 
 // The name standing, a model that answers and no persona: the way of a reader in a hurry.
 async function makeWithDefaults(): Promise<void> {
-  if (draft.value !== null) draft.value = { ...draft.value, persona: "none", personaText: "" };
+  if (draft.value !== null) draft.value = { ...draft.value, persona: "none", personaText: "", personaItem: "", personaTitle: "" };
   await make();
 }
 
@@ -294,7 +299,7 @@ const forward = computed(() => {
     case "supervisor-model":
       return draft.value !== null && draft.value.provider !== "" && draft.value.model !== "";
     case "supervisor-persona":
-      return draft.value !== null && (draft.value.persona === "none" || draft.value.personaText.trim() !== "");
+      return draft.value !== null && personaChosen(draft.value);
     default:
       return true;
   }

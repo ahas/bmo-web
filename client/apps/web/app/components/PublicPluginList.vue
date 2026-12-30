@@ -7,7 +7,7 @@
       <UInput v-model="query" icon="i-material-symbols-search" :loading="reading && items !== null" :placeholder="$t('app_catalogue.placeholder.search')" :aria-label="$t('app_catalogue.placeholder.search')" />
       <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <ChoiceSelect v-model="category" :items="categoryItems" value-key="value" class="min-w-0 sm:w-48" :aria-label="$t('app_catalogue.label.category')" />
-        <ChoiceSelect v-model="contents" :items="contentItems" value-key="value" class="min-w-0 sm:w-40" :aria-label="$t('app_catalogue.label.contents')" />
+        <ChoiceSelect v-if="!props.contentsFixed" v-model="contents" :items="contentItems" value-key="value" class="min-w-0 sm:w-40" :aria-label="$t('app_catalogue.label.contents')" />
         <ChoiceSelect v-model="sort" :items="sortItems" value-key="value" class="min-w-0 sm:w-36" :aria-label="$t('app_catalogue.label.sort')" />
         <USwitch v-model="adult" class="min-w-0 self-center sm:ms-auto" :label="$t('app_catalogue.label.show_adult')" />
       </div>
@@ -86,8 +86,10 @@ const props = withDefaults(
     company?: string | null;
     // The repositories the reader has installed, as `repositoryKey` spells them.
     installed?: ReadonlySet<string>;
+    // The screen holds what a plugin holds to one kind, so it offers no filter by it.
+    contentsFixed?: boolean;
   }>(),
-  { company: null, installed: () => new Set<string>() }
+  { company: null, installed: () => new Set<string>(), contentsFixed: false }
 );
 const query = defineModel<string>("query", { default: "" });
 const category = defineModel<CategoryFilter>("category", { default: "all" });

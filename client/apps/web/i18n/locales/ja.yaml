@@ -5981,3 +5981,15 @@ service_requests:
   error:
     read_failed: "権限リクエストを読み込めませんでした。"
     failed: "保存できませんでした。"
+persona_picker:
+  title:
+    choose: "ペルソナを選ぶ"
+  action:
+    browse: "マーケットプレイスから選ぶ"
+    other: "別のペルソナを選ぶ"
+    back: "一覧"
+  label:
+    browse_line: "公開されているペルソナを追加して使います。"
+    which: "使うペルソナ"
+  message:
+    none: "このプラグインには選べるペルソナがありません。"

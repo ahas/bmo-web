@@ -5961,3 +5961,15 @@ service_requests:
   error:
     read_failed: "Could not load the permission requests."
     failed: "Could not save."
+persona_picker:
+  title:
+    choose: "Choose a persona"
+  action:
+    browse: "Choose from the Marketplace"
+    other: "Choose another persona"
+    back: "List"
+  label:
+    browse_line: "Add a published persona and use it."
+    which: "Persona to use"
+  message:
+    none: "This plugin holds no persona to choose."

@@ -5974,3 +5974,15 @@ service_requests:
   error:
     read_failed: "권한 요청을 불러오지 못했습니다."
     failed: "저장하지 못했습니다."
+persona_picker:
+  title:
+    choose: "페르소나 고르기"
+  action:
+    browse: "마켓플레이스에서 고르기"
+    other: "다른 페르소나 고르기"
+    back: "목록"
+  label:
+    browse_line: "공개 페르소나를 추가해 사용합니다."
+    which: "사용할 페르소나"
+  message:
+    none: "이 플러그인에는 고를 수 있는 페르소나가 없습니다."

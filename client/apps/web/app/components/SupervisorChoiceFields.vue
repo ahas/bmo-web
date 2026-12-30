@@ -12,6 +12,11 @@
       <UFormField :label="$t('supervisor_choices.label.persona')">
         <ChoiceSelect v-model="draft.persona" :items="personaItems" value-key="value" class="w-full" :disabled="busy" />
       </UFormField>
+      <!-- A persona is installed into the reader's own account, so only their own supervisor can take one here. -->
+      <template v-if="props.owned">
+        <UButton color="neutral" variant="outline" size="sm" class="-mt-2 self-end" icon="i-material-symbols-travel-explore" :label="$t('persona_picker.action.browse')" :disabled="busy" @click="picking = true" />
+        <PersonaPicker v-model:open="picking" @picked="(picked: PersonaPick) => void take(picked)" />
+      </template>
 
       <UFormField :label="$t('supervisor_choices.label.voice')" :description="speechLine">
         <div class="flex min-w-0 items-center gap-2">
@@ -50,6 +55,7 @@ import { engineVoiceName } from "#shared/personal-voices";
 
 import type { SupervisorChoices, VoiceChoice } from "#shared/personal-voices";
 import type { ChoiceDraft } from "~/domain/supervisor-choices";
+import type { PersonaPick } from "~/domain/public-plugins";
 
 interface Props {
   name: string;
@@ -68,6 +74,7 @@ const failed = ref(false);
 const reading = ref(false);
 const busy = ref(false);
 const refusal = ref("");
+const picking = ref(false);
 const player = useSamplePlayer((reason) => (refusal.value = reason));
 
 const address = computed(() => `/api/supervisors/${encodeURIComponent(props.name)}/choices`);
@@ -120,6 +127,18 @@ async function read(): Promise<void> {
     failed.value = true;
   } finally {
     reading.value = false;
+  }
+}
+
+// The list is read again for the new item; the form keeps what it holds unsaved.
+async function take(picked: PersonaPick): Promise<void> {
+  refusal.value = "";
+
+  try {
+    view.value = await $fetch<SupervisorChoices>(address.value);
+    if (draft.value !== null) draft.value.persona = picked.item;
+  } catch (error) {
+    refusal.value = refusalOf(t, error).text;
   }
 }
 

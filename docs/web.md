@@ -8627,7 +8627,9 @@ the screen, the screen's whole width on a phone, opened to every signed-in perso
     supervisor at once, with no persona.
   - **감독관 모델:** one of the providers that answer now, the one just connected first, then a model it holds;
     다른 공급 연결 goes to the supply steps and back.
-  - **페르소나:** 없음, or 직접 쓰기 with its text.
+  - **페르소나:** 없음, 직접 쓰기 with its text, or 마켓플레이스에서 고르기, which opens the picker (「App catalogue」, 「A
+    persona picked from the public lists」) and is chosen only once a persona is picked, its title then shown with
+    다른 페르소나 고르기.
   - Under each, 인사 들어 보기 asks one greeting with the choices as they stand (`POST /api/me/guide/greeting`), which
     leaves nothing behind; a change of a choice drops it, and a refusal is said with 다시 시도.
   - A marketplace persona is kept as its item and title. `POST /api/me/guide/persona` installs its repository as
@@ -11080,6 +11082,11 @@ address is read with no share offered.
   the card pressed as `pick`. A picked card opens the repository install, which reads it at once, marks an adult one,
   offers 신고 (the list's report form filled with the repository) and says the review is running while it installs.
   플러그인 올리기 opens the steps that put one's own repository on a list and take it off.
+- **A persona picked from the public lists** (`PersonaPicker`) stands on the public view held to the plugins holding a
+  persona, with no filter by what a plugin holds, opening at 인기순. A plugin the reader has installed offers the
+  personas of the installed version; any other goes through 저장소에서 설치 first, the start guide's by its own route.
+  A plugin of several personas asks which. The start guide and the persona field of a supervisor of the reader's own
+  open it; in the settings the pick is saved by the dialog's one save.
 - **The public lists** are searched through `GET /api/account/app-catalogue/public`, which hands the query (`q`,
   `category`, `contents`, `sort`, `adult`, `cursor`) to the agency. A repository install names the commit its reader
   was shown, and it and an update wait as long as the agency's review takes.

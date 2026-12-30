@@ -5981,3 +5981,15 @@ service_requests:
   error:
     read_failed: "无法加载权限请求。"
     failed: "无法保存。"
+persona_picker:
+  title:
+    choose: "选择人设"
+  action:
+    browse: "从插件市场选择"
+    other: "换一个人设"
+    back: "列表"
+  label:
+    browse_line: "添加并使用公开的人设。"
+    which: "要使用的人设"
+  message:
+    none: "此插件中没有可选的人设。"

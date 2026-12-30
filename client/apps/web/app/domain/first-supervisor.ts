@@ -7,6 +7,13 @@ export function draftComplete(draft: GuideDraft | null, answering: readonly stri
   return draft !== null && draft.name.trim() !== "" && answering.includes(draft.provider) && draft.model !== "";
 }
 
+/** Whether the kind of persona chosen holds what it speaks in. */
+export function personaChosen(draft: GuideDraft): boolean {
+  if (draft.persona === "own") return draft.personaText.trim() !== "";
+
+  return draft.persona === "none" || draft.personaItem !== "";
+}
+
 /**
  * The choices with what they miss filled in, so the first supervisor can be greeted and made at any of its steps: the
  * name given, a provider that answers, the road just connected ahead of the first, and a model it holds. A choice that

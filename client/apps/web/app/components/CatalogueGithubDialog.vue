@@ -84,9 +84,13 @@ interface Props {
   company?: string | null;
   // The repository picked from a public list; none where the reader types an address.
   pick?: PublicPick | null;
+  // Where the repository is installed.
+  installPath?: string;
+  // Run once the install is agreed to; the reason it cannot go on, or null.
+  before?: (() => Promise<string | null>) | null;
 }
 
-const props = withDefaults(defineProps<Props>(), { company: null, pick: null });
+const props = withDefaults(defineProps<Props>(), { company: null, pick: null, installPath: "/api/account/app-catalogue/github/install", before: null });
 const open = defineModel<boolean>("open", { default: false });
 const emit = defineEmits<{ installed: [app: CatalogueApp] }>();
 const { t, locale } = useI18n();
@@ -168,7 +172,15 @@ async function install(): Promise<void> {
   refusal.value = "";
 
   try {
-    const installed = await $fetch<CatalogueApp>("/api/account/app-catalogue/github/install", {
+    const held = props.before === null ? null : await props.before();
+
+    if (held !== null) {
+      refusal.value = held;
+
+      return;
+    }
+
+    const installed = await $fetch<CatalogueApp>(props.installPath, {
       method: "POST",
       query: props.company === null ? {} : { company: props.company },
       body: { url: `${repositoryName(one.repository)}${one.gitRef === null ? "" : `@${one.gitRef}`}`, commit: one.commit, language: locale.value }

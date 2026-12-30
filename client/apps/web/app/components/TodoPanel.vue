@@ -702,6 +702,9 @@ const ownGoals = computed(() => consoleGoals(signedUser.value, administrator.val
 const goalApi = computed(() => (props.queue === undefined ? ownGoals.value : props.goals!));
 const { goals, failure: goalFailure, reading: goalReading, seed: seedGoals, load: readGoals, attempt, setState: setGoalState, remove: removeGoal } = useTodoGoals(() => goalApi.value);
 const { folds, setFold } = useTodoFolds(props.queue);
+// A read made before the goals are in names no heading and has to be made again, so the first one waits for them or
+// for their read to fail. A kept board brings them with it.
+const goalsAwaited = computed(() => !props.itemOnly && !loaded.value && goals.value === null && goalFailure.value === "");
 
 // Whether a line is being carried by its handle, and whether an order is on its way to the bot.
 // The panel does not re-read while either is going on: a re-read in the middle of it would put the
@@ -990,7 +993,8 @@ function moveLine(run: TodoSection, from: number, to: number): Promise<void> | u
 // is being searched for goes with it: the search reaches the archive, not the rows in hand, so
 // a row still in the queue is found as readily as one finished months ago.
 async function read(limit: number, more = false): Promise<void> {
-  if (props.itemOnly) return;
+  // Whatever asks while the goals are awaited is answered by the read that follows them.
+  if (props.itemOnly || goalsAwaited.value) return;
 
   const question = askedQuestion();
   const { query, conditions } = question;
@@ -1913,9 +1917,13 @@ onMounted(() => {
   if (props.itemOnly) {
     void reload().then(openAsked);
   } else {
-    // Where no copy stands, the goals and the list are asked for at once.
+    const restored = ref(false);
+
+    watch(() => restored.value && !goalsAwaited.value, (due) => {
+      if (due) void reload().then(openAsked);
+    });
     loadGoals();
-    void restore().then(reload).then(openAsked);
+    void restore().finally(() => { restored.value = true; });
   }
 
   // A foot left in view says nothing again until it is watched afresh, so it is watched again

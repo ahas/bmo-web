@@ -279,7 +279,7 @@ export function laneHead(t: Translate, run: DeployRunView): { icon: string; spin
 }
 
 /** What a run is known by across readings, under way and ended alike. */
-export function laneKey(run: DeployRunView): string {
+export function laneIdentity(run: DeployRunView): string {
   return `${run.unitName}|${run.startedAt}`;
 }
 
@@ -297,7 +297,7 @@ export function deployLanes(view: DeployView | null | undefined, now: number): D
   const once = new Map<string, DeployRunView>();
 
   for (const run of named) {
-    const identity = laneKey(run);
+    const identity = laneIdentity(run);
 
     if (!once.has(identity) && stands(run, now)) once.set(identity, run);
   }

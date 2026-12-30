@@ -37,14 +37,14 @@
           <!-- One line a deployment: the runs under way or just ended, then the hold, then those waiting their turn in
                the testbed's deployment line, the one begun first first. -->
           <component :is="settled ? MovingList : 'ul'" v-if="lanes.length > 0 || view?.hold || line.length > 0" tag="ul" class="flex flex-col divide-y divide-default">
-            <li v-for="run in lanes" :key="laneKey(run)">
+            <li v-for="lane in lanes" :key="lane.id">
               <DeployLane
-                :open="opened(laneKey(run), failedRun(run))"
-                :run="run"
-                :seconds="view?.stageSeconds?.[run.unitName ?? '']"
+                :open="opened(lane.id, failedRun(lane.run))"
+                :run="lane.run"
+                :seconds="view?.stageSeconds?.[lane.run.unitName ?? '']"
                 :now="now"
                 :settled="settled"
-                @update:open="(value) => toggled.set(laneKey(run), value)"
+                @update:open="(value) => toggled.set(lane.id, value)"
                 @leave="open = false"
               />
             </li>
@@ -89,7 +89,7 @@
               </UCollapsible>
             </li>
 
-            <li v-for="(one, index) in line" :key="`line-${one.unit}`">
+            <li v-for="(one, index) in line" :key="one.unit">
               <UCollapsible :open="opened(`line-${one.unit}`)" @update:open="(value) => toggled.set(`line-${one.unit}`, value)">
                 <button type="button" class="focus-inset flex w-full items-center gap-2 px-4 py-3 text-start transition-colors hover:bg-elevated active:bg-accented">
                   <UIcon name="i-material-symbols-radio-button-unchecked" class="size-4 shrink-0 text-muted" aria-hidden="true" />
@@ -118,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-import { DEPLOY_ICON, deployLanes, deployMarkOf, failedRun, holdLimit, holdWaits, laneKey } from "~/domain/deploy";
+import { DEPLOY_ICON, deployLanes, deployMarkOf, failedRun, holdLimit, holdWaits, laneIdentity } from "~/domain/deploy";
 import { useIsland } from "bmo-ui/app/domain/island";
 import { useConfirm } from "~/domain/confirm";
 import { useTitleBarShort } from "~/domain/title-bar";
@@ -190,7 +190,7 @@ useDeployEvents(() => {
 const now = ref(Date.now());
 let ticking: ReturnType<typeof setInterval> | null = null;
 
-const lanes = computed(() => deployLanes(view.value, now.value));
+const lanes = computed(() => deployLanes(view.value, now.value).map((run) => ({ id: laneIdentity(run), run })));
 const line = computed(() => view.value?.line ?? []);
 const moving = computed(() => (view.value?.hold ?? null) !== null || line.value.length > 0 || lanes.value.length > 0);
 
@@ -220,7 +220,7 @@ const newer = computed(() => view.value !== null && view.value !== undefined && 
 const items = computed(() => view.value?.hold?.commits.flatMap((one) => (one.todoId === null ? [] : [one.todoId])) ?? []);
 // How many go and how many wait their turn, beside the popover's title; none of either is not said.
 const counts = computed(() => {
-  const going = lanes.value.filter((run) => run.phase === "running").length;
+  const going = lanes.value.filter((lane) => lane.run.phase === "running").length;
   const said = [
     going > 0 ? t("deploy.label.going", { n: countText(going) }) : "",
     line.value.length > 0 ? t("deploy.label.queued", { n: countText(line.value.length) }) : ""

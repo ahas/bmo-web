@@ -20,10 +20,10 @@
         @keydown.enter.space.self.prevent="toggleFold"
       >
         <component :is="settled ? MovingList : 'ul'" class="flex flex-col gap-1">
-          <li v-for="entry in shownEntries" :key="entry.key" class="flex min-w-0">
-            <ItemTip v-if="entry.kind === 'item'" v-slot="{ item: read, settled: known }" :id="entry.id" eager press class="flex min-w-0">
-              <ULink :to="{ query: { ...route.query, todo: entry.id } }" class="flex min-w-0 items-start gap-2 text-primary" @click="emit('leave')">
-                <span class="shrink-0 tabular-nums">#{{ entry.id }}</span>
+          <li v-for="entry in shownEntries" :key="entry.id" class="flex min-w-0">
+            <ItemTip v-if="entry.kind === 'item'" v-slot="{ item: read, settled: known }" :id="entry.item" eager press class="flex min-w-0">
+              <ULink :to="{ query: { ...route.query, todo: entry.item } }" class="flex min-w-0 items-start gap-2 text-primary" @click="emit('leave')">
+                <span class="shrink-0 tabular-nums">#{{ entry.item }}</span>
                 <span v-if="read !== null" class="min-w-0 break-words">{{ read.title }}</span>
                 <SkeletonBar v-else-if="!known" class="h-4 w-48" />
               </ULink>
@@ -67,11 +67,11 @@ const emit = defineEmits<{ leave: [] }>();
 const route = useRoute();
 const MovingList = resolveComponent("MovingList");
 
-type Entry = { key: string; kind: "item"; id: number } | { key: string; kind: "commit"; one: DeployCommit };
+type Entry = { id: string; kind: "item"; item: number } | { id: string; kind: "commit"; one: DeployCommit };
 
 const entries = computed<Entry[]>(() => [
-  ...props.items.map((id) => ({ key: `item-${id}`, kind: "item" as const, id })),
-  ...props.brings.map((one) => ({ key: `commit-${one.commit}`, kind: "commit" as const, one }))
+  ...props.items.map((item) => ({ id: `item-${item}`, kind: "item" as const, item })),
+  ...props.brings.map((one) => ({ id: `commit-${one.commit}`, kind: "commit" as const, one }))
 ]);
 
 // How many entries the list shows while it stands folded, as a long quoted message shows its first

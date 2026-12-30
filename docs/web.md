@@ -3686,7 +3686,8 @@ table.
   screens, notices and mail alone (the agency's `docs/supervisors.md`, 「Its settings」). The 실시간 대화 tab holds whether
   its live talk is on, which session answers it and, for a separate one, its model and whether the two sessions talk
   to each other, then what hears it (듣기) and says it (목소리), the two waits (「Live talk」) and 자체 대화 개선 모드,
-  whether the agent looks back over a talk once it ends (`liveReview`, off where none was saved);
+  whether the agent looks back over a talk once it ends (`liveReview`, off where none was saved), and 대화 참여 강도,
+  how far it joins into a talk of several (`liveForwardness`, 부를 때만 where none was saved);
   and, for a supervisor whose sends its settings'
   pieces make (its `promptShape`), its own
   settings as the agency holds them (its `docs/api.md`, 「supervisors」, a supervisor's settings): 생성 파라미터, each
@@ -4837,6 +4838,9 @@ console by these roads.
   server of their own takes a code there, which `/api/rooms/live-join` joins by.
 - **Another server's connection,** `/api/federation/v1/talks/{talk}/stream/{ticket}`, is relayed to the receiver
   frame by frame with no credential of the console's.
+- **In the browser** `group-talk-room` holds one seat: who sits, who is muted and who is speaking, as the receiver
+  tells them, and the socket, opened again for the same seat where it breaks. `group-talk-sound` gathers each other
+  seat's frames a little and plays them in order on one output, with echo cancellation on.
 
 ### Room screen
 

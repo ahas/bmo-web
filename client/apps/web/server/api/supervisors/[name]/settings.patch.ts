@@ -40,7 +40,7 @@ export default defineEventHandler(async (event): Promise<SupervisorSettingsView>
       ...(typeof body.liveOn === "boolean" ? { liveOn: body.liveOn } : {}),
       ...(typeof body.liveReview === "boolean" ? { liveReview: body.liveReview } : {}),
       // Null clears one; the agency judges the value.
-      ...Object.fromEntries((["liveAnswer", "liveRoad", "liveExchange"] as const).flatMap((field) => (body[field] === undefined ? [] : [[field, body[field]]]))),
+      ...Object.fromEntries((["liveAnswer", "liveRoad", "liveExchange", "liveForwardness"] as const).flatMap((field) => (body[field] === undefined ? [] : [[field, body[field]]]))),
       ...Object.fromEntries(OUTPUT_LANGUAGE_FIELDS.flatMap((field) => (typeof body[field] === "string" || body[field] === null ? [[field, body[field]]] : []))),
       ...Object.fromEntries(
         (["liveHearing", "liveVoice", "liveSilenceMs", "livePatienceMs"] as const).flatMap((field) => (typeof body[field] === "number" || body[field] === null ? [[field, body[field]]] : []))

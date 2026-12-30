@@ -29,6 +29,7 @@ const settings = {
   liveSilenceMs: 500,
   livePatienceMs: null,
   liveReview: false,
+  liveForwardness: "asked",
   liveWaits: { liveSilenceMs: { min: 300, max: 3000, default: 300 }, livePatienceMs: { min: 600, max: 10000, default: 1200 } }
 };
 const sent: { url: string; method: string; body: unknown }[] = [];

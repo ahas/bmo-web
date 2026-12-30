@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { exactJson } from "./exact-json";
 import { attachmentsStand } from "./console-manifests";
 import { speakerOf } from "./console-rooms";
+import { SEAT_REPLACED } from "#shared/live-talk";
 import { cookiesOf, signedIn } from "./bundle-relay";
 import { seatEars } from "./live-talk";
 import { FAILED, joinTalk, leaveTalk, LiveSocket, mayTalk, ReceiverFailure, receiverAt, SAMPLE_RATE, TRY_AGAIN, UNAUTHORIZED } from "./live-socket";
@@ -37,8 +38,6 @@ export interface Seated {
 
 // A seat keeps its talk's name across switching on, so where its sound lies counts from the moment it was switched on.
 const SAMPLES_PER_MS = SAMPLE_RATE / 1000;
-// The close of a socket whose seat another socket took over; the browser opens none again for it.
-const REPLACED = 4001;
 // How long the others' sound is dropped once a slow browser's connection is found waiting.
 const SLOW_REST_MS = 500;
 // A frame the receiver takes is no longer than half a second of sound.
@@ -175,7 +174,7 @@ export abstract class GroupSocket extends LiveSocket {
   }
 
   replaced(): void {
-    this.fail("replaced", REPLACED);
+    this.fail("replaced", SEAT_REPLACED);
   }
 
   left(): void {

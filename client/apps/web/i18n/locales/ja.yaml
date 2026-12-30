@@ -560,6 +560,8 @@ room:
     talk_alone: "このルームには一緒に話す相手がいません。"
     talk_open: "このルームではすでにリアルタイム会話が開かれています。"
     talk_over: "リアルタイム会話は終了しました。"
+    talk_replaced: "別の画面でこのリアルタイム会話に参加しました。"
+    talk_lost: "リアルタイム会話の接続が切れました。"
     talk_no_seat: "その参加者はリアルタイム会話にいません。"
     talk_not_own_seat: "変更できるのは自分と自分の監督者だけです。"
     talk_not_seated: "リアルタイム会話に参加している人だけが招待できます。"
@@ -3742,6 +3744,10 @@ agents:
     live_silence: "話し終わりの待ち時間(秒)"
     live_patience: "言いかけの待ち時間(秒)"
     live_review: "会話の自己改善モード"
+    live_forwardness: "会話への参加度"
+    live_forwardness_asked: "呼ばれたときだけ"
+    live_forwardness_pauses: "間があいたときも"
+    live_forwardness_free: "自由に"
   message:
     output_language_precedence: "ここで選んだ言語は、相手の言語やアカウントの言語より優先されます。\nアカウントの言語はコンソール画面、通知、メールにのみ使われます。"
     provider_key_new_off: "新しいキーを選ぶと値を入力できます。"
@@ -3806,6 +3812,7 @@ agents:
     live_silence_hint: "この長さの無音で話し終わりとみなします。{min}～{max}秒、空欄は{fallback}秒。"
     live_patience_hint: "言いかけに聞こえるときはこの長さまで待ちます。{min}～{max}秒、空欄は{fallback}秒。"
     live_review_hint: "会話が終わると、不自然だった点を振り返って直します。"
+    live_forwardness_hint: "複数人のリアルタイム会話に適用されます。"
   placeholder:
     provider_name: "my-engine"
     sign_in_code: コードを貼り付け

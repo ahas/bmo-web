@@ -560,6 +560,8 @@ room:
     talk_alone: "There is nobody else to talk with in this room."
     talk_open: "A live talk is already open in this room."
     talk_over: "The live talk has ended."
+    talk_replaced: "This live talk was joined on another screen."
+    talk_lost: "The connection to the live talk was lost."
     talk_no_seat: "That participant is not in the live talk."
     talk_not_own_seat: "You can change only yourself and your own supervisors."
     talk_not_seated: "Only someone in the live talk can invite others."
@@ -3730,6 +3732,10 @@ agents:
     live_silence: "End-of-speech pause (s)"
     live_patience: "Unfinished-speech pause (s)"
     live_review: "Self-improving conversations"
+    live_forwardness: "Participation level"
+    live_forwardness_asked: "Only when asked"
+    live_forwardness_pauses: "In pauses too"
+    live_forwardness_free: "Freely"
   message:
     output_language_precedence: "A language chosen here comes before the other person's language and the account language.\nThe account language is used only for console screens, notifications and mail."
     provider_key_new_off: "Choose a new key to type its value."
@@ -3792,6 +3798,7 @@ agents:
     live_silence_hint: "This much quiet counts as finished. {min}–{max} s, {fallback} s if empty."
     live_patience_hint: "When speech sounds unfinished, it waits this long. {min}–{max} s, {fallback} s if empty."
     live_review_hint: "After a talk ends, it looks back over what felt awkward and fixes it."
+    live_forwardness_hint: "Applies to a live talk of several people."
   placeholder:
     provider_name: "my-engine"
     sign_in_code: Paste code

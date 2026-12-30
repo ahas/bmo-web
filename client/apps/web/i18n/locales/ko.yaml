@@ -567,6 +567,8 @@ room:
     talk_alone: "함께 대화할 참여자가 없는 대화방입니다."
     talk_open: "이 대화방에는 이미 열린 실시간 대화가 있습니다."
     talk_over: "실시간 대화가 끝났습니다."
+    talk_replaced: "다른 화면에서 이 실시간 대화에 참여했습니다."
+    talk_lost: "실시간 대화 연결이 끊어졌습니다."
     talk_no_seat: "실시간 대화에 없는 참여자입니다."
     talk_not_own_seat: "본인과 본인의 감독관만 바꿀 수 있습니다."
     talk_not_seated: "실시간 대화에 참여 중인 사람만 초대할 수 있습니다."
@@ -3738,6 +3740,10 @@ agents:
     live_silence: "말 끝 대기(초)"
     live_patience: "덜 끝난 말 대기(초)"
     live_review: "자체 대화 개선 모드"
+    live_forwardness: "대화 참여 강도"
+    live_forwardness_asked: "부를 때만"
+    live_forwardness_pauses: "틈날 때도"
+    live_forwardness_free: "자유롭게"
   message:
     output_language_precedence: "여기서 선택한 언어는 상대방의 언어나 계정의 언어보다 우선 적용됩니다.\n계정의 언어는 콘솔 화면, 알림, 메일에만 사용됩니다."
     provider_key_new_off: "새 키를 선택하면 값을 입력할 수 있습니다."
@@ -3800,6 +3806,7 @@ agents:
     live_silence_hint: "이만큼 조용하면 말을 마친 것으로 봅니다. {min}~{max}초, 비우면 {fallback}초."
     live_patience_hint: "말이 덜 끝난 듯하면 이만큼 더 기다립니다. {min}~{max}초, 비우면 {fallback}초."
     live_review_hint: "대화가 끝나면 어색했던 점을 돌아보고 고칩니다."
+    live_forwardness_hint: "여러 명이 함께하는 실시간 대화에 적용됩니다."
   placeholder:
     provider_name: "my-engine"
     sign_in_code: 코드 붙여 넣기

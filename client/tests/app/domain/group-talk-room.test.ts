@@ -1,0 +1,115 @@
+import { describe, expect, test } from "bun:test";
+
+import { GroupTalkSession } from "../../../apps/web/app/domain/group-talk-room";
+import { SEAT_REPLACED } from "../../../apps/web/shared/live-talk";
+
+import type { GroupDeps, GroupTalkState } from "../../../apps/web/app/domain/group-talk-room";
+import type { TalkSocket } from "../../../apps/web/app/domain/live-link";
+import type { EarHandlers } from "../../../apps/web/app/domain/live-talk";
+
+// A seat of a talk of several as the browser holds it (docs/web.md, 「The talk of several」).
+
+const TALK = 5;
+
+function session() {
+  const sockets: (TalkSocket & { url: { since: number; at: number }; sent: unknown[]; closed: boolean })[] = [];
+  const waits: (() => void)[] = [];
+  const states: GroupTalkState[] = [];
+  const failures: string[] = [];
+  const left: number[] = [];
+  let ears: EarHandlers;
+
+  const deps: GroupDeps = {
+    open: async (handlers) => {
+      ears = handlers;
+
+      return { ears: { close: () => {} }, mixer: { frame: () => {}, drop: () => {}, close: () => {} } };
+    },
+    road: {
+      socket: (_talkId, since, at) => {
+        const socket = { url: { since, at }, sent: [] as unknown[], closed: false, send: (data: unknown) => void socket.sent.push(data), close: () => void (socket.closed = true), onopen: null, onmessage: null, onclose: null } as (typeof sockets)[number];
+
+        sockets.push(socket);
+
+        return socket;
+      },
+      change: async () => ({ talkId: TALK, seats: [] }),
+      leave: async (_talkId, seat) => void left.push(seat)
+    },
+    changed: (state) => states.push(state),
+    failed: (what) => failures.push(what),
+    now: () => 1_000,
+    after: (_ms, run) => {
+      waits.push(run);
+
+      return () => {};
+    },
+    every: () => () => {},
+    page: () => ({ hidden: false, offline: false })
+  };
+  const talk = new GroupTalkSession(deps);
+  const told = (event: object): void => sockets.at(-1)!.onmessage!({ data: JSON.stringify(event) });
+
+  return { talk, sockets, told, waits, failures, left, state: () => states.at(-1)!, say: (samples: Int16Array) => ears.frame(samples, true) };
+}
+
+const seats = [
+  { seat: 1, name: "tester", muted: false, mine: true },
+  { seat: 2, name: "Agent A", muted: false, mine: true }
+];
+const sat = { type: "seat", seat: 1, groupTalk: { talkId: TALK, seats } };
+const seating = async () => ({ talkId: TALK });
+
+describe("a seat of a talk of several in the browser", () => {
+  test("is held once, and taken up again where the connection broke, with what was not yet kept", async () => {
+    const { talk, sockets, told, waits, say, state } = session();
+
+    await Promise.all([talk.join(seating), talk.join(seating)]);
+    await talk.join(seating);
+    expect(sockets.length).toBe(1);
+
+    sockets[0]!.onopen!();
+    told(sat);
+    told({ type: "ready", betweenLinesMs: 800 });
+    say(new Int16Array([1, 2]));
+    say(new Int16Array([3, 4]));
+    // The first two samples stand in a kept part.
+    told({ type: "quiet", to: 2 });
+    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: true }], speaking: [1] });
+    told({ type: "line-sound", seat: 2, messageId: 9, on: true });
+    expect([...state().speaking]).toEqual([1, 2]);
+
+    sockets[0]!.onclose!({ code: 1011 });
+    expect(state()).toMatchObject({ stage: "reconnecting", seat: 1, speaking: new Set() });
+
+    waits.at(-1)!();
+    sockets[1]!.onopen!();
+    told(sat);
+    told({ type: "ready", betweenLinesMs: 800 });
+
+    expect(sockets[1]!.url).toEqual({ since: 1_000, at: 2 });
+    expect([...new Int16Array(sockets[1]!.sent[0] as ArrayBuffer)]).toEqual([3, 4]);
+    expect(state()).toMatchObject({ stage: "on", seat: 1 });
+    expect(state().talk!.seats.map((one) => one.seat)).toEqual([1, 2]);
+  });
+
+  test("is not asked for again once another screen took it, and is given up on leaving", async () => {
+    const { talk, sockets, told, waits, failures, left, state } = session();
+
+    await talk.join(seating);
+    told(sat);
+    sockets[0]!.onclose!({ code: SEAT_REPLACED });
+
+    expect(waits.length).toBe(0);
+    expect(failures).toEqual(["lost"]);
+    expect(state().stage).toBe("off");
+
+    await talk.join(seating);
+    told(sat);
+    talk.leave();
+
+    expect(left).toEqual([1]);
+    expect(sockets[1]!.closed).toBe(true);
+    expect(state().stage).toBe("off");
+  });
+});

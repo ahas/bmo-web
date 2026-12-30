@@ -64,7 +64,7 @@ function tapOf(context: AudioContext): TalkTaps["mic"] {
   return { analyser, context };
 }
 
-export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string): Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker }> {
+export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string, options: { echoCancelled?: boolean } = {}): Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker; output: (rate: number) => SoundOutput }> {
   const turn = turns.take();
   const contexts: AudioContext[] = [];
   const watching = new AbortController();
@@ -145,7 +145,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     // Android fixes which volume keys a context follows as it is made, so there it waits for the microphone's call mode.
     const early = onAndroid() ? null : contextOf();
 
-    const asked = navigator.mediaDevices.getUserMedia(microphoneAsked(chosen.input, !chosen.speaker));
+    const asked = navigator.mediaDevices.getUserMedia(microphoneAsked(chosen.input, options.echoCancelled ?? !chosen.speaker));
     wake(context);
     if (early !== null) wake(early);
     stream = await asked;
@@ -264,7 +264,8 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       speaker: spoken,
       waiting,
       follower,
-      taps
+      taps,
+      output: (rate) => soundOutput(sounding, rate, out)
     };
   } catch (error) {
     // An open a newer one replaced is no failure of the microphone.

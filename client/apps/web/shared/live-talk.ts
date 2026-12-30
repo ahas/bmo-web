@@ -183,6 +183,9 @@ export interface LivePlace {
   at: number;
 }
 
+/** The close of a seat's socket whose seat another socket took over; no new one is opened for it. */
+export const SEAT_REPLACED = 4001;
+
 /** A seat of a talk of several: a person's, a guest's or a supervisor's. `supervisor` stands in a guest's view alone,
  * where `agentName` does not; `out`, `agentName` and `server` in a member's alone. */
 export interface GroupSeat {

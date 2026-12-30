@@ -410,6 +410,9 @@ export type OutputLanguageField = (typeof OUTPUT_LANGUAGE_FIELDS)[number];
 // voice messages and briefings are each held to, null for none, with the languages offered for each; and the
 // registrations offered.
 export type LiveAnswer = "separate" | "working";
+/** How far a supervisor joins into a talk of several: only when asked, in pauses too, or as it likes. */
+export const LIVE_FORWARDNESS = ["asked", "pauses", "free"] as const;
+export type LiveForwardness = (typeof LIVE_FORWARDNESS)[number];
 
 export interface LiveRoad {
   provider: string;
@@ -436,6 +439,7 @@ export interface SupervisorSettingsView {
   livePatienceMs: number | null;
   liveWaits: Record<"liveSilenceMs" | "livePatienceMs", { min: number; max: number; default: number }> | null;
   liveReview: boolean;
+  liveForwardness: LiveForwardness;
   messageLanguage: string | null;
   voiceLanguage: string | null;
   briefingLanguage: string | null;

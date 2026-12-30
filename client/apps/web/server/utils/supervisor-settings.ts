@@ -1,3 +1,4 @@
+import { LIVE_FORWARDNESS } from "#shared/axes";
 import type { LiveRoad, SupervisorSettingsView } from "#shared/axes";
 import type { H3Event } from "h3";
 
@@ -50,6 +51,7 @@ export function supervisorSettingsOf(answer: unknown): SupervisorSettingsView {
     livePatienceMs: whole(settings.livePatienceMs),
     liveWaits: (item.liveWaits ?? null) as SupervisorSettingsView["liveWaits"],
     liveReview: settings.liveReview === true,
+    liveForwardness: LIVE_FORWARDNESS.find((one) => one === settings.liveForwardness) ?? "asked",
     messageLanguage: text(settings.messageLanguage),
     voiceLanguage: text(settings.voiceLanguage),
     briefingLanguage: text(settings.briefingLanguage),

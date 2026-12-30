@@ -1,4 +1,4 @@
-import { joinedBeats, NOTHING_BEATEN } from "#shared/live-talk";
+import { joinedBeats, NOTHING_BEATEN, SEAT_REPLACED } from "#shared/live-talk";
 
 import type { LiveBeaten, LiveSocketEvent, LiveSocketWord } from "#shared/live-talk";
 
@@ -17,6 +17,7 @@ export interface TalkSocket {
 /** A browser's socket to `url`, as a talk holds it. */
 export function talkSocket(url: string): TalkSocket {
   const socket = new WebSocket(url);
+  socket.binaryType = "arraybuffer";
   const held: TalkSocket = { send: (data) => socket.send(data), close: () => socket.close(), onopen: null, onmessage: null, onclose: null };
 
   socket.onopen = () => held.onopen?.();
@@ -32,6 +33,8 @@ export interface LinkDeps {
   after: (ms: number, run: () => void) => () => void;
   now: () => number;
   event: (event: LiveSocketEvent) => void;
+  // A binary frame of the socket's, where the talk is sent sound over it.
+  heard?: (data: ArrayBuffer) => void;
   // The talk cannot be carried on; `code` where the console's server said why.
   lost: (code: string | undefined) => void;
   // A socket broke; the one opened in its place hears from the start.
@@ -206,6 +209,7 @@ export class LiveLink {
     };
     socket.onmessage = (message) => {
       if (this.socket !== socket) return;
+      if (message.data instanceof ArrayBuffer) return this.deps.heard?.(message.data);
 
       const event = JSON.parse(String(message.data)) as LiveSocketEvent;
 
@@ -241,7 +245,7 @@ export class LiveLink {
 
       const wait = FIRST_RETRIES_MS[this.tries] ?? RETRY_MS;
 
-      if (code === REFUSED || this.refusal === "unavailable" || this.deps.now() - this.brokeAt + wait > LIVE_AWAY_MS) {
+      if (code === REFUSED || code === SEAT_REPLACED || this.refusal === "unavailable" || this.deps.now() - this.brokeAt + wait > LIVE_AWAY_MS) {
         this.closed = true;
         this.beating();
         this.deps.lost(this.refusal);

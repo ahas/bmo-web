@@ -1,0 +1,65 @@
+import { describe, expect, test } from "bun:test";
+
+import { GATHER_SECONDS, groupMixer } from "../../../apps/web/app/domain/group-talk-sound";
+
+// The other seats' sound of a talk of several (docs/web.md, 「The talk of several」).
+
+const RATE = 16_000;
+
+// A tenth of a second of the seat's, every sample the frame's number.
+function frame(seat: number, number: number): ArrayBuffer {
+  const data = new ArrayBuffer(12 + 3_200);
+  const head = new DataView(data);
+
+  head.setUint32(0, seat, true);
+  head.setUint32(4, number, true);
+  head.setUint32(8, RATE, true);
+  new Int16Array(data, 12).fill(number);
+
+  return data;
+}
+
+function output() {
+  const played: { number: number; at: number; stopped: boolean }[] = [];
+  const clock = { now: 0 };
+  const mixer = groupMixer((rate) => ({
+    now: () => clock.now,
+    piece: (samples) => {
+      const piece = { number: Math.round(samples[0]! * 0x8000), at: -1, stopped: false };
+
+      return {
+        duration: samples.length / rate,
+        start: (at) => void played.push(Object.assign(piece, { at })),
+        stop: () => void (piece.stopped = true)
+      };
+    }
+  }));
+
+  return { mixer, played, clock };
+}
+
+describe("a talk's mixer", () => {
+  test("plays a seat in its order though a frame comes late, twice or never", () => {
+    const { mixer, played } = output();
+
+    for (const number of [1, 2, 4, 3, 4, 5]) mixer.frame(frame(1, number));
+
+    expect(played.map((one) => one.number)).toEqual([1, 2, 4, 5]);
+    expect(played.map((one) => one.at)).toEqual([0, 1, 2, 3].map((after) => expect.closeTo(GATHER_SECONDS + after / 10)));
+  });
+
+  test("goes on with the other seats where one stops, and counts a seat anew that started over", () => {
+    const { mixer, played, clock } = output();
+
+    mixer.frame(frame(1, 500));
+    mixer.frame(frame(2, 1));
+    // Seat 1 sends no more; seat 2 goes on a while later.
+    clock.now = 1;
+    mixer.frame(frame(2, 2));
+    mixer.drop(1);
+    mixer.frame(frame(1, 0));
+
+    expect(played.map((one) => [one.number, one.stopped])).toEqual([[500, true], [1, false], [2, false], [0, false]]);
+    expect(played[2]!.at).toBeCloseTo(1 + GATHER_SECONDS);
+  });
+});

@@ -328,7 +328,7 @@
             <TodoInstruction v-else :item="openedItem" show="goal" />
 
             <section v-if="!itemTextsReady || standsAsked" class="flex min-w-0 flex-col gap-3" :aria-label="$t('todo.title.asked')">
-              <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.title.asked") }}</h3>
+              <h3 v-if="!itemTextsReady || hasAsked(openedItem)" class="text-base font-semibold text-highlighted">{{ $t("todo.title.asked") }}</h3>
 
               <div v-if="!itemTextsReady && itemFailed" class="flex flex-wrap items-center justify-between gap-2">
                 <p class="text-sm text-error">{{ $t("todo.error.item_read_failed", { id: openedItem.id }) }}</p>

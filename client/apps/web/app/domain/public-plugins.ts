@@ -1,4 +1,4 @@
-import { localized, itemIcon, pictureAt } from "~/domain/app-catalogue";
+import { localized, pictureAt } from "~/domain/app-catalogue";
 
 import { DRAFT_MOST } from "#shared/guide";
 
@@ -78,11 +78,14 @@ export function installedCopy(apps: readonly CatalogueApp[], repository: string)
   return apps.find((app) => app.installed !== null && app.origin !== null && repositoryKey(app.origin.repository) === repositoryKey(repository));
 }
 
-// A plugin's own picture: its SVG icon inline, else its PNG or JPEG's address.
+// A plugin's listed icon, which is the picture the agency serves for its personas: an SVG inline, a PNG or JPEG by
+// its address.
 function iconAddress(app: CatalogueApp): string | null {
-  const { svg, picture } = itemIcon(app, pictureAt(app.id));
+  const icon = app.listing.icon;
 
-  return svg === null ? (picture?.address ?? null) : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  if (icon?.svg) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(icon.svg)}`;
+
+  return icon?.picture ? pictureAt(app.id)(icon.picture.sha256) : null;
 }
 
 /** The personas of the version installed, which may be older than the newest. */

@@ -24,6 +24,7 @@ const part = (kind: CataloguePart["kind"], name: string, piece: string | null): 
 const app = (installed: string | null): CatalogueApp =>
   ({
     language: null,
+    listing: { icon: null },
     origin: { repository: "https://github.com/Owner/Voices" },
     installed: installed === null ? null : { version: installed, how: "self" },
     parts: [part("persona", "newest", "new-1")],

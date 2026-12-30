@@ -4841,6 +4841,15 @@ console by these roads.
 - **In the browser** `group-talk-room` holds one seat: who sits, who is muted and who is speaking, as the receiver
   tells them, and the socket, opened again for the same seat where it breaks. `group-talk-sound` gathers each other
   seat's frames a little and plays them in order on one output, with echo cancellation on.
+- **The room screen** opens or joins the talk from the live talk's button where the room's talk is one of several,
+  inviting as it opens one where the room has other people; an open talk shows a row to join it by, and its
+  invitation carries the same press. A talk of one is unchanged.
+- **The screen** has three looks, switched during the talk: large tiles, a people row over a supervisor row, and a
+  photo row above the room. One set of seat parts serves all three; only the arrangement differs. The look chosen
+  is kept in the browser under the account. The reader's own supervisor's seat opens its menu: mute, take out or
+  put back, participation level.
+- **The link page,** `/talk/{token}`, stands with no sign-in; `/talk/move?code=`, signed in, joins by the code
+  another server's link gave.
 
 ### Room screen
 

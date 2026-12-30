@@ -491,6 +491,9 @@ question:
     window: Job からの質問
 room:
   status:
+    talk_joining: "参加中"
+    talk_reconnecting: "再接続中"
+    talk_no_lines: "この画面にはルームのメッセージは表示されません。"
     resending: 再送信中
     live_listening: "聞き取り中"
     live_uneven: "接続が不安定"
@@ -544,6 +547,8 @@ room:
     quote_choose_words: 引用する部分を選んでください。
     invite_code: "招待コードを作成中"
   error:
+    talk_invite: "招待を送れませんでした。"
+    talk_server_address: "サーバーのアドレスが正しくありません。"
     restore_failed: "復元できませんでした。"
     resend_failed: 再送信できませんでした。
     carry_unsure: 送信されたか確認できませんでした。すでに送信されている可能性があるため、先にメッセンジャーで確認してください。
@@ -726,6 +731,17 @@ room:
     invite_code_issue: "招待コードを作成できませんでした。"
     invite_code_copy: "招待コードをコピーできませんでした。"
   action:
+    talk_join: "参加"
+    talk_invite: "リアルタイム会話に招待"
+    talk_mute: "ミュート"
+    talk_unmute: "ミュート解除"
+    talk_remove: "会話から外す"
+    talk_return: "戻す"
+    talk_leave: "退出"
+    talk_link_copy: "参加リンクをコピー"
+    talk_link_close: "リンクを取り消す"
+    talk_server: "自分のサーバーから参加"
+    talk_move: "移動"
     live_talk: "リアルタイム会話"
     live_stop: "リアルタイム会話をオフ"
     live_speaker: "スピーカーモード"
@@ -789,6 +805,25 @@ room:
     new_chat_join: "招待コードで参加"
     room_join: "参加"
   label:
+    talk_count: "{n}人"
+    talk_look: "画面レイアウト"
+    talk_look_tiles: "大きなタイル"
+    talk_look_rows: "人の列とスーパーバイザーの列"
+    talk_look_strip: "ルーム上の写真列"
+    talk_muted: "ミュート中"
+    talk_me: "自分"
+    talk_far: "別のサーバー"
+    talk_by_link: "リンクで参加"
+    talk_own_supervisor: "自分のスーパーバイザー"
+    talk_owners_supervisor: "{name}のスーパーバイザー"
+    talk_supervisor: "スーパーバイザー"
+    talk_removed: "会話から外しました"
+    talk_absent_off: "{name}: リアルタイム会話がオフ"
+    talk_absent_voiceless: "{name}: このルームでは声がありません"
+    talk_standing: "リアルタイム会話中"
+    talk_invite_said: "{name}さんがリアルタイム会話に招待しました。"
+    talk_name: "名前"
+    talk_server_address: "自分のサーバーのアドレス"
     live_quiet: "無音 {seconds}秒"
     live_hearing: "文字起こし {seconds}秒"
     live_kept: "保存 {seconds}秒"
@@ -1018,6 +1053,11 @@ room:
     shared_room: "共有ルーム"
     road_federation: "共有ルーム"
   message:
+    talk_invited: "招待を送りました。"
+    talk_link_copied: "参加リンクをコピーしました。"
+    talk_link_closed: "リンクを取り消しました。"
+    talk_link_gone: "このリンクは閉じられています。"
+    talk_left: "会話から退出しました。"
     # The sentence a live talk's agent says of a turn handed on.
     leave_ask: このルームから退出しますか？
     leave_note: ルーム一覧から消え、再びメンバーに追加されるまでこのルームは見られません。会話の記録はそのまま残ります。
@@ -1079,6 +1119,7 @@ room:
     room_join: "招待コードで参加"
     invite_code: "招待コード"
   aria:
+    talk_seat_menu: "{name}のメニュー"
     avatar_enlarge: "{name}のプロフィール写真を拡大表示"
     background_open: "進行中の{n}件を表示"
     forward_to: "転送先のルーム: {name}"

@@ -491,6 +491,9 @@ question:
     window: Job questions
 room:
   status:
+    talk_joining: "Joining"
+    talk_reconnecting: "Reconnecting"
+    talk_no_lines: "The room's messages are not shown on this screen."
     resending: Sending again
     live_listening: "Listening"
     live_uneven: "Unstable connection"
@@ -544,6 +547,8 @@ room:
     quote_choose_words: Select the part to quote.
     invite_code: "Creating an invite code"
   error:
+    talk_invite: "The invitation was not sent."
+    talk_server_address: "That server address is not valid."
     restore_failed: "Couldn't restore it."
     resend_failed: Could not send it again.
     carry_unsure: Could not tell whether it was sent. It may already have gone, so check in the messenger first.
@@ -726,6 +731,17 @@ room:
     invite_code_issue: "Couldn't create an invite code."
     invite_code_copy: "Couldn't copy the invite code."
   action:
+    talk_join: "Join"
+    talk_invite: "Invite to live talk"
+    talk_mute: "Mute"
+    talk_unmute: "Unmute"
+    talk_remove: "Remove from the talk"
+    talk_return: "Add back"
+    talk_leave: "Leave"
+    talk_link_copy: "Copy participation link"
+    talk_link_close: "Cancel the link"
+    talk_server: "Join from my server"
+    talk_move: "Go"
     live_talk: "Live talk"
     live_stop: "Turn off live talk"
     live_speaker: "Speaker mode"
@@ -789,6 +805,25 @@ room:
     new_chat_join: "Join with an invite code"
     room_join: "Join"
   label:
+    talk_count: "{n} in the talk"
+    talk_look: "Layout"
+    talk_look_tiles: "Large tiles"
+    talk_look_rows: "People and supervisor rows"
+    talk_look_strip: "Photos above the room"
+    talk_muted: "Muted"
+    talk_me: "You"
+    talk_far: "Another server"
+    talk_by_link: "Joined by link"
+    talk_own_supervisor: "My supervisor"
+    talk_owners_supervisor: "{name}'s supervisor"
+    talk_supervisor: "Supervisor"
+    talk_removed: "Removed from the talk"
+    talk_absent_off: "{name}: live talk is off"
+    talk_absent_voiceless: "{name}: no voice in this room"
+    talk_standing: "A live talk is on"
+    talk_invite_said: "{name} invites you to the live talk."
+    talk_name: "Name"
+    talk_server_address: "My server's address"
     live_quiet: "Silence {seconds}s"
     live_hearing: "Transcribe {seconds}s"
     live_kept: "Save {seconds}s"
@@ -1018,6 +1053,11 @@ room:
     shared_room: "Shared room"
     road_federation: "Shared room"
   message:
+    talk_invited: "Invitation sent."
+    talk_link_copied: "Participation link copied."
+    talk_link_closed: "The link is cancelled."
+    talk_link_gone: "This link is closed."
+    talk_left: "You left the talk."
     # The sentence a live talk's agent says of a turn handed on.
     leave_ask: Leave this room?
     leave_note: "It leaves your room list, and you cannot see it again until someone adds you back. The room's record stays."
@@ -1079,6 +1119,7 @@ room:
     room_join: "Join with an invite code"
     invite_code: "Invite code"
   aria:
+    talk_seat_menu: "{name} menu"
     avatar_enlarge: "Enlarge {name}'s profile photo"
     background_open: "View {n} in progress"
     forward_to: "Forward to room: {name}"

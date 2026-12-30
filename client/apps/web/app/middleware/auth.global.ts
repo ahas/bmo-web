@@ -58,6 +58,10 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
   // An invitation's link is opened by a person who has no account yet.
   if (to.path.startsWith("/join/")) return;
 
+  // A talk's participation link is opened by anyone holding it; the page it leads on to, on a person's own server,
+  // is signed in.
+  if (to.path.startsWith("/talk/") && to.path !== "/talk/move") return;
+
   // The pages of a forgotten password and of an email's link stand with no sign-in (docs/web.md, 「Pages with no
   // sign-in」).
   if (NO_SIGN_IN_PAGES.includes(to.path)) return;

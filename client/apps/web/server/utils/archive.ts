@@ -15,7 +15,7 @@ import { pictureShape } from "./picture-sizes";
 import { exactAnswer, exactHoldingMessages, exactMessage, exactMessages, receiver, receiverCall, receiverRooms } from "./receiver";
 import { exactIdsJson } from "./exact-json";
 
-import type { ArchivedMessage, ExactMessageId, ForwardedFrom, HeardSound, Judgement, JudgementMark, MessageAttachment, MessagePage, MessagePlace, MessageReaction, NotCarried, Quote, RoomHolding, RoomHoldingPage, RoomSummary, Situation } from "#shared/types";
+import type { ArchivedMessage, ExactMessageId, ForwardedFrom, HeardSound, Judgement, JudgementMark, MessageAttachment, MessagePage, MessagePlace, MessageReaction, NotCarried, Quote, RoomHolding, RoomHoldingPage, RoomSummary, Situation, TalkInvite } from "#shared/types";
 import type { Marked } from "#shared/text-marks";
 import type { KeptLine } from "./account-service";
 import type { MessageMedia } from "./message-media";
@@ -50,6 +50,17 @@ const THINKING = "thinking";
 const STICKER = "sticker";
 const FIXED_LINE = "fixed-line";
 // A line said aloud in a live talk, one handed on to the supervisor among them.
+// An invitation to the room's talk of several, whose line names the talk and who invites.
+const LIVE_INVITE = "live-invite";
+
+const inviteOf = (message: Pick<ReceivedMessage, "kind" | "line">): TalkInvite | undefined => {
+  if (message.kind !== LIVE_INVITE) return undefined;
+
+  const { talkId, server } = message.line?.fields ?? {};
+
+  return typeof talkId === "number" ? { talkId, ...(typeof server === "string" ? { server } : {}) } : undefined;
+};
+
 const LIVE_KINDS: readonly string[] = ["live", "live-handed"];
 
 interface ReceivedMessage {
@@ -468,6 +479,9 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
   // line stands as a system line too」). A row kept as the service's marked line stands without its mark.
   const lines = new Map<string, Promise<string | null>>();
   const wordsOf = async (message: ReceivedMessage): Promise<string> => {
+    const name = message.line?.fields["name"];
+
+    if (message.kind === LIVE_INVITE && typeof name === "string") return wording("room.label.talk_invite_said", { name });
     if (message.kind !== FIXED_LINE) return noticeWords(message.text) ?? message.text;
     if (message.line === null) return message.text;
 
@@ -544,6 +558,7 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
         ...(agent && message.kind === THINKING ? { thinking: true } : {}),
         ...(message.kind === STICKER ? { sticker: true } : {}),
         ...(LIVE_KINDS.includes(message.kind ?? "") ? { live: true } : {}),
+        ...(inviteOf(message) === undefined ? {} : { invite: inviteOf(message) }),
         ...(files.stickerEmoji === null ? {} : { stickerEmoji: files.stickerEmoji }),
         attachments: files.attachments,
         expressions: files.expressions,

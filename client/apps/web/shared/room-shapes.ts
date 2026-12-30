@@ -132,6 +132,11 @@ export interface MessageExpression {
 // with and placed on the same base as the expressions, so its offset runs from the head of the words the row
 // stands. Kinds overlap and nest as the chat sent them; only the address of a text link and the language of a
 // pre ride on the kind.
+export interface TalkInvite {
+  talkId: number;
+  server?: string;
+}
+
 export type MessageFormatKind = "bold" | "italic" | "underline" | "strikethrough" | "spoiler" | "code" | "pre" | "link" | "quote" | "expandable_quote";
 
 export interface MessageFormat {
@@ -258,6 +263,8 @@ export interface ArchivedMessage {
   literal?: boolean;
   // Whether the message was said aloud in a live talk.
   live?: boolean;
+  // The talk of several the message invites to; `server` names another server's invitation.
+  invite?: TalkInvite;
   imagePath: string | null;
   // The place the message shares, which its row stands as a card in place of its words; absent where it shares none.
   place?: MessagePlace;

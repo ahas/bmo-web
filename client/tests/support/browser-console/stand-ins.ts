@@ -5,6 +5,7 @@ import { readFileSync, rmSync } from "node:fs";
 
 import { removalAnswer } from "../removal-units";
 import { LINK_PICTURE, LINK_PREVIEWS } from "./rooms";
+import { talkSockets } from "./talk";
 import { notFound, state, TOKEN } from "./state";
 import { UNITS } from "./units";
 
@@ -21,10 +22,13 @@ function serve({ stateFile, toolSocket, ports }: StandIns): void {
       port: ports[unit]!,
       hostname: "127.0.0.1",
       idleTimeout: 0,
-      fetch: async (request) => {
+      websocket: talkSockets,
+      fetch: async (request, server) => {
         Object.assign(state, JSON.parse(readFileSync(stateFile, "utf8")));
 
         const path = new URL(request.url).pathname;
+
+        if (request.headers.get("upgrade") !== null && server.upgrade(request, { data: { seat: unit === "RECEIVER", heard: false } })) return undefined;
         const answered = removalAnswer(unit, path, request) ?? (await answer(path, request));
 
         // A route the agency does not serve is named on the harness's own output, so a run shows every call the

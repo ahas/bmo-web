@@ -70,5 +70,7 @@ export const UNITS: Record<string, UnitAnswer> = {
       { title: harnessNamedTitle("administrator"), member_title: harnessNamedTitle("member") }
     ),
   TELEGRAM: () => null,
+  // The speech service a talk of several hears its seats by; its sockets alone are answered.
+  VOICE: () => null,
   CACHE_WARMER: (path) => path === "/round" ? Response.json({ stopped: false }) : null
 };

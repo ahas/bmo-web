@@ -54,6 +54,7 @@
 </template>
 
 <script setup lang="ts">
+import { FORWARDNESS_WORDS } from "~/domain/group-talk-view";
 import { failureText } from "bmo-ui/app/domain/errors";
 
 import { emptyRoad, markedDefault, SUPERVISOR_LINE } from "~/domain/axes";
@@ -96,12 +97,6 @@ const WAITS = [
   { field: "liveSilenceMs", label: "agents.label.live_silence", line: "agents.message.live_silence_hint" },
   { field: "livePatienceMs", label: "agents.label.live_patience", line: "agents.message.live_patience_hint" }
 ] as const;
-
-const FORWARDNESS_WORDS: Record<LiveForwardness, string> = {
-  asked: "agents.label.live_forwardness_asked",
-  pauses: "agents.label.live_forwardness_pauses",
-  free: "agents.label.live_forwardness_free"
-};
 
 const FIELDS = ["liveOn", "liveAnswer", "liveRoad", "liveExchange", "liveHearing", "liveVoice", "liveSilenceMs", "livePatienceMs", "liveReview", "liveForwardness"] as const;
 

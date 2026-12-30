@@ -491,6 +491,9 @@ question:
     window: Job 提问
 room:
   status:
+    talk_joining: "正在参与"
+    talk_reconnecting: "正在重新连接"
+    talk_no_lines: "此页面不显示聊天室消息。"
     resending: 正在重新发送
     live_listening: "正在听"
     live_uneven: "连接不稳定"
@@ -544,6 +547,8 @@ room:
     quote_choose_words: 请选择要引用的部分。
     invite_code: "正在生成邀请码"
   error:
+    talk_invite: "邀请未发送。"
+    talk_server_address: "服务器地址无效。"
     restore_failed: "未能恢复。"
     resend_failed: 无法重新发送。
     carry_unsure: 无法确认是否已发送。消息可能已经发出，请先在通讯软件中确认。
@@ -726,6 +731,17 @@ room:
     invite_code_issue: "无法生成邀请码。"
     invite_code_copy: "无法复制邀请码。"
   action:
+    talk_join: "参与"
+    talk_invite: "邀请实时对话"
+    talk_mute: "静音"
+    talk_unmute: "取消静音"
+    talk_remove: "移出对话"
+    talk_return: "重新加入"
+    talk_leave: "退出"
+    talk_link_copy: "复制参与链接"
+    talk_link_close: "取消链接"
+    talk_server: "从我的服务器参与"
+    talk_move: "前往"
     live_talk: "实时对话"
     live_stop: "关闭实时对话"
     live_speaker: "扬声器模式"
@@ -789,6 +805,25 @@ room:
     new_chat_join: "使用邀请码加入"
     room_join: "加入"
   label:
+    talk_count: "{n}人"
+    talk_look: "界面布局"
+    talk_look_tiles: "大方块"
+    talk_look_rows: "成员行和主管行"
+    talk_look_strip: "聊天室上方的头像行"
+    talk_muted: "已静音"
+    talk_me: "我"
+    talk_far: "其他服务器"
+    talk_by_link: "通过链接参与"
+    talk_own_supervisor: "我的主管"
+    talk_owners_supervisor: "{name}的主管"
+    talk_supervisor: "主管"
+    talk_removed: "已移出对话"
+    talk_absent_off: "{name}：实时对话已关闭"
+    talk_absent_voiceless: "{name}：在此聊天室没有声音"
+    talk_standing: "实时对话进行中"
+    talk_invite_said: "{name}邀请你参与实时对话。"
+    talk_name: "名称"
+    talk_server_address: "我的服务器地址"
     live_quiet: "静音 {seconds}秒"
     live_hearing: "转写 {seconds}秒"
     live_kept: "保存 {seconds}秒"
@@ -1018,6 +1053,11 @@ room:
     shared_room: "共享房间"
     road_federation: "共享房间"
   message:
+    talk_invited: "邀请已发送。"
+    talk_link_copied: "参与链接已复制。"
+    talk_link_closed: "链接已取消。"
+    talk_link_gone: "此链接已关闭。"
+    talk_left: "你已退出对话。"
     # The sentence a live talk's agent says of a turn handed on.
     leave_ask: 要退出此房间吗？
     leave_note: 它会从房间列表中消失，在再次被添加为成员之前无法查看此房间。聊天记录会保留。
@@ -1079,6 +1119,7 @@ room:
     room_join: "使用邀请码加入"
     invite_code: "邀请码"
   aria:
+    talk_seat_menu: "{name}菜单"
     avatar_enlarge: "放大查看{name}的头像"
     background_open: "查看进行中的{n}项"
     forward_to: "转发到房间：{name}"

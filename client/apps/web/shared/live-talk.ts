@@ -187,13 +187,18 @@ export interface LivePlace {
 export const SEAT_REPLACED = 4001;
 
 /** A seat of a talk of several: a person's, a guest's or a supervisor's. `supervisor` stands in a guest's view alone,
- * where `agentName` does not; `out`, `agentName` and `server` in a member's alone. */
+ * where `agentName` does not; the rest in a member's alone. */
 export interface GroupSeat {
   seat: number;
   name: string;
   muted: boolean;
   mine: boolean;
   agentName?: string | null;
+  // A person's own account, and the name of the person a supervisor belongs to; in a member's view alone.
+  account?: number | null;
+  owner?: string | null;
+  // One come by a talk link; in a member's view alone.
+  guest?: boolean;
   supervisor?: boolean;
   out?: boolean;
   server?: string;

@@ -409,6 +409,13 @@ export const linkedTalk = (token: string, name: string) => async (): Promise<Sea
   return { ...seatOf(sat), ...(sat.as === "member" && { road: memberRoad(sat.chatId) }) };
 };
 
+/** Another server's talk joined by the code its link gave, over the room this server holds it in. */
+export const movedTalk = (code: string) => async (): Promise<Seating> => {
+  const sat = await $fetch<{ chatId: number; seat: number; groupTalk: GroupTalk }>(appUrl("/api/rooms/live-join"), { method: "POST", body: { code } });
+
+  return { ...seatOf(sat), road: memberRoad(sat.chatId) };
+};
+
 /** The road of a signed-in person of the room. */
 export function memberRoad(chatId: number): SeatRoad {
   const talks = `/api/rooms/${chatId}/group-talks`;

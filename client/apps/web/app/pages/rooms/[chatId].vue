@@ -156,6 +156,31 @@
               />
             </template>
           </ConsoleTitleBar>
+
+          <!-- A talk of several stands here in its third look, over the conversation; its large looks are a window. -->
+          <RoomGroupStage
+            v-if="talkOn"
+            v-model:open="talkFull"
+            :look="talkLook"
+            :title="title"
+            :state="talkState"
+            :avatars="avatars"
+            :faces="talkFaces"
+            :lines="liveLines"
+            :invitable="true"
+            :link="talkLink?.url ?? null"
+            @look="chooseLook"
+            @leave="leaveTalk"
+            @change="changeSeat"
+            @invite="inviteToTalk"
+            @copy-link="copyTalkLink"
+            @close-link="closeTalkLink"
+          />
+          <div v-else-if="talkStands !== null" class="flex min-w-0 items-center gap-2 border-t border-default px-4 py-1" data-talk-open>
+            <UIcon name="i-material-symbols-graphic-eq" class="size-5 shrink-0 text-primary" aria-hidden="true" />
+            <span class="min-w-0 flex-1 truncate text-sm">{{ $t("room.label.talk_standing") }}</span>
+            <UButton size="sm" :label="$t('room.action.talk_join')" :disabled="leaving" @click="enterTalk" />
+          </div>
         </div>
 
         <!-- While messages are being picked the bar grows downward and the choosing row unfolds in
@@ -325,8 +350,10 @@
                   :governs="governs"
                   :writable="writable"
                   :chip="voiceRow === item.key ? voiceState : null"
-                  :talking="liveOn"
+                  :talking="liveOn || talkOn"
                   :speaks="sessionActs?.live === true"
+                  :open-talk="talkOn ? undefined : talkStands"
+                  @join="acceptTalk"
                   :playing="soundsIn(item).length === 0 ? null : sounding"
                   :flashed-sound="soundsIn(item).length === 0 ? null : flashKey"
                   :restoring="soundsIn(item).length === 0 ? undefined : restoring"
@@ -466,13 +493,21 @@
             @typing="typingTeller.typed"
           >
             <template #tools>
-              <RoomLiveTalk v-if="sessionActs?.live" :on="liveState !== 'off'" :opening="liveOpening" :disabled="leaving" @toggle="toggleLive" />
+              <RoomLiveTalk
+                v-if="sessionActs?.live || talkSeveral"
+                :on="talkOn || liveState !== 'off'"
+                :opening="liveOpening || talkState.stage === 'joining'"
+                :disabled="leaving"
+                :label="talkSeveral && talkOthers ? $t('room.action.talk_invite') : undefined"
+                @toggle="talkSeveral ? pressTalk() : toggleLive()"
+              />
             </template>
 
             <!-- What the next message answers or quotes: the whole message a reply answers and the passages chosen
                  from any, one chip each, until they are sent or dropped. -->
-            <template v-if="replyTarget !== null || passageQuotes.length > 0 || (liveOn && !liveFull)" #lead>
+            <template v-if="replyTarget !== null || passageQuotes.length > 0 || (liveOn && !liveFull) || (talkOn && !talkFull)" #lead>
               <RoomLiveStatus v-if="liveOn && !liveFull" :state="liveState" :uneven="liveUneven" :captions="liveCaptions" @enlarge="liveFull = true" @stop="stopTalk" />
+              <RoomLiveStatus v-if="talkOn && !talkFull" :state="talkState.stage === 'joining' ? 'off' : 'listening'" :uneven="talkState.uneven || talkState.stage === 'reconnecting'" :captions="talkCaptions" @enlarge="talkFull = true" @stop="leaveTalk" />
               <RoomQuoteChips v-if="replyTarget !== null || passageQuotes.length > 0" v-model:quotes="passageQuotes" :reply="replyTarget" @jump="jumpTo" @cancel-reply="cancelReply" />
             </template>
           </ChatComposer>
@@ -525,6 +560,7 @@ import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access
 import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { lineName, soundName, spokenName } from "~/domain/live-stage";
 import { useLiveTalk } from "~/domain/live-talk-room";
+import { useRoomGroupTalk } from "~/domain/room-group-talk";
 import { voiceFailureText } from "~/domain/live-talk";
 import { useVoiceChipPlayer } from "~/domain/voice-chip-player";
 import { useWordFill, useWordTimes } from "~/domain/word-highlight";
@@ -998,8 +1034,31 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
   ...(removable.value ? [[{ label: t("room.action.remove_registration"), icon: "i-material-symbols-delete-outline", color: "error" as const, onSelect: () => { removalOpen.value = true; } }]] : [])
 ]);
 // The supervisors answering the room whose session the reader may hand over or reset, read as the screen opens.
-const { data: sessionActs } = useFetch<RoomSessionActs>(`/api/rooms/${chatId}/session-agents`, { key: `session-agents:${chatId}`, lazy: true, server: false, default: () => ({ ownRoom: false, agents: [], live: false }) });
+const { data: sessionActs, refresh: refreshActs } = useFetch<RoomSessionActs>(`/api/rooms/${chatId}/session-agents`, { key: `session-agents:${chatId}`, lazy: true, server: false, default: () => ({ ownRoom: false, agents: [], live: false }) });
 const sessionAsk = ref<AgentSessionAsk | null>(null);
+const {
+  state: talkState,
+  on: talkOn,
+  full: talkFull,
+  look: talkLook,
+  choose: chooseLook,
+  link: talkLink,
+  faces: talkFaces,
+  several: talkSeveral,
+  others: talkOthers,
+  talkId: talkStands,
+  press: pressTalk,
+  invite: inviteToTalk,
+  enter: enterTalk,
+  accept: acceptTalk,
+  leave: leaveTalk,
+  change: changeSeat,
+  copyLink: copyTalkLink,
+  closeLink: closeTalkLink
+} = useRoomGroupTalk({ chatId, t, acts: () => sessionActs.value, refresh: () => refreshActs() });
+// An invitation says a talk opened, and an open one is asked after until it ends.
+watch(() => roomFeed.messages.value.findLast((message) => message.invite !== undefined)?.messageId, () => void refreshActs());
+useLiveRefresh(() => { if (talkStands.value !== null) void refreshActs(); }, { on: [], everyMs: 15_000 });
 const sessionOpen = ref(false);
 const clearRecord = useRoomClear();
 const sessionItems = computed(() =>
@@ -1437,6 +1496,14 @@ watch(liveOn, (on) => {
   liveSince.value = items.value.findLast((item) => item.messageId !== null)?.key ?? null;
 });
 
+// The same for a talk of several, whose words are the room's own lines.
+watch(talkOn, (stands) => {
+  if (!stands) return;
+
+  stopVoice();
+  liveSince.value = items.value.findLast((item) => item.messageId !== null)?.key ?? null;
+});
+
 const voiceNumbered = (number: number | undefined) => (number === undefined ? undefined : liveVoices.value.voices.get(number));
 
 // The message the person's last words are kept as, once the room holds it.
@@ -1448,7 +1515,7 @@ const keptSaying = computed(() => {
 const livePerson = computed(() => spokenName(t, speaker.value.name, voiceNumbered(liveCaptions.value.voice), liveCaptions.value.messageId, keptSaying.value));
 
 const liveLines = computed(() => {
-  if (!liveOn.value) return [];
+  if (!liveOn.value && !talkOn.value) return [];
 
   const since = liveSince.value === null ? -1 : heardItems.value.findIndex((item) => item.key === liveSince.value);
 
@@ -1470,6 +1537,7 @@ const liveLines = computed(() => {
 
   return lines;
 });
+const talkCaptions = computed(() => ({ person: "", agent: talkOn.value ? (liveLines.value.at(-1)?.words ?? "") : "" }));
 
 // Ending a talk whose microphone is still opening takes the toggle's own way out.
 function stopTalk(): void {

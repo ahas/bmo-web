@@ -498,6 +498,9 @@ question:
 
 room:
   status:
+    talk_joining: "참여하는 중"
+    talk_reconnecting: "다시 연결하는 중"
+    talk_no_lines: "이 화면에는 대화방의 글이 보이지 않습니다."
     resending: 다시 보내는 중
     live_listening: "듣는 중"
     live_uneven: "연결 불안정"
@@ -551,6 +554,8 @@ room:
     quote_choose_words: 인용할 부분을 선택해 주세요.
     invite_code: "초대 코드 만드는 중"
   error:
+    talk_invite: "초대를 보내지 못했습니다."
+    talk_server_address: "서버 주소가 올바르지 않습니다."
     restore_failed: "되살리지 못했습니다."
     resend_failed: 다시 보내지 못했습니다.
     carry_unsure: 보내졌는지 확인하지 못했습니다. 이미 보내졌을 수 있으니 메신저에서 먼저 확인해 주세요.
@@ -733,6 +738,17 @@ room:
     invite_code_issue: "초대 코드를 만들지 못했습니다."
     invite_code_copy: "초대 코드를 복사하지 못했습니다."
   action:
+    talk_join: "참여"
+    talk_invite: "실시간 대화 초대"
+    talk_mute: "음소거"
+    talk_unmute: "음소거 해제"
+    talk_remove: "대화에서 빼기"
+    talk_return: "다시 넣기"
+    talk_leave: "나가기"
+    talk_link_copy: "참여 링크 복사"
+    talk_link_close: "링크 취소"
+    talk_server: "내 서버에서 참여"
+    talk_move: "이동"
     live_talk: "실시간 대화"
     live_stop: "실시간 대화 끄기"
     live_speaker: "스피커 모드"
@@ -796,6 +812,25 @@ room:
     new_chat_join: "초대 코드로 참여"
     room_join: "참여"
   label:
+    talk_count: "{n}명"
+    talk_look: "화면 모양"
+    talk_look_tiles: "큰 타일"
+    talk_look_rows: "사람 줄과 슈퍼바이저 줄"
+    talk_look_strip: "대화방 위 사진 줄"
+    talk_muted: "음소거됨"
+    talk_me: "나"
+    talk_far: "다른 서버"
+    talk_by_link: "링크로 참여"
+    talk_own_supervisor: "내 슈퍼바이저"
+    talk_owners_supervisor: "{name}의 슈퍼바이저"
+    talk_supervisor: "슈퍼바이저"
+    talk_removed: "대화에서 뺌"
+    talk_absent_off: "{name}: 실시간 대화 꺼짐"
+    talk_absent_voiceless: "{name}: 이 대화방에서 목소리 없음"
+    talk_standing: "실시간 대화 진행 중"
+    talk_invite_said: "{name}님이 실시간 대화에 초대했습니다."
+    talk_name: "이름"
+    talk_server_address: "내 서버 주소"
     live_quiet: "침묵 {seconds}초"
     live_hearing: "글자 변환 {seconds}초"
     live_kept: "저장 {seconds}초"
@@ -1025,6 +1060,11 @@ room:
     shared_room: "공유 대화방"
     road_federation: "공유 대화방"
   message:
+    talk_invited: "실시간 대화 초대를 보냈습니다."
+    talk_link_copied: "참여 링크를 복사했습니다."
+    talk_link_closed: "링크를 취소했습니다."
+    talk_link_gone: "닫힌 링크입니다."
+    talk_left: "대화에서 나갔습니다."
     # The sentence a live talk's agent says of a turn handed on.
     leave_ask: 이 대화방에서 나갈까요?
     leave_note: 대화방 목록에서 사라지고, 다시 대화상대로 추가되기 전에는 이 대화방을 볼 수 없습니다. 대화 기록은 그대로 남습니다.
@@ -1086,6 +1126,7 @@ room:
     room_join: "초대 코드로 참여"
     invite_code: "초대 코드"
   aria:
+    talk_seat_menu: "{name} 메뉴"
     avatar_enlarge: "{name} 프로필 사진 크게 보기"
     background_open: "진행 중 {n}개 보기"
     forward_to: "전달할 대화방: {name}"

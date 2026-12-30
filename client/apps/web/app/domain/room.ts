@@ -377,6 +377,7 @@ export interface FeedItem {
   buttons?: ArchivedMessage["buttons"];
   // Whether the message was said aloud in a live talk.
   live?: boolean;
+  invite?: ArchivedMessage["invite"];
   look: MessageLook;
   // The chat components take the AI SDK part shape; a chat message is one text part.
   parts: TextPart[];
@@ -1987,6 +1988,7 @@ function feedItemOf(
     pending: null,
     notice: message.notice === true,
     ...(message.live === true ? { live: true } : {}),
+    ...(deleted || message.invite === undefined ? {} : { invite: message.invite }),
     thinking: !deleted && message.thinking === true,
     ...(message.voicedBy === undefined ? {} : { voice: message.senderName })
   };

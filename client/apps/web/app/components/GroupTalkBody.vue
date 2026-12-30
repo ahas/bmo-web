@@ -1,0 +1,235 @@
+<template>
+  <!-- What every look of a talk of several holds (docs/web.md, 「The talk of several」): the header, the seats, the words
+       said and the controls; a look only arranges them. -->
+  <div class="flex min-h-0 flex-col" :class="strip ? 'border-t border-default' : 'flex-1'" data-talk :data-talk-look="props.look">
+    <header
+      class="flex min-w-0 shrink-0 items-center gap-2 px-4"
+      :class="strip ? 'pt-1' : 'bmo-window-inset pt-[calc(var(--bmo-safe-top)+0.75rem)] pb-2'"
+    >
+      <span class="min-w-0 truncate" :class="strip ? 'text-sm text-muted' : 'text-lg'">{{ props.title }}</span>
+      <span class="shrink-0 text-sm text-muted tabular-nums">{{ $t("room.label.talk_count", { n: countText(sitting) }) }}</span>
+      <span role="status" class="min-w-0 flex-1 truncate text-sm text-muted">{{ standing }}</span>
+      <UDropdownMenu :items="lookItems">
+        <UTooltip :text="$t('room.label.talk_look')">
+          <UButton icon="i-material-symbols-grid-view-outline" color="neutral" variant="ghost" :aria-label="$t('room.label.talk_look')" />
+        </UTooltip>
+      </UDropdownMenu>
+      <UTooltip v-if="props.shrinkable" :text="$t('room.action.live_shrink')">
+        <UButton icon="i-material-symbols-close-fullscreen" color="neutral" variant="ghost" :aria-label="$t('room.action.live_shrink')" @click="emit('shrink')" />
+      </UTooltip>
+    </header>
+
+    <div :class="strip ? 'shrink-0 px-2' : 'flex min-h-0 flex-1 flex-col overflow-y-auto px-4'">
+      <div
+        :class="{
+          'my-auto grid w-full max-w-5xl shrink-0 grid-cols-2 gap-2 self-center py-2 sm:grid-cols-4 sm:gap-3': props.look === 'tiles',
+          'my-auto flex shrink-0 flex-col gap-4 py-2': props.look === 'rows',
+          'flex gap-1 overflow-x-auto py-1': strip
+        }"
+      >
+        <div v-for="(group, at) in groups" :key="at" :class="props.look === 'rows' ? 'flex flex-wrap justify-center gap-1 sm:gap-4' : 'contents'">
+          <GroupSeatCard
+            v-for="one in group"
+            :key="one.seat"
+            :look="props.look"
+            :name="one.name"
+            :note="seatNote(t, one)"
+            :face="seatFace(props.avatars, props.faces, one)"
+            :speaking="speaking.has(one.seat)"
+            :muted="one.muted && !one.out"
+            :away="one.out === true"
+            :items="seatItems(one)"
+            @menu="readLevel(one)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <p v-if="absent !== '' && !strip" class="shrink-0 px-4 py-1 text-center text-sm text-muted">{{ absent }}</p>
+    <div v-if="said.length > 0" class="mx-auto flex max-h-40 w-full max-w-2xl shrink-0 flex-col justify-end gap-2 overflow-hidden px-4 py-2" data-talk-lines>
+      <div v-for="line in said" :key="line.key" class="min-w-0" :class="props.look === 'tiles' ? 'text-center' : ''">
+        <span class="me-2 text-sm text-muted" :class="props.look === 'rows' ? 'block' : ''">{{ line.name }}</span>
+        <span class="text-lg break-words">{{ line.words }}</span>
+      </div>
+    </div>
+
+    <footer
+      class="flex shrink-0 items-center justify-center gap-4"
+      :class="strip ? 'py-2' : 'pt-2 pb-[calc(var(--bmo-safe-bottom)+1rem)]'"
+    >
+      <UTooltip v-if="own !== undefined" :text="muteWords">
+        <UButton
+          class="rounded-full"
+          :size="strip ? 'md' : 'xl'"
+          :icon="own.muted ? 'i-material-symbols-mic-off' : 'i-material-symbols-mic'"
+          :color="own.muted ? 'error' : 'neutral'"
+          variant="soft"
+          :aria-label="muteWords"
+          :aria-pressed="own.muted"
+          @click="emit('change', own.seat, { muted: !own.muted })"
+        />
+      </UTooltip>
+      <UDropdownMenu v-if="props.invitable" :items="inviteItems">
+        <UTooltip :text="$t('room.action.talk_invite')">
+          <UButton class="rounded-full" :size="strip ? 'md' : 'xl'" icon="i-material-symbols-person-add-outline" color="neutral" variant="soft" :aria-label="$t('room.action.talk_invite')" />
+        </UTooltip>
+      </UDropdownMenu>
+      <UTooltip :text="$t('room.action.talk_leave')">
+        <UButton class="rounded-full" :size="strip ? 'md' : 'xl'" icon="i-material-symbols-close" color="error" :aria-label="$t('room.action.talk_leave')" @click="emit('leave')" />
+      </UTooltip>
+    </footer>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { useIsland } from "bmo-ui/app/domain/island";
+
+import { FORWARDNESS_WORDS, isSupervisor, seatFace, seatNote, shownSeats, TALK_LOOKS } from "~/domain/group-talk-view";
+import { agentRowName } from "~/domain/agents";
+
+import { countText } from "~/domain/numbers";
+
+import { LIVE_FORWARDNESS } from "#shared/axes";
+
+import type { DropdownMenuItem } from "@nuxt/ui";
+import type { AvatarIndex } from "~/domain/avatars";
+import type { GroupTalkState, SeatChange } from "~/domain/group-talk-room";
+import type { TalkLook } from "~/domain/group-talk-view";
+import type { LiveForwardness, SupervisorSettingsView } from "#shared/axes";
+import type { GroupSeat } from "#shared/live-talk";
+
+const props = defineProps<{
+  title: string;
+  state: GroupTalkState;
+  look: TalkLook;
+  avatars: AvatarIndex;
+  // Each account's number its photo is kept under.
+  faces: ReadonlyMap<number, number>;
+  lines: readonly { key: string; name: string; words: string }[];
+  // Whether the talk is invited into from this screen.
+  invitable: boolean;
+  // The participation link made from this screen, or null.
+  link: string | null;
+  shrinkable: boolean;
+}>();
+const emit = defineEmits<{
+  look: [look: TalkLook];
+  shrink: [];
+  leave: [];
+  change: [seat: number, change: SeatChange];
+  invite: [];
+  copyLink: [];
+  closeLink: [];
+}>();
+const { t } = useI18n();
+const island = useIsland(t);
+
+const strip = computed(() => props.look === "strip");
+const seats = computed(() => shownSeats(props.state.talk?.seats ?? []));
+const sitting = computed(() => seats.value.filter((seat) => !seat.out).length);
+const own = computed(() => seats.value.find((seat) => seat.seat === props.state.seat));
+const speaking = computed(() => props.state.speaking);
+// People and supervisors stand in two rows in the look that parts them.
+const groups = computed(() =>
+  props.look === "rows"
+    ? [seats.value.filter((seat) => !isSupervisor(seat)), seats.value.filter(isSupervisor)]
+    : [seats.value]
+);
+const said = computed(() => (strip.value ? [] : props.lines.slice(props.look === "tiles" ? -1 : -3)));
+
+const standing = computed(() => {
+  if (props.state.stage === "joining") return t("room.status.talk_joining");
+
+  return props.state.stage === "reconnecting" || props.state.uneven ? t("room.status.talk_reconnecting") : "";
+});
+
+const absent = computed(() =>
+  (props.state.talk?.absent ?? [])
+    .map(({ agent, reason }) => t(reason === "live-off" ? "room.label.talk_absent_off" : "room.label.talk_absent_voiceless", { name: agentRowName(agent) }))
+    .join(" · ")
+);
+
+const muteWords = computed(() => t(own.value?.muted ? "room.action.talk_unmute" : "room.action.talk_mute"));
+
+const LOOK_WORDS: Record<TalkLook, string> = {
+  tiles: "room.label.talk_look_tiles",
+  rows: "room.label.talk_look_rows",
+  strip: "room.label.talk_look_strip"
+};
+
+const lookItems = computed<DropdownMenuItem[]>(() =>
+  TALK_LOOKS.map((look) => ({ label: t(LOOK_WORDS[look]), type: "checkbox", checked: props.look === look, onSelect: () => emit("look", look) }))
+);
+
+const inviteItems = computed<DropdownMenuItem[]>(() => [
+  { label: t("room.action.talk_invite"), icon: "i-material-symbols-send-outline", onSelect: () => emit("invite") },
+  ...(props.link === null
+    ? []
+    : [
+        { label: t("room.action.talk_link_copy"), icon: "i-material-symbols-content-copy-outline", onSelect: () => emit("copyLink") },
+        { label: t("room.action.talk_link_close"), icon: "i-material-symbols-link-off", color: "error" as const, onSelect: () => emit("closeLink") }
+      ])
+]);
+
+// Each own supervisor's participation level, read as its menu opens.
+const levels = ref<Record<string, LiveForwardness>>({});
+const settingsOf = (agent: string): string => `/api/supervisors/${encodeURIComponent(agent)}/settings`;
+const ownSupervisor = (seat: GroupSeat): string | null => (seat.mine && seat.server === undefined ? (seat.agentName ?? null) : null);
+
+async function readLevel(seat: GroupSeat): Promise<void> {
+  const agent = ownSupervisor(seat);
+
+  if (agent === null) return;
+
+  try {
+    const view = await $fetch<SupervisorSettingsView>(settingsOf(agent));
+
+    levels.value = { ...levels.value, [agent]: view.liveForwardness };
+  } catch (error) {
+    void island.fail(error, t("common.error.not_loaded"));
+  }
+}
+
+async function setLevel(agent: string, level: LiveForwardness): Promise<void> {
+  try {
+    await $fetch(settingsOf(agent), { method: "PATCH", body: { liveForwardness: level } });
+    levels.value = { ...levels.value, [agent]: level };
+  } catch (error) {
+    void island.fail(error, t("common.error.not_saved"));
+  }
+}
+
+function seatItems(seat: GroupSeat): DropdownMenuItem[][] | null {
+  const agent = ownSupervisor(seat);
+
+  if (agent === null) return null;
+
+  const named: DropdownMenuItem[] = [{ type: "label", label: seat.name }];
+
+  if (seat.out) {
+    return [named, [{ label: t("room.action.talk_return"), icon: "i-material-symbols-person-add-outline", onSelect: () => emit("change", seat.seat, { removed: false }) }]];
+  }
+
+  return [
+    named,
+    [
+      {
+        label: t(seat.muted ? "room.action.talk_unmute" : "room.action.talk_mute"),
+        icon: seat.muted ? "i-material-symbols-mic" : "i-material-symbols-mic-off",
+        onSelect: () => emit("change", seat.seat, { muted: !seat.muted })
+      },
+      { label: t("room.action.talk_remove"), icon: "i-material-symbols-person-remove-outline", color: "error", onSelect: () => emit("change", seat.seat, { removed: true }) }
+    ],
+    [
+      { type: "label", label: t("agents.label.live_forwardness") },
+      ...LIVE_FORWARDNESS.map((level) => ({
+        label: t(FORWARDNESS_WORDS[level]),
+        type: "checkbox" as const,
+        checked: levels.value[agent] === level,
+        disabled: levels.value[agent] === undefined,
+        onSelect: () => void setLevel(agent, level)
+      }))
+    ]
+  ];
+}
+</script>

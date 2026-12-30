@@ -410,6 +410,11 @@
                         <a v-for="(button, at) in buttonLinks" :key="at" :href="button.url" target="_blank" rel="noopener noreferrer" class="break-all text-primary underline underline-offset-2 hover:text-primary/80">{{ button.text }}</a>
                       </div>
 
+                      <!-- An invitation to the room's talk of several, joined by a press while that talk stands. -->
+                      <div v-if="invited" class="flex basis-full">
+                        <UButton icon="i-material-symbols-graphic-eq" :label="$t('room.action.talk_join')" @click.stop="emit('join', props.item.messageId!)" />
+                      </div>
+
                       <!-- The sounds of a row with no words to stand them in. -->
                       <p v-if="loose.length > 0" data-asides class="min-w-0 basis-full"><RoomSoundChips v-bind="chips" :sounds="loose" v-on="chipActs" /></p>
 
@@ -574,11 +579,13 @@ interface Props {
   talking?: boolean;
   // Whether the room has a live talk, whose voice says again an agent's line that kept no recording.
   speaks?: boolean;
+  // The talk of several open in the room, null where none is; absent while the reader sits in one.
+  openTalk?: number | null;
   // The sounds inside this row's bubble that are being restored.
   restoring?: ReadonlySet<string>;
 }
 
-const props = withDefaults(defineProps<Props>(), { photoFits: false, arriving: false, quoting: false, administrator: false, governs: false, writable: false, chip: null, playing: null, flashedSound: null, talking: false, speaks: false, restoring: undefined });
+const props = withDefaults(defineProps<Props>(), { photoFits: false, arriving: false, quoting: false, administrator: false, governs: false, writable: false, chip: null, playing: null, flashedSound: null, talking: false, openTalk: undefined, speaks: false, restoring: undefined });
 const ownPhoto = useOwnPhoto();
 const ownPhotoStands = computed(() => ownPhoto.value || props.photoFits);
 // A row still on its way, or one standing only to hold what nobody's words could, is neither chosen nor acted on.
@@ -595,6 +602,12 @@ const links = computed(() => (props.item.place === undefined ? previewLinks(prop
 // The inline URL buttons the chat service attached under the message's words, each drawn as a link under its content
 // (docs/web.md, the links rule).
 const buttonLinks = computed<MessageButton[]>(() => props.item.buttons ?? []);
+// Another server's invitation names that server's talk, so whether it still stands is its receiver's to say.
+const invited = computed(() => {
+  const { invite } = props.item;
+
+  return invite !== undefined && props.item.messageId !== null && props.openTalk !== undefined && (invite.server !== undefined || invite.talkId === props.openTalk);
+});
 
 // The requests for a secret the words carry, each pressed in place rather than followed (docs/web.md, the secret
 // store section).
@@ -1020,6 +1033,8 @@ const emit = defineEmits<{
   copy: [key: string];
   copyBody: [key: string];
   copyRef: [key: string];
+  // The invitation the message carries was taken up.
+  join: [messageId: ExactMessageId];
   // A quote pressed: the message it names is wanted in view.
   jump: [messageId: ExactMessageId];
   // Where the keyboard is in the feed, and where it is asked to go next.

@@ -6,6 +6,7 @@ import { SYSTEM_ROOM, systemRoom } from "../system-room";
 import { UNREAD_LINE } from "../unread-room";
 import { AGENTS_SUBJECT_SUPERVISORS, registeredSupervisor, supervisorsGone } from "./agency-answers";
 import { AGENT_FACE, ANSWERED_ROOMS, CHAT_B_FILE_BYTES, EMOTICON, EMOTICON_MESSAGES, FILE_LINES, formatEntities, GATHERING_EMOJI, GATHERING_STICKER, high, HIGH_SPEAKER, LINE_AT, LONE_CHAT, LONE_PICTURES, MEDIA_CHAT, numbered, NUMBERED_CHAT, OVERLAY_CHAT, OWN_BMO, OWN_BMO_CHAT, OWN_BMO_PERSON, OWNER_CHAT, OWNER_SENDER, PAGED_CHAT, pagedRoom, PAST_CHAT, PICTURES_SENDER, PIXEL, PLACE_CHAT, presence, privacyOf, PRIVATE_ACCOUNT, PRIVATE_CHAT, privateRefusal, QUIET_CHAT, RECORD_CHAT, roomKeeping, serviceKeeping, SESSION_SENDER, SQUARE, SQUARE_PICTURES, STICKER, STICKER_CHAT, STICKER_FILES, STICKERS_SENDER, TALL, UNREAD_CHAT, VIDEOS } from "./rooms";
+import { talkAnswer } from "./talk";
 import { silentStream, state, supervisorMade, type UnitAnswer } from "./state";
 
 const CHIME_NAME = "chime.wav";
@@ -38,6 +39,10 @@ function chime(): Uint8Array<ArrayBuffer> {
 const CHIME = chime();
 
 export const receiverUnit: UnitAnswer = async (path, request) => {
+  const talked = talkAnswer(path, request.method);
+
+  if (talked !== null) return talked;
+
   const now = Date.now();
   const refused = await privateRefusal(path, request);
 

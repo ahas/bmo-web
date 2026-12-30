@@ -464,6 +464,7 @@ try {
     ["node", units.NODE_ADDRESS, [{ slot: "agency/machines", settings: {} }]],
     ["telegram", units.TELEGRAM_ADDRESS, [{ slot: "receiver/road", settings: { key: "telegram" } }]],
     ["mail", mailAddress, [{ slot: "web/mail", settings: {} }]],
+    ["voice", units.VOICE_ADDRESS, [{ slot: "receiver/speech", settings: {} }]],
     ...[...HARNESS_SCREEN_UNITS, HARNESS_NAMED_UNIT].map((name) => [name, units[`${name.toUpperCase().replaceAll("-", "_")}_ADDRESS`], []] as const)
   ] as const) {
     writeFileSync(join(unitKeys, `${namespace}.token`), `${namespace}-key`);

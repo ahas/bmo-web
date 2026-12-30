@@ -113,4 +113,37 @@ describe("the back gesture and the side panel's document", () => {
     await seen(true);
     expect(at).toBe(1);
   });
+
+  test("two places each with a document close one by one on the way back", async () => {
+    await seen(false);
+    const [C, D] = [sidePlace("user:back", "/rooms/3"), sidePlace("user:back", "/rooms/4")];
+    const start = at;
+
+    standAt(C);
+    openSideDocument("/share/c", "C");
+    await seen(true);
+    // A move of the reader's to another place: the address first, then the panel.
+    entries = [...entries.slice(0, at + 1), null];
+    at += 1;
+    standAt(D);
+    await seen(false);
+    openSideDocument("/share/d", "D");
+    await seen(true);
+    expect(at).toBe(start + 3);
+
+    back();
+    await seen(false);
+    expect(sideDocument.value).toBeNull();
+
+    back();
+    standAt(C);
+    await seen(true);
+    expect(sideDocument.value?.href).toBe("/share/c");
+    expect(at).toBe(start + 1);
+
+    back();
+    await seen(false);
+    expect(sideDocument.value).toBeNull();
+    expect(at).toBe(start);
+  });
 });

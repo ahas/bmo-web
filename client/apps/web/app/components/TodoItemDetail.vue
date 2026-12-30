@@ -147,7 +147,7 @@
                 </template>
 
                 <div v-if="waitingQuestions.length > 0" ref="questionPlace" class="scroll-mt-3">
-                  <QuestionAsk :only="openedItem.id" @chat="emit('chat')" />
+                  <QuestionAsk ref="questionAsk" :only="openedItem.id" @chat="emit('chat')" />
                 </div>
 
                 <template v-if="openedItem.done">
@@ -1181,6 +1181,7 @@ const raiseHolds = (): boolean =>
   (raiseTitle.value.trim() !== "" || raiseGoal.value.trim() !== "" || raiseBackground.value.trim() !== "" || raiseSources.value.length > 0 || raiseStrands.value.length > 0);
 // The page's other boxes hold what was typed in the same way; the approval box counts once it differs from the item's note.
 const draftHolds = (): boolean =>
+  (questionAsk.value?.holdsWords() ?? false) ||
   [why, noteText, talkText, stopWhy, holdWhy, noticesWhy].some((box) => box.value.trim() !== "") ||
   (openedItem.value !== null && note.value.trim() !== (openedItem.value.note ?? "").trim());
 const closeGuard = useCloseGuard(detailOpen, () => raiseHolds() || draftHolds(), t);
@@ -1313,6 +1314,7 @@ const talkStands = computed(() => talk.value.length > 0 || talkLoading.value);
 
 // Where the card stands, once it is drawn.
 const questionPlace = ref<HTMLElement | null>(null);
+const questionAsk = ref<{ holdsWords: () => boolean } | null>(null);
 // Whether the item's question chip asked for its card, which is then brought into view once it is drawn, however the
 // item came to be opened.
 let seekingQuestion = false;

@@ -220,6 +220,9 @@ watch(questionFailure, (failure) => emit("failure", failure !== null));
 
 const openChat = useQuestionChat(t);
 
+// Whether an answer stands written and unsent, for a window that asks before it closes over it.
+defineExpose({ holdsWords: (): boolean => shown.value.some((card) => (words.value[card.id] ?? "").trim() !== "") });
+
 // Talking the question over moves to the owner's room; a stop that fails keeps the owner here with the failure said.
 async function chat(card: QuestionCard): Promise<void> {
   chatting.value = card.id;

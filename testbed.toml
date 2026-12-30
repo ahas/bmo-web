@@ -174,6 +174,13 @@ id = "account-script"
 dir = "client/apps/web"
 command = "bun build scripts/user.ts --target bun --outfile \"$(git rev-parse --show-toplevel)/../deploy-releases/$(git rev-parse HEAD | cut -c1-12)/user/user.js\""
 
+# The removal script bundled the same way, into the release's remove/: it runs from a release, which holds no packages
+# of the console's own (docs/web.md, 「Deleting an account or a unit from the machine」).
+[[build.step]]
+id = "removal-script"
+dir = "client/apps/web"
+command = "bun build scripts/remove.ts --target bun --outfile \"$(git rev-parse --show-toplevel)/../deploy-releases/$(git rev-parse HEAD | cut -c1-12)/remove/remove.js\""
+
 # The repository's own deploy tree, and the data root it shares with the services that read its files. The
 # server's settings stand under the data root as env/web.toml, which each release links to as the server's
 # settings.local.toml, and the console's environment as env/web-console.env, which each release links to beside the
@@ -490,6 +497,6 @@ command = "cd server && ../bin/bmo-web-server migrate"
 # The release a person's machine runs, packed as an artifact (bmo-testbed's docs/artifacts.md): the server's folder,
 # the console the build wrote, the program that holds unit screens to it, the bundled account script and the wording documents, with Bun to run the console.
 [artifact]
-keep = ["server", "client/apps/web/.output", "console-fit", "user", "documents.en.yaml", "documents.ja.yaml", "documents.ko.yaml", "documents.zh-CN.yaml"]
+keep = ["server", "client/apps/web/.output", "console-fit", "user", "remove", "documents.en.yaml", "documents.ja.yaml", "documents.ko.yaml", "documents.zh-CN.yaml"]
 drop = ["server/src", "server/tests", "server/client"]
 runtimes = ["bun"]

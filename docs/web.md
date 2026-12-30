@@ -12795,10 +12795,13 @@ a platform administrator's removal goes through. It reads the console's environm
 from the process, and from the file `--env-file` names where one is named, the release's `console.env`, each line's
 key before its first `=` and its value after it as it stands, a variable the process holds standing over the file's.
 
+Every release carries the script bundled whole with what it imports, as `remove/remove.js`, which the build writes
+there, since a release holds no packages of the console's own. It runs from the release's console folder:
+
 ```
 cd <release>/client/apps/web
-bun scripts/remove.ts account <user> [--leave] [--dry-run] [--yes] [--json] --env-file console.env --as <user>
-bun scripts/remove.ts unit <unit> [--with-people] [--dry-run] [--yes] [--json] --env-file console.env --as <user>
+bun ../../../remove/remove.js account <user> [--leave] [--dry-run] [--yes] [--json] --env-file console.env --as <user>
+bun ../../../remove/remove.js unit <unit> [--with-people] [--dry-run] [--yes] [--json] --env-file console.env --as <user>
 ```
 
 - **`--dry-run`** prints what the removal would take, unit by unit and kind by kind, and changes nothing.

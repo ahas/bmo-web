@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { restingAt, talkBounds } from "~/domain/talk-window-place";
+import { restingAt, talkBounds } from "../../../apps/web/app/domain/talk-window-place";
 
 const SIZE = { width: 288, height: 56 };
 const CLEAR = { head: 64, foot: 0 };

@@ -461,6 +461,7 @@ import {
   sameItemsKept
 } from "~/domain/todos";
 
+import { boardReads } from "~/domain/board-reads";
 import type {
   DeployView,
   JobQuestion,
@@ -613,8 +614,8 @@ provideTodoClock(now);
 // when an answer arrived too late.
 const pending = ref(false);
 const loaded = ref(false);
-let boardGeneration = 0;
-onScopeDispose(() => { boardGeneration++; });
+const reads = boardReads();
+onScopeDispose(() => reads.cut());
 // A read for the next page of finished items, which is its own wait: the list stays on the
 // screen and only its foot says that more is coming.
 const loadingMore = ref(false);
@@ -971,33 +972,39 @@ async function read(limit: number, more = false): Promise<void> {
   // Whatever asks while the goals are awaited is answered by the read that follows them.
   if (props.itemOnly || goalsAwaited.value) return;
 
-  const generation = ++boardGeneration;
   const query = search.value.trim();
   const conditions = view.value.conditions;
-  // A search unfolds every heading, so it leaves none unread.
-  const named = goals.value === null ? null : { headings: headingFolds.value.headings, folded: query === "" ? headingFolds.value.folded : [] };
-  pending.value = !more;
-  loadingMore.value = more;
-  boardFailure.value = "";
-  try {
-    const answer = await $fetch<TodoBoard>("/api/todos", {
-      query: { done: limit, ...named, ...queueQuery(), ...(query === "" ? {} : { q: query }), ...conditionQuery(conditions) }
-    });
-    if (generation !== boardGeneration || query !== search.value.trim() || conditions !== view.value.conditions) return;
-    // Every item that came back as it was stays the one its row was drawn from.
-    board.value = sameItemsKept(board.value, answer);
-    searched.value = query;
-    lastRead.value = named;
-    reach.value = limit;
-    loaded.value = true;
-  } catch (error) {
-    if (generation === boardGeneration && query === search.value.trim() && conditions === view.value.conditions) boardFailure.value = failureText(error, t("todo.error.load_failed"));
-  } finally {
-    if (generation === boardGeneration) {
-      pending.value = false;
-      loadingMore.value = false;
+
+  await reads.ask(JSON.stringify([props.queue ?? "", query, conditions]), async (cut) => {
+    // A search unfolds every heading, so it leaves none unread.
+    const named = goals.value === null ? null : { headings: headingFolds.value.headings, folded: query === "" ? headingFolds.value.folded : [] };
+    // A read that waited its turn never takes the list back to fewer rows than it has come to hold.
+    const size = Math.max(limit, reach.value);
+
+    pending.value = !more;
+    loadingMore.value = more;
+    boardFailure.value = "";
+    try {
+      const answer = await $fetch<TodoBoard>("/api/todos", {
+        query: { done: size, ...named, ...queueQuery(), ...(query === "" ? {} : { q: query }), ...conditionQuery(conditions) },
+        signal: cut
+      });
+      if (cut.aborted) return;
+      // Every item that came back as it was stays the one its row was drawn from.
+      board.value = sameItemsKept(board.value, answer);
+      searched.value = query;
+      lastRead.value = named;
+      reach.value = size;
+      loaded.value = true;
+    } catch (error) {
+      if (!cut.aborted) boardFailure.value = failureText(error, t("todo.error.load_failed"));
+    } finally {
+      if (!cut.aborted) {
+        pending.value = false;
+        loadingMore.value = false;
+      }
     }
-  }
+  });
 }
 
 async function reload(): Promise<void> {
@@ -1019,16 +1026,17 @@ async function reload(): Promise<void> {
 
 // The lines of the items a word named, put in where they stand. A search or a condition narrows the board by what a
 // line holds, and a line that left its list or was never on the page changes which lines the board holds, so either
-// reads the whole board instead. A whole read begun meanwhile is newer than this one, which then puts nothing in.
+// reads the whole board instead. A whole read under way may answer with older lines, so it is read once more; one
+// begun meanwhile is newer than this one, which then puts nothing in.
 async function readRows(ids: number[]): Promise<void> {
-  if (narrowed.value && !lent.value) return await reload();
+  if ((narrowed.value && !lent.value) || reads.reading()) return await reload();
 
-  const generation = boardGeneration;
+  const mark = reads.mark();
 
   try {
     const rows = await $fetch<TodoBoardRow[]>("/api/todos/rows", { query: { ids: ids.join(","), ...queueQuery() } });
 
-    if (generation !== boardGeneration) return;
+    if (reads.mark() !== mark) return;
 
     // A queue's own panel passes over a word naming no line that is or was of its queue.
     const named = lent.value ? ids.filter((id) => board.value.members?.includes(id) || rows.some((row) => row.item.id === id)) : ids;
@@ -1108,7 +1116,7 @@ function holdRow(held: { id: string; offset: number } | null): void {
 // through belongs to what he was looking at before.
 function onSearch(phrase: string): void {
   search.value = phrase;
-  boardGeneration++;
+  reads.cut();
   pending.value = true;
   loadingMore.value = false;
   if (searching !== null) {
@@ -1122,6 +1130,8 @@ function onSearch(phrase: string): void {
 }
 
 async function reloadFromTop(): Promise<void> {
+  // A read under way would take the list back past its first page.
+  reads.cut();
   reach.value = DONE_PAGE_SIZE;
   await read(DONE_PAGE_SIZE);
 }
@@ -1138,7 +1148,6 @@ watch([headingFolds, lastRead, loaded, saving], () => {
 watch(
   () => view.value.conditions,
   () => {
-    boardGeneration++;
     void reloadFromTop();
   }
 );
@@ -1567,7 +1576,7 @@ async function saveOrder(dragged: number, onto: number, among: readonly TodoItem
 
   board.value = boardAmong(before, order, dragged);
   // A read sent before this order must not put the old one back.
-  boardGeneration++;
+  reads.cut();
   saving.value = true;
 
   try {

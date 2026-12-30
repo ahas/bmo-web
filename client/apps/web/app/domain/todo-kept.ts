@@ -1,0 +1,88 @@
+import { indexedShelf, keptStore } from "./kept-store";
+
+import type { KeptShelf } from "./kept-store";
+import type { PanelGoal } from "./todo-goals";
+import type { ReadHeadings, TodoConditions } from "./todos";
+import type { TodoBoard } from "#shared/types";
+
+// Each TODO board as it was last read, kept in this tab and in this browser so that the panel opened again stands
+// before its read answers.
+
+/** How many boards' copies are kept, the ones saved last. */
+export const KEPT_BOARDS = 20;
+
+/** The list asked for: a queue's, or "" for the whole board's, narrowed by its conditions and its search. */
+export interface BoardQuestion {
+  queue: string;
+  conditions: TodoConditions;
+  query: string;
+}
+
+export interface KeptBoard {
+  board: TodoBoard;
+  goals: PanelGoal[];
+  // The headings the board was read under, and how far back its finished lists were read.
+  headings: ReadHeadings | null;
+  reach: number;
+  readAt: number;
+  // The row at the top of the view and how far below the top it stood.
+  place: { id: string; offset: number } | null;
+}
+
+export interface TodoKeptStore {
+  load: (login: string, question: BoardQuestion) => Promise<KeptBoard | null>;
+  // Written only for the login the last purge named; what a search found is never kept.
+  save: (login: string, question: BoardQuestion, kept: KeptBoard) => Promise<void>;
+  // Every copy that is not this login's of this build is let go of; with nobody signed in, every copy.
+  purge: (login: string | null) => Promise<void>;
+}
+
+const keyOf = ({ queue, conditions }: BoardQuestion): string =>
+  JSON.stringify([queue, conditions.worker, conditions.unfinished, conditions.requester, conditions.question]);
+
+export function todoKeptStore(shelf: KeptShelf | null, build: string): TodoKeptStore {
+  const stored = keptStore<KeptBoard>(shelf, build, KEPT_BOARDS);
+  // The holder's boards alone, the one saved last at the end.
+  const held = new Map<string, KeptBoard>();
+  let holder: string | null = null;
+
+  const remember = (key: string, kept: KeptBoard): void => {
+    held.delete(key);
+    held.set(key, kept);
+    if (held.size > KEPT_BOARDS) held.delete(held.keys().next().value!);
+  };
+
+  return {
+    load: async (login, question) => {
+      if (login !== holder || question.query !== "") return null;
+
+      const key = keyOf(question);
+      const kept = held.get(key) ?? (await stored.load(login, key));
+
+      // The login may have changed while the browser was read.
+      if (kept === null || login !== holder) return null;
+      if (!held.has(key)) remember(key, kept);
+
+      return held.get(key)!;
+    },
+    save: async (login, question, kept) => {
+      if (login !== holder || question.query !== "") return;
+
+      remember(keyOf(question), kept);
+      await stored.save(login, keyOf(question), kept);
+    },
+    purge: (login) => {
+      if (login !== holder) held.clear();
+      holder = login;
+
+      return stored.purge(login);
+    }
+  };
+}
+
+let shared: TodoKeptStore | null = null;
+
+/** The tab's one store, so every write stands in one line. */
+export function useKeptTodos(): TodoKeptStore {
+  return (shared ??= todoKeptStore(indexedShelf("bmo-todos", "boards"), useRuntimeConfig().app.buildId));
+}

@@ -1,13 +1,15 @@
 import { PAGING } from "#shared/config";
 
+import { droppedCopies, indexedShelf, keptStore } from "./kept-store";
+
+import type { KeptStamp } from "./kept-store";
 import type { ArchivedMessage } from "#shared/types";
 
-// Each room's newest messages, kept in this browser so that a room opened again stands before its read answers
-// (docs/web.md, 「Room screen」, the saved copy). A copy is one login's and one build's: another's is never read.
+export { holds } from "./kept-store";
+export type { KeptStamp } from "./kept-store";
 
-const DATABASE = "bmo-rooms";
-const VERSION = 1;
-const ROOMS = "rooms";
+// Each room's newest messages, kept in this browser so that a room opened again stands before its read answers
+// (docs/web.md, 「Room screen」, the saved copy).
 
 /** How many rooms' copies are kept, the ones saved last. */
 export const KEPT_ROOMS = 50;
@@ -19,18 +21,6 @@ export interface KeptPage {
   foot: number;
 }
 
-/** What a copy is judged by. */
-export interface KeptStamp {
-  key: string;
-  login: string;
-  build: string;
-  savedAt: number;
-}
-
-interface KeptRoom extends KeptStamp {
-  page: string;
-}
-
 export interface RoomKeptStore {
   load: (login: string, chatId: number) => Promise<KeptPage | null>;
   // Written only for the login the last purge named.
@@ -40,22 +30,9 @@ export interface RoomKeptStore {
   purge: (login: string | null) => Promise<void>;
 }
 
-/** Whether a copy may be shown to this login by this build. */
-export function holds(stamp: KeptStamp, login: string | null, build: string): boolean {
-  return stamp.login === login && stamp.build === build;
-}
-
 /** The keys of the copies to let go of: another login's, another build's, and those past the rooms kept. */
 export function droppedRooms(stamps: readonly KeptStamp[], login: string | null, build: string): string[] {
-  const staying = new Set(
-    stamps
-      .filter((stamp) => holds(stamp, login, build))
-      .sort((one, other) => other.savedAt - one.savedAt)
-      .slice(0, KEPT_ROOMS)
-      .map((stamp) => stamp.key)
-  );
-
-  return stamps.filter((stamp) => !staying.has(stamp.key)).map((stamp) => stamp.key);
+  return droppedCopies(stamps, login, build, KEPT_ROOMS);
 }
 
 /** The newest of the messages held, as a copy keeps them. */
@@ -63,100 +40,14 @@ export function keptPage(messages: readonly ArchivedMessage[], older: boolean, f
   return { messages: messages.slice(-PAGING.defaultSize), hasMore: older || messages.length > PAGING.defaultSize, foot };
 }
 
-function asked<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function done(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
-}
-
-function open(): Promise<IDBDatabase> {
-  const request = indexedDB.open(DATABASE, VERSION);
-
-  request.onupgradeneeded = () => {
-    request.result.createObjectStore(ROOMS, { keyPath: "key" });
-  };
-
-  return asked(request);
-}
-
-// A browser that keeps nothing opens every room from its read alone.
-const forgetful: RoomKeptStore = {
-  load: async () => null,
-  save: async () => undefined,
-  forget: async () => undefined,
-  purge: async () => undefined
-};
-
 function roomKeptStore(build: string): RoomKeptStore {
-  if (typeof indexedDB === "undefined") return forgetful;
-
-  let database: Promise<IDBDatabase> | null = null;
-  let holder: string | null = null;
-  // One after another, so a save asked before a purge or a forget never lands after it.
-  let queue: Promise<void> = Promise.resolve();
-
-  const db = (): Promise<IDBDatabase> => (database ??= open());
-  const keyOf = (login: string, chatId: number): string => `${login}\n${chatId}`;
-
-  function queued(write: (rooms: () => Promise<IDBTransaction>) => Promise<void>): Promise<void> {
-    queue = queue.then(() => write(async () => (await db()).transaction(ROOMS, "readwrite"))).catch(() => undefined);
-
-    return queue;
-  }
-
-  async function drop(writing: () => Promise<IDBTransaction>, login: string | null): Promise<void> {
-    const transaction = await writing();
-    const rooms = transaction.objectStore(ROOMS);
-
-    for (const key of droppedRooms((await asked(rooms.getAll())) as KeptRoom[], login, build)) rooms.delete(key);
-
-    await done(transaction);
-  }
+  const store = keptStore<KeptPage>(indexedShelf("bmo-rooms", "rooms"), build, KEPT_ROOMS);
 
   return {
-    load: async (login, chatId) => {
-      try {
-        await queue;
-
-        const rooms = (await db()).transaction(ROOMS, "readonly").objectStore(ROOMS);
-        const room = (await asked(rooms.get(keyOf(login, chatId)))) as KeptRoom | undefined;
-
-        return room !== undefined && holds(room, login, build) ? (JSON.parse(room.page) as KeptPage) : null;
-      } catch {
-        return null;
-      }
-    },
-    save: (login, chatId, page) =>
-      queued(async (writing) => {
-        if (login !== holder) return;
-
-        const transaction = await writing();
-
-        transaction.objectStore(ROOMS).put({ key: keyOf(login, chatId), login, build, savedAt: Date.now(), page: JSON.stringify(page) } satisfies KeptRoom);
-        await done(transaction);
-        await drop(writing, login);
-      }),
-    forget: (login, chatId) =>
-      queued(async (writing) => {
-        const transaction = await writing();
-
-        transaction.objectStore(ROOMS).delete(keyOf(login, chatId));
-        await done(transaction);
-      }),
-    purge: (login) => {
-      holder = login;
-
-      return queued((writing) => drop(writing, login));
-    }
+    load: (login, chatId) => store.load(login, String(chatId)),
+    save: (login, chatId, page) => store.save(login, String(chatId), page),
+    forget: (login, chatId) => store.forget(login, String(chatId)),
+    purge: store.purge
   };
 }
 

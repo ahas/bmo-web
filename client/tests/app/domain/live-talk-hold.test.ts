@@ -19,8 +19,10 @@ function browser() {
   const running = new Set<string>();
   const hearers: ((said: unknown) => void)[] = [];
   const messages: unknown[] = [];
-  // The stand-in answers the two forms of `request` a talk makes, not the library's overloads.
-  const stands = {
+  // `as`: the stand-in answers the two forms of `request` and the two fields of `query` a talk uses, not the
+  // library's overloads.
+  const locks = {
+    query: async () => ({ held: [...running].map((name) => ({ name, mode: "exclusive" })), pending: [] }),
     request(name: string, ...rest: unknown[]) {
       const granted = rest.at(-1) as () => unknown;
       const shared = rest.length > 1;
@@ -34,17 +36,14 @@ function browser() {
 
       return done;
     }
-  };
-
-  const query = async () => ({ held: [...held.keys()].filter((name) => running.has(name)).map((name) => ({ name, mode: "exclusive" })), pending: [] });
+  } as TalkBrowser["locks"];
 
   // A page of the browser, framed by `framer` where one is given.
   function page(framer?: () => LiveTalks) {
     const talking: boolean[] = [];
     let own: ((said: unknown) => void) | undefined;
     const talks = liveTalks({
-      // `as`: the query answers the two fields a talk reads.
-      locks: { ...stands, query } as unknown as TalkBrowser["locks"],
+      locks,
       say: (said) => {
         messages.push(said);
         for (const hear of hearers) if (hear !== own) hear(said);

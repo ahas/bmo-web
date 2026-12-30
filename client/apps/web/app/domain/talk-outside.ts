@@ -11,7 +11,7 @@ declare global {
   }
 }
 
-const SIZE = { width: 340, height: 72 };
+const SIZE = { width: 340, height: 96 };
 const STYLES = 'style, link[rel="stylesheet"]';
 
 // Copies the styles standing and those added later, each in its place among the others, since their order settles

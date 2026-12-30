@@ -199,8 +199,6 @@ const emit = defineEmits<{ failure: [held: boolean]; chat: [] }>();
 // One question's card as it stands here, or null while it does not.
 const cards = useTemplateRef<HTMLElement>("cards");
 
-defineExpose({ cardOf: (id: number) => cards.value?.querySelector<HTMLElement>(`[data-question="${id}"]`) ?? null });
-
 const { open, reload, answered } = useOpenQuestions(t);
 const island = useIsland(t);
 
@@ -220,8 +218,11 @@ watch(questionFailure, (failure) => emit("failure", failure !== null));
 
 const openChat = useQuestionChat(t);
 
-// Whether an answer stands written and unsent, for a window that asks before it closes over it.
-defineExpose({ holdsWords: (): boolean => shown.value.some((card) => (words.value[card.id] ?? "").trim() !== "") });
+// `holdsWords`: whether an answer stands written and unsent, for a window that asks before it closes over it.
+defineExpose({
+  cardOf: (id: number) => cards.value?.querySelector<HTMLElement>(`[data-question="${id}"]`) ?? null,
+  holdsWords: (): boolean => shown.value.some((card) => (words.value[card.id] ?? "").trim() !== "")
+});
 
 // Talking the question over moves to the owner's room; a stop that fails keeps the owner here with the failure said.
 async function chat(card: QuestionCard): Promise<void> {

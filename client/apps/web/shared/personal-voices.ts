@@ -29,6 +29,8 @@ export interface PersonalVoice {
 export interface PersonalVoices {
   speech: SpeechAnswer;
   voices: PersonalVoice[];
+  // The codes of the languages the voice engine reads; none where it did not answer.
+  languages: string[];
 }
 
 /** A voice added or changed, by the addresses of its files. */

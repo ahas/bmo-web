@@ -47,11 +47,14 @@ import { useOpenedWith } from "bmo-ui/app/domain/form-save";
 
 import { refusalOf, refusedAt } from "~/domain/axes";
 
+import { languageNameIn } from "#shared/languages";
 import { skillName } from "#shared/personal-skills";
 
 interface Props {
   // The names the reader's voices already hold, which a new one may not take.
   taken: readonly string[];
+  // The codes of the languages the voice service reads.
+  languages: readonly string[];
 }
 
 const props = defineProps<Props>();
@@ -60,17 +63,24 @@ const emit = defineEmits<{ saved: [] }>();
 const { t, locale } = useI18n();
 
 const FIELDS = ["name", "title", "address", "adapter", "speaks", "referenceWords", "source", "license", "licenseUrl"] as const;
-// The languages the voice service has a sample sentence in.
-const SPOKEN = ["ko", "en", "ja", "zh"] as const;
-
-const empty = () => ({ name: "", title: "", address: "", adapter: "", speaks: "ko", referenceWords: "", source: "", license: "", licenseUrl: "" });
+const empty = () => ({ name: "", title: "", address: "", adapter: "", speaks: new Intl.Locale(locale.value).language, referenceWords: "", source: "", license: "", licenseUrl: "" });
 const form = reactive(empty());
 const busy = ref(false);
 const refusal = ref<{ field: string | null; text: string } | null>(null);
 
 const changes = useOpenedWith(() => ({ ...form }), { open });
 
-const languageItems = computed(() => SPOKEN.map((value) => ({ value, label: new Intl.DisplayNames([locale.value], { type: "language" }).of(value) ?? value })));
+// A language the service lists under a retired code beside its current one is offered once.
+const languageItems = computed(() =>
+  props.languages
+    .filter((code) => {
+      const current = Intl.getCanonicalLocales(code)[0]!;
+
+      return current === code || !props.languages.includes(current);
+    })
+    .map((value) => ({ value, label: languageNameIn(value, locale.value) }))
+    .sort((left, right) => left.label.localeCompare(right.label, locale.value))
+);
 const nameFault = computed(() => {
   if (form.name === "") return faultAt("name");
   if (!skillName(form.name)) return t("personal_voices.message.name_shape");

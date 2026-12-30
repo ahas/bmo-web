@@ -4778,9 +4778,8 @@ five seconds.
   `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`); and
   `beat {n, sleptMs, unmadeMs, hidden, offline, broke}`, answered at once with `beat {n}`.
 - **`over` and `cut` belong to the first part whose sound ends past where they were said,** and said while words are
-  heard they stand where the last part told ended, as the words they were said of may have ended meanwhile. `over` sends the pack's
-  short words of agreement as `passing`, so a part of nothing else is not kept. Every part sends the same words as
-  `agreements`, so a part of nothing else is kept and holds no line.
+  heard they stand where the last part told ended, as the words they were said of may have ended meanwhile. No words
+  of agreement are sent: the receiver judges them by its own settings.
 - **The hearing stream is asked for** the keys of the voices the receiver says the account knows (`expected`), and
   their names are put on what the engine says of those voices. It is told the receiver's `names` too, in their order,
   as the words to hear.
@@ -8699,7 +8698,8 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
     The 에이전트 목소리 tab lists the voices the reader added for their agents (`/api/account/personal-voices`): each
     with its language, source and state, why a failed one failed, its sample heard, shared to the marketplace once
     ready, and deleted once asked. 음성 추가 takes the addresses of its files in a public GitHub repository, what the
-    recording says, and its source and terms of use. A list holding a voice still being fetched is read again until
+    recording says, its language among those the voice engine reads (`GET /voices` `languages`, handed on with the
+    list), the reader's console language first chosen, and its source and terms of use. A list holding a voice still being fetched is read again until
     none is.
   - **메신저 계정 sets the messenger account the reader uses on each chat service** (docs/accounts.md, 「A person's
     messenger accounts」): each chat service the receiver lists stands as a row under its name in the pack (「A chat road's name」), and after them each node service a unit declared (docs/accounts.md, 「Node services」) under the name it declares, read through a node alone and saying 내 PC에 이 프로그램이 설치돼 있고 로그인돼 있어야 해요. for what must stand there, each row saying the account set there, 선택

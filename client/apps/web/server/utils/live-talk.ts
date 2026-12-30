@@ -132,7 +132,7 @@ class Sentences {
     const found = [...this.segmenter.segment(this.held)].map((one) => one.segment);
     const last = found.at(-1) ?? "";
     // A period after a digit may yet be a decimal point.
-    const closed = /(?:[!?…。！？]|(?<!\d)\.)["'”’)\]]*\s*$/.test(last);
+    const closed = /(?:(?!\.)[\p{Sentence_Terminal}…]|(?<!\d)\.)["'”’)\]]*\s*$/u.test(last);
     const whole = closed ? found : found.slice(0, -1);
 
     this.held = closed ? "" : last;

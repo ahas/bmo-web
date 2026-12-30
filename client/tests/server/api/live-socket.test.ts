@@ -9,7 +9,6 @@ import { createApp, createRouter, defineEventHandler, sealSession } from "h3";
 import { signIn } from "../../../apps/web/server/utils/account-service";
 import { forgetSectionAccess } from "../../../apps/web/server/utils/section-access";
 import { forgetAttachments, keepAttachments, SPEECH_SLOT } from "../../../apps/web/server/utils/slots";
-import { wordingIn } from "../../../apps/web/shared/wording";
 import { LANGUAGE_COOKIE } from "../../../apps/web/shared/languages";
 import { standInAccountService } from "../../support/account-service";
 import { answer, attachTo, standIn } from "../../support/units";
@@ -304,14 +303,12 @@ describe("a live talk's socket", () => {
     expect(heard[0]).toEqual({ type: "ready", betweenLinesMs: 800 });
     expect(heard[1]).toMatchObject({ messageId: "40", text: "part 1", to: 3, held: [], voice: { number: 1, speaker: "tester", unknown: null, settled: true } });
     expect(heard[2]).toMatchObject({ held: ["39"] });
-    expect(parts.map((form) => form.get("agreements"))).toEqual(Array(2).fill(wordingIn("ko")("room.message.live_agreements")));
     expect(Number(parts[0]!.get("lag"))).toBeGreaterThanOrEqual(0);
     expect(await Promise.all(parts.map(soundOf))).toEqual([[1, 2, 3], [4, 5, 6]]);
     expect(await Promise.all(sounds.map(soundOf))).toEqual([[5, 6, 7, 8]]);
-    expect(parts.map((form) => [form.get("passing"), form.get("cut")])).toEqual([
-      [null, null],
-      [wordingIn("ko")("room.message.live_agreements"), '{"messageId":9007199254740993,"seconds":1.5}']
-    ]);
+    // No words of agreement are sent; the receiver has its own.
+    expect(parts.map((form) => [form.has("agreements"), form.has("passing")])).toEqual(Array(2).fill([false, false]));
+    expect(parts.map((form) => form.get("cut"))).toEqual([null, '{"messageId":9007199254740993,"seconds":1.5}']);
     expect(parts[0]!.get("part")).toBe(part(1, 0, 3));
 
     // A name a part was kept under is known to the words that follow it.
@@ -428,12 +425,13 @@ describe("a live talk's socket", () => {
     await until(() => words("speaking") === 1);
     socket.send(samples(5, 6, 7, 8));
     socket.send(JSON.stringify({ type: "over" }));
+    socket.send(JSON.stringify({ type: "cut", messageId: "41", seconds: 1 }));
     await until(() => hearing.frames.length === start + 2);
     // The words ended before the server was told they were said over the agent.
     hearing.socket!.send(part(2, 2, 4));
     await until(() => words("part") === 2);
 
-    expect(parts.map((form) => form.get("passing") !== null)).toEqual([false, true]);
+    expect(parts.map((form) => form.get("cut") !== null)).toEqual([false, true]);
     socket.close();
   });
 

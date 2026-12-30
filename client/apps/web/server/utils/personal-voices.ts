@@ -6,7 +6,7 @@ import { agencyRoute } from "./agency";
 import { fail } from "./fail";
 import { requireOwnerKey } from "./owner-key";
 import { SPEECH_SLOT } from "./slots";
-import { unitAt, unitBytes } from "./units";
+import { unitAt, unitBytes, unitFetch } from "./units";
 
 import type { SignedIn } from "./accounts";
 import type { AgencyCall } from "./agency";
@@ -78,7 +78,13 @@ export function voiceSaveOf(body: unknown): PersonalVoiceSave {
 }
 
 export async function personalVoices(signed: SignedIn): Promise<PersonalVoices> {
-  return await agencyRoute<PersonalVoices>("GET", `/personal-voices/${accountOf(signed)}`, undefined, CALL);
+  const held = await agencyRoute<Omit<PersonalVoices, "languages">>("GET", `/personal-voices/${accountOf(signed)}`, undefined, CALL);
+
+  if (held.speech !== "answering") return { ...held, languages: [] };
+
+  const { languages } = await unitFetch<{ languages: string[] }>(SPEECH_SLOT, "/voices?limit=1");
+
+  return { ...held, languages };
 }
 
 export async function savePersonalVoice(signed: SignedIn, name: string, save: PersonalVoiceSave): Promise<PersonalVoice> {

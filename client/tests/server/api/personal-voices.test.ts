@@ -12,7 +12,11 @@ const VOICE = "o-0123456789abcdef";
 
 standIn("WEB_SERVER", (one) => (one.path === "/relations/check" ? answer({ allowed: false }) : answer({ sections: ["supervisors"] })));
 
-const voice = standInSlot("receiver/speech", () => new Response("sound", { headers: { "content-type": "audio/ogg" } }), { headers: true });
+const voice = standInSlot(
+  "receiver/speech",
+  (one) => (one.path.startsWith("/voices?") ? answer({ items: [], more: false, languages: ["de", "ko"] }) : new Response("sound", { headers: { "content-type": "audio/ogg" } })),
+  { headers: true }
+);
 
 const agency = standIn(
   "AGENCY",
@@ -21,10 +25,12 @@ const agency = standIn(
       return answer({ items: [{ name: "mine", ownerAccount: MEMBER }, { name: "theirs", ownerAccount: 3 }], more: false });
     }
 
-    return answer({ voices: [], personas: [], removed: true });
+    return answer({ speech, voices: [], personas: [], removed: true });
   },
   { headers: true }
 );
+
+let speech = "unfilled";
 
 const globals: Record<string, unknown> = globalThis;
 
@@ -63,6 +69,16 @@ describe("a person's own voices and personas", () => {
     const { adapter: _adapter, extra: _extra, ...kept } = body;
 
     expect(agency.asked[1]!.body).toEqual(kept);
+  });
+
+  test("name the languages the voice engine reads, asked only where it answers", async () => {
+    speech = "answering";
+    expect(await (await asked(list, {})).answer).toMatchObject({ languages: ["de", "ko"] });
+
+    speech = "unanswered";
+    expect(await (await asked(list, {})).answer).toMatchObject({ languages: [] });
+    expect(voice.asked.map((one) => one.path)).toEqual(["/voices?limit=1"]);
+    speech = "unfilled";
   });
 
   test("refuse a name that would climb out of the account's path", async () => {

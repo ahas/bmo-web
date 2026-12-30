@@ -1,5 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 
+import SCRIPTS from "../../fixtures/server/utils/live-talk.test.scripts.json";
+
 import { keepAttachments, SPEECH_SLOT } from "../../../apps/web/server/utils/slots";
 import { globalsRestoredAfter } from "../../support/globals";
 import { asked, routeOf } from "../../support/nitro";
@@ -28,6 +30,8 @@ const receiver = standIn("RECEIVER", (one) => {
   if (path === `/rooms/${ROOM}/own-room`) return answer({ supervisor: null });
   if (path === `/rooms/${ROOM}/messages/51/spoken-words` && worded !== null) return answer(worded);
   if (path === `/rooms/${ROOM}/answerers`) return answer({ default: "agent-a", items: [], more: false, voice: "agent-a" });
+  if (path === `/rooms/${ROOM}/messages/61`) return answer({ id: 61, agentName: "agent-a", files: [], text: SCRIPTS.hindi.join(" ") });
+  if (path === `/rooms/${ROOM}/messages/62`) return answer({ id: 62, agentName: "agent-a", files: [], text: SCRIPTS.arabic.join(" ") });
   if (path === `/rooms/${ROOM}/messages/51`) return answer({ id: 51, agentName: "agent-a", files: [], text: "The first one. The second one." });
   if (path === `/rooms/${ROOM}/messages/53`) return answer({ id: 53, agentName: "agent-a", files: [], text: "[voice]", transcript: "The first one." });
   if (path === `/rooms/${ROOM}/messages/58`) return answer({ id: 58, agentName: "agent-a", files: [], kind: "live-taken-back", text: "The first one." });
@@ -157,6 +161,14 @@ describe("a handed turn's answer said", () => {
     expect(spoken(found)).toEqual(["The first one.", "The second one."]);
     expect(voice.asked.map((one) => one.body?.text)).toEqual(["The first one.", "The second one."]);
     expect(found.at(-1)).toEqual({ type: "ended", answerId: null, handed: false });
+  });
+
+  test("of other scripts is cut at their own sentence marks", async () => {
+    for (const sentence of [...SCRIPTS.hindi, ...SCRIPTS.arabic]) sounds[sentence] = [1, 0];
+
+    for (const [id, expected] of [["61", SCRIPTS.hindi], ["62", SCRIPTS.arabic]] as const) {
+      expect(spoken(await lines((await asked(speechRoute, message(id))).answer))).toEqual([...expected]);
+    }
   });
 
   test("goes out under one passage, and another one when said again", async () => {

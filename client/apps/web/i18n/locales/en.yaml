@@ -1005,7 +1005,6 @@ room:
     road_federation: "Shared room"
   message:
     # The sentence a live talk's agent says of a turn handed on.
-    live_agreements: "uh, uh-huh, um, hm, hmm, mm, mm-hmm, mhm, yeah, yep, yes, ok, okay, right, oh, ah"
     leave_ask: Leave this room?
     leave_note: "It leaves your room list, and you cannot see it again until someone adds you back. The room's record stays."
     left: You left the room.

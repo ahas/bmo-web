@@ -56,7 +56,7 @@
     <p v-if="refusal !== ''" role="alert" class="break-words text-sm text-error">{{ refusal }}</p>
     <p v-if="sharedNote !== ''" role="status" class="text-sm text-muted">{{ sharedNote }}</p>
 
-    <OwnVoiceDialog v-model:open="adding" :taken="held?.voices.map((voice) => voice.name) ?? []" @saved="void read()" />
+    <OwnVoiceDialog v-model:open="adding" :taken="held?.voices.map((voice) => voice.name) ?? []" :languages="held?.languages ?? []" @saved="void read()" />
 
     <CatalogueShareDialog
       v-if="sharing !== null"

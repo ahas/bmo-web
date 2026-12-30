@@ -1,16 +1,13 @@
-import { LANGUAGE_COOKIE } from "#shared/languages";
 import { joinedBeats, VOICE_FAULTS } from "#shared/live-talk";
 import { exactMessageIdOf } from "#shared/message-ids";
 import { mayWrite } from "#shared/sections";
-import { wordingIn } from "#shared/wording";
 
 import { attachmentsStand } from "./console-manifests";
 import { exactJson, exactJsonText } from "./exact-json";
-import { askedLanguage } from "./languages";
 import { liveGaps } from "./live-gaps";
 import { liveAgent, ownRoomSupervisor } from "./live-talk";
 import { speakerOf } from "./console-rooms";
-import { cookiesOf, signedIn } from "./bundle-relay";
+import { signedIn } from "./bundle-relay";
 import { openUpstream } from "./old-token";
 import { openedRoute } from "./opened-routes";
 import { forgetRoomList } from "./receiver";
@@ -324,7 +321,6 @@ export class LiveSocket {
   private readonly sound = new Sound();
   private notes: Note[] = [];
   private talk: Talk | null = null;
-  private passing = "";
   private key: string | null = null;
   // The names voices are known by, by the hearing stream's keys.
   private readonly names = new Map<string, string>();
@@ -396,11 +392,9 @@ export class LiveSocket {
     }
 
     const speaker = await speakerOf(signed);
-    const said = askedLanguage(cookiesOf(request.headers).get(LANGUAGE_COOKIE), request.headers.get("accept-language") ?? undefined);
 
     if (this.over) return;
 
-    this.passing = wordingIn(said)("room.message.live_agreements");
     const key = `${chatId}:${speaker.account}:${since}`;
     let opened: Opened | null = null;
 
@@ -744,12 +738,11 @@ export class LiveSocket {
 
     if (behind) this.backlogTo = this.sound.samples;
 
-    const over = taken.some((note) => note.over === true);
     const cut = taken.findLast((note) => note.cut !== undefined)?.cut;
 
     this.queue(async () => {
       try {
-        const kept = await this.keepPart(talk, this.placed(heard, { end: part.to }), part, told, sound, over, cut);
+        const kept = await this.keepPart(talk, this.placed(heard, { end: part.to }), part, told, sound, cut);
 
         // A part that left nothing answers nothing, so an earlier one is still owed its answer.
         if (kept.messageId !== null && part.id !== undefined) {
@@ -849,11 +842,9 @@ export class LiveSocket {
     }
   }
 
-  private async keepPart(talk: Talk, raw: string, part: Part, told: number, sound: Buffer, over: boolean, cut: Note["cut"]): Promise<LiveHeard> {
+  private async keepPart(talk: Talk, raw: string, part: Part, told: number, sound: Buffer, cut: Note["cut"]): Promise<LiveHeard> {
     const answer = await this.send(talk, "live-parts", "part.wav", sound, told, (form) => {
       form.set("part", raw);
-      form.set("agreements", this.passing);
-      if (over) form.set("passing", this.passing);
       if (cut !== undefined) form.set("cut", exactJsonText(cut, MESSAGE_ID));
     });
     const { messageId, speaker, unknown, held, lines } = exactJson(answer, MESSAGE_ID) as {

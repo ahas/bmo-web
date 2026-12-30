@@ -30,13 +30,16 @@
 
     <!-- The reader's maintainer switch, which no organisation withholds. -->
     <SettingsGroup>
-      <FailedRead v-if="maintainer === null && maintainerFailure !== ''" class="py-3" :message="maintainerFailure" :reading="maintainerReading" @retry="void readMaintainer()" />
-      <ContentSkeleton v-else-if="maintainer === null" :rows="1" list-class="flex flex-col" :label="$t('own_agents.status.maintainer_loading')">
-        <div class="flex items-center py-3"><SkeletonLine width="w-1/2" /></div>
-      </ContentSkeleton>
-      <SettingsRow v-else :label="$t('own_agents.label.maintainer')" :description="$t('own_agents.label.maintainer_note')">
-        <USwitch :model-value="maintainer.on" :loading="turning" :disabled="turning" :aria-label="$t('own_agents.label.maintainer')" @update:model-value="(on: boolean) => void turn(on)" />
+      <SettingsRow :label="$t('own_agents.label.maintainer')">
+        <template #description>
+          <span class="whitespace-pre-line text-sm text-muted">{{ $t("own_agents.label.maintainer_note") }}</span>
+        </template>
+        <USwitch v-if="maintainer !== null" :model-value="maintainer.on" :loading="turning" :disabled="turning" :aria-label="$t('own_agents.label.maintainer')" @update:model-value="(on: boolean) => void turn(on)" />
+        <ContentSkeleton v-else-if="maintainerFailure === ''" :rows="1" list-class="flex" :label="$t('own_agents.status.maintainer_loading')">
+          <SkeletonBar class="h-5 w-9 shrink-0 rounded-full" />
+        </ContentSkeleton>
       </SettingsRow>
+      <FailedRead v-if="maintainer === null && maintainerFailure !== ''" class="py-3" :message="maintainerFailure" :reading="maintainerReading" @retry="void readMaintainer()" />
       <p v-if="turnFailure !== ''" role="alert" class="break-words py-2 text-sm text-error">{{ turnFailure }}</p>
     </SettingsGroup>
 

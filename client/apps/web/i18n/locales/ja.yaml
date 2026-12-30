@@ -2862,7 +2862,7 @@ own_agents:
     loading: "マイエージェントを読み込み中…"
   label:
     maintainer: "メンテナーとして活動します"
-    maintainer_note: "BMOの開発と修正に必要な指示とスキルを、自分のスーパーバイザーとJobに追加します。スーパーバイザーには次の回答から、Jobには次に開始する段階から適用され、進行中の段階は変わりません。"
+    maintainer_note: "BMOの開発と修正に必要な指示とスキルを、自分のスーパーバイザーとJobに追加します。\nスーパーバイザーは次の回答、Jobは次の段階から適用され、進行中の段階は変わりません。"
     rest_default: "(デフォルト)"
     rest_without: "デフォルトを使わないプロバイダー"
     rest_without_none: "なし"

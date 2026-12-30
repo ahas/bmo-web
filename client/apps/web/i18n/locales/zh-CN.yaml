@@ -2862,7 +2862,7 @@ own_agents:
     loading: "正在加载我的智能体…"
   label:
     maintainer: "我以维护者身份工作"
-    maintainer_note: "将开发和修复 BMO 所需的指示与技能添加到你的主管和 Job。主管从下一次回答开始适用，Job 从下一个开始的阶段适用，进行中的阶段不受影响。"
+    maintainer_note: "将开发和修复 BMO 所需的指示与技能添加到你的主管和 Job。\n主管从下一次回答、Job 从下一个阶段起适用，进行中的阶段不受影响。"
     rest_default: "（默认）"
     rest_without: "不使用默认值的供应商"
     rest_without_none: "无"

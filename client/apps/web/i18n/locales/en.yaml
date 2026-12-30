@@ -2852,7 +2852,7 @@ own_agents:
     loading: "Loading my agents…"
   label:
     maintainer: "I work as a maintainer"
-    maintainer_note: "Adds the guidance and skills for building and fixing BMO to your supervisors and Jobs. It applies to a supervisor from its next answer and to a Job from the next stage that starts; a stage under way does not change."
+    maintainer_note: "Adds the guidance and skills for building BMO to your supervisors and Jobs.\nApplies from a supervisor's next answer and a Job's next stage; a running stage is unchanged."
     rest_default: "(default)"
     rest_without: "Providers without the default"
     rest_without_none: "None"

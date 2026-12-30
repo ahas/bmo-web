@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
 import "../../support/nitro";
+import { endedAnswered, itemsAnswered } from "../../support/job-items";
 import { answer, standIn } from "../../support/units";
 
 import type { Asked } from "../../support/units";
@@ -183,16 +184,12 @@ const job = standIn("JOB", async (asked: Asked) => {
   const one = /^\/items\/(\d+)(\/notes|\/reports)?$/.exec(url.pathname);
 
   if (url.pathname === "/items") {
-    const ids = url.searchParams.get("ids");
+    if (held.idsDown && url.searchParams.has("ids")) return answer({ code: "service-unavailable", error: "the list answers nothing" }, 503);
 
-    if (held.idsDown && ids !== null) return answer({ code: "service-unavailable", error: "the list answers nothing" }, 503);
-
-    const state = url.searchParams.get("state");
-    const queue = url.searchParams.get("queueName");
-    const listed = held.items.filter((row) => (ids === null || ids.split(",").includes(String(row.id))) && (queue === null || row.queueName === queue));
-
-    return answer({ items: state === null ? listed : listed.filter((row) => row.state === state), more: false });
+    return answer({ items: itemsAnswered(held.items, url.searchParams), more: false });
   }
+
+  if (url.pathname === "/ended-items") return answer(endedAnswered(held.items, url.searchParams));
 
   if (one !== null) {
     const id = Number(one[1]);
@@ -215,7 +212,7 @@ const job = standIn("JOB", async (asked: Asked) => {
   }
 
   return answer({ code: "no-route", error: "no route" }, 404);
-});
+}, { headers: true });
 
 // The agency answers the jobs under way, its `running` filter asking for those starting, running or reviewing, the
 // queue's standing with the reasons the test lays down, and where each item stands.
@@ -268,7 +265,7 @@ afterEach(() => {
   held.notesWhileReports = 0;
 });
 
-const { headingsOf, readBoardRows, readStandingNotes, readTodoBoard, readTodoItem, readTodoItems, readTodoNotes, readPlaces, searchedFor, doneLimit } = await import("../../../apps/web/server/utils/todos");
+const { headingsOf, readBoardRows, readStandingNotes, readTodoBoard, readTodoChoices, readTodoItem, readTodoItems, readTodoNotes, readPlaces, searchedFor, doneLimit } = await import("../../../apps/web/server/utils/todos");
 const { NO_CONDITIONS } = await import("../../../apps/web/app/domain/todos");
 
 const ids = (rows: { id: number }[]) => rows.map((row) => row.id);
@@ -354,7 +351,7 @@ describe("the lists each item stands in", () => {
     expect(board.queue.map((row) => [row.id, row.group])).toEqual([[3, null], [2, "g1"]]);
     expect(ids(board.done)).toEqual([5]);
     expect(board.doneTotal).toBe(2);
-    expect(board.members?.toSorted()).toEqual([2, 3, 4, 5]);
+    expect(board.members?.toSorted()).toEqual([2, 3, 5]);
     expect(ids((await readTodoBoard()).queue)).toEqual([1, 6]);
   });
 
@@ -697,7 +694,7 @@ describe("the lists each item stands in", () => {
 
     expect(ids(board.done)).toEqual([4, 3]);
     expect(board.doneTotal).toBe(4);
-    expect(job.asked.some((one) => one.path === "/items?limit=500")).toBe(true);
+    expect(job.asked.some((one) => one.path.startsWith("/ended-items?limit=2&"))).toBe(true);
   });
 });
 
@@ -716,15 +713,28 @@ describe("an item read by its number among its merges", () => {
     expect((await readTodoItem(1))!.mergedFrom).toEqual([{ id: 4, title: "Item 4", done: true }]);
   });
 
-  test("several items read at once share one read of the merged list, and only a carrier outside it is read alone", async () => {
+  test("several items read at once ask for their carriers and the items merged into them together", async () => {
     stand([item(1), item(2), item(3, { state: "done" }), item(4, { state: "merged", mergedInto: 1 }), item(5, { state: "merged", mergedInto: 4 }), item(8, { state: "merged", mergedInto: 3 })]);
     job.asked.length = 0;
 
     const rows = await readBoardRows([2, 4, 5, 8]);
 
     expect(rows.map((row) => [row.item.id, row.list, row.item.mergedIntoTitle])).toEqual([[2, "queue", null], [4, "merged", "Item 1"], [5, "merged", "Item 4"], [8, "done", "Item 3"]]);
-    expect(job.asked.filter((one) => one.path.includes("state=merged"))).toHaveLength(1);
-    expect(job.asked.filter((one) => /^\/items\/\d+$/.test(one.path)).map((one) => one.path).sort()).toEqual(["/items/1", "/items/3"]);
+    expect(job.asked.filter((one) => one.path.startsWith("/items?mergedInto="))).toHaveLength(1);
+    expect(job.asked.filter((one) => /^\/items\/\d+$/.test(one.path))).toEqual([]);
+  });
+
+  test("a thousand merged items are read in as many calls as one", async () => {
+    const calls = async (merged: number) => {
+      stand([item(1), ...Array.from({ length: merged }, (_, at) => item(at + 2, { state: "merged", mergedInto: 1 }))]);
+      job.asked.length = 0;
+
+      await readTodoItem(1);
+
+      return job.asked.filter((one) => one.path.startsWith("/items?")).length;
+    };
+
+    expect(await calls(1_000)).toBe(await calls(1));
   });
 });
 
@@ -1176,6 +1186,39 @@ describe("the rows a reading asks the agency where they stand", () => {
   });
 });
 
+describe("the calls a board makes of the job service", () => {
+  test("do not grow with the items that have ended", async () => {
+    const calls = async (first: number, ended: number) => {
+      stand([item(1), ...Array.from({ length: ended }, (_, at) => item(first + at, { state: "done", endedAt: 1_790_000_060_000 }))]);
+      job.asked.length = 0;
+
+      await readTodoBoard({ limit: 10 });
+
+      return job.asked.length;
+    };
+
+    expect(await calls(40_000, 5_000)).toBe(await calls(50_000, 10));
+  });
+
+  test("name the signed-in person on the reads the published client has no type for", async () => {
+    stand([item(1)]);
+    job.asked.length = 0;
+    const scope = globalThis as unknown as { useEvent?: () => unknown };
+    const before = scope.useEvent;
+
+    scope.useEvent = () => ({ context: { actingAccount: 7 } });
+    try {
+      await readTodoBoard();
+    } finally {
+      scope.useEvent = before;
+    }
+
+    const read = job.asked.filter((one) => one.path.startsWith("/ended-items") || one.path.startsWith("/items?mergedInto="));
+
+    expect(read.map((one) => one.headers?.["acting-account"])).toEqual(["7", "7"]);
+  });
+});
+
 describe("the finished lists under their headings", () => {
   const under = (id: number, goal: string | null, state = "done") => item(id, { state, endedAt: 1_790_000_060_000, ...(goal === null ? {} : { labels: { goal } }) });
   const reportsRead = (above: number) =>
@@ -1540,13 +1583,18 @@ describe("the board narrowed", () => {
     }
   });
 
-  test("the choices are read from every item and are not narrowed", async () => {
-    stand([item(1, { assigneeName: "worker-b" }), item(2), item(3, { state: "done", requesterName: "agent-a" })]);
+  test("the choices are read from every item of the board, a member's from their own alone", async () => {
+    stand([
+      item(1, { assigneeName: "worker-b", labels: { account: "4" } }),
+      item(2),
+      item(3, { state: "done", requesterName: "agent-a" })
+    ]);
 
-    const board = await readTodoBoard({ conditions: { ...NO_CONDITIONS, worker: "worker-b" } });
+    const every = await readTodoChoices();
+    const own = await readTodoChoices(4);
 
-    expect(board.choices.workers.sort()).toEqual(["worker", "worker-b"]);
-    expect(board.choices.requesters.sort()).toEqual(["agent-a", "owner"]);
+    expect([every.workers.sort(), every.requesters.sort()]).toEqual([["worker", "worker-b"], ["agent-a", "owner"]]);
+    expect(own).toEqual({ workers: ["worker-b"], requesters: ["owner"] });
   });
 
   test("by a search, over each item's title and brief", async () => {

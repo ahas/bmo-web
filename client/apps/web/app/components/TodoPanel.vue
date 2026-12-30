@@ -207,6 +207,8 @@
             />
           </div>
 
+          <p v-if="choicesFailure !== ''" class="text-sm text-error">{{ choicesFailure }}</p>
+
           <UFormField v-for="field in conditionFields" :key="field.key" :label="field.label" size="sm">
             <ChoiceSelect :content="{ align: 'start' }"
               :model-value="view.conditions[field.key] ?? ANY"
@@ -470,6 +472,7 @@ import type {
   TodoAction,
   TodoBoard,
   TodoBoardRow,
+  TodoChoices,
   TodoItem
 } from "#shared/types";
 import type { SearchMatch } from "bmo-ui/shared/search";
@@ -531,7 +534,6 @@ const EMPTY: TodoBoard = {
   doneTotal: 0,
   dropped: [],
   droppedTotal: 0,
-  choices: { workers: [], requesters: [] },
   standing: { queue: 0, running: 0, deploy: 0, pending: 0, held: 0, merged: 0 },
   paused: false,
   deployHold: null
@@ -701,8 +703,21 @@ const conditionsSet = computed(() => conditionCount(view.value.conditions));
 // Whether the rows on the screen are only those a search or a condition picked out.
 const narrowed = computed(() => searched.value !== "" || conditionsSet.value > 0);
 
+// What the conditions are picked out of, read each time they are opened.
+const choices = shallowRef<TodoChoices>({ workers: [], requesters: [] });
+const choicesFailure = ref("");
+watch(conditionsOpen, async (open) => {
+  if (!open) return;
+
+  choicesFailure.value = "";
+  try {
+    choices.value = await $fetch<TodoChoices>("/api/todos/choices", { query: queueQuery() });
+  } catch (error) {
+    choicesFailure.value = failureText(error, t("todo.error.load_failed"));
+  }
+});
+
 const conditionFields = computed<{ key: keyof TodoConditions; label: string; items: { label: string; value: string }[] }[]>(() => {
-  const choices = board.value.choices;
   const known = new Set(workers.value.map((agent) => agent.name));
   const any = { label: t("common.label.all"), value: ANY };
 
@@ -713,7 +728,7 @@ const conditionFields = computed<{ key: keyof TodoConditions; label: string; ite
       items: [
         any,
         ...workers.value.map((agent) => ({ label: agent.label ?? agent.name, value: agent.name, ...agentLook(agent.name, agent.label ?? agent.name) })),
-        ...choices.workers.filter((name) => !known.has(name)).map((name) => ({ label: name, value: name, ...agentLook(name) }))
+        ...choices.value.workers.filter((name) => !known.has(name)).map((name) => ({ label: name, value: name, ...agentLook(name) }))
       ]
     },
     {
@@ -724,7 +739,7 @@ const conditionFields = computed<{ key: keyof TodoConditions; label: string; ite
     {
       key: "requester",
       label: t("todo.label.requested_by"),
-      items: [any, ...choices.requesters.map((name) => ({ label: name, value: name }))]
+      items: [any, ...choices.value.requesters.map((name) => ({ label: name, value: name }))]
     },
     {
       key: "question",

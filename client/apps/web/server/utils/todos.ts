@@ -4,9 +4,9 @@ import { waitedItems } from "#shared/queue-standing";
 import { filterRecords } from "bmo-ui/shared/search";
 import { FROM_TODO_LABEL, noteStrands, sourcesOf } from "#shared/raised-from";
 import { wording } from "#shared/wording";
-import { byQueueOrder, NO_CONDITIONS, todoSearchFields, unfinishedState } from "../../app/domain/todos";
+import { byQueueOrder, conditionCount, NO_CONDITIONS, todoSearchFields, unfinishedState } from "../../app/domain/todos";
 import { agency, agencyCall, agencyRoute, isJobUnderWay } from "./agency";
-import { job, jobCall, ownersWaitingQuestions } from "./job";
+import { job, jobCall, jobRoute, ownersWaitingQuestions } from "./job";
 import { reviewOf, seatOf } from "./job-stages";
 import { namedLabel } from "./todo-assignment";
 import { heldKindOf, heldWaitsItself } from "./todo-hold";
@@ -676,56 +676,137 @@ async function withWaitingOn(rows: readonly TodoItem[]): Promise<TodoItem[]> {
   });
 }
 
-// The titles of these items, read at the job service in pages of the most one call answers, each page asked at
-// once; none where a page failed, which is no answer about any of them rather than an answer that holds none. A
-// whole answer is what lets a number missing from it be said as an item gone.
-async function titlesOf(ids: readonly number[]): Promise<Map<number, string> | null> {
+// Numbers in pages of the most one call of the job service answers.
+function itemPages(ids: readonly number[]): number[][] {
   const asked = [...new Set(ids)];
   const pages: number[][] = [];
 
   for (let first = 0; first < asked.length; first += PLACES_AT_ONCE) pages.push(asked.slice(first, first + PLACES_AT_ONCE));
 
-  try {
-    const read = await Promise.all(pages.map((page) => jobCall(job().GET("/items", { params: { query: { ids: page.join(","), limit: PLACES_AT_ONCE } } }))));
+  return pages;
+}
 
-    return new Map(read.flatMap((answer) => answer.items).map((one) => [one.id, one.title]));
+// These items by their numbers, each page asked at once; a number with no item behind it is left out.
+async function itemsNumbered(ids: readonly number[]): Promise<Item[]> {
+  const read = await Promise.all(
+    itemPages(ids).map((page) => jobCall(job().GET("/items", { params: { query: { ids: page.join(","), limit: PLACES_AT_ONCE } } })))
+  );
+
+  return read.flatMap((answer) => answer.items);
+}
+
+// The items merged into any of these, by bmo-job's `mergedInto` filter; no number asks nothing, since an empty filter
+// narrows nothing.
+async function mergedIntoAnyOf(ids: readonly number[]): Promise<Item[]> {
+  const read = await Promise.all(
+    itemPages(ids).map(async (page) => {
+      const found: Item[] = [];
+      let after: number | undefined;
+
+      for (;;) {
+        const query = new URLSearchParams({ mergedInto: page.join(","), limit: String(PLACES_AT_ONCE), ...(after === undefined ? {} : { after: String(after) }) });
+        const answer = await jobRoute<{ items: Item[]; more: boolean }>(`/items?${query}`);
+
+        found.push(...answer.items);
+        after = answer.items.at(-1)?.id;
+
+        if (!answer.more || after === undefined) return found;
+      }
+    })
+  );
+
+  return read.flat();
+}
+
+// bmo-job's answer of the ended items: a page of the done and of the dropped ones with how many each list holds under
+// each heading, and every merged item whose carrier has not ended.
+interface EndedItems {
+  done: { items: Item[]; under: Record<string, number> };
+  dropped: { items: Item[]; under: Record<string, number> };
+  carried: Item[];
+}
+
+/**
+ * The ended items of a board (bmo-job's `docs/api.md`, 「The ended items」): of one queue, or of every item on the
+ * board, and of one account where it is named. Given the headings, each list is paged under each, none under a folded
+ * one but a done item `keep` names.
+ */
+async function endedItems(board: {
+  queue: string | null;
+  account: number | null;
+  limit: number;
+  headings: readonly string[] | null;
+  folded: ReadonlySet<string>;
+  keep: readonly number[];
+}): Promise<EndedItems> {
+  const query = new URLSearchParams({ limit: String(board.limit) });
+
+  if (board.queue === null) query.set("serviceScoped", "false");
+  else query.set("queueName", board.queue);
+
+  if (board.account !== null) query.set("label", `${ACCOUNT_LABEL}=${board.account}`);
+
+  if (board.headings !== null) {
+    const open = [...new Set(["", ...board.headings])].filter((heading) => !board.folded.has(heading));
+
+    query.set("by", "goal");
+    query.set("groups", board.headings.join(","));
+    // Left out, every heading is folded, where an empty value would open the rows under none.
+    if (open.length > 0) query.set("open", open.join(","));
+    if (board.keep.length > 0) query.set("keep", board.keep.join(","));
+  }
+
+  return await jobRoute<EndedItems>(`/ended-items?${query}`);
+}
+
+// The titles of these items, read at the job service in pages of the most one call answers, each page asked at
+// once; none where a page failed, which is no answer about any of them rather than an answer that holds none. A
+// whole answer is what lets a number missing from it be said as an item gone.
+async function titlesOf(ids: readonly number[]): Promise<Map<number, string> | null> {
+  try {
+    return new Map((await itemsNumbered(ids)).map((one) => [one.id, one.title]));
   } catch {
     return null;
   }
 }
 
-// The items several items' merges are read against: every merged item, among which those merged into one of them
-// stand, read once for them all, and the items their own merges lead through to the ones carrying them. A merged list
-// that cannot be read leaves the items read alone; a carrier that cannot be read ends that one merge there.
+// The items several items' merges are read against: the ones merged into them, and the ones their own merges lead
+// through to those carrying them, read a step of every merge at a time. A read that fails leaves what was read; a
+// carrier that cannot be read ends that one merge there.
 export async function mergesAmong(items: readonly Item[]): Promise<Items> {
   if (items.length === 0) return NO_ITEMS;
 
-  let merged: Item[];
-
-  try {
-    merged = await allItems({ state: "merged" });
-  } catch {
-    return byNumber(items);
-  }
-
-  const found = new Map<number, Item>([...byNumber(merged), ...byNumber(items)]);
-
-  for (const item of items) {
-    const seen = new Set<number>([item.id]);
-    let at: Item = item;
+  const found = new Map<number, Item>(byNumber(items));
+  const children = async (): Promise<void> => {
+    try {
+      for (const child of await mergedIntoAnyOf(items.map((item) => item.id))) if (!found.has(child.id)) found.set(child.id, child);
+    } catch {
+      // The rows stand without the items merged into them.
+    }
+  };
+  const carriers = async (): Promise<void> => {
+    const asked = new Set<number>();
+    let step: readonly Item[] = items;
 
     try {
-      while (at.mergedInto !== null && !seen.has(at.mergedInto)) {
-        const next: Item = found.get(at.mergedInto) ?? (await jobCall(job().GET("/items/{itemId}", { params: { path: { itemId: at.mergedInto } } })));
+      while (step.length > 0) {
+        const named = step.flatMap((item) => (item.mergedInto === null ? [] : [item.mergedInto]));
+        const missing = named.filter((id) => !found.has(id) && !asked.has(id));
 
-        seen.add(next.id);
-        found.set(next.id, next);
-        at = next;
+        for (const id of missing) asked.add(id);
+
+        const read = await itemsNumbered(missing);
+
+        for (const item of read) found.set(item.id, item);
+
+        step = read;
       }
     } catch {
       // The merges read so far stand.
     }
-  }
+  };
+
+  await Promise.all([children(), carriers()]);
 
   return found;
 }
@@ -1049,12 +1130,141 @@ function pageByHeading(
   return { page, under: Object.fromEntries(under) };
 }
 
+// What a board asks the job service for: whose items, and which page of the finished ones.
+interface BoardAsk {
+  queue: string | null;
+  account: number | null;
+  limit: number;
+  headings: readonly string[] | null;
+  folded: ReadonlySet<string>;
+}
+
+// The items a board is made of: the ones not ended, the pages of the done and the dropped with how many each list
+// holds, and what a merged item and an unfinished note are read against.
+interface BoardItems {
+  unended: Item[];
+  done: Item[];
+  dropped: Item[];
+  doneTotal: number;
+  droppedTotal: number;
+  under: { done: Record<string, number>; dropped: Record<string, number> } | null;
+  all: Items;
+  raised: RaisedLines;
+}
+
+// Whether an item is one of the board's: it stands on the board and, on a member's, is theirs.
+const ofBoard = (item: Item, ask: Pick<BoardAsk, "queue" | "account">): boolean =>
+  standsOn(item, ask.queue) && (ask.account === null || itemOfAccount(item.labels, ask.account));
+
+// Every item of a board's queue and account, in one walk.
+async function itemsAsked(ask: Pick<BoardAsk, "queue" | "account">): Promise<Item[]> {
+  const read = await allItems({
+    ...(ask.queue === null ? {} : { queueName: ask.queue }),
+    ...(ask.account === null ? {} : { label: `${ACCOUNT_LABEL}=${ask.account}` })
+  });
+
+  return read.filter((item) => ofBoard(item, ask));
+}
+
+const sum = (under: Record<string, number>): number => Object.values(under).reduce((total, count) => total + count, 0);
+
+const newestFirst = (one: Item, other: Item): number => other.id - one.id;
+
+// The board with no condition and no search: the items not ended read whole, and of the ended ones only the page the
+// job service takes, so the calls made do not grow with what has ended.
+async function pagedItems(ask: BoardAsk, underWay: Promise<ReadonlyMap<number, JobUnderWay>>): Promise<BoardItems> {
+  const filter = {
+    ...(ask.queue === null ? {} : { queueName: ask.queue }),
+    ...(ask.account === null ? {} : { label: `${ACCOUNT_LABEL}=${ask.account}` })
+  };
+  const [open, ended, lines] = await Promise.all([
+    allItems({ state: "draft,open,leased,held", ...filter }),
+    underWay.then((jobs) => endedItems({ ...ask, keep: [...jobs.keys()] })),
+    allItems({ label: FROM_TODO_LABEL })
+  ]);
+  // An item that ended between the reads stands in both; its ended reading is the one kept.
+  const gone = new Set([...ended.done.items, ...ended.dropped.items].map((item) => item.id));
+  const unended = [...open.filter((item) => !gone.has(item.id) && ofBoard(item, ask)), ...ended.carried];
+  const all = await mergesAmong([...unended, ...ended.done.items, ...ended.dropped.items]);
+  // A merged item whose carrier the reader cannot read is finished with it (docs/web.md, the TODO panel's section).
+  const lost = ended.carried.filter((item) => isFinished(item, all));
+  const under = { ...ended.done.under };
+
+  for (const item of lost) {
+    const heading = groupOf(item.labels) ?? "";
+    const counted = heading in under ? heading : "";
+
+    under[counted] = (under[counted] ?? 0) + 1;
+  }
+
+  return {
+    unended: unended.filter((item) => !lost.includes(item)),
+    done: [...ended.done.items, ...lost].sort(newestFirst),
+    dropped: ended.dropped.items,
+    doneTotal: sum(under),
+    droppedTotal: sum(ended.dropped.under),
+    under: ask.headings === null ? null : { done: under, dropped: ended.dropped.under },
+    all,
+    // The whole board reads the lines raised among its own items; a queue's own may be raised in another.
+    raised: raisedLinesAmong(ask.queue === null ? lines.filter((line) => ofBoard(line, ask)) : lines)
+  };
+}
+
+// The board narrowed by conditions or a search, which read the items' words: every item is read, and the finished and
+// discarded lists are searched before their page is taken.
+async function narrowedItems(
+  ask: BoardAsk,
+  query: string | null,
+  conditions: TodoConditions,
+  underWay: Promise<ReadonlyMap<number, JobUnderWay>>
+): Promise<BoardItems> {
+  const [items, jobs, awaiting] = await Promise.all([itemsAsked(ask), underWay, awaitingItems(conditions)]);
+  // Where every item is in hand, the merges' carriers and the lines raised from notes are found among them; a
+  // queue's own may be carried or raised in another.
+  const all = ask.queue === null ? byNumber(items) : await mergesAmong(items);
+  const raised = ask.queue === null ? raisedLinesAmong(items) : await readRaisedLines();
+  // No item's line carries its unfinished note, so the condition on one reads the reports of every finished item,
+  // kept as the page's are (docs/boundary.md, 「Gaps the console meets」).
+  const reports = conditions.unfinished === null ? new Map<number, Report[]>() : await boardReports(items.filter((item) => isFinished(item, all)));
+  const matching = items.filter((item) => meets(item, conditions, { awaiting, all, reports, raised }));
+  const listedAs = (list: List) => {
+    const found = matching.filter((item) => listOfState(item, all) === list).sort(newestFirst);
+
+    return query === null ? found : filterRecords(found, (item) => [{ label: "", text: `#${item.id} ${item.title} ${item.state}`, shown: true }], query);
+  };
+  const finished = listedAs("done");
+  const dropped = listedAs("dropped");
+  const donePage = ask.headings === null ? null : pageByHeading(finished, ask.headings, ask.folded, ask.limit, (item) => jobs.has(item.id));
+  const droppedPage = ask.headings === null ? null : pageByHeading(dropped, ask.headings, ask.folded, ask.limit);
+
+  return {
+    unended: matching.filter((item) => !isFinished(item, all)),
+    done: donePage?.page ?? finished.slice(0, ask.limit),
+    dropped: droppedPage?.page ?? dropped.slice(0, ask.limit),
+    doneTotal: finished.length,
+    droppedTotal: dropped.length,
+    under: donePage === null || droppedPage === null ? null : { done: donePage.under, dropped: droppedPage.under },
+    all,
+    raised
+  };
+}
+
+/** What the panel's conditions are picked from: every worker and requester among a board's items, never narrowed. */
+export async function readTodoChoices(account: number | null = null, queue: string | null = null): Promise<TodoChoices> {
+  const items = await itemsAsked({ account, queue });
+
+  return {
+    workers: [...new Set(items.map((item) => item.assigneeName ?? WORKER_AGENT))],
+    requesters: [...new Set(items.flatMap((item) => (item.requesterName === null ? [] : [item.requesterName])))]
+  };
+}
+
 /**
  * The lists the panel stands on, read from bmo-job: the queue, what waits on the owner, what is set aside and what
- * is finished, narrowed by its conditions and its search. The items are read whole in one walk; a finished item
- * beyond the page in hand is not read at all. Given the headings, the finished and discarded pages are taken under
- * each, none under a folded one but a done item whose job is under way. Asked for a queue, it reads that queue's
- * items alone, whatever their scope, and names them all in `members`.
+ * is finished, narrowed by its conditions and its search. With neither, a finished item beyond the page in hand is
+ * not read at all. Given the headings, the finished and discarded pages are taken under each, none under a folded one
+ * but a done item whose job is under way. Asked for a queue, it reads that queue's items alone, whatever their scope,
+ * and names the ones it answers in `members`.
  */
 export async function readTodoBoard(
   input: {
@@ -1067,52 +1277,31 @@ export async function readTodoBoard(
     folded?: readonly string[];
   } = {}
 ): Promise<TodoBoard> {
-  const queue = input.queue ?? null;
-  const limit = input.limit ?? DONE_PAGE_SIZE;
   const query = input.query ?? null;
   const conditions = input.conditions ?? NO_CONDITIONS;
-  const account = input.account ?? null;
-  const headings = input.headings ?? null;
-  const folded = new Set(input.folded);
   // A member's board holds the items their own supervisors filed alone (docs/web.md, the TODO panel's section).
-  const [read, queues, underWay, awaiting] = await Promise.all([
-    allItems({ ...(queue === null ? {} : { queueName: queue }), ...(account === null ? {} : { label: `${ACCOUNT_LABEL}=${account}` }) }),
+  const ask: BoardAsk = {
+    queue: input.queue ?? null,
+    account: input.account ?? null,
+    limit: input.limit ?? DONE_PAGE_SIZE,
+    headings: input.headings ?? null,
+    folded: new Set(input.folded)
+  };
+  const jobs = jobsUnderWay();
+  const [board, queues, underWay] = await Promise.all([
+    query === null && conditionCount(conditions) === 0 ? pagedItems(ask, jobs) : narrowedItems(ask, query, conditions, jobs),
     readQueues(),
-    jobsUnderWay(),
-    awaitingItems(conditions)
+    jobs
   ]);
-  const items = read.filter((item) => standsOn(item, queue) && (account === null || itemOfAccount(item.labels, account)));
-  // Where every item is in hand, the merges' carriers and the lines raised from notes are found among them; a
-  // queue's own may be carried or raised in another.
-  const all = queue === null ? byNumber(items) : await mergesAmong(items);
-  const raised = queue === null ? raisedLinesAmong(items) : await readRaisedLines();
-  // No item's line carries its unfinished note, so the condition on one reads the reports of every finished item,
-  // kept as the page's are (docs/boundary.md, 「Gaps the console meets」).
-  const reports = conditions.unfinished === null ? new Map<number, Report[]>() : await boardReports(items.filter((item) => isFinished(item, all)));
-  const matching = items.filter((item) => meets(item, conditions, { awaiting, all, reports, raised }));
-  // The finished and discarded lists are cut by bmo-job's state alone, and both are searched before their page is
-  // taken, so the rows this reading will draw are known before anything is asked of the agency.
-  const finished = matching.filter((item) => listOfState(item, all) === "done").sort((one, other) => other.id - one.id);
-  const finishedFound = query === null
-    ? finished
-    : filterRecords(finished, (item) => [{ label: "", text: `#${item.id} ${item.title} ${item.state}`, shown: true }], query);
-  const donePage = headings === null ? null : pageByHeading(finishedFound, headings, folded, limit, (item) => underWay.has(item.id));
-  const page = donePage?.page ?? finishedFound.slice(0, limit);
-  const dropped = matching.filter((item) => listOfState(item, all) === "dropped").sort((one, other) => other.id - one.id);
-  const droppedFound = query === null
-    ? dropped
-    : filterRecords(dropped, (item) => [{ label: "", text: `#${item.id} ${item.title} ${item.state}`, shown: true }], query);
-  const droppedByHeading = headings === null ? null : pageByHeading(droppedFound, headings, folded, limit);
-  const droppedPage = droppedByHeading?.page ?? droppedFound.slice(0, limit);
+  const { unended, done, dropped, all, raised } = board;
   // Where an item stands is the agency's one answer, and one reading asks it only for the rows it is about to draw:
   // the work that has not ended, which the queue, the holds, the merges and what waits on the owner are made of, and
   // the finished rows this board's page holds. A finished row behind the page is never drawn, so nothing asks where it
   // stands, nor builds its row (docs/web.md, the TODO panel's section; docs/boundary.md, 「Gaps the console meets」).
-  const unended = matching.filter((item) => !isFinished(item, all));
-  const places = await readPlaces([...unended, ...page, ...droppedPage].map((item) => item.id));
+  const places = await readPlaces([...unended, ...done, ...dropped].map((item) => item.id));
   const [{ rows, stops }, reasons] = await Promise.all([
-    boardRows([...unended, ...page, ...droppedPage], [...page, ...droppedPage, ...heldOnTheirOwn(unended, places)], underWay, all, raised, places, query !== null),
-    dropReasons(droppedPage)
+    boardRows([...unended, ...done, ...dropped], [...done, ...dropped, ...heldOnTheirOwn(unended, places)], underWay, all, raised, places, query !== null),
+    dropReasons(dropped)
   ]);
   for (const [id, reason] of reasons) {
     const row = rows.get(id);
@@ -1122,27 +1311,26 @@ export async function readTodoBoard(
   const found = (row: TodoItem) => query === null || filterRecords([row], (one) => todoSearchFields(wording, one), query).length > 0;
   const listed = (name: List, from: readonly Item[]) =>
     from.filter((item) => rowList(item, all, places, stops) === name).flatMap((item) => rows.get(item.id) ?? []).filter(found);
-  const choices: TodoChoices = {
-    workers: [...new Set(items.map((item) => item.assigneeName ?? WORKER_AGENT))],
-    requesters: [...new Set(items.flatMap((item) => (item.requesterName === null ? [] : [item.requesterName])))]
-  };
+  const drawn = (from: readonly Item[]) => from.flatMap((item) => rows.get(item.id) ?? []);
   const deployHeld = firstDeployHold(queues);
-
-  return {
+  const answered = {
     queue: listed("queue", unended),
     pending: listed("pending", unended),
     held: listed("held", unended),
     merged: listed("merged", unended),
-    done: page.flatMap((item) => rows.get(item.id) ?? []),
-    doneTotal: finishedFound.length,
-    dropped: droppedPage.flatMap((item) => rows.get(item.id) ?? []),
-    droppedTotal: droppedFound.length,
-    ...(donePage === null || droppedByHeading === null ? {} : { finishedUnder: { done: donePage.under, dropped: droppedByHeading.under } }),
-    choices,
+    done: drawn(done),
+    dropped: drawn(dropped)
+  };
+
+  return {
+    ...answered,
+    doneTotal: board.doneTotal,
+    droppedTotal: board.droppedTotal,
+    ...(board.under === null ? {} : { finishedUnder: board.under }),
     standing: standingOf(unended, all, places, stops),
     paused: queues.length > 0 && queues.every((queue) => queue.state === "paused"),
     deployHold: deployHeld === null ? null : holdOf(deployHeld.hold),
-    ...(queue === null ? {} : { members: items.map((item) => item.id) })
+    ...(ask.queue === null ? {} : { members: Object.values(answered).flat().map((row) => row.id) })
   };
 }
 

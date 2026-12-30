@@ -1008,6 +1008,9 @@ for it, and no file or table of that unit is read meanwhile.
   `PUT /rooms/{roomId}/supervisors/{supervisorName}/own-program`, no `ownProgram` on an answerer or on a room, and no
   `ownPrograms` on a room's opening, so the console asks the write on the receiver's address and reads and sends the
   fields beside the client's types.
+- **The ended items and the items merged into others.** The vendored job client names neither `GET /ended-items`
+  nor the `mergedInto` filter of `GET /items` (bmo-job's `docs/api.md`, 「Items」), so the console asks both on the job
+  service's address, for the signed-in person as every job call is made.
 - **Where an item stands.** The agency's published client names no `GET /item-states`, the one answer for where each
   item stands on its whole road (its `docs/api.md`, 「item states」), so the console asks it on the agency's address as
   every unit call is made and reads its answer field by field: `readAt` and `items`, each row with its `item`, its

@@ -120,7 +120,7 @@ function opens(route: Route): boolean {
   if (route.method === "GET" && route.path === "/api/supervisors") return true;
   // The TODO board of the member's own items is every login's, narrowed by its routes (docs/web.md, the TODO panel's
   // section); an item's own read answers as absent where it is not theirs.
-  if (route.method === "GET" && /^\/api\/todos(?:\/(?:rows|items|testbed|model-plan|standing-notes|checks|held|goals|goal-repositories))?$/.test(route.path)) return true;
+  if (route.method === "GET" && /^\/api\/todos(?:\/(?:rows|items|choices|testbed|model-plan|standing-notes|checks|held|goals|goal-repositories))?$/.test(route.path)) return true;
   // Marking their own items' checks done at once is every login's too, narrowed by its route.
   if (route.method === "POST" && route.path === "/api/todos/checks") return true;
   // Setting a goal of their own is every login's, and so is moving items, each judged by bmo-job for the person.

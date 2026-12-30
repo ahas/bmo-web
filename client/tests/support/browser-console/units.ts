@@ -29,6 +29,7 @@ export const UNITS: Record<string, UnitAnswer> = {
 
     if (path === "/items" || path === "/goals" || path === "/questions" || path === "/queues") return Response.json({ items: [], more: false });
     if (path === "/queue/holds") return Response.json({ paused: false });
+    if (path === "/ended-items") return Response.json({ done: { items: [], under: { "": 0 } }, dropped: { items: [], under: { "": 0 } }, carried: [] });
 
     return null;
   },

@@ -7305,6 +7305,10 @@ that arrives or changes later is followed by a screen that asks as it draws.
   lists their own account's goals alone and changes or deletes no other's. A goal's repositories are chosen from
   `GET /api/todos/goal-repositories`, the reader's own and those filed under a unit. bmo-job's goal events reach
   every open tab as `todo-goals`, which carries nothing: each tab reads its goals again.
+- **A board with no condition and no search reads what it draws:** the items not ended, and of the ended ones the
+  page under each heading with how many there are (bmo-job's `GET /ended-items`), so its calls do not grow with the
+  ended items. A condition or a search reads every item, since it reads their words. What the conditions are picked
+  from is read when they are opened (`GET /api/todos/choices`), a member's from their own items.
 - **The panel holds no project's work.** An item filed under a `project:` scope stands on none of its lists, counts
   or note choices. A board asked for one queue (`?queue=`, the lent panel above) is the exception: it holds that queue's
   items alone, whatever their scope, narrowed to a member's own as every board is. A drag there trades the queue

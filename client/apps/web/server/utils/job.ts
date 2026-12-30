@@ -6,7 +6,7 @@ import { CONTROL_UNREACHABLE } from "#shared/config";
 import { wording } from "#shared/wording";
 
 import { JOB_CODES } from "./job-codes";
-import { unitAt } from "./units";
+import { unitAt, unitHeaders } from "./units";
 import { answered } from "./unit-answer";
 import { userOf } from "./account-service";
 import { questionsOwnOnly } from "./question-reach";
@@ -81,6 +81,26 @@ export async function jobCall<T, E extends { code?: string; error?: string; fiel
   call: UnitAnswerCall = {}
 ): Promise<T> {
   return await answered(asked, { ...call, codes: JOB_CODES });
+}
+
+/**
+ * One read of a bmo-job route the published client the console vendors names no type for, by the path bmo-job's
+ * `docs/api.md` documents, made for the same person `job()` acts for.
+ */
+export async function jobRoute<T>(path: string): Promise<T> {
+  const unit = unitAt("JOB");
+
+  if (unit === null) throw fail(503, wording(CONTROL_UNREACHABLE));
+
+  const account = actingAccount();
+  const acting: Record<string, string> = account === null ? {} : { [ACTING_ACCOUNT_HEADER]: String(account) };
+  const asked = roadFetch(`${unit.address}${path}`, { headers: { ...unitHeaders(unit), ...acting, accept: "application/json" } }).then(async (response) => {
+    const parsed: unknown = await response.json().catch(() => undefined);
+
+    return response.ok ? { data: parsed as T, response } : { error: (parsed ?? {}) as { code?: string; error?: string; field?: string }, response };
+  });
+
+  return await jobCall<T, { code?: string; error?: string; field?: string }>(asked);
 }
 
 /** One of bmo-job's questions, as its fixed API reads it. */

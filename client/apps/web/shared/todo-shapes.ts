@@ -547,11 +547,6 @@ export interface TodoBoard {
   // How many finished and discarded items each heading holds, of those that match the search and the conditions, the
   // heading of the rows under none being "". Absent where the read named no headings.
   finishedUnder?: { done: Record<string, number>; dropped: Record<string, number> };
-  // What the table's own columns hold, for the panel's conditions to be picked from: every worker
-  // that does a row (an unassigned row being the built-in worker's), every room a request came from (null for one filed outside every room) and
-  // every name a request was filed under. Read from the whole table and never narrowed, so a
-  // condition that empties the list can still be changed to another.
-  choices: TodoChoices;
   // How many rows the unfinished lists hold, whatever a search or a condition left of them.
   standing: TodoStanding;
   // Whether the owner has paused the auto-progression. It rides on the board because the panel
@@ -561,7 +556,7 @@ export interface TodoBoard {
   // A deployment holding the queue until no job is at work, apart from the owner's pause and let go by
   // another button: what it carries, what it takes away, whom it waits for and until when.
   deployHold: DeployHold | null;
-  // Every item of the queue a board was asked for, whatever it is narrowed to; a whole board names none.
+  // The items of the queue a board was asked for that it answers; a whole board names none.
   members?: number[];
 }
 
@@ -584,6 +579,9 @@ export interface TodoStanding {
   merged: number;
 }
 
+// What the table's own columns hold, for the panel's conditions to be picked from: every worker that does a row (an
+// unassigned row being the built-in worker's) and every name a request was filed under. Read from every item and never
+// narrowed, so a condition that empties the list can still be changed to another.
 export interface TodoChoices {
   workers: string[];
   requesters: string[];

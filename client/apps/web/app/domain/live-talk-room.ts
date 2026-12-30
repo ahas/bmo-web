@@ -21,6 +21,115 @@ import type { TalkHold } from "./live-talk-hold";
 import type { TalkEngine, TalkReport, TalkStart } from "./talk-desk";
 import type { Translate } from "#shared/wording";
 import type { BotEvent, ExactMessageId, LiveSnapshot, MessagePage } from "#shared/types";
+import type { Ref, ShallowRef } from "vue";
+
+// The room last talked in. Kept while off, so that what was just said there is still saved to it.
+interface Room {
+  chatId: number;
+  talk: LiveTalk;
+  asked: TalkStart<"solo">;
+  said: SaidMessage[];
+  // Follows what another device sounds, while this one's talk stands.
+  follow: LineFollower | null;
+}
+
+// What a room's talk tells the engine that holds it.
+interface TalkScreen {
+  t: Translate;
+  island: ReturnType<typeof useIsland>;
+  state: Ref<LiveState>;
+  uneven: Ref<boolean>;
+  times: ShallowRef<LiveTimes | null>;
+  captions: ShallowRef<Captions>;
+  voices: ShallowRef<TalkVoices>;
+  taps: ShallowRef<TalkTaps | null>;
+  cannotListen: (mine: Room, fault: MicrophoneFault) => void;
+}
+
+const noticeOf = (chatId: number): string => `live-talk:${chatId}`;
+
+function unheardBy(t: Translate, fault: MicrophoneFault): string {
+  const sentences: Record<MicrophoneFault, () => string> = {
+    denied: () => t("room.error.voice_denied"),
+    absent: () => t("room.error.live_mic_absent"),
+    busy: () => t("room.error.live_mic_busy"),
+    shut: () => t("room.error.live_sound_shut"),
+    silent: () => t("room.error.live_mic_silent"),
+    failed: () => t("room.error.live_mic_failed")
+  };
+
+  return sentences[fault]();
+}
+
+function roomOf(asked: TalkStart<"solo">, chatId: number, screen: TalkScreen): Room {
+  const { t, island, state, uneven, times, captions, voices, taps, cannotListen } = screen;
+  const road = talkRoad(chatId);
+  let serverAheadMs = 0;
+  const talk = new LiveTalk({
+    async open(handlers) {
+      // Not awaited: the microphone is asked for within the press, and so is the sound save on Android.
+      void road.clockAhead().then((ahead) => (serverAheadMs = ahead));
+
+      const opened = await openTalkDevice(handlers, appUrl("/live-talk/"), road.report, mine.asked.waits, appUrl(`/api/rooms/${chatId}/waiting-sounds`));
+
+      taps.value = opened.taps;
+      mine.follow = lineFollower(opened.follower, briefingSoundUrl, () => Date.now() + serverAheadMs);
+
+      return opened;
+    },
+    socket(since, at, leaving) {
+      const url = new URL(appUrl(`/api/rooms/${chatId}/live?since=${since}&at=${at}${leftWord(leaving)}`), location.href);
+
+      url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+
+      return talkSocket(url.href);
+    },
+    soundUrl: briefingSoundUrl,
+    lines: () => $fetch<BotEvent[]>(appUrl(`/api/rooms/${chatId}/live-lines`)),
+    sounding: (briefingId) => mine.follow?.own(briefingId),
+    waits: () => mine.asked.waits,
+    now: Date.now,
+    random: Math.random,
+    after: (ms, run) => {
+      const timer = setTimeout(run, ms);
+
+      return () => clearTimeout(timer);
+    },
+    every: (ms, run) => {
+      const timer = setInterval(run, ms);
+
+      return () => clearInterval(timer);
+    },
+    page: () => ({ hidden: document.hidden, offline: !navigator.onLine }),
+    uneven: (on) => (uneven.value = on),
+    changed: (next) => {
+      state.value = next;
+
+      if (next === "off") {
+        times.value = null;
+        taps.value = null;
+        mine.follow = null;
+      }
+    },
+    timed: (next) => (times.value = next),
+    caption: (next) => (captions.value = next),
+    voiced: (next) => (voices.value = next),
+    failed: (what, error, reason) => {
+      console.warn("live talk:", error, reason ?? "");
+
+      if (what === "open" || what === "mic") cannotListen(mine, faultOf(error));
+      else if (what === "voice") island.say({ key: `live-voice:${chatId}`, tone: "error", title: voiceFailureText(t, reason) });
+      else {
+        const sentence = serviceFailureText(t, what, reason) ?? t(reason === "replaced" ? "room.error.live_replaced" : reason === "unavailable" ? "room.error.live_unavailable" : "room.error.live_turn_failed");
+
+        void island.fail(new Error(sentence), sentence);
+      }
+    }
+  });
+  const mine: Room = { chatId, talk, asked, said: [], follow: null };
+
+  return mine;
+}
 
 // The console's engine of the talk with one, its room handed in as each talk starts (docs/web.md, 「Live talk」).
 // `restart` asks the desk for a talk again, where none stands.
@@ -39,101 +148,14 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
   const volumeHint = ref(false);
   const speaker = computed(() => (choosable.value ? choice.value.speaker : null));
 
-  const unheard: Record<MicrophoneFault, () => string> = {
-    denied: () => t("room.error.voice_denied"),
-    absent: () => t("room.error.live_mic_absent"),
-    busy: () => t("room.error.live_mic_busy"),
-    shut: () => t("room.error.live_sound_shut"),
-    silent: () => t("room.error.live_mic_silent"),
-    failed: () => t("room.error.live_mic_failed")
-  };
-
-  // The room last talked in. Kept while off, so that what was just said there is still saved to it.
-  interface Room {
-    chatId: number;
-    talk: LiveTalk;
-    asked: TalkStart<"solo">;
-    said: SaidMessage[];
-    // Follows what another device sounds, while this one's talk stands.
-    follow: LineFollower | null;
-  }
-
   let room: Room | null = null;
   let report: TalkReport<"solo"> | null = null;
   let hold: { chatId: number; handle: TalkHold } | null = null;
   let picture: LiveSnapshot | null = null;
 
-  const noticeOf = (chatId: number): string => `live-talk:${chatId}`;
   const talking = (): boolean => opening.value || state.value !== "off";
 
-  function roomOf(asked: TalkStart<"solo">, chatId: number): Room {
-    const road = talkRoad(chatId);
-    let serverAheadMs = 0;
-    const talk = new LiveTalk({
-      async open(handlers) {
-        // Not awaited: the microphone is asked for within the press, and so is the sound save on Android.
-        void road.clockAhead().then((ahead) => (serverAheadMs = ahead));
-
-        const opened = await openTalkDevice(handlers, appUrl("/live-talk/"), road.report, mine.asked.waits, appUrl(`/api/rooms/${chatId}/waiting-sounds`));
-
-        taps.value = opened.taps;
-        mine.follow = lineFollower(opened.follower, briefingSoundUrl, () => Date.now() + serverAheadMs);
-
-        return opened;
-      },
-      socket(since, at, leaving) {
-        const url = new URL(appUrl(`/api/rooms/${chatId}/live?since=${since}&at=${at}${leftWord(leaving)}`), location.href);
-
-        url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-
-        return talkSocket(url.href);
-      },
-      soundUrl: briefingSoundUrl,
-      lines: () => $fetch<BotEvent[]>(appUrl(`/api/rooms/${chatId}/live-lines`)),
-      sounding: (briefingId) => mine.follow?.own(briefingId),
-      waits: () => mine.asked.waits,
-      now: Date.now,
-      random: Math.random,
-      after: (ms, run) => {
-        const timer = setTimeout(run, ms);
-
-        return () => clearTimeout(timer);
-      },
-      every: (ms, run) => {
-        const timer = setInterval(run, ms);
-
-        return () => clearInterval(timer);
-      },
-      page: () => ({ hidden: document.hidden, offline: !navigator.onLine }),
-      uneven: (on) => (uneven.value = on),
-      changed: (next) => {
-        state.value = next;
-
-        if (next === "off") {
-          times.value = null;
-          taps.value = null;
-          mine.follow = null;
-        }
-      },
-      timed: (next) => (times.value = next),
-      caption: (next) => (captions.value = next),
-      voiced: (next) => (voices.value = next),
-      failed: (what, error, reason) => {
-        console.warn("live talk:", error, reason ?? "");
-
-        if (what === "open" || what === "mic") cannotListen(mine, faultOf(error));
-        else if (what === "voice") island.say({ key: `live-voice:${chatId}`, tone: "error", title: voiceFailureText(t, reason) });
-        else {
-          const sentence = serviceFailureText(t, what, reason) ?? t(reason === "replaced" ? "room.error.live_replaced" : reason === "unavailable" ? "room.error.live_unavailable" : "room.error.live_turn_failed");
-
-          void island.fail(new Error(sentence), sentence);
-        }
-      }
-    });
-    const mine: Room = { chatId, talk, asked, said: [], follow: null };
-
-    return mine;
-  }
+  const screen: TalkScreen = { t, island, state, uneven, times, captions, voices, taps, cannotListen };
 
   function cannotListen(mine: Room, fault: MicrophoneFault): void {
     // The speaker switch stands only while talking, so a mode that could not listen would have no way off.
@@ -142,7 +164,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
     island.say({
       key: noticeOf(mine.chatId),
       tone: "error",
-      title: unheard[fault](),
+      title: unheardBy(t, fault),
       duration: null,
       actions: [{ label: t("room.action.live_reopen"), press: () => restart(mine.asked) }]
     });
@@ -201,7 +223,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
   // Held from the press that opens the talk, so it is asked for here and not by a watcher.
   function start(asked: TalkStart<"solo">, next: TalkReport<"solo">): void {
     const chatId = asked.chatId!;
-    const mine = room?.chatId === chatId ? room : roomOf(asked, chatId);
+    const mine = room?.chatId === chatId ? room : roomOf(asked, chatId, screen);
 
     mine.asked = asked;
     room = mine;

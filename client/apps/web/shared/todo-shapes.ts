@@ -249,7 +249,7 @@ export interface JobLooping {
   changedAt: number;
 }
 
-// What one item was set to wait on, as the agency read it off the item's two labels (its `docs/api.md`,
+// What one item was set to wait on, as the agency read it off the item's labels (its `docs/api.md`,
 // 「item states」): `named` and `reason` are the orderer's own words carried whole, and `parts` is that named thing
 // read part by part, in the order the label wrote it. An agency that answers no list leaves `parts` out, which a
 // screen reads as a wait it can only give the reason for.

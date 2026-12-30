@@ -89,7 +89,7 @@ export interface WaitingLine {
 }
 
 /** What one item waits for, in the console's own words (docs/web.md, the TODO panel's section): one line per part
- * the agency read off the `waiting-for` label, in the order the label wrote them, and once beside them the reason
+ * the agency read off the `waiting-for` or `merge-after` label, in the order the label wrote them, and once beside them the reason
  * whoever set the item waiting left. `named` holds what the console could read of the items those parts name; an
  * item it never reached is said as that, and never as an item that is gone. `moment` writes an epoch-milliseconds
  * value in the reader's own form. Nothing where the item waits on nothing, and no line where the agency answers no

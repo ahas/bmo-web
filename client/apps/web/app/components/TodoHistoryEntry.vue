@@ -9,10 +9,11 @@
       :type="clipped ? 'button' : undefined"
       :aria-expanded="clipped ? open : undefined"
       class="flex w-full min-w-0 flex-wrap items-center gap-x-2 text-start text-sm"
+      :class="clipped ? 'rounded-md transition-colors hover:bg-elevated active:bg-accented' : ''"
       @click="open = clipped && !open"
     >
       <span class="font-medium" :class="face.word">{{ face.title }}</span>
-      <span v-for="(part, at) in face.parts" :key="at" class="break-all text-muted">{{ part }}</span>
+      <span v-for="(part, at) in face.parts" :key="at" class="min-w-0 break-words text-muted">{{ part }}</span>
       <span class="text-muted tabular-nums">{{ formatStamp(props.entry.at) }}</span>
       <UIcon v-if="clipped" name="i-material-symbols-keyboard-arrow-down" class="ms-auto size-4 shrink-0 text-muted" :class="open ? 'rotate-180' : ''" aria-hidden="true" />
     </component>
@@ -26,7 +27,7 @@
             :style="open ? { maxHeight: `${height}px` } : undefined"
             :inert="clipped && !open"
           >
-            <div ref="content">
+            <div ref="content" class="flow-root">
               <MarkdownText :text="text" class="text-sm" />
             </div>
           </div>
@@ -41,7 +42,7 @@
         :style="open ? { maxHeight: `${height}px` } : undefined"
         :inert="clipped && !open"
       >
-        <div ref="content">
+        <div ref="content" class="flow-root">
           <MarkdownText :text="card.question" class="text-sm text-muted" />
           <p v-if="card.answer !== null" class="mt-1 text-sm break-words text-highlighted">→ {{ card.answer }}</p>
         </div>

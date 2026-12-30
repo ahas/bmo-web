@@ -4,7 +4,7 @@
        administrator alone (docs/web.md, the TODO modal's job record). Folded, and not there where no job carried it. -->
   <section v-if="props.jobs?.length !== 0" class="min-w-0 rounded-md border border-default p-3" :aria-label="$t('todo.title.job_record')">
     <UCollapsible v-model:open="unfolded">
-      <button type="button" class="flex w-full items-center justify-between gap-2 text-start text-sm font-medium">
+      <button type="button" class="flex w-full items-center justify-between gap-2 rounded-md text-start text-sm font-medium transition-colors hover:bg-elevated active:bg-accented">
         <span>{{ $t("todo.title.job_record") }}</span>
         <UIcon name="i-material-symbols-keyboard-arrow-down" class="size-4 shrink-0 text-muted" :class="unfolded ? 'rotate-180' : ''" aria-hidden="true" />
       </button>

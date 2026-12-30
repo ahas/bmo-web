@@ -327,7 +327,7 @@
                   </section>
 
                   <TodoJobRecord
-                    :key="opened ?? 0"
+                    :key="rowItem?.id"
                     :jobs="itemJobs"
                     :now="now"
                     :reading="runsReading"

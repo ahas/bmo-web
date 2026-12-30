@@ -3,7 +3,7 @@
        its plan wrote for each stage (docs/web.md, the TODO modal). Folded, and read the first time it is unfolded. -->
   <section v-if="standing" class="min-w-0 rounded-md border border-default p-3" :aria-label="$t('todo.label.field_instruction')">
     <UCollapsible v-model:open="open">
-      <button type="button" class="flex w-full items-center justify-between gap-2 text-start text-sm font-medium">
+      <button type="button" class="flex w-full items-center justify-between gap-2 rounded-md text-start text-sm font-medium transition-colors hover:bg-elevated active:bg-accented">
         <span>{{ $t("todo.label.field_instruction") }}</span>
         <UIcon name="i-material-symbols-keyboard-arrow-down" class="size-4 shrink-0 text-muted" :class="open ? 'rotate-180' : ''" aria-hidden="true" />
       </button>
@@ -120,7 +120,6 @@ async function readOrder(): Promise<void> {
   const mine = ++generation;
 
   reading.value = true;
-  failed.value = false;
 
   const answers = await Promise.all(
     jobs.map(async (one): Promise<OrderJob | null> => {

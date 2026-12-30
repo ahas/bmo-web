@@ -31,15 +31,14 @@ standIn("RECEIVER", (one) => {
 });
 
 // Each reader owns one BMO; agent-c is filed under nobody and offered to none.
-standIn("AGENCY", () =>
-  answer({
-    items: [
-      { name: "agent-a", label: "Agent A", ownerAccount: READER },
-      { name: "agent-b", label: "Agent B", ownerAccount: ADMINISTRATOR },
-      { name: "agent-c", label: "Agent C" }
-    ]
-  })
-);
+const ownedBmos = [
+  { name: `u${READER}`, label: "Agent A", ownerAccount: READER },
+  { name: `u${ADMINISTRATOR}`, label: "Agent B", ownerAccount: ADMINISTRATOR },
+  { name: "agent-c", label: "Agent C" }
+];
+let listed: object[] = ownedBmos;
+
+standIn("AGENCY", () => answer({ items: listed }));
 
 // The reader's company: the reader and two colleagues, the members list answered with no room named.
 const server = standIn("WEB_SERVER", (one) => {
@@ -84,16 +83,36 @@ describe("what a room is opened with", () => {
   test("a reader's own BMO stands chosen and fixed, and no other agent is offered", async () => {
     signedAs(READER);
 
-    expect((await asked(supervisors, {})).answer).toEqual([{ name: "agent-a", label: "Agent A", chosen: true, fixed: true }]);
+    expect((await asked(supervisors, {})).answer).toEqual([{ name: `u${READER}`, label: "Agent A", chosen: true, fixed: true }]);
   });
 
   test("the administrator's own BMO stands chosen and may be taken away, every owned agent offered beside it", async () => {
     signedAs(ADMINISTRATOR);
 
     expect((await asked(supervisors, {})).answer).toEqual([
-      { name: "agent-b", label: "Agent B", chosen: true, fixed: false },
-      { name: "agent-a", label: "Agent A", chosen: false, fixed: false }
+      { name: `u${ADMINISTRATOR}`, label: "Agent B", chosen: true, fixed: false },
+      { name: `u${READER}`, label: "Agent A", chosen: false, fixed: false }
     ]);
+  });
+
+  test("a supervisor a reader holds that is not their own BMO stands chosen for nobody, offered to the administrator alone", async () => {
+    listed = [
+      { name: "agent-d", label: "Agent D", ownerAccount: READER },
+      { name: "agent-e", label: "Agent E", ownerAccount: ADMINISTRATOR }
+    ];
+
+    try {
+      signedAs(READER);
+      expect((await asked(supervisors, {})).answer).toEqual([]);
+
+      signedAs(ADMINISTRATOR);
+      expect((await asked(supervisors, {})).answer).toEqual([
+        { name: "agent-d", label: "Agent D", chosen: false, fixed: false },
+        { name: "agent-e", label: "Agent E", chosen: false, fixed: false }
+      ]);
+    } finally {
+      listed = ownedBmos;
+    }
   });
 
   test("a reader with no BMO is offered none", async () => {

@@ -1,7 +1,7 @@
 import { wording } from "#shared/wording";
 
 import { dropOwnBmoPicture, setOwnBmo, standingBmoOf } from "../../utils/account-service";
-import { supervisorsOwnedBy } from "../../utils/axes";
+import { ownBmoOf } from "../../utils/axes";
 import { standOwnBmos } from "../../utils/bmo-profile";
 import { bmoFailure } from "../../utils/bmo-routes";
 import { callerOf } from "../../utils/organization";
@@ -21,11 +21,11 @@ export default defineEventHandler(async (event): Promise<OwnBmoView> => {
     await setOwnBmo(signed.id, { name: null, callNames: [] }, caller);
     await dropOwnBmoPicture(signed.id, caller);
 
-    const [standing, owned] = await Promise.all([standingBmoOf(signed.id, caller), supervisorsOwnedBy(signed.id)]);
+    const [standing, own] = await Promise.all([standingBmoOf(signed.id, caller), ownBmoOf(signed.id)]);
 
     standOwnBmos([signed.id]);
 
-    return { ...standing, hasBmo: owned.length > 0 };
+    return { ...standing, hasBmo: own !== null };
   } catch (error) {
     throw bmoFailure(error);
   }

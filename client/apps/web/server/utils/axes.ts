@@ -4,7 +4,7 @@ import { wording } from "#shared/wording";
 
 import { agency, agencyAnswer, agencyCall, agencyRoute } from "./agency";
 import { seatsHere } from "./agent-list";
-import { filedAccount, supervisorOwner } from "./agent-ownership";
+import { filedAccount, ownBmoAmong, supervisorOwner } from "./agent-ownership";
 import { defaultAnswerer } from "./owner";
 import { bundleWordOf, providerLabelOf, roadReasonOf } from "./agency-words";
 import { machineWording } from "./slots";
@@ -340,12 +340,12 @@ export async function readSupervisor(name: string, madeFor: H3Event): Promise<Su
   return supervisorViewOf(supervisor, answerer);
 }
 
-/** The supervisors the account is filed as the owner of, by name and label, in the agency's order: the first is the
- * account's own BMO. */
-export async function supervisorsOwnedBy(account: number): Promise<{ name: string; label: string }[]> {
-  const page = await agencyCall(agency().GET("/supervisors"));
+/** The account's own BMO by name and label, as `ownBmoAmong` picks it; none where it holds none. */
+export async function ownBmoOf(account: number): Promise<{ name: string; label: string } | null> {
+  const [page, answerer] = await Promise.all([agencyCall(agency().GET("/supervisors")), defaultAnswerer()]);
+  const own = ownBmoAmong(page.items, account, answerer);
 
-  return page.items.filter((supervisor) => filedAccount(supervisor) === account).map((supervisor) => ({ name: supervisor.name, label: supervisor.label ?? supervisor.name }));
+  return own === null ? null : { name: own.name, label: own.label ?? own.name };
 }
 
 /**

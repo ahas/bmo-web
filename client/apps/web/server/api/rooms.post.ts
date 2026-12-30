@@ -2,7 +2,7 @@ import { ROOM_TITLE_LIMIT } from "#shared/config";
 import { wording } from "#shared/wording";
 
 import { signedInUser } from "../utils/accounts";
-import { supervisorsOwnedBy } from "../utils/axes";
+import { ownBmoOf } from "../utils/axes";
 import { acting } from "../utils/console-rooms";
 import { openedWith } from "../utils/room-opening";
 import { ownerHeaders } from "../utils/owner-key";
@@ -29,9 +29,9 @@ const isName = (one: unknown): one is string => typeof one === "string" && one.t
 
 // A group room opened in the console by any account (docs/web.md, the room screen's section on opening a room and
 // letting people in): a room on the record alone, titled as typed, the opener's account its first member, the people
-// and organisations chosen let in once it stands, and answered by the supervisors chosen. A person with no BMO of their
-// own opens none. The opener's own BMO, their first supervisor, is named unless the administrator, who writes any
-// room's supervisors, chose otherwise, none among it; every other opener names their own BMO alone, whatever was asked.
+// and organisations chosen let in once it stands, and answered by the supervisors chosen. The opener's own BMO is named
+// unless the administrator, who writes any room's supervisors, chose otherwise, none among it; every other opener names
+// their own BMO alone, whatever was asked. One with no BMO of their own opens none, but the administrator who chose.
 // The room stands in the opener's company and belongs to the opener's unit while it names their BMO, since a room
 // belongs to its leader's unit. An organisation outside the reader's reach refuses the whole before anything is made;
 // a person who cannot be let in is named in the answer, and the room stands with everyone else. `ownSessions` names
@@ -49,15 +49,15 @@ async function openedRoom(event: H3Event, asked: { title?: unknown; accounts?: u
   if (accounts === null || units === null || names === null || ownSessions === null) throw fail(400, wording("room.error.open_failed"));
   if (signed.id === null) throw fail(403, wording("room.error.no_account"));
 
-  const own = (await supervisorsOwnedBy(signed.id))[0];
+  const chosen = signed.administrator && asked.supervisors !== undefined ? [...new Set(names.map((name) => name.trim()))] : null;
+  const own = chosen === null ? await ownBmoOf(signed.id) : null;
+  const supervisors = chosen ?? (own === null ? null : [own.name]);
 
-  if (own === undefined) throw fail(409, wording("room.error.open_no_bmo"));
+  if (supervisors === null) throw fail(409, wording("room.error.open_no_bmo"));
 
   const organisations = await unitsPeople(signed, [...new Set(units)]);
 
   if (organisations === null) throw fail(403, wording("members.error.entry_forbidden"));
-
-  const supervisors = signed.administrator && asked.supervisors !== undefined ? [...new Set(names.map((name) => name.trim()))] : [own.name];
 
   const apart = new Set(ownSessions.map((name) => name.trim()));
 

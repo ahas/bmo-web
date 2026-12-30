@@ -6,7 +6,7 @@ import { asked, routeOf } from "../../support/nitro";
 import { answer, standIn } from "../../support/units";
 import { scratchWebDatabase } from "../../support/web-database";
 
-import type { RosterAgent, RosterDetail, RosterPage, RosterRoom, RosterRun, RosterUnit } from "../../../apps/web/shared/roster";
+import type { RosterBmo, RosterAgent, RosterDetail, RosterPage, RosterRoom, RosterRun, RosterUnit } from "../../../apps/web/shared/roster";
 
 // Room reach reads the rooms an account left from the console's own tables (docs/web.md, 「Access」).
 await scratchWebDatabase();
@@ -41,6 +41,11 @@ const accounts = standIn(
 
     if (path === "/relations/check") return answer({ allowed: (one.body as { subject?: string } | undefined)?.subject === `user:${ADMIN}` });
 
+    if (path === `/users/${PERSON}/agent`) {
+      const deployment = { from: "deployment" };
+
+      return answer({ personalize: false, name: deployment, callNames: { ...deployment, callNames: [] }, persona: deployment, picture: deployment, own: { callNames: [], picture: false } });
+    }
     if (Number.isSafeInteger(user)) return answer({ user: String(user), name: `account-${user}`, administrator: user === ADMIN, senders: [] });
     if (path === "/people/companies") return answer({ companies: looksThrough(key) ? [COMPANY] : [] });
     if (!looksThrough(key)) return answer({ code: "forbidden", error: "looks through no company" }, 403);
@@ -55,9 +60,13 @@ const accounts = standIn(
   { headers: true }
 );
 
+// The supervisors as a test sets them; the list below where none is set.
+let listed: object[] | null = null;
+
 standIn("AGENCY", (one) => {
   const path = one.path.split("?")[0] ?? "";
 
+  if (path === "/supervisors" && listed !== null) return answer({ items: listed, more: false });
   if (path === "/supervisors") {
     return answer({
       items: [
@@ -150,6 +159,28 @@ describe("the people tab's routes", () => {
       ["runs", import("../../../apps/web/server/api/organization/people/[user]/runs.get")]
     ] as const) {
       expect({ group, ...(await asked(await routeOf<unknown>(loading), person)) }).toMatchObject({ group, ...NOT_FOUND });
+    }
+  });
+
+  test("name as the person's BMO their `u<user>`, else the default answerer they own, else none", async () => {
+    session = as(ADMIN);
+
+    const route = await routeOf<RosterBmo>(import("../../../apps/web/server/api/organization/people/[user]/bmo.get"));
+    const supervisor = (name: string, model: string) => ({ name, label: null, ownerAccount: PERSON, provider: "codex", model });
+    const others = [supervisor("agent-b", "model-b"), supervisor("their-answerer", "model-c")];
+
+    try {
+      for (const [items, expected] of [
+        [[...others, supervisor(`u${PERSON}`, "model-a")], { hasBmo: true, supervisor: `u${PERSON}`, road: { model: "model-a" } }],
+        [others, { hasBmo: true, supervisor: "their-answerer", road: { model: "model-c" } }],
+        [[supervisor("agent-b", "model-b")], { hasBmo: false, supervisor: null, road: null }]
+      ] as const) {
+        listed = [...items];
+
+        expect((await asked(route, person)).answer).toMatchObject(expected);
+      }
+    } finally {
+      listed = null;
     }
   });
 

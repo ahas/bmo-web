@@ -1,7 +1,8 @@
 import { permissionTreeOf, standingBmoOf } from "../../../../utils/account-service";
-import { filedAccount } from "../../../../utils/agent-ownership";
+import { ownBmoAmong } from "../../../../utils/agent-ownership";
 import { roadOf } from "../../../../utils/axes";
 import { callerOf } from "../../../../utils/organization";
+import { defaultAnswerer } from "../../../../utils/owner";
 import { rosterFailure, rosterPersonAsked } from "../../../../utils/roster";
 
 import type { RosterBmo } from "#shared/roster";
@@ -14,12 +15,13 @@ export default defineEventHandler(async (event): Promise<RosterBmo> => {
   const caller = callerOf(signed);
 
   try {
-    const [standing, tree, supervisors] = await Promise.all([
+    const [standing, tree, supervisors, answerer] = await Promise.all([
       standingBmoOf(person.user, caller),
       permissionTreeOf(person.unit.id, caller).catch(() => null),
-      agencyCall(agency().GET("/supervisors")).then((page) => page.items)
+      agencyCall(agency().GET("/supervisors")).then((page) => page.items),
+      defaultAnswerer()
     ]);
-    const own = supervisors.find((supervisor) => filedAccount(supervisor) === Number(person.user)) ?? null;
+    const own = ownBmoAmong(supervisors, Number(person.user), answerer);
     const { own: _own, ...shown } = standing;
 
     return {

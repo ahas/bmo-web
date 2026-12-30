@@ -11,6 +11,8 @@ import type { RouteEvent } from "../../support/nitro";
 // now, the provider's first model with no advisor, at medium effort where the model lists it; a BMO whose road answers, one on that provider
 // already and the administrator's own stay where they stand, and a carry the agency refuses leaves the source added.
 
+// Another supervisor of the member's stands ahead of their BMO in the agency's list, and is never carried.
+
 const MEMBER = 9;
 const OWN = "u9";
 const LOGIN = "sign-in-own-road";
@@ -30,7 +32,9 @@ const agency = standIn("AGENCY", (one) => {
   if (one.method === "POST" && one.path === `/claude-logins/${LOGIN}/code`) return answer({ ok: true, accounts: [] });
   if (one.method === "PATCH" && one.path === "/fallback") return answer({ ok: true });
   if (one.method === "POST" && one.path === "/personal-supply") return answer({ key: "key-a", road: one.body?.road, secret: one.body?.secret, place: 1, enabled: true }, 201);
-  if (one.method === "GET" && one.path.split("?")[0] === "/supervisors") return answer({ items: [{ name: OWN, label: "agent-a", ownerAccount: MEMBER }], more: false });
+  if (one.method === "GET" && one.path.split("?")[0] === "/supervisors") {
+    return answer({ items: [{ name: "agent-b", label: "Agent B", ownerAccount: MEMBER }, { name: OWN, label: "agent-a", ownerAccount: MEMBER }], more: false });
+  }
   if (one.method === "GET" && one.path === `/supervisors/${OWN}`) {
     return answer({ name: OWN, ownerAccount: MEMBER, provider: held, model: held === "deepseek" ? "deepseek-flash" : "claude-opus-5-5" });
   }

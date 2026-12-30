@@ -198,6 +198,22 @@ describe("an account with no chat service's identity", () => {
     administrator = null;
   });
 
+  test("opens a room for the administrator with no BMO of their own once they chose who answers it, and none otherwise", async () => {
+    session = { user: { name: "account-5", id: 5 }, sid: "bmo.sid=administrator-without-bmo", administrator: false };
+    administrator = "5";
+    receiver.asked.length = 0;
+
+    try {
+      expect((await asked(open, { body: { title: "Team" } })).status).toBe(409);
+      expect(writes()).toEqual([]);
+
+      expect((await asked(open, { body: { title: "Team", supervisors: ["agent-b"] } })).answer).toEqual({ chatId: GROUP, title: "Team" });
+      expect(writes()).toEqual([["POST", "/rooms", { title: "Team", supervisors: ["agent-b"], openedBy: 5 }]]);
+    } finally {
+      administrator = null;
+    }
+  });
+
   test("refuses a list of people that is not one before anything is made", async () => {
     signedAs(INVITED);
     receiver.asked.length = 0;

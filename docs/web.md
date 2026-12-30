@@ -6483,8 +6483,8 @@ five seconds.
   (「A chat road's name」). The screen takes that word as it takes the room's file limit, and guesses at nothing:
   a room whose privacy or roads cannot be read carries nothing, and the entry comes when the read lands.
 - **The panel opens at the side over the room,** which stays where it stood.
-- **The panel is the reader's private conversation with their own BMO:** the first supervisor whose owner account
-  is the reader, and its private room (「Access」), read from the agency and the receiver each time the panel opens.
+- **The panel is the reader's private conversation with their own BMO** (`docs/accounts.md`, 「A person's BMO
+  profile」): its private room (「Access」), read from the agency and the receiver each time the panel opens.
   The room is read and spoken in by the reader's account alone, so a person with no chat service's identity opens it
   as readily as anyone. Its newest lines stand in order, the BMO's on the left and the reader's on the right, and words
   typed into its box are said in that private room as the room screen says them. What arrives there while the
@@ -6614,15 +6614,16 @@ five seconds.
   reader whose rooms section writes, opens, at once or through its 콘솔 대화방 만들기 (「Sidebar」), a dialog with 대화방 이름,
   one 대화상대 picker and 만들기. The picker is 대화상대 추가's own (below), its rows drawn alike: the people of the
   reader's own company, the opener left out, whole as it opens and searched with words; the organisations of that
-  company once words are typed; and, under 감독관, the agents the reader may name. The reader's own BMO, their first
-  supervisor, stands chosen as the dialog opens. Only the administrator, who writes any room's supervisors, may take
+  company once words are typed; and, under 감독관, the agents the reader may name. The reader's own BMO
+  (`docs/accounts.md`, 「A person's BMO profile」) stands chosen as the dialog opens. Only the administrator, who writes any room's supervisors, may take
   it away and choose among every agent filed under someone; for anyone else it stands chosen and cannot be taken
   away, and no other agent is offered. Either choice may stand empty, the people always and the agents for the
-  administrator, as far as the receiver takes a room with no supervisor.
+  administrator, as far as the receiver takes a room with no supervisor; an administrator with no BMO of their own is
+  offered every agent with none chosen.
   - One press of 만들기 opens the room with all of them. The console's server asks the receiver for a room on the
     record alone (`POST /rooms` with no provider): titled as typed, naming the agents chosen as the ones that answer
-    it, and `openedBy` the opener's account, its first member. A reader with no BMO of their own is told so and
-    nothing is made, and so is an organisation outside the reader's reach.
+    it, and `openedBy` the opener's account, its first member. A reader with no BMO of their own, but the
+    administrator who chose the agents, is told so and nothing is made, and so is an organisation outside the reader's reach.
   - Once the room stands, each person chosen, and each person of an organisation chosen, is asked of on their own,
     as 대화상대 추가 asks (`POST /checks/entry`, letting in): those allowed are let in, an organisation whose people
     all pass by its name, and the rest one by one. Everyone refused, or whose letting in the receiver did not take,
@@ -6640,7 +6641,7 @@ five seconds.
 - **Two people talk alone through one call** (`POST /api/rooms/direct`, naming the person), refused for anyone but
   another member of the reader's own company who has not left. It answers the console room whose members are those
   two and no other, neither private nor carried by a messenger, the one last spoken in where several stand. Where none
-  stands the console opens one as 만들기 does: named after the two, answered by the reader's first supervisor, the
+  stands the console opens one as 만들기 does: named after the two, answered by the reader's own BMO, the
   person let in; a reader with no BMO of their own is told so and nothing is made.
 - **People are let in only in a room the console made.** A room a messenger carries — any chat service on its list
   beside the record — takes its people from that messenger: its dialog shows no people to choose and no line about
@@ -8609,7 +8610,7 @@ the screen, the screen's whole width on a phone, opened to every signed-in perso
   switched off, the try failed, their organisation forbidding a local AI, no PC of their own, or their PC not
   reaching it —
   with 다시 시험. 다음 opens once the test has passed; an optional supply may go on with 나중에 all the same. A member's
-  test that passes on a provider's road also puts their own BMO, their first own supervisor, onto that provider where
+  test that passes on a provider's road also puts their own BMO onto that provider where
   it stands on another — the provider's first model, at medium effort with no advisor, a provider that takes no
   medium effort keeping its own — so the road they chose and connected is the one their BMO answers on from its
   first send; a local AI, a test that fails and the administrator's own test move no supervisor.
@@ -8643,8 +8644,8 @@ the screen, the screen's whole width on a phone, opened to every signed-in perso
   anyone else is told it is being made ready, as a member's 첫 대화 is where no room stands.
 - **회사 이름** names the company: the first company unit renamed, or one made where none stands (「조직도」). It stands
   only where the deployment's features hold the organisation (「The console's features」).
-- **첫 대화** opens the reader's own BMO (`GET /api/me/guide/room`): their first own supervisor's private room, or, for
-  an administrator who owns none, the first room the default answerer has spoken in. One message stands suggested in a
+- **첫 대화** opens the reader's own BMO (`GET /api/me/guide/room`): its private room, or, for
+  an administrator with none, the first room the default answerer has spoken in. One message stands suggested in a
   field the reader may change, with 보내기, which says it in that room as the room's input box does and opens the room;
   대화방 열기 opens it saying nothing. Where no room stands it says so, and 완료 leads home.
 - **Every step says what it does in one line** under its title, and the card's head shows where the flow stands as
@@ -9682,7 +9683,7 @@ account's rooms or agents (「Access」).
   receiver」): 이름, 부르는 이름, 프로필 사진 and 페르소나, each with where it came from, 개별 설정 or 회사 설정, the
   deployment's wearing its `(기본값)` mark; 페르소나 reads its length in characters, and 보기 opens the text in a
   dialog that only reads; BMO 설정 권한, 허용 or 허용 안 함 as it resolves for them, with what it follows; and 공급자 · 모델,
-  the road of their supervisor as the agency answers it, in the words of agent management's cell. A person with no BMO
+  the road of the supervisor that is their BMO as the agency answers it, in the words of agent management's cell. A person with no BMO
   says BMO 없음.
 - **공급**, for a reader who manages the person's unit (`GET /api/supply/user/{user}`): 개인 공급, which providers the
   person's own credentials serve, by their names alone — never a credential, a secret's name or a value — and 개인
@@ -10841,8 +10842,8 @@ them through the console's own relay of those routes (`GET`/`PUT /api/supply/me`
 a row shows of a key is the secret's name, and of a login the path it is reached by.
 
 - **A login signed in or a key added carries the reader's own BMO onto its provider where its road takes no send
-  now.** Once 로그인 완료 is taken or a key added, the console's server asks the agency whether the reader's own BMO,
-  their first own supervisor, can take a send on its road now (`GET /supervisors/{supervisorName}/road`). Where it
+  now.** Once 로그인 완료 is taken or a key added, the console's server asks the agency whether the reader's own BMO
+  can take a send on its road now (`GET /supervisors/{supervisorName}/road`). Where it
   cannot, as a BMO born on a road the reader supplies nothing for cannot, it is put onto the provider the new source
   serves, Claude Code for a login and the key's road for a key, at that provider's first model, medium effort and no
   advisor, a provider that takes no medium effort keeping its own, as the start guide's test puts it (「The start

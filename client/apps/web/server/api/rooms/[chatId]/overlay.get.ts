@@ -33,9 +33,9 @@ export default defineEventHandler(async (event): Promise<RoomOverlay> => {
 
   if (signed.id === null) return { stands: true, supervisor: null, label: null, room: null };
 
-  const own = (await supervisorsOwnedBy(signed.id))[0];
+  const own = await ownBmoOf(signed.id);
 
-  if (own === undefined) return { stands: true, supervisor: null, label: null, room: null };
+  if (own === null) return { stands: true, supervisor: null, label: null, room: null };
 
   const [answered, privateRooms] = await Promise.all([
     receiverCall(receiver().GET("/supervisors/{supervisorName}/rooms", { params: { path: { supervisorName: own.name } } })),

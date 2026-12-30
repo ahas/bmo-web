@@ -4,9 +4,11 @@ import type { HeardSound } from "#shared/room-shapes";
 import type { Translate } from "#shared/wording";
 
 /** The icon, movement and word key a talk's state is shown with; a talk not yet on is opening its microphone, and one
- * on whose words are not getting through says so in place of its state. */
-export function stateFace(state: LiveState, uneven: boolean): { icon: string; moves: string; words: string } {
+ * on whose words are not getting through says so in place of its state, and one that cannot answer says that in place
+ * of listening or thinking. */
+export function stateFace(state: LiveState, uneven: boolean, unable = false): { icon: string; moves: string; words: string } {
   if (uneven && state !== "off") return { icon: "i-material-symbols-signal-disconnected", moves: "motion-safe:animate-pulse", words: "room.status.live_uneven" };
+  if (unable && (state === "listening" || state === "thinking")) return { icon: "i-material-symbols-voice-over-off", moves: "", words: "room.status.live_unable" };
   if (state === "listening") return { icon: "i-material-symbols-mic", moves: "motion-safe:animate-pulse", words: "room.status.live_listening" };
   if (state === "thinking") return { icon: "i-material-symbols-psychology-outline", moves: "motion-safe:animate-pulse", words: "room.status.live_thinking" };
   if (state === "speaking") return { icon: "i-material-symbols-volume-up", moves: "motion-safe:animate-pulse", words: "room.status.live_speaking" };

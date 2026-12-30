@@ -494,10 +494,12 @@ room:
   status:
     talk_joining: "正在参与"
     talk_reconnecting: "正在重新连接"
+    talk_unable: "{names}目前无法回答"
     talk_no_lines: "此页面不显示聊天室消息。"
     resending: 正在重新发送
     live_listening: "正在听"
     live_uneven: "连接不稳定"
+    live_unable: "目前无法回答"
     live_thinking: "正在思考"
     live_speaking: "正在说"
     live_opening: "正在打开麦克风"
@@ -849,6 +851,7 @@ room:
     talk_owners_supervisor: "{name}的主管"
     talk_supervisor: "主管"
     talk_removed: "已移出对话"
+    talk_unable: "目前无法回答"
     talk_absent_off: "{name}：实时对话已关闭"
     talk_absent_voiceless: "{name}：在此聊天室没有声音"
     talk_standing: "实时对话进行中"
@@ -1166,6 +1169,7 @@ room:
   aria:
     talk_seat_menu: "{name}菜单"
     talk_volume: "{name}的音量"
+    talk_seat_menu_unable: "{name}菜单，目前无法回答"
     avatar_enlarge: "放大查看{name}的头像"
     background_open: "查看进行中的{n}项"
     forward_to: "转发到房间：{name}"

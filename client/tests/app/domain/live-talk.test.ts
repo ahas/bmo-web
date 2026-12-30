@@ -1475,3 +1475,18 @@ describe("following another device's line", () => {
     expect(did).toEqual(["play /sound/7", "stop", "play /sound/9", "stop"]);
   });
 });
+
+describe("a talk that cannot answer", () => {
+  test("makes no waiting sound, and stops the one being made", async () => {
+    const t = await talk();
+
+    t.one.thinks(true);
+    t.fire(LIVE_WAITING_FIRST_MS);
+    t.one.cannotAnswer(true);
+    expect(t.waitings).toEqual([0, "stop"]);
+    expect(t.pending()).toBe(0);
+
+    t.one.cannotAnswer(false);
+    expect(t.pending()).toBe(1);
+  });
+});

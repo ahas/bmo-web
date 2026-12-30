@@ -494,10 +494,12 @@ room:
   status:
     talk_joining: "Joining"
     talk_reconnecting: "Reconnecting"
+    talk_unable: "{names} cannot answer now"
     talk_no_lines: "The room's messages are not shown on this screen."
     resending: Sending again
     live_listening: "Listening"
     live_uneven: "Unstable connection"
+    live_unable: "Cannot answer now"
     live_thinking: "Thinking"
     live_speaking: "Speaking"
     live_opening: "Opening the microphone"
@@ -849,6 +851,7 @@ room:
     talk_owners_supervisor: "{name}'s supervisor"
     talk_supervisor: "Supervisor"
     talk_removed: "Removed from the talk"
+    talk_unable: "Cannot answer now"
     talk_absent_off: "{name}: live talk is off"
     talk_absent_voiceless: "{name}: no voice in this room"
     talk_standing: "A live talk is on"
@@ -1166,6 +1169,7 @@ room:
   aria:
     talk_seat_menu: "{name} menu"
     talk_volume: "{name} volume"
+    talk_seat_menu_unable: "{name} menu, cannot answer now"
     avatar_enlarge: "Enlarge {name}'s profile photo"
     background_open: "View {n} in progress"
     forward_to: "Forward to room: {name}"

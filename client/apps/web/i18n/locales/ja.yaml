@@ -494,10 +494,12 @@ room:
   status:
     talk_joining: "参加中"
     talk_reconnecting: "再接続中"
+    talk_unable: "{names}は今は応答できません"
     talk_no_lines: "この画面にはルームのメッセージは表示されません。"
     resending: 再送信中
     live_listening: "聞き取り中"
     live_uneven: "接続が不安定"
+    live_unable: "今は応答できません"
     live_thinking: "考え中"
     live_speaking: "発話中"
     live_opening: "マイクを準備中"
@@ -849,6 +851,7 @@ room:
     talk_owners_supervisor: "{name}のスーパーバイザー"
     talk_supervisor: "スーパーバイザー"
     talk_removed: "会話から外しました"
+    talk_unable: "今は応答できません"
     talk_absent_off: "{name}: リアルタイム会話がオフ"
     talk_absent_voiceless: "{name}: このルームでは声がありません"
     talk_standing: "リアルタイム会話中"
@@ -1166,6 +1169,7 @@ room:
   aria:
     talk_seat_menu: "{name}のメニュー"
     talk_volume: "{name}の音量"
+    talk_seat_menu_unable: "{name}のメニュー、今は応答できません"
     avatar_enlarge: "{name}のプロフィール写真を拡大表示"
     background_open: "進行中の{n}件を表示"
     forward_to: "転送先のルーム: {name}"

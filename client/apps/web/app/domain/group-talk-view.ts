@@ -88,9 +88,17 @@ export function seatOfLine(seats: readonly GroupSeat[], line: { personKey?: stri
   return (people.find((seat) => ours(seat) && `a${seat.account}` === line.personKey) ?? people.find((seat) => !ours(seat) && seat.name === line.senderName))?.seat;
 }
 
+/** Which of the seats shown cannot answer now, said by name; empty where every one can. */
+export function unableWords(t: Translate, seats: readonly GroupSeat[]): string {
+  const names = shownSeats(seats).filter((seat) => !seat.out && seat.unable).map((seat) => seat.name);
+
+  return names.length === 0 ? "" : t("room.status.talk_unable", { names: names.join(", ") });
+}
+
 /** The line under a seat's name, empty for another person of this server. */
 export function seatNote(t: Translate, seat: GroupSeat): string {
   if (seat.out) return t("room.label.talk_removed");
+  if (seat.unable) return t("room.label.talk_unable");
 
   if (isSupervisor(seat)) {
     if (seat.mine) return t("room.label.talk_own_supervisor");

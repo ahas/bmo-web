@@ -14,6 +14,8 @@ export interface SoloTalkState {
   state: LiveState;
   opening: boolean;
   uneven: boolean;
+  // Whether the receiver says the talk cannot answer now.
+  unable: boolean;
   times: LiveTimes | null;
   captions: Captions;
   voices: TalkVoices;

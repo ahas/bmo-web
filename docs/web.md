@@ -4655,6 +4655,10 @@ Four bounds keep it from growing forever.
   the sign stands from a socket breaking, from a beat unanswered for 2 s or a first socket not open in 2 s, and while
   a microphone that gave sound is muted or has given no frame for 2 s. After a break it goes once the new socket is
   `ready` and has answered a beat sent behind the sound held.
+- **A talk says it cannot answer now** where the receiver's picture, or a seat of a talk of several, carries `unable`
+  (the receiver's `docs/messages.md`, 「A talk session that cannot answer」): in place of listening or thinking on the
+  full view, the bar and the small window, with no waiting sound. An uneven connection is said before it. A member's
+  stream carries the picture's `unable` of the rooms read alone (「Access」).
 - **Lines made while the socket was broken** are read from `live-lines` as the next one is `ready`, and once more ten
   seconds on; a line already told is not played again.
 - **Turning the talk off** closes the microphone and the sound at once. Where something was being said, the pause that
@@ -4873,7 +4877,7 @@ console by these roads.
   server of their own takes a code there, which `/api/rooms/live-join` joins by.
 - **Another server's connection,** `/api/federation/v1/talks/{talk}/stream/{ticket}`, is relayed to the receiver
   frame by frame with no credential of the console's.
-- **In the browser** `group-talk-room` holds one seat: who sits and who is muted, as the receiver tells them, and the
+- **In the browser** `group-talk-room` holds one seat: who sits, who is muted and who cannot answer, as the receiver tells them, and the
   socket, opened again for the same seat where it breaks. `group-talk-sound` gathers each other seat's frames a
   little and plays them in order, through a gain of that seat's own into one output, with echo cancellation on.
 - **Who is speaking** is judged in the speaker's browser: `voice-mark` reads the voice detector, the seat's own mark
@@ -4892,7 +4896,8 @@ console by these roads.
   with its page, screen or microphone is waited for.
 - **The screen** has three looks, switched during the talk: large tiles, a people row over a supervisor row, and a
   photo row above the room. One set of seat parts serves all three; only the arrangement differs. The look chosen
-  is kept in the browser under the account.
+  is kept in the browser under the account. A supervisor who cannot answer wears a mark on the photo in every look and says
+  so in the line under its name; the small window and the bar the talk shrinks to name it while nobody speaks.
 - **Every seat opens a menu,** by a press or a right click, with no browser menu in its place. The reader's own
   holds mute, deafen and leave; any other holds its volume, mute-for-me and its photo whole; the reader's own
   supervisor's also holds mute, take out or put back and participation level.

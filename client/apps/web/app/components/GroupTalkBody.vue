@@ -40,6 +40,7 @@
             :deafened="one.deafened === true && !one.out"
             :unheard="one.seat !== props.state.seat && hearingOf(one).muted"
             :volume="hearingOf(one).volume"
+            :unable="one.unable === true && !one.out"
             :away="one.out === true"
             :items="seatItems(one)"
             @menu="readLevel(one)"

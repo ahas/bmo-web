@@ -142,6 +142,7 @@
                 v-model:open="liveFull"
                 :state="liveState"
                 :uneven="liveUneven"
+                :unable="liveUnable"
                 :taps="liveTaps"
                 :captions="liveCaptions"
                 :person="livePerson"
@@ -509,8 +510,8 @@
             <!-- What the next message answers or quotes: the whole message a reply answers and the passages chosen
                  from any, one chip each, until they are sent or dropped. -->
             <template v-if="replyTarget !== null || passageQuotes.length > 0 || (liveOn && !liveFull) || (talkOn && !talkFull)" #lead>
-              <RoomLiveStatus v-if="liveOn && !liveFull" :state="liveState" :uneven="liveUneven" :captions="liveCaptions" @enlarge="liveFull = true" @stop="stopTalk" />
-              <RoomLiveStatus v-if="talkOn && !talkFull" :state="talkState.stage === 'joining' ? 'off' : 'listening'" :uneven="talkState.uneven || talkState.stage === 'reconnecting'" :captions="talkCaptions" :tail="liveLines.at(-1)?.saying === true" @enlarge="talkFull = true" @stop="leaveTalk" />
+              <RoomLiveStatus v-if="liveOn && !liveFull" :state="liveState" :uneven="liveUneven" :unable="liveUnable" :captions="liveCaptions" @enlarge="liveFull = true" @stop="stopTalk" />
+              <RoomLiveStatus v-if="talkOn && !talkFull" :state="talkState.stage === 'joining' ? 'off' : 'listening'" :uneven="talkState.uneven || talkState.stage === 'reconnecting'" :unable="talkUnable !== ''" :who="talkState.stage === 'on' && !talkState.uneven ? talkUnable : ''" :captions="talkCaptions" :tail="liveLines.at(-1)?.saying === true" @enlarge="talkFull = true" @stop="leaveTalk" />
               <RoomQuoteChips v-if="replyTarget !== null || passageQuotes.length > 0" v-model:quotes="passageQuotes" :reply="replyTarget" @jump="jumpTo" @cancel-reply="cancelReply" />
             </template>
           </ChatComposer>
@@ -564,7 +565,7 @@ import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { lineName, soundName, spokenName } from "~/domain/live-stage";
 import { useRoomLiveTalk, useRoomTalkScreen } from "~/domain/room-live-talk";
 import { useRoomGroupTalk } from "~/domain/room-group-talk";
-import { sayingLines } from "~/domain/group-talk-view";
+import { sayingLines, unableWords } from "~/domain/group-talk-view";
 import type { TalkLine } from "~/domain/group-talk-view";
 import { voiceFailureText } from "~/domain/live-talk";
 import { useVoiceChipPlayer } from "~/domain/voice-chip-player";
@@ -692,9 +693,10 @@ const roomFeed = useRoomFeed(t, chatId, () => {
 const quoteOrigins = useQuoteOrigins(chatId, roomFeed.messages);
 // The talk is the console's, outliving this screen, which draws it while it is this room's.
 const talkScreen = useRoomTalkScreen({ chatId, t, name: () => title.value, since: () => items.value.findLast((item) => item.messageId !== null)?.sentAt ?? null });
-const { state: liveState, opening: liveOpening, uneven: liveUneven, times: liveTimes, captions: liveCaptions, voices: liveVoices, taps: liveTaps, speaker: liveSpeaker, volumeHint: liveVolumeHint, full: liveFull, toggleSpeaker: toggleLiveSpeaker, toggle: toggleLive, stop: stopTalk } = useRoomLiveTalk(talkScreen, () => sessionActs.value?.liveWaits);
+const { state: liveState, opening: liveOpening, uneven: liveUneven, unable: liveUnable, times: liveTimes, captions: liveCaptions, voices: liveVoices, taps: liveTaps, speaker: liveSpeaker, volumeHint: liveVolumeHint, full: liveFull, toggleSpeaker: toggleLiveSpeaker, toggle: toggleLive, stop: stopTalk } = useRoomLiveTalk(talkScreen, () => sessionActs.value?.liveWaits);
 
 const liveOn = computed<boolean>(() => liveOpening.value || liveState.value !== "off");
+const talkUnable = computed(() => unableWords(t, talkState.value.talk?.seats ?? []));
 const { current: voiceRow, state: voiceState, toggle: toggleVoice, place: voicePlace, stop: stopVoice } = useVoiceChipPlayer(chatId, (reason) => {
   const said = voiceFailureText(t, reason);
 

@@ -1,4 +1,4 @@
-import { shownSeats } from "./group-talk-view";
+import { shownSeats, unableWords } from "./group-talk-view";
 import { stateFace } from "./live-stage";
 
 import type { Talk } from "./talk-desk";
@@ -13,7 +13,7 @@ export interface WindowFace {
 /** What the small window says of the talk: its state, and in a talk of several who is heard. */
 export function windowFace(t: Translate, talk: Talk): WindowFace {
   if (talk.kind === "solo") {
-    const face = stateFace(talk.engine?.state ?? "off", talk.engine?.uneven ?? false);
+    const face = stateFace(talk.engine?.state ?? "off", talk.engine?.uneven ?? false, talk.engine?.unable ?? false);
 
     return { ...face, words: t(face.words) };
   }
@@ -26,6 +26,10 @@ export function windowFace(t: Translate, talk: Talk): WindowFace {
   const speakers = shownSeats(state.talk?.seats ?? []).filter((seat) => state.speaking.has(seat.seat));
 
   if (speakers.length === 0) {
+    const unable = unableWords(t, state.talk?.seats ?? []);
+
+    if (unable !== "") return { ...stateFace("listening", false, true), words: unable };
+
     const face = stateFace("listening", false);
 
     return { ...face, words: t(face.words) };

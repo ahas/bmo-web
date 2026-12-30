@@ -308,6 +308,7 @@ export class LiveTalk {
   private queued: Line[] = [];
   // The receiver says a round of the room is thinking of an answer; the room's fact, kept while the talk is off.
   private thought = false;
+  private unable = false;
   // The briefings told as made that are yet to sound, each with what calls off its wait.
   private readonly coming = new Map<number, () => void>();
   private readonly told = new Set<number>();
@@ -501,6 +502,12 @@ export class LiveTalk {
     this.show();
   }
 
+  /** Whether the receiver says the talk cannot answer now, which no waiting sound is made over. */
+  cannotAnswer(on: boolean): void {
+    this.unable = on;
+    this.show();
+  }
+
   /** Whether the receiver says an answer to the room's words is being thought of. */
   thinks(on: boolean): void {
     this.thought = on;
@@ -510,6 +517,7 @@ export class LiveTalk {
   /** The console's stream broke: nothing tells any more what is being thought of or made. */
   lost(): void {
     this.thought = false;
+    this.unable = false;
     this.on?.waiting.end();
     this.forget(() => true);
     this.show();
@@ -1053,12 +1061,12 @@ export class LiveTalk {
     const state = this.line?.sounded === true && !this.hushed ? "speaking" : !this.holding && due ? "thinking" : "listening";
 
     // Before the move, which may hold the microphone for a line.
-    if (state !== "thinking") on.waiting.end();
+    if (state !== "thinking" || this.unable) on.waiting.end();
 
     this.move(state);
 
     // A line on its way will be heard soon enough.
-    if (state === "thinking") on.waiting.think(this.thought && this.line === null && this.queued.length === 0 && this.coming.size === 0);
+    if (state === "thinking" && !this.unable) on.waiting.think(this.thought && this.line === null && this.queued.length === 0 && this.coming.size === 0);
   }
 
   private move(state: LiveState): void {

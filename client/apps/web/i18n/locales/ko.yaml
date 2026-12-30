@@ -501,10 +501,12 @@ room:
   status:
     talk_joining: "참여하는 중"
     talk_reconnecting: "다시 연결하는 중"
+    talk_unable: "{names} 지금 대답할 수 없음"
     talk_no_lines: "이 화면에는 대화방의 글이 보이지 않습니다."
     resending: 다시 보내는 중
     live_listening: "듣는 중"
     live_uneven: "연결 불안정"
+    live_unable: "지금 대답할 수 없음"
     live_thinking: "생각하는 중"
     live_speaking: "말하는 중"
     live_opening: "마이크 여는 중"
@@ -856,6 +858,7 @@ room:
     talk_owners_supervisor: "{name}의 슈퍼바이저"
     talk_supervisor: "슈퍼바이저"
     talk_removed: "대화에서 뺌"
+    talk_unable: "지금 대답할 수 없음"
     talk_absent_off: "{name}: 실시간 대화 꺼짐"
     talk_absent_voiceless: "{name}: 이 대화방에서 목소리 없음"
     talk_standing: "실시간 대화 진행 중"
@@ -1173,6 +1176,7 @@ room:
   aria:
     talk_seat_menu: "{name} 메뉴"
     talk_volume: "{name} 볼륨"
+    talk_seat_menu_unable: "{name} 메뉴, 지금 대답할 수 없음"
     avatar_enlarge: "{name} 프로필 사진 크게 보기"
     background_open: "진행 중 {n}개 보기"
     forward_to: "전달할 대화방: {name}"

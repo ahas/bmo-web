@@ -1449,6 +1449,7 @@
 - the press on a live talk's notice that it could not listen, opening it anew → 다시 열기 (Open again / もう一度開く / 重新打开).
 - the full-window live talk and the bar it shrinks to → 작게 보기 and 크게 보기; the list of the talk's lines in it → 대화 내용. Never 최소화, 최대화, 자막.
 - the live talk's window outside the browser, the press that opens it → 별도 창으로 띄우기 (Open in a separate window / 別ウィンドウで開く / 在独立窗口中打开). Never PIP, which the console's own small window also is. It is no 앱 창, whose word is 새 창.
+- a live talk or a seat of one whose answering session is down → 지금 대답할 수 없음 (Cannot answer now / 今は応答できません / 目前无法回答). Never 응답 불가, 오류.
 - what a live talk is doing → 듣는 중, 생각하는 중, 말하는 중, and before it hears, 마이크 여는 중; the parts of what a turn took → 침묵, 글자 변환, 저장, 전달, 기억, 찾아보기 (other tools run before the answer), 생각, 전송, 목소리, 재생, 기타 (what no other part holds), 합계, each with its seconds.
 - a talk's voice still being told apart → 분석 중 (Analysing / 分析中 / 分析中); a sound heard that is no speech → `소리: {name}` (Sound / 音 / 声响), each name a noun for what sounds, without 소리.
 - speech a game, a video or a broadcast on the device made, which is nobody's words → 기기에서 나온 말 (speech from a

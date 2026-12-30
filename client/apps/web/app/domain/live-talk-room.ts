@@ -137,6 +137,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
   const state = ref<LiveState>("off");
   const opening = ref(false);
   const uneven = ref(false);
+  const unable = ref(false);
   // Shallow: what is reported may be read in a framed page, which cannot read this window's proxies as its own.
   const times = shallowRef<LiveTimes | null>(null);
   const captions = shallowRef<Captions>({ person: "", agent: "" });
@@ -218,7 +219,12 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
 
   const readEnd = (mine: Room): void => read(mine, { limit: PAGING.defaultSize });
 
-  const thinking = (chatId: number): boolean => picture?.rounds.some((round) => round.chatId === chatId && round.thinking === true) === true;
+  // What the receiver's picture says of the room's talk, told to the talk and to its screens.
+  function pictured(mine: Room): void {
+    unable.value = picture?.unable?.some((one) => one.chatId === mine.chatId) === true;
+    mine.talk.cannotAnswer(unable.value);
+    mine.talk.thinks(picture?.rounds.some((round) => round.chatId === mine.chatId && round.thinking === true) === true);
+  }
 
   // Held from the press that opens the talk, so it is asked for here and not by a watcher.
   function start(asked: TalkStart<"solo">, next: TalkReport<"solo">): void {
@@ -235,7 +241,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
     }
 
     hold.handle.on();
-    mine.talk.thinks(thinking(chatId));
+    pictured(mine);
     void open(mine);
     readEnd(mine);
     next.state(snapshot());
@@ -245,6 +251,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
     state: state.value,
     opening: opening.value,
     uneven: uneven.value,
+    unable: unable.value,
     times: times.value,
     captions: captions.value,
     voices: voices.value,
@@ -304,12 +311,13 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
 
   useLivePicture((next) => {
     picture = next;
-    if (room !== null) room.talk.thinks(thinking(room.chatId));
+    if (room !== null) pictured(room);
   });
   watch(connected, (on) => {
     if (on) return;
 
     picture = null;
+    unable.value = false;
     room?.talk.lost();
   });
 

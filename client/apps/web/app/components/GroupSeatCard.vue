@@ -1,16 +1,17 @@
 <template>
   <!-- One seat of a talk of several, the same parts in every look: the photo, the ring of one speaking, the marks of
-       what is muted, the name, and the menu a press or a right click opens. -->
+       what is muted, the mark of one that cannot answer, the name, and the menu a press or a right click opens. -->
   <UDropdownMenu v-model:open="open" :items="props.items">
     <button
       type="button"
       class="flex min-w-0 flex-col items-center gap-1 text-center transition-colors select-none [-webkit-touch-callout:none] hover:bg-accented active:bg-accented/70"
       :class="[LOOK_CLASSES[props.look], props.look === 'tiles' && props.speaking ? 'ring-3 ring-success' : '']"
-      :aria-label="$t('room.aria.talk_seat_menu', { name: props.name })"
+      :aria-label="$t(props.unable ? 'room.aria.talk_seat_menu_unable' : 'room.aria.talk_seat_menu', { name: props.name })"
       :aria-describedby="marks.length > 0 ? described : undefined"
       data-talk-seat
       :data-speaking="props.speaking || undefined"
       :data-muted="props.muted || undefined"
+      :data-unable="props.unable || undefined"
       @contextmenu.prevent.stop="open = true"
     >
       <span class="relative flex shrink-0">
@@ -23,6 +24,9 @@
         />
         <span v-for="mark in marks" :key="mark.words" class="absolute -bottom-1 flex rounded-full p-1 text-inverted" :class="mark.class" role="img" :aria-label="mark.words">
           <UIcon :name="mark.icon" class="size-3.5" />
+        </span>
+        <span v-if="props.unable" class="absolute -end-1 -top-1 flex rounded-full bg-warning p-1 text-inverted" role="img" :aria-label="$t('room.label.talk_unable')">
+          <UIcon name="i-material-symbols-voice-over-off" class="size-3.5" />
         </span>
       </span>
       <span class="mt-2 w-full truncate font-medium" :class="props.look === 'strip' ? 'text-sm' : ''">{{ props.name }}</span>
@@ -52,6 +56,8 @@ const props = defineProps<{
   // The reader alone does not hear this seat, or hears it this loud.
   unheard: boolean;
   volume: number;
+  // A supervisor whose talk cannot answer now.
+  unable: boolean;
   // Taken out of the talk.
   away: boolean;
   items: DropdownMenuItem[][];

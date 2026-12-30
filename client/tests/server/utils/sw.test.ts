@@ -283,6 +283,13 @@ describe("the install and push roads follow the configured base path", () => {
       ]);
     });
 
+    test(`under ${base} the installed app takes talk links there`, () => {
+      expect(appManifest(base, "0123456789ab")).toMatchObject({
+        protocol_handlers: [{ protocol: "web+bmotalk", url: `${base}talk/move?link=%s` }],
+        share_target: { action: `${base}talk/move`, method: "GET", params: { title: "title", text: "text", url: "url" } }
+      });
+    });
+
     test(`under ${base} the worker names, keeps and claims only that base's`, async () => {
       const there = await serviceWorker(`https://bmo.example.com${base}sw.js?density=2&shell=0123456789ab`);
       const other = base === "/bmo/" ? "/console/" : "/bmo/";

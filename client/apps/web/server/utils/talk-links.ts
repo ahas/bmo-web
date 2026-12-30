@@ -1,12 +1,12 @@
 import { joinURL } from "ufo";
 
+import { TALK_TOKEN } from "#shared/talk-link";
+
 import type { H3Event } from "h3";
 
 // What a talk link's routes hold of a guest (docs/web.md, 「The talk of several」): the seat the guest sat on, in a
 // cookie sent to that link's routes alone.
 
-/** A link's token as the receiver makes it. */
-export const TALK_TOKEN = /^[0-9a-f]{64}$/;
 /** The header the receiver reads a guest's seat secret from. */
 export const SEAT_SECRET_HEADER = "talk-seat";
 const SEAT_COOKIE = "talk-seat";

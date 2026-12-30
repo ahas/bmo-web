@@ -1,8 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
 
+import { globalsRestoredAfter } from "../../support/globals";
 import { asked, routeOf } from "../../support/nitro";
 
 import type { RouteEvent } from "../../support/nitro";
+
+// What the receiver says of itself, as a test sets it.
+let serverAnswer = (): Response => Response.json({ name: "server-a" });
 
 // What another server of a shared room asks is handed to the receiver at the path its signature covers, its body and
 // signature as they came and the console's token never with it, and the receiver's answer handed back.
@@ -18,10 +22,15 @@ const receiver = Bun.serve({
     heard.push({ method: request.method, path, authorization: request.headers.get("authorization"), body: await request.text() });
 
     return path === "/federation/v1/server"
-      ? Response.json({ name: "server-a" })
+      ? serverAnswer()
       : Response.json({ code: "federation-rate" }, { status: 429, headers: { "retry-after": "60" } });
   }
 });
+
+const answeredHeaders: Record<string, string> = {};
+
+globalsRestoredAfter(["setResponseHeader"]);
+Object.assign(globalThis, { setResponseHeader: (_: RouteEvent, name: string, value: string) => (answeredHeaders[name] = value) });
 
 process.env.RECEIVER_ADDRESS = `http://127.0.0.1:${receiver.port}`;
 process.env.RECEIVER_TOKEN = "receiver-token-a";
@@ -33,6 +42,7 @@ afterAll(async () => {
 });
 
 const put = await routeOf<Response>(import("../../../apps/web/server/api/federation/v1/[...path].put"));
+const ready = await routeOf<{ connection: string }>(import("../../../apps/web/server/api/talk-ready.get"));
 const published = await routeOf<Response>(import("../../../apps/web/server/routes/.well-known/bmo-federation.get"));
 
 const BODY = '{"events": [ ]}';
@@ -74,5 +84,21 @@ describe("another server's request", () => {
 
     expect(await answer.json()).toEqual({ name: "server-a" });
     expect(heard.at(-1)?.path).toBe("/federation/v1/server");
+  });
+});
+
+describe("whether a talk can be joined from this server", () => {
+  const asks = async () => (await ready({ method: "GET", headers: {} })).connection;
+
+  test("is on, off or down as the receiver says of itself", async () => {
+    const usual = serverAnswer;
+
+    expect(await asks()).toBe("on");
+    expect(answeredHeaders["cache-control"]).toBe("no-store");
+    serverAnswer = () => Response.json({ code: "federation-off" }, { status: 404 });
+    expect(await asks()).toBe("off");
+    serverAnswer = () => new Response("broken", { status: 500 });
+    expect(await asks()).toBe("down");
+    serverAnswer = usual;
   });
 });

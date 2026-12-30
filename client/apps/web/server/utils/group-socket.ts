@@ -10,7 +10,7 @@ import { replacedBy } from "./one-talk";
 import { FAILED, joinTalk, leaveTalk, LiveSocket, mayTalk, ReceiverFailure, receiverAt, SAMPLE_RATE, TRY_AGAIN, UNAUTHORIZED } from "./live-socket";
 import { openUpstream } from "./old-token";
 import { SPEECH_SLOT } from "./slots";
-import { guestSeatOf, SEAT_SECRET_HEADER, TALK_TOKEN } from "./talk-links";
+import { guestSeatOf, SEAT_SECRET_HEADER } from "./talk-links";
 import { unitAt, unitHeaders } from "./units";
 
 import type { GroupTalk, LiveSocketEvent } from "#shared/live-talk";

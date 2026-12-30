@@ -399,6 +399,8 @@ export const openedRoutes: readonly OpenedRoute[] = [
   { method: "GET", path: /^\/api\/push$/, scope: "user" },
   { method: "POST", path: /^\/api\/push(?:\/test)?$/, scope: "user" },
   { method: "DELETE", path: /^\/api\/push$/, scope: "user" },
+  // Whether this server joins other servers' talks, which another server's link page asks.
+  { method: "GET", path: /^\/api\/talk-ready$/, scope: "user" },
   // A talk link's routes, which a signed-in login may open as one with no sign-in does; each judges the link.
   { method: "GET", path: /^\/api\/talk-links\/[0-9a-f]+(?:\/sound)?$/, scope: "user" },
   { method: "POST", path: /^\/api\/talk-links\/[0-9a-f]+\/(?:seats|moves)$/, scope: "user" },
@@ -552,6 +554,8 @@ export const noSignInRoutes: readonly NoSignInRoute[] = [
   // The join page's reads and acts, each judged by the invitation's link (docs/web.md, 「The join page」).
   { method: "GET", path: /^\/api\/join\/[0-9a-f]+(?:\/share)?$/, subject: "link", object: PUBLIC_AUTH },
   { method: "POST", path: /^\/api\/join\/[0-9a-f]+\/(?:accept|connection|pair|proof|share)$/, subject: "link", object: PUBLIC_AUTH },
+  // Whether this server joins other servers' talks, which says nothing else of it.
+  { method: "GET", path: /^\/api\/talk-ready$/, subject: "public:anyone", object: PUBLIC_AUTH },
   // A talk link's page, joining by it, the guest's own seat and a code for one's own server, each judged by the
   // link and the seat's cookie (docs/web.md, 「The talk of several」).
   { method: "GET", path: /^\/api\/talk-links\/[0-9a-f]+(?:\/sound)?$/, subject: "link", object: PUBLIC_AUTH },

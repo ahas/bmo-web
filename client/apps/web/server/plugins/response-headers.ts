@@ -19,6 +19,10 @@ export const CONSOLE_HEADERS = {
 /** The framing an embedded page and a share page carry, which the console alone may frame (docs/web.md, 「Access」). */
 export const EMBEDDED_FRAMING = "frame-ancestors 'self'";
 
+// What the page of another server's talk link reads across origins: whether this server can join, and the code the
+// link gives. No credentials are allowed, so it reads only what anyone may ask.
+const READ_ACROSS = /^\/api\/(?:talk-ready|talk-links\/[0-9a-f]+\/moves)$/;
+
 // A request's path read under the console's base path.
 function underBase(url: URL, base: string): string {
   const root = base.replace(/\/+$/, "");
@@ -50,6 +54,8 @@ export function standConsoleHeaders(event: H3Event): void {
   const url = getRequestURL(event);
 
   if (embeddedPageAsked(url) || sharePageAsked(url, consoleBase())) setResponseHeader(event, "content-security-policy", EMBEDDED_FRAMING);
+  // Set as the request arrives, so a refusal carries it too and its reason can be read.
+  if (READ_ACROSS.test(underBase(url, consoleBase()))) setResponseHeader(event, "access-control-allow-origin", "*");
 }
 
 /** Takes off the name of the framework that drew an answer, which the page renderer sets as it draws. */

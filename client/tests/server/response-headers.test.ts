@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { globalsRestoredAfter } from "../support/globals";
-import { createApp, createRouter, eventHandler, setResponseHeader, toWebHandler } from "h3";
+import { createApp, createError, createRouter, eventHandler, setResponseHeader, toWebHandler } from "h3";
 
 // The lines every answer of the console carries for the browser (docs/web.md, 「Access」), on an app standing the
 // plugin's two hooks where the server calls them: a page the renderer draws, a route's own answer, and a relayed
@@ -29,6 +29,11 @@ const router = createRouter()
     "/relayed",
     eventHandler(() => new Response("{}", { headers: { "content-security-policy": "default-src 'none'", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff" } }))
   );
+const refuse = eventHandler(() => {
+  throw createError({ statusCode: 409 });
+});
+router.get("/api/talk-ready", refuse).get("/api/talk-links/:token/moves", refuse);
+
 const app = createApp({ onRequest: standConsoleHeaders, onBeforeResponse: dropPoweredBy }).use(router);
 const ask = (path: string): Promise<Response> => toWebHandler(app)(new Request(`http://localhost${path}`));
 
@@ -50,6 +55,20 @@ describe("the console's answers", () => {
 
     for (const plain of ["/rooms/42", "/rooms/42?embed=0", "/artifact/7"]) {
       expect((await ask(plain)).headers.get("content-security-policy"), plain).toBe("frame-ancestors 'none'");
+    }
+  });
+
+  test("are read across origins on a talk's readiness and move routes alone, a refusal among them", async () => {
+    for (const path of ["/api/talk-ready", `/api/talk-links/${"5a".repeat(32)}/moves`]) {
+      const refused = await ask(path);
+
+      expect(refused.status, path).toBe(409);
+      expect(refused.headers.get("access-control-allow-origin"), path).toBe("*");
+      expect(refused.headers.get("access-control-allow-credentials"), path).toBeNull();
+    }
+
+    for (const path of ["/api/talk-links/5a/seats", "/api/talk-links/5a", "/api/talk-ready/more", "/page"]) {
+      expect((await ask(path)).headers.get("access-control-allow-origin"), path).toBeNull();
     }
   });
 

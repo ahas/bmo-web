@@ -4878,6 +4878,12 @@ console by these roads.
   put back, participation level.
 - **The link page,** `/talk/{token}`, stands with no sign-in; `/talk/move?code=`, signed in, joins by the code
   another server's link gave.
+- **A person's own server is asked from the link's page** at `GET api/talk-ready`, which needs no sign-in and says
+  only whether that server joins other servers' talks. That route and the link's `moves` route are readable from any
+  origin, with no credentials.
+- **Own-server memory is the browser's.** The address is kept only where the person chooses, and the `web+bmotalk`
+  scheme, registered by the browser or the installed app, opens a link on one's own server; the installed app also
+  takes a shared link. Both lead to `talk/move?link=`.
 
 ### Room screen
 

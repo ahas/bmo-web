@@ -1,6 +1,7 @@
 import { versioned } from "#shared/shell-version";
 import { consoleName } from "#shared/agent-names";
 import { consoleBase } from "#shared/paths";
+import { TALK_SCHEME } from "#shared/talk-link";
 import { wording } from "#shared/wording";
 
 // The installed app's manifest. Its name and the line that says what it is are words, so they come
@@ -29,6 +30,10 @@ export function appManifest(baseURL: string, shellVersion: string): Record<strin
     dir: "ltr",
     start_url: base,
     scope: base,
+    // How an installed app takes a talk link of any server: by the scheme a link page opens, and by what another app
+    // shares to it.
+    protocol_handlers: [{ protocol: TALK_SCHEME, url: `${base}talk/move?link=%s` }],
+    share_target: { action: `${base}talk/move`, method: "GET", params: { title: "title", text: "text", url: "url" } },
     display: "standalone",
     orientation: "portrait-primary",
     // The console's dark ground, the colour the page's own theme colour gives the chrome, so the

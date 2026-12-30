@@ -14,6 +14,9 @@ import type { H3Event } from "h3";
 /** The most bytes another server's request carries, the receiver's own bound. */
 const BODY_MAX_BYTES = 8 * 1024 * 1024;
 
+// Under the wait a browser asking this server's readiness gives up after, so a silent receiver reads as down.
+const SERVER_WAIT_MS = 3000;
+
 // The signature is the other server's own, so the receiver's token and the owner headers never go with it.
 const HANDED: readonly string[] = ["authorization", "content-type"];
 const ANSWERED: readonly string[] = ["content-type", "content-length", "cache-control", "retry-after"];
@@ -61,6 +64,23 @@ export async function toReceiver(event: H3Event, path: string): Promise<Response
   }
 
   return new Response(answer.body, { status: answer.status, headers: answered });
+}
+
+/** Whether this server joins talks with other servers: `down` where the receiver does not say. */
+export async function federationConnection(): Promise<"on" | "off" | "down"> {
+  const unit = unitAt("RECEIVER");
+
+  if (unit === null) return "down";
+
+  try {
+    const answer = await roadFetch(`${unit.address}/federation/v1/server`, { signal: AbortSignal.timeout(SERVER_WAIT_MS) });
+
+    if (answer.ok) return "on";
+
+    return ((await answer.json()) as { code?: unknown }).code === "federation-off" ? "off" : "down";
+  } catch {
+    return "down";
+  }
 }
 
 /** What another server of a shared room asks, with no sign-in: the receiver judges it by its signature. */

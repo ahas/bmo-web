@@ -556,7 +556,8 @@ export interface TodoBoard {
   // A deployment holding the queue until no job is at work, apart from the owner's pause and let go by
   // another button: what it carries, what it takes away, whom it waits for and until when.
   deployHold: DeployHold | null;
-  // The items of the queue a board was asked for that it answers; a whole board names none.
+  // The items of the queue a board was asked for: those it answers, or every one where a condition or a search read
+  // them all. A whole board names none.
   members?: number[];
 }
 

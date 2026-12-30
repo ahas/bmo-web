@@ -67,6 +67,8 @@ function item(id: number, over: Partial<Item> = {}): Item {
 
 const held = {
   items: [] as Item[],
+  // What a read of items by state answers where it came before the other reads, else null.
+  earlier: null as Item[] | null,
   notes: new Map<number, Record<string, unknown>[]>(),
   reports: new Map<number, Record<string, unknown>[]>(),
   queues: [{ name: "default", state: "open", holds: [] as Record<string, unknown>[], leasedCount: 0, openCount: 0, changedAt: 0 }],
@@ -186,7 +188,9 @@ const job = standIn("JOB", async (asked: Asked) => {
   if (url.pathname === "/items") {
     if (held.idsDown && url.searchParams.has("ids")) return answer({ code: "service-unavailable", error: "the list answers nothing" }, 503);
 
-    return answer({ items: itemsAnswered(held.items, url.searchParams), more: false });
+    const rows = url.searchParams.has("state") ? (held.earlier ?? held.items) : held.items;
+
+    return answer({ items: itemsAnswered(rows, url.searchParams), more: false });
   }
 
   if (url.pathname === "/ended-items") return answer(endedAnswered(held.items, url.searchParams));
@@ -258,6 +262,7 @@ afterEach(() => {
   held.asks = [];
   held.placesDown = false;
   held.idsDown = false;
+  held.earlier = null;
   held.gate = null;
   held.delays = { notes: 0, reports: 0 };
   held.inFlight = { notes: 0, reports: 0 };
@@ -352,6 +357,7 @@ describe("the lists each item stands in", () => {
     expect(ids(board.done)).toEqual([5]);
     expect(board.doneTotal).toBe(2);
     expect(board.members?.toSorted()).toEqual([2, 3, 5]);
+    expect((await readTodoBoard({ queue: "project-3", query: "Item 3" })).members?.toSorted()).toEqual([2, 3, 4, 5]);
     expect(ids((await readTodoBoard()).queue)).toEqual([1, 6]);
   });
 
@@ -1215,6 +1221,18 @@ describe("the calls a board makes of the job service", () => {
     const read = job.asked.filter((one) => one.path.startsWith("/ended-items") || one.path.startsWith("/items?mergedInto="));
 
     expect(read.map((one) => one.headers?.["acting-account"])).toEqual(["7", "7"]);
+  });
+});
+
+describe("an item that ended between the reads of a board", () => {
+  test("stands in one list, as its later reading says", async () => {
+    stand([item(1), item(2, { state: "done" }), item(3, { state: "merged", mergedInto: 1 })]);
+    held.earlier = [item(1), item(2), item(3)];
+
+    const board = await readTodoBoard();
+
+    expect([ids(board.queue), ids(board.done), ids(board.merged)]).toEqual([[1], [2], [3]]);
+    expect(board.standing.queue).toBe(1);
   });
 });
 

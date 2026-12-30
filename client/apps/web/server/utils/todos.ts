@@ -1150,6 +1150,8 @@ interface BoardItems {
   under: { done: Record<string, number>; dropped: Record<string, number> } | null;
   all: Items;
   raised: RaisedLines;
+  // Every item of the board where the read had them all in hand, else null.
+  members: number[] | null;
 }
 
 // Whether an item is one of the board's: it stands on the board and, on a member's, is theirs.
@@ -1183,7 +1185,7 @@ async function pagedItems(ask: BoardAsk, underWay: Promise<ReadonlyMap<number, J
     allItems({ label: FROM_TODO_LABEL })
   ]);
   // An item that ended between the reads stands in both; its ended reading is the one kept.
-  const gone = new Set([...ended.done.items, ...ended.dropped.items].map((item) => item.id));
+  const gone = new Set([...ended.done.items, ...ended.dropped.items, ...ended.carried].map((item) => item.id));
   const unended = [...open.filter((item) => !gone.has(item.id) && ofBoard(item, ask)), ...ended.carried];
   const all = await mergesAmong([...unended, ...ended.done.items, ...ended.dropped.items]);
   // A merged item whose carrier the reader cannot read is finished with it (docs/web.md, the TODO panel's section).
@@ -1206,7 +1208,8 @@ async function pagedItems(ask: BoardAsk, underWay: Promise<ReadonlyMap<number, J
     under: ask.headings === null ? null : { done: under, dropped: ended.dropped.under },
     all,
     // The whole board reads the lines raised among its own items; a queue's own may be raised in another.
-    raised: raisedLinesAmong(ask.queue === null ? lines.filter((line) => ofBoard(line, ask)) : lines)
+    raised: raisedLinesAmong(ask.queue === null ? lines.filter((line) => ofBoard(line, ask)) : lines),
+    members: null
   };
 }
 
@@ -1245,7 +1248,8 @@ async function narrowedItems(
     droppedTotal: dropped.length,
     under: donePage === null || droppedPage === null ? null : { done: donePage.under, dropped: droppedPage.under },
     all,
-    raised
+    raised,
+    members: items.map((item) => item.id)
   };
 }
 
@@ -1264,7 +1268,7 @@ export async function readTodoChoices(account: number | null = null, queue: stri
  * is finished, narrowed by its conditions and its search. With neither, a finished item beyond the page in hand is
  * not read at all. Given the headings, the finished and discarded pages are taken under each, none under a folded one
  * but a done item whose job is under way. Asked for a queue, it reads that queue's items alone, whatever their scope,
- * and names the ones it answers in `members`.
+ * and names in `members` the ones it answers, or every one where a condition or a search read them all.
  */
 export async function readTodoBoard(
   input: {
@@ -1330,7 +1334,7 @@ export async function readTodoBoard(
     standing: standingOf(unended, all, places, stops),
     paused: queues.length > 0 && queues.every((queue) => queue.state === "paused"),
     deployHold: deployHeld === null ? null : holdOf(deployHeld.hold),
-    ...(ask.queue === null ? {} : { members: Object.values(answered).flat().map((row) => row.id) })
+    ...(ask.queue === null ? {} : { members: board.members ?? Object.values(answered).flat().map((row) => row.id) })
   };
 }
 

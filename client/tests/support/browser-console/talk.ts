@@ -24,16 +24,38 @@ const groupTalk = (talkId = TALK) => ({
   ]
 });
 
-const seated = (talkId: number) => ({
+// The room's talk holds besides a supervisor of the signed-in person's own and someone who hears nobody.
+const roomTalk = (talkId: number) => {
+  const talk = groupTalk(talkId);
+
+  return {
+    ...talk,
+    seats: [
+      ...talk.seats,
+      { seat: 2, name: "Agent A", agentName: "agent-a", muted: false, out: false, mine: true },
+      { seat: 4, name: "guest", agentName: null, guest: true, muted: true, deafened: true, mine: false }
+    ]
+  };
+};
+
+const seated = (talk: ReturnType<typeof groupTalk>) => ({
   talk: "group-talk", seat: SEAT, secret: "seat-secret", account: 1, names: [], kept: 0, betweenLinesMs: 800,
-  silenceMs: 300, patienceMs: 1200, groupTalk: groupTalk(talkId)
+  silenceMs: 300, patienceMs: 1200, groupTalk: talk
 });
+
+// A seat changed as the receiver answers it: the seat named alone, a removal telling as taken out.
+async function changed(talk: ReturnType<typeof groupTalk>, seat: number, request: Request): Promise<Response> {
+  const { removed, ...sent } = (await request.json()) as { muted?: boolean; deafened?: boolean; removed?: boolean };
+  const now = { ...sent, ...(removed !== undefined && { out: removed }) };
+
+  return Response.json({ groupTalk: { ...talk, seats: talk.seats.map((one) => (one.seat === seat ? { ...one, ...now } : one)) } });
+}
 
 function roomAnswer(path: string, method: string): Response | null {
   const talks = `/rooms/${RECORD_CHAT}/group-talks`;
 
   if (!path.startsWith(talks)) return null;
-  if (path === talks) return Response.json(method === "GET" ? { groupTalk: null, opens: true } : { seat: SEAT, groupTalk: groupTalk(++opened) });
+  if (path === talks) return Response.json(method === "GET" ? { groupTalk: null, opens: true } : { seat: SEAT, groupTalk: roomTalk(++opened) });
 
   const rest = /^\/(\d+)\/(seats(\/\d+)?|invites)$/.exec(path.slice(talks.length));
 
@@ -41,22 +63,18 @@ function roomAnswer(path: string, method: string): Response | null {
 
   const talkId = Number(rest[1]);
 
-  if (rest[2] === "seats") return Response.json(seated(talkId));
+  if (rest[2] === "seats") return Response.json(seated(roomTalk(talkId)));
   if (rest[2] === "invites") return Response.json({ messageId: 1, link: null });
 
-  return Response.json(method === "DELETE" ? {} : { groupTalk: groupTalk(talkId) });
+  return Response.json(method === "DELETE" ? {} : { groupTalk: roomTalk(talkId) });
 }
 
 export async function talkAnswer(path: string, request: Request): Promise<Response | null> {
   const method = request.method;
 
-  // A seat changed is answered as it was sent.
-  if (method === "PUT" && path.startsWith(`/rooms/${RECORD_CHAT}/group-talks/`)) {
-    const sent = (await request.json()) as { muted?: boolean };
-    const talk = groupTalk(opened);
+  const own = new RegExp(`^/rooms/${RECORD_CHAT}/group-talks/\\d+/seats/(\\d+)$`).exec(path);
 
-    return Response.json({ groupTalk: { ...talk, seats: talk.seats.map((one) => (one.mine ? { ...one, ...sent } : one)) } });
-  }
+  if (method === "PUT" && own !== null) return changed(roomTalk(opened), Number(own[1]), request);
 
   const room = roomAnswer(path, method);
 
@@ -73,7 +91,8 @@ export async function talkAnswer(path: string, request: Request): Promise<Respon
   if (!path.startsWith(link)) return null;
   if (cancelled) return Response.json({ code: "no-link", error: "The link lets nobody in" }, { status: 404 });
   if (path === link) return Response.json({ account: 1, roomId: 42, talkId: TALK });
-  if (path === `${link}/seats`) return Response.json(seated(TALK));
+  if (path === `${link}/seats`) return Response.json(seated(groupTalk()));
+  if (path === `${link}/seats/${SEAT}` && method === "PUT") return changed(groupTalk(), SEAT, request);
 
   return path === `${link}/seats/${SEAT}` ? Response.json(method === "DELETE" ? {} : { groupTalk: groupTalk() }) : null;
 }

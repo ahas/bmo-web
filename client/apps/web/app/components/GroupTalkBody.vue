@@ -199,15 +199,26 @@ function view(src: string, name: string): void {
   viewing.value = true;
 }
 
-// An open menu shuts the page to the pointer, so a right click beside it lands on the page itself.
-function keepBrowserMenuShut(event: MouseEvent): void {
-  const { target } = event;
+// A right click with a menu open brings no browser menu, inside it or beside it. Noted as the button goes down,
+// since that press already shuts the menu.
+let menuStood = false;
+const menuStands = (): boolean => document.querySelector('[role="menu"]') !== null;
+const noteMenu = (): void => void (menuStood = menuStands());
 
-  if (target === document.documentElement || target === document.body || (target instanceof Element && target.closest('[role="menu"]') !== null)) event.preventDefault();
+function keepBrowserMenuShut(event: MouseEvent): void {
+  if (menuStood || menuStands()) event.preventDefault();
+
+  menuStood = false;
 }
 
-onMounted(() => document.addEventListener("contextmenu", keepBrowserMenuShut));
-onBeforeUnmount(() => document.removeEventListener("contextmenu", keepBrowserMenuShut));
+onMounted(() => {
+  document.addEventListener("pointerdown", noteMenu, true);
+  document.addEventListener("contextmenu", keepBrowserMenuShut);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", noteMenu, true);
+  document.removeEventListener("contextmenu", keepBrowserMenuShut);
+});
 
 const LOOK_WORDS: Record<TalkLook, string> = {
   tiles: "room.label.talk_look_tiles",

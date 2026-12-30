@@ -271,6 +271,10 @@
             @toggle="setFold(block.head.group, !block.folded)"
           />
 
+          <ContentSkeleton v-if="block.unread && (pending || loadingMore)" :rows="2" listClass="flex flex-col gap-1 pt-1" :label="$t('todo.status.more_done_loading')">
+            <ItemRowSkeleton :narrow="narrow" />
+          </ContentSkeleton>
+
           <!-- Every section is the layer's sortable list, and in the waiting queue a line that waits is carried by its
                handle: lifted where it stands, following the pointer while the lines it passes slide to make room, the
                panel creeping at its edges, a finger by the console's one long press, and Space or Enter, the arrows and
@@ -314,10 +318,10 @@
 
         <EmptyState v-if="loaded && goals !== null && blocks.length === 0 && emptyLine !== null" class="px-1" :text="emptyLine" />
 
-        <!-- The foot of the finished list. Reaching it is what asks for the next page, so the
+        <!-- The foot of the finished and discarded lists. Reaching it is what asks for the next page, so the
              list carries on for as long as he keeps scrolling; when there is no more, it says
              how many there were rather than leaving him wondering whether it stopped early. -->
-        <template v-if="loaded && goals !== null && sections.some((section) => section.key === 'done')">
+        <template v-if="loaded && goals !== null && sections.some((section) => section.key === 'done' || section.key === 'dropped')">
           <div ref="listFoot" class="h-px" />
 
           <!-- The next page of finished rows, in the shape of the rows already above it. -->
@@ -430,7 +434,7 @@ import {
   groupedSections,
   headingCount,
   doneTail,
-  keptDoneLimit,
+  headingsUnread,
   nextDoneLimit,
   searchTally,
   busyKey,
@@ -470,7 +474,7 @@ import type {
 } from "#shared/types";
 import type { SearchMatch } from "bmo-ui/shared/search";
 import type { RowOverlap, WorkspaceOverlaps } from "#shared/workspace";
-import type { RowVerb, TodoActFields, TodoConditions, TodoFilter, TodoSection } from "~/domain/todos";
+import type { ReadHeadings, RowVerb, TodoActFields, TodoConditions, TodoFilter, TodoSection } from "~/domain/todos";
 import type { LentAction, LentRow } from "~/domain/todo-lend";
 import { consoleGoals, goalHeadings, mayChange, movableGoals } from "~/domain/todo-goals";
 import type { PanelGoal, TodoGoalApi } from "~/domain/todo-goals";
@@ -612,6 +616,10 @@ onScopeDispose(() => { boardGeneration++; });
 // A read for the next page of finished items, which is its own wait: the list stays on the
 // screen and only its foot says that more is coming.
 const loadingMore = ref(false);
+// How far back the finished and discarded lists are read under each heading, and the headings the board in hand was
+// read under, null where it was read under none.
+const reach = ref(DONE_PAGE_SIZE);
+const lastRead = shallowRef<ReadHeadings | null>(null);
 // What he is looking for, as the search box hands it over, and the wait that keeps a read off every keystroke. What
 // the list is drawn from reads only whether there is a phrase at all, so a keystroke draws no row.
 const search = ref("");
@@ -770,6 +778,8 @@ interface ListBlock {
   key: string;
   head: { group: string; title: string; line?: string; detail?: string; menu?: readonly LentAction[]; count: string; progress?: { done: number; all: number } };
   folded: boolean;
+  // Open and counting items none of whose rows is in hand.
+  unread: boolean;
   runs: TodoSection[];
 }
 
@@ -783,17 +793,28 @@ const headings = computed(() =>
   })
 );
 const groupValues = computed(() => headings.value.map((heading) => heading.value));
+// Every heading a row may stand under, "" for the rows under none, and those of them left folded.
+const headingFolds = computed<ReadHeadings>(() => {
+  const all = [...groupValues.value, ""];
+
+  return { headings: all, folded: all.filter((group) => folds.value[group] ?? headings.value.find((one) => one.value === group)?.folded === true) };
+});
+const openHeadings = computed(() =>
+  hasPhrase.value ? headingFolds.value.headings : headingFolds.value.headings.filter((group) => !headingFolds.value.folded.includes(group))
+);
 const blocks = computed<ListBlock[]>(() => {
   if (!loaded.value || goals.value === null) return [];
 
   return groupedSections(sections.value, groupValues.value, view.value, hasPhrase.value).map((grouped) => {
     const heading = headings.value.find((one) => one.value === grouped.value);
     const group = grouped.value ?? "";
+    const folded = !openHeadings.value.includes(group);
 
     return {
       key: `group:${group}`,
       head: { group, title: heading?.title ?? t("goal.label.none"), line: heading?.line, detail: heading?.detail, menu: heading?.menu, count: headingCount(grouped.count, heading?.progress, t), progress: heading?.progress },
-      folded: !hasPhrase.value && (folds.value[group] ?? heading?.folded === true),
+      folded,
+      unread: !folded && grouped.count > 0 && grouped.runs.length === 0,
       runs: grouped.runs
     };
   });
@@ -895,9 +916,15 @@ const rowMatches = computed(() => {
 const listKey = computed(() => view.value.filter);
 const filterIndex = computed(() => todoFilters().indexOf(view.value.filter));
 
-const doneTailLine = computed(() =>
-  doneTail(t, { shown: board.value.done.length, total: board.value.doneTotal, searching: hasPhrase.value })
-);
+// The finished list has no end to say while a heading holding finished items is folded or runs past the reach.
+const doneTailLine = computed(() => {
+  const behind = Object.entries(board.value.finishedUnder?.done ?? {})
+    .some(([group, count]) => count > 0 && (count > reach.value || !openHeadings.value.includes(group)));
+
+  if (behind || !sections.value.some((section) => section.key === "done")) return null;
+
+  return doneTail(t, { shown: board.value.done.length, total: board.value.doneTotal, searching: hasPhrase.value });
+});
 // How many rows the search and the conditions found, once the answer stands.
 const searchTallyLine = computed(() =>
   (hasPhrase.value || conditionsSet.value > 0) && loaded.value && !pending.value ? searchTally(board.value) : null
@@ -928,17 +955,21 @@ async function read(limit: number, more = false): Promise<void> {
   const generation = ++boardGeneration;
   const query = search.value.trim();
   const conditions = view.value.conditions;
+  // A search unfolds every heading, so it leaves none unread.
+  const named = goals.value === null ? null : { headings: headingFolds.value.headings, folded: query === "" ? headingFolds.value.folded : [] };
   pending.value = !more;
   loadingMore.value = more;
   boardFailure.value = "";
   try {
     const answer = await $fetch<TodoBoard>("/api/todos", {
-      query: { done: limit, ...queueQuery(), ...(query === "" ? {} : { q: query }), ...conditionQuery(conditions) }
+      query: { done: limit, ...named, ...queueQuery(), ...(query === "" ? {} : { q: query }), ...conditionQuery(conditions) }
     });
     if (generation !== boardGeneration || query !== search.value.trim() || conditions !== view.value.conditions) return;
     // Every item that came back as it was stays the one its row was drawn from.
     board.value = sameItemsKept(board.value, answer);
     searched.value = query;
+    lastRead.value = named;
+    reach.value = limit;
     loaded.value = true;
   } catch (error) {
     if (generation === boardGeneration && query === search.value.trim() && conditions === view.value.conditions) boardFailure.value = failureText(error, t("todo.error.load_failed"));
@@ -958,7 +989,7 @@ async function reload(): Promise<void> {
     return;
   }
 
-  await read(keptDoneLimit(board.value.done.length));
+  await read(reach.value);
 
   // A narrowed board does not show every line that moves a goal's progress, so each read of it is news.
   if (narrowed.value) {
@@ -1006,28 +1037,20 @@ const goalRead = useReadFailure({ failed: () => goalFailure.value !== "", readin
 // at a time: the sentinel at the foot of the list can come into view again while a read for it
 // is still going, and asking twice for the same page would only answer the same thing twice.
 async function loadMore(): Promise<void> {
-  // The finished and the discarded lists are paged together, by the one limit the board is read with.
-  const next = nextDoneLimit(
-    Math.max(board.value.done.length, board.value.dropped.length),
-    Math.max(board.value.doneTotal, board.value.droppedTotal)
-  );
-
   // Nothing is fetched while a row is in the air or an order is on its way: rows arriving below
-  // would move the ground under a drag, and the read would race the order being saved.
-  if (next === null || loadingMore.value || pending.value || carrying.value || saving.value) {
-    return;
-  }
+  // would move the ground under a drag, and the read would race the order being saved. Nor while
+  // a heading just opened still waits for its own read.
+  if (loadingMore.value || pending.value || carrying.value || saving.value || headingsUnread(lastRead.value, headingFolds.value)) return;
+
+  const next = nextDoneLimit(board.value, sections.value.map((section) => section.key), openHeadings.value, reach.value);
+
+  if (next === null) return;
 
   const held = heldRow();
-  const reached = board.value.done.length + board.value.dropped.length;
 
   await read(next, true);
   await nextTick();
   holdRow(held);
-
-  // A page that landed under folded headings leaves the foot in view, which says nothing again until it is watched
-  // afresh.
-  if (board.value.done.length + board.value.dropped.length > reached) watchFoot();
 }
 
 // The row at the top of the view and how far below the top it stands. The discarded tab and the finished section both grow
@@ -1080,8 +1103,17 @@ function onSearch(phrase: string): void {
 }
 
 async function reloadFromTop(): Promise<void> {
+  reach.value = DONE_PAGE_SIZE;
   await read(DONE_PAGE_SIZE);
 }
+
+// A heading opened, or a new one, holds rows the board in hand was read without. While an order is on its way the read
+// that follows it brings them.
+watch([headingFolds, lastRead, loaded], () => {
+  if (!loaded.value || goals.value === null || hasPhrase.value || saving.value || !headingsUnread(lastRead.value, headingFolds.value)) return;
+
+  void read(reach.value, true);
+});
 
 // A change of conditions is a different list, so it is read from the first page like a new search.
 watch(
@@ -1720,13 +1752,15 @@ function watchFoot(): void {
 }
 
 onMounted(() => {
-  void reload().then(openAsked);
-  if (!props.itemOnly) loadGoals();
+  // The goals come first, so the board is read without the rows of the headings left folded.
+  const first = props.itemOnly ? reload() : readGoals().then(reload);
 
-  // The foot appears with the finished section and goes when a filter hides it, so the watch is
-  // set again whenever the list is redrawn around it.
+  void first.then(openAsked);
+
+  // A foot left in view says nothing again until it is watched afresh, so it is watched again
+  // whenever the list is redrawn around it.
   watch(
-    () => [listFoot.value, listRoot.value] as const,
+    [listFoot, listRoot, board, () => openHeadings.value.join(), carrying, saving],
     () => watchFoot(),
     { flush: "post" }
   );

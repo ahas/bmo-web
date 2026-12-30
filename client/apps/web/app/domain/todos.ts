@@ -1,4 +1,4 @@
-import { DONE_PAGE_SIZE } from "#shared/config";
+import { DONE_MAX, DONE_PAGE_SIZE } from "#shared/config";
 import { formatDateClock, formatStamp, toUnixSeconds } from "bmo-ui/app/domain/time";
 import { receivedWord } from "./received-word";
 import { heldLabel } from "~/domain/queue-place";
@@ -1362,18 +1362,33 @@ function queueSectionOf(code: ItemPlaceState): "waiting" | "running" | "deployin
   return jobRunsNow(code) ? "running" : "waiting";
 }
 
-// How far back the finished list currently reaches, and how far the next read should. The panel
-// asks for the whole run it has scrolled through rather than for the next page alone: one answer
-// from the archive is always consistent with itself, where a stack of pages can skip a row or
-// show one twice when something is marked done between two of them.
-export function nextDoneLimit(shown: number, total: number): number | null {
-  return shown >= total ? null : Math.min(total, Math.max(shown, 0) + DONE_PAGE_SIZE);
+// How far back the next read should reach under each heading, or null where no open heading of a finished list the
+// tab shows holds more than that. The rows in hand are not counted: some are drawn elsewhere, and a count that never
+// meets them would ask again and again.
+export function nextDoneLimit(board: TodoBoard, shown: readonly TodoSection["key"][], open: readonly string[], depth: number): number | null {
+  const under = board.finishedUnder;
+
+  if (under === undefined || depth >= DONE_MAX) return null;
+
+  const behind = (["done", "dropped"] as const).some((list) => shown.includes(list) && open.some((heading) => (under[list][heading] ?? 0) > depth));
+
+  return behind ? Math.min(DONE_MAX, depth + DONE_PAGE_SIZE) : null;
 }
 
-// What a re-read asks for when news arrives rather than when he scrolls. It is what he already
-// has, rounded up to a whole page, so a refresh never takes back the rows he scrolled down to.
-export function keptDoneLimit(shown: number): number {
-  return Math.max(DONE_PAGE_SIZE, Math.ceil(shown / DONE_PAGE_SIZE) * DONE_PAGE_SIZE);
+/** The headings a board was read under, and those of them left folded. */
+export interface ReadHeadings {
+  headings: readonly string[];
+  folded: readonly string[];
+}
+
+/** Whether there are rows the last read did not ask for: it named no heading, the headings changed since, or one it
+ * left folded is now open. A heading folded since asks for nothing. */
+export function headingsUnread(before: ReadHeadings | null, now: ReadHeadings): boolean {
+  if (before === null) return true;
+
+  return before.headings.length !== now.headings.length
+    || now.headings.some((heading) => !before.headings.includes(heading))
+    || before.folded.some((heading) => !now.folded.includes(heading));
 }
 
 // The line under the finished list. It says where the list ends and why: everything there is,

@@ -7998,10 +7998,13 @@ that arrives or changes later is followed by a screen that asks as it draws.
   and putting a kept choice back before hydration would leave the server's attributes — the filter button's name,
   the panel's width — standing on the page.
 - **완료 appends as you go down.** The finished and the discarded are the only groups that grow endlessly, so they come
-  twenty at a time, paged together by the one limit the board is read with. Reaching the list end brings
-  the next twenty, and when all came it says how many there were — so no confusion whether the list merely stopped or ended.
+  twenty at a time under each goal heading and under the rows of none, paged together by the one reach the board is read
+  with. Reaching the list end brings the next twenty while an open heading holds more, and when all came it says how
+  many there were — so no confusion whether the list merely stopped or ended.
   The groups before 폐기 come whole. Those are the work they hold now so the count is plain, and above all **a queue with a
   line missing cannot be dragged to order**.
+- **A folded heading is not paged.** Its finished and discarded lines are left unread while it stands folded and the
+  heading counts them all the same. Opening it reads the board again as far as was reached. A search opens every heading.
 - Asking the next group, the panel asks not for the next twenty but **whole for as far as skimmed so far**. A list read
   at once always agrees with itself front and back, but piling pages up would skip a line or stand it twice if some
   item turned to complete in between. This table is hundreds of lines so the cost of re-reading the front is cheaper than the

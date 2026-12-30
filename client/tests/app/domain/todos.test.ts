@@ -39,7 +39,7 @@ import {
   canBottom,
   filterLabel,
   isTodoFilter,
-  keptDoneLimit,
+  headingsUnread,
   nextDoneLimit,
   PANEL_MAX_WIDTH,
   PANEL_MIN_WIDTH,
@@ -1391,31 +1391,37 @@ describe("whether a finished item's unfinished note still stands", () => {
 // The finished list only grows, so it comes a page at a time. What the panel asks for next, what
 // a re-read must not take back, and what the foot of the list says when there is no more.
 describe("reaching further back through the finished", () => {
-  test("asks for a page more than it holds, until it holds them all", () => {
-    expect(nextDoneLimit(0, 90)).toBe(20);
-    expect(nextDoneLimit(20, 90)).toBe(40);
-    expect(nextDoneLimit(80, 90)).toBe(90);
+  const under = (done: Record<string, number>, dropped: Record<string, number> = {}): TodoBoard => ({ ...board, finishedUnder: { done, dropped } });
+  const many = under({ "goal-a": 30, "": 90 });
+
+  test("asks a page further while an open heading holds more, whatever a folded one holds", () => {
+    expect(nextDoneLimit(many, ["done"], ["goal-a", ""], 20)).toBe(40);
+    expect(nextDoneLimit(many, ["done"], ["goal-a"], 20)).toBe(40);
+    expect(nextDoneLimit(under({}, { "": 30 }), ["dropped"], [""], 20)).toBe(40);
   });
 
-  test("asks for nothing once it has them all", () => {
-    expect(nextDoneLimit(90, 90)).toBeNull();
-    expect(nextDoneLimit(0, 0)).toBeNull();
+  test("asks for nothing where no open heading of a list on the tab holds more", () => {
+    expect(nextDoneLimit(many, ["done"], [], 20)).toBeNull();
+    expect(nextDoneLimit(many, ["done"], ["goal-a"], 40)).toBeNull();
+    expect(nextDoneLimit(under({ "": 5 }, { "": 90 }), ["done"], [""], 20)).toBeNull();
+    expect(nextDoneLimit(board, ["done"], [""], 20)).toBeNull();
   });
 
-  test("never asks for more than there are", () => {
-    expect(nextDoneLimit(15, 18)).toBe(18);
-  });
-});
+  test("never reaches past the most one read carries", () => {
+    const vast = under({ "": 5000 });
 
-describe("a re-read while he is scrolled down", () => {
-  test("asks for the run he is holding, so news does not take his pages back", () => {
-    expect(keptDoneLimit(60)).toBe(60);
-    expect(keptDoneLimit(41)).toBe(60);
+    expect(nextDoneLimit(vast, ["done"], [""], 490)).toBe(500);
+    expect(nextDoneLimit(vast, ["done"], [""], 500)).toBeNull();
   });
 
-  test("asks for a page where he has scrolled nowhere", () => {
-    expect(keptDoneLimit(0)).toBe(20);
-    expect(keptDoneLimit(7)).toBe(20);
+  test("a heading opened or added is unread, and one folded or a list with the same words is not", () => {
+    const read = { headings: ["goal-a", ""], folded: [""] };
+
+    expect(headingsUnread(read, { headings: ["goal-a", ""], folded: [""] })).toBe(false);
+    expect(headingsUnread(read, { headings: ["goal-a", ""], folded: ["goal-a", ""] })).toBe(false);
+    expect(headingsUnread(read, { headings: ["goal-a", ""], folded: [] })).toBe(true);
+    expect(headingsUnread(read, { headings: ["goal-a", "goal-b", ""], folded: [""] })).toBe(true);
+    expect(headingsUnread(null, read)).toBe(true);
   });
 });
 

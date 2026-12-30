@@ -1,14 +1,18 @@
-// The bars of a live talk's spectrum (docs/web.md, 「Live talk」), read off the latest samples an analyser keeps, so that
-// each picture is of the sound at the moment it is heard. Nothing is smoothed over time.
+// The spectrum of a live talk (docs/web.md, 「Live talk」), read off the latest samples an analyser keeps, so that each
+// picture is of the sound at the moment it is heard. Nothing is smoothed over time.
 
 /** How many samples a tap keeps, 0.68 s at 48 kHz: further back than any output's delay. */
 export const SPECTRUM_FFT = 32_768;
-/** How many bars a spectrum has, from the lowest pitches up. */
-export const SPECTRUM_BARS = 24;
-const WINDOW = 1024;
-const BINS_PER_BAR = 4;
+/** How many heights a spectrum has, from the lowest pitches up. */
+export const SPECTRUM_POINTS = 260;
+const LOWEST_HZ = 60;
+const HIGHEST_HZ = 8000;
+const WINDOW_SECONDS = 2048 / 48_000;
+// The window is padded with silence to this length, so that neighbouring low pitches do not stand as steps.
+const TRANSFORM = 4096;
+const LATE_SECONDS = 0.15;
 
-// The decibels spread from an empty bar to a full one.
+// The decibels spread from no height to the full one.
 interface Range {
   floor: number;
   ceiling: number;
@@ -37,54 +41,117 @@ export function heardTime(context: HeardContext): number {
   return Math.min(at, context.currentTime);
 }
 
-const hann = Float32Array.from({ length: WINDOW }, (_, at) => 0.5 - 0.5 * Math.cos((2 * Math.PI * at) / WINDOW));
-const cosines = Float32Array.from({ length: WINDOW }, (_, at) => Math.cos((2 * Math.PI * at) / WINDOW));
-const sines = Float32Array.from({ length: WINDOW }, (_, at) => Math.sin((2 * Math.PI * at) / WINDOW));
+const cosines = Float32Array.from({ length: TRANSFORM / 2 }, (_, at) => Math.cos((2 * Math.PI * at) / TRANSFORM));
+const sines = Float32Array.from({ length: TRANSFORM / 2 }, (_, at) => Math.sin((2 * Math.PI * at) / TRANSFORM));
 const samples = new Float32Array(SPECTRUM_FFT);
-const windowed = new Float32Array(WINDOW);
+const real = new Float32Array(TRANSFORM);
+const imaginary = new Float32Array(TRANSFORM);
+// One past half the sample rate stays nought, for the reading between two bins at that edge.
+const loudness = new Float32Array(TRANSFORM / 2 + 2);
 
-// The bars of the window that starts at `from` of the samples read.
-function barsAt(from: number, { floor, ceiling }: Range): number[] {
-  for (let at = 0; at < WINDOW; at++) windowed[at] = samples[from + at]! * hann[at]!;
+// A radix-2 transform of `real` and `imaginary`, in place.
+function transform(): void {
+  for (let at = 1, to = 0; at < TRANSFORM; at++) {
+    let bit = TRANSFORM >> 1;
 
-  return Array.from({ length: SPECTRUM_BARS }, (_, bar) => {
-    let loudest = 0;
+    for (; to & bit; bit >>= 1) to ^= bit;
+    to ^= bit;
 
-    for (let bin = bar * BINS_PER_BAR; bin < (bar + 1) * BINS_PER_BAR; bin++) {
-      let real = 0;
-      let imaginary = 0;
-
-      for (let at = 0; at < WINDOW; at++) {
-        const turn = (at * bin) % WINDOW;
-
-        real += windowed[at]! * cosines[turn]!;
-        imaginary -= windowed[at]! * sines[turn]!;
-      }
-
-      loudest = Math.max(loudest, Math.hypot(real, imaginary) / WINDOW);
+    if (at < to) {
+      [real[at], real[to]] = [real[to]!, real[at]!];
+      [imaginary[at], imaginary[to]] = [imaginary[to]!, imaginary[at]!];
     }
+  }
+
+  for (let length = 2; length <= TRANSFORM; length <<= 1) {
+    const half = length >> 1;
+    const stride = TRANSFORM / length;
+
+    for (let from = 0; from < TRANSFORM; from += length) {
+      for (let at = 0; at < half; at++) {
+        const one = from + at;
+        const other = one + half;
+        const cosine = cosines[at * stride]!;
+        const sine = sines[at * stride]!;
+        const turnedReal = real[other]! * cosine + imaginary[other]! * sine;
+        const turnedImaginary = imaginary[other]! * cosine - real[other]! * sine;
+
+        real[other] = real[one]! - turnedReal;
+        imaginary[other] = imaginary[one]! - turnedImaginary;
+        real[one] = real[one]! + turnedReal;
+        imaginary[one] = imaginary[one]! + turnedImaginary;
+      }
+    }
+  }
+}
+
+const mel = (hz: number): number => 1127 * Math.log(1 + hz / 700);
+const hertz = (pitch: number): number => 700 * (Math.exp(pitch / 1127) - 1);
+
+// The loudness at a place between two bins.
+function between(bin: number): number {
+  const below = Math.floor(bin);
+
+  return loudness[below]! + (loudness[below + 1]! - loudness[below]!) * (bin - below);
+}
+
+// The heights of the window of `length` samples that starts at `from` of the samples read, its points a mel apart.
+function heightsAt(from: number, length: number, rate: number, { floor, ceiling }: Range): number[] {
+  real.fill(0);
+  imaginary.fill(0);
+  for (let at = 0; at < length; at++) real[at] = samples[from + at]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * at) / length));
+  transform();
+  for (let bin = 0; bin <= TRANSFORM / 2; bin++) loudness[bin] = Math.hypot(real[bin]!, imaginary[bin]!) / length;
+
+  const lowest = mel(LOWEST_HZ);
+  const step = (mel(HIGHEST_HZ) - lowest) / (SPECTRUM_POINTS - 1);
+  const edge = (point: number): number => (hertz(lowest + step * (point - 0.5)) * TRANSFORM) / rate;
+
+  return Array.from({ length: SPECTRUM_POINTS }, (_, point) => {
+    const low = edge(point);
+
+    if (low > TRANSFORM / 2) return 0;
+
+    const high = Math.min(TRANSFORM / 2, edge(point + 1));
+    let loudest = Math.max(between(low), between(high));
+
+    for (let bin = Math.ceil(low); bin <= high; bin++) loudest = Math.max(loudest, loudness[bin]!);
 
     return Math.min(1, Math.max(0, (20 * Math.log10(loudest) - floor) / (ceiling - floor)));
   });
 }
 
+/** A voice's heights, each from nought to one: as it is heard, and as it was 150 ms before. */
+export interface VoiceHeights {
+  heard: number[];
+  late: number[];
+}
+
 // A context that stands still keeps answering its last sound, which is heard no more.
-function bars({ analyser, context }: SoundTap, range: Range, delay: number): number[] {
-  if (context.state !== "running") return new Array<number>(SPECTRUM_BARS).fill(0);
+function voice({ analyser, context }: SoundTap, range: Range, delay: number): VoiceHeights {
+  if (context.state !== "running") {
+    const silent = new Array<number>(SPECTRUM_POINTS).fill(0);
+
+    return { heard: silent, late: silent };
+  }
 
   analyser.getFloatTimeDomainData(samples);
 
-  const middle = SPECTRUM_FFT - Math.round(delay * context.sampleRate);
+  const rate = context.sampleRate;
+  const length = Math.min(TRANSFORM, Math.round(WINDOW_SECONDS * rate));
+  const middle = SPECTRUM_FFT - Math.round(delay * rate);
+  const from = Math.min(SPECTRUM_FFT - length, Math.max(0, middle - Math.round(length / 2)));
+  const before = Math.max(0, from - Math.round(LATE_SECONDS * rate));
 
-  return barsAt(Math.min(SPECTRUM_FFT - WINDOW, Math.max(0, middle - WINDOW / 2)), range);
+  return { heard: heightsAt(from, length, rate, range), late: heightsAt(before, length, rate, range) };
 }
 
-/** The agent's voice as it is heard now, each bar from nought to one. */
-export function agentBars(tap: SoundTap): number[] {
-  return bars(tap, AGENT_RANGE, tap.context.currentTime - heardTime(tap.context));
+/** The agent's voice as it is heard now. */
+export function agentVoice(tap: SoundTap): VoiceHeights {
+  return voice(tap, AGENT_RANGE, tap.context.currentTime - heardTime(tap.context));
 }
 
 /** The person's voice from the newest of it, which the microphone hands over no sooner. */
-export function micBars(tap: SoundTap): number[] {
-  return bars(tap, MIC_RANGE, 0);
+export function micVoice(tap: SoundTap): VoiceHeights {
+  return voice(tap, MIC_RANGE, 0);
 }

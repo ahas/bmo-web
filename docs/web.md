@@ -4738,12 +4738,14 @@ Four bounds keep it from growing forever.
   that follows a part kept since the last one sounded waits for none.
 - **The full view** fills the window as a talk begins: the agent's name, the sound's spectrum, large, the state in
   words (opening the microphone, listening, thinking or speaking), the words said, the last times, the speaker switch where
-  offered and the end button. The spectrum is two, one over the other, each moving with its own sound: the agent's,
-  in the mascot's mint, with the lines it speaks, and, narrower on top, the person's in their bubble's hue. Both are still where less movement
-  is asked for. The bars are read off each sound's latest samples with no smoothing (`app/domain/live-spectrum.ts`):
-  the agent's at the moment the context says is heard, the person's from the newest. The words are the person's last, shown as they are heard, and the
-  agent's line that sounds, each under their name, or, at the head's button, every line of this talk; either is kept
-  at its end unless the reader scrolled up.
+  offered and the end button. The spectrum is two lights, each moving with its own sound: the agent's, in the mascot's
+  mint, with the lines it speaks, and the person's in their bubble's hue, both showing where they overlap. Each is a
+  smooth curve with no bars through 260 heights across the width, low pitches at the left, over a weaker rippling
+  reflection 150 ms behind it. Where less movement is asked for, both hold one still shape. The heights are read off
+  each sound's latest samples with no smoothing (`app/domain/live-spectrum.ts`, drawn by `app/domain/live-light.ts`):
+  the agent's at the moment the context says is heard, the person's from the newest. The words are the person's last,
+  shown as they are heard, and the agent's line that sounds, each under their name, or, at the head's button, every
+  line of this talk; either is kept at its end unless the reader scrolled up.
 - **The times** are the receiver's stages of the last answer, from the end of what was said to the first sound heard
   of it: silence, transcription, saving, delivery, memory, lookups, thinking, sending, voice, playback, the rest and their total, a stage
   it does not know left out. A press on them shrinks the view and goes to the words they were measured on.

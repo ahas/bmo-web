@@ -194,7 +194,7 @@
   --chat-name-7: var(--color-violet-700);
   --chat-name-8: var(--color-pink-700);
   --chat-mine: var(--bmo-palette-own-light);
-  /* The person's bars on a live talk's stage: their bubble's hue, deep enough to show on the page. */
+  /* The person's light on a live talk's stage: their bubble's hue, deep enough to show on the page. */
   --chat-mine-voice: oklch(from var(--chat-mine) 0.5 0.09 h);
   --chat-theirs: var(--bmo-palette-other-light);
   --chat-ink-far: 0;

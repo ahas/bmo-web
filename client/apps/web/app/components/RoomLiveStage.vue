@@ -19,7 +19,7 @@
         </header>
 
         <div class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col items-center gap-4 px-4">
-          <canvas ref="canvas" class="h-48 min-h-10 w-full max-w-md shrink text-(--chat-mine-voice)" aria-hidden="true" />
+          <RoomLiveLight :taps="props.taps" />
           <div class="flex shrink-0 items-center gap-2 text-2xl">
             <UIcon :name="face.icon" class="size-7 shrink-0 text-primary" :class="face.moves" aria-hidden="true" />
             <span role="status">{{ $t(face.words) }}</span>
@@ -83,12 +83,9 @@
 </template>
 
 <script setup lang="ts">
-import { useNarrow } from "bmo-ui/app/domain/screen";
-import { BMO_MINT } from "#shared/bmo-controls";
 import { LIVE_STAGES } from "#shared/live-talk";
 
-import { agentBars, micBars } from "~/domain/live-spectrum";
-import { stageBars, stateFace } from "~/domain/live-stage";
+import { stateFace } from "~/domain/live-stage";
 
 import type { Captions, LiveState, LiveTimes } from "~/domain/live-talk";
 import type { TalkTaps } from "~/domain/live-talk-device";
@@ -170,66 +167,4 @@ watch([() => props.captions, () => props.lines], follow, { flush: "post" });
 function onCloseAutoFocus(event: Event): void {
   event.preventDefault();
 }
-
-const BAR_GAP = 0.4;
-// The person's bars, drawn over the agent's, are this share as thick, so both show where they overlap.
-const OVER_SHARE = 0.5;
-const canvas = useTemplateRef<HTMLCanvasElement>("canvas");
-const still = useNarrow("(prefers-reduced-motion: reduce)");
-let frame: number | null = null;
-
-// One voice's row of bars, each `share` of the drawn thickness, about the middle of its slot.
-function paint(painted: CanvasRenderingContext2D, bars: number[], share: number, colour: string): void {
-  const { width, height } = painted.canvas;
-  const slot = width / bars.length;
-  const thick = slot * (1 - BAR_GAP) * share;
-
-  painted.fillStyle = colour;
-  painted.beginPath();
-
-  bars.forEach((level, at) => {
-    // Silence still reads as a row.
-    const tall = Math.max(thick, level * height);
-
-    painted.roundRect(at * slot + (slot - thick) / 2, (height - tall) / 2, thick, tall, thick / 2);
-  });
-  painted.fill();
-}
-
-// The person's voice and the agent's, each moving with its own sound, wherever the agent's is heard.
-function draw(): void {
-  const element = canvas.value;
-  const painted = element?.getContext("2d");
-
-  if (element && painted) {
-    const scale = window.devicePixelRatio;
-    const width = Math.round(element.clientWidth * scale);
-    const height = Math.round(element.clientHeight * scale);
-
-    if (element.width !== width || element.height !== height) {
-      element.width = width;
-      element.height = height;
-    }
-
-    // Nothing is read for bars that stand still.
-    const taps = still.value ? null : props.taps;
-
-    painted.clearRect(0, 0, width, height);
-    paint(painted, stageBars(taps && agentBars(taps.agent), still.value), 1, BMO_MINT);
-    paint(painted, stageBars(taps && micBars(taps.mic), still.value), OVER_SHARE, getComputedStyle(element).color);
-  }
-
-  frame = requestAnimationFrame(draw);
-}
-
-// Drawn only while the view stands.
-watch(canvas, (element) => {
-  if (frame !== null) cancelAnimationFrame(frame);
-
-  frame = element === null ? null : requestAnimationFrame(draw);
-});
-
-onBeforeUnmount(() => {
-  if (frame !== null) cancelAnimationFrame(frame);
-});
 </script>

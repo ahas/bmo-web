@@ -1,20 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { SPECTRUM_BARS } from "../../../apps/web/app/domain/live-spectrum";
-import { lineName, spokenName, stageBars } from "../../../apps/web/app/domain/live-stage";
-
-// The bars of a live talk's stage.
-const spectrum = Array.from({ length: SPECTRUM_BARS }, (_, at) => (at === 0 ? 1 : 0));
-
-describe("a live talk's stage", () => {
-  test("follows the sound heard, mirrored about the middle", () => {
-    const bars = stageBars(spectrum, false);
-
-    expect(bars).toHaveLength(SPECTRUM_BARS * 2);
-    expect(bars).toEqual(bars.toReversed());
-    expect([bars[SPECTRUM_BARS], bars.at(-1)]).toEqual([1, 0]);
-  });
-});
+import { lineName, spokenName } from "../../../apps/web/app/domain/live-stage";
 
 describe("a line of a talk", () => {
   const t = (key: string, values?: Record<string, unknown>): string => (values === undefined ? key : `${key} ${Object.values(values).join(" ")}`);

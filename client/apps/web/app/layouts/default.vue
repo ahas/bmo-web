@@ -87,7 +87,7 @@
       </template>
 
       <template #footer="{ collapsed }">
-        <div class="flex w-full flex-col gap-1">
+        <div data-screen-foot class="flex w-full flex-col gap-1">
           <!-- Whether the receiver's stream is carrying anything. Nothing is said while it is, or
                before it has first spoken; a break the receiver announced reads as a restart. It leads
                to the reader's own agents. -->

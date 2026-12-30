@@ -38,7 +38,9 @@
       </template>
 
       <template #footer="{ collapsed }">
-        <UserMenu :collapsed="collapsed" :screens="screens" :counts="unread" :read-names="readNames" />
+        <div data-screen-foot class="w-full">
+          <UserMenu :collapsed="collapsed" :screens="screens" :counts="unread" :read-names="readNames" />
+        </div>
       </template>
     </UDashboardSidebar>
 

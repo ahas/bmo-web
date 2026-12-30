@@ -15,6 +15,8 @@ const SCREEN_FOOT = "[data-screen-foot]";
 const MEASURE_MS = 500;
 
 interface Bar {
+  left: number;
+  right: number;
   top: number;
   bottom: number;
   height: number;
@@ -30,7 +32,7 @@ interface Size {
 export function talkBounds(frame: WindowFrame, area: WindowFrame | null, heads: readonly Bar[], feet: readonly Bar[], clear: { head: number; foot: number }, size: Size): DragBounds {
   const box = area ?? frame;
   const end = box.top + box.height;
-  const stands = (bar: Bar): boolean => bar.height > 0 && bar.top < end && bar.bottom > box.top;
+  const stands = (bar: Bar): boolean => bar.height > 0 && bar.top < end && bar.bottom > box.top && bar.left < box.left + box.width && bar.right > box.left;
   const top = Math.max(box.top + clear.head, ...heads.filter(stands).map((bar) => bar.bottom));
   const bottom = Math.min(end - clear.foot, ...feet.filter(stands).map((bar) => bar.top));
 
@@ -67,10 +69,10 @@ export function useTalkWindowPlace(parts: WindowParts) {
     if (element === null) return null;
 
     const area = document.querySelector(PAGE_AREA);
-    const bars = (mark: string): DOMRect[] => [...(area ?? document).querySelectorAll(mark)].map((bar) => bar.getBoundingClientRect());
+    const bars = (within: ParentNode, mark: string): DOMRect[] => [...within.querySelectorAll(mark)].map((bar) => bar.getBoundingClientRect());
     const clear = { head: parts.headClear()?.offsetHeight ?? 0, foot: parts.footClear()?.offsetHeight ?? 0 };
 
-    return talkBounds(visibleBox(), area?.getBoundingClientRect() ?? null, bars(SCREEN_HEAD), bars(SCREEN_FOOT), clear, { width: element.offsetWidth, height: element.offsetHeight });
+    return talkBounds(visibleBox(), area?.getBoundingClientRect() ?? null, bars(area ?? document, SCREEN_HEAD), bars(document, SCREEN_FOOT), clear, { width: element.offsetWidth, height: element.offsetHeight });
   }
 
   const drag = useFloatingDrag({

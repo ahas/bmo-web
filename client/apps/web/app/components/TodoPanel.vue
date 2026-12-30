@@ -155,9 +155,9 @@
     <!-- What is shown and in what order; both are kept in this browser. -->
     <div :class="['relative flex h-10 shrink-0 items-center gap-1 px-3', TAB_ROW_LINE]">
       <!-- Stands in the row's own padding, so the tabs stay where they are as it goes. -->
-      <div v-if="!confirmed && readAtLine !== null" class="absolute inset-y-0 start-0 flex w-3 items-center justify-center">
+      <div v-if="!confirmed && readAtLine !== null" class="absolute inset-y-0 start-0 w-3">
         <HintTip :text="readAtLine" press>
-          <button type="button" class="flex text-muted" :aria-label="readAtLine">
+          <button type="button" class="flex size-full items-center justify-center text-muted" :aria-label="readAtLine">
             <UIcon name="i-material-symbols-history" class="size-3" />
           </button>
         </HintTip>

@@ -6,8 +6,9 @@ export interface TalkSocketHeld {
   superseded(key: string): void;
 }
 
-// How long a name is remembered once another took its place: longer than a broken socket is opened again for.
-export const REPLACED_KEPT_MS = 300_000;
+// How long a name is remembered once another took its place. A browser counts how long it opens a broken socket again
+// from when it notices the break, which a sleeping phone does late, and no name is ever used anew.
+const REPLACED_KEPT_MS = 86_400_000;
 
 interface Talks {
   latest: string;

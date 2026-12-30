@@ -161,16 +161,16 @@ export function useConsoleLinks(): void {
   const talking = (): boolean => window.bmoTalkDesk?.talking === true;
 
   const linkPage = (): LinkPage => ({
-      bases: bases.value,
-      origin: window.location.origin,
-      baseURL,
-      path: router.currentRoute.value.path,
-      signedIn: loggedIn.value,
-      framed: window.top !== window,
-      screens: screens.value,
-      matches: (path) => router.resolve(path).matched.length > 0,
-      opener: sideOpener() !== null,
-      lent: lent.value
+    bases: bases.value,
+    origin: window.location.origin,
+    baseURL,
+    path: router.currentRoute.value.path,
+    signedIn: loggedIn.value,
+    framed: window.top !== window,
+    screens: screens.value,
+    matches: (path) => router.resolve(path).matched.length > 0,
+    opener: sideOpener() !== null,
+    lent: lent.value
   });
   const decide = (press: LinkPress): LinkDecision => linkDecision(press, linkPage());
 

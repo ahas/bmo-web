@@ -110,7 +110,7 @@ export function liveTalks(browser: TalkBrowser, changed: (talking: boolean) => v
         }
       };
     },
-    elsewhere: () => [...others].some((lock) => !talks.has(lock))
+    elsewhere: () => others.size > 0
   };
 }
 

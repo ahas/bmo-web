@@ -27,7 +27,7 @@ export function briefingSwitchesState(): Ref<BriefingSwitches | null> {
   return useState<BriefingSwitches | null>("bmo-briefing-switches", () => null);
 }
 
-/** Whether this page, or one it frames, holds a live talk, opening included; no briefing sounds by itself over it. */
+/** Whether this page holds a live talk, opening included; no briefing sounds by itself over it. */
 export function liveTalkingState(): Ref<boolean> {
   return useState("bmo-live-talking", () => false);
 }

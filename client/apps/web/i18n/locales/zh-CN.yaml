@@ -1372,6 +1372,8 @@ goal:
     remove: "删除此目标？"
 todo:
   error:
+    reports_load_failed: 无法加载报告。
+    reviews_load_failed: 无法加载审查记录。
     workspace_at_work: "Job 正在工作，无法清理。"
     merge_not_reviewing: "Job 不在审核中，无法合并。"
     merge_awaits_owner: "Job 正在等待问题的回答，无法合并。"
@@ -1463,9 +1465,6 @@ todo:
     filter: TODO 筛选
     filter_of: "{name} 筛选"
     filters_set: "{n} 个筛选"
-    item_body: 条目内容
-    item_control: 条目控制
-    item_view: 查看条目
     item_worker: 此条目的仓库
     item_agent: 负责此条目的智能体
     more_sources: 除此条目外一并作为来源的待决事项
@@ -1493,7 +1492,6 @@ todo:
     chosen_pin: 固定模型
     model_chosen_by: "{model} · {by}"
     base_worker: 空的工作文件夹
-    conversation: 对话
     deploy_hold_breaks: 架构变更
     deploy_hold_jobs: 等待中的 Job
     deploy_deploying: 部署中
@@ -1620,7 +1618,7 @@ todo:
     job_wait_supply: 正在等待模型供应
     job_wait_unknown: "正在等待（{kind}）"
     job_wait_wrote: "最后记录 {time} 前"
-    control: 控制
+    control: 管理
     merged_done: "已合并到 {target} 并一同完成"
     merged_done_since: "{since} 已合并到 {target} 并一同完成"
     merged_into: "已合并到 #{id}"
@@ -1641,7 +1639,6 @@ todo:
     report_final: 完成报告
     report_held: 暂缓原因
     report_progress: 进度报告
-    request_text: 请求原文
     requested_by: 请求人
     resolved_at: "已解决 · {time}"
     review_accepted: 接受
@@ -1659,7 +1656,6 @@ todo:
     review_report: 报告
     review_ruling: 所有者决定
     review_stage: "第 {stage} 阶段 · 第 {round} 轮"
-    progress: 进展
     result: 结果
     sources: 来源
     strands: 待决事项
@@ -1781,7 +1777,6 @@ todo:
     deploy_hold_limit: "若到 {time} 仍未结束，将解除等待。"
     deploy_hold_no_jobs: 无等待中的 Job
     deploy_hold_suffix: 等待部署
-    done_nothing_to_do: 已完成的条目，无需操作
     item_loading: 正在加载条目…
     item_missing: "没有条目 #{id}"
     job_ended: 已结束
@@ -1793,14 +1788,15 @@ todo:
     next_run_applies: 从下次运行起生效
     no_instructions: 无指示
     no_job_yet: 尚无运行过的 Job
-    no_notes: 无追加指示
-    no_talk: 无对话
     notes_loading: 正在加载追加指示…
     order_loading: 正在加载指示…
     paused_suffix: 已暂停
     talk_loading: 正在加载对话…
     unreadable: 无法读取
   title:
+    asked: 最初的话
+    now: 当前工作
+    past: 经过
     workspace: "工作区"
     brief: 整理好的指示
     conversation: 往来对话

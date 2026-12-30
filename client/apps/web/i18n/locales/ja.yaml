@@ -1372,6 +1372,8 @@ goal:
     remove: "この目標を削除しますか？"
 todo:
   error:
+    reports_load_failed: 報告を読み込めませんでした。
+    reviews_load_failed: レビュー記録を読み込めませんでした。
     workspace_at_work: "Job が作業中のため、整理できません。"
     merge_not_reviewing: "Job がレビュー中ではないため、マージできません。"
     merge_awaits_owner: "Job が質問の回答を待っているため、マージできません。"
@@ -1463,9 +1465,6 @@ todo:
     filter: TODO フィルター
     filter_of: "{name} フィルター"
     filters_set: "フィルター {n} 個"
-    item_body: 項目の内容
-    item_control: 項目の制御
-    item_view: 項目を表示
     item_worker: この項目のリポジトリ
     item_agent: この項目を担当するエージェント
     more_sources: この項目のほかに併せて出典にする未決事項
@@ -1493,7 +1492,6 @@ todo:
     chosen_pin: 固定モデル
     model_chosen_by: "{model} · {by}"
     base_worker: 空の作業フォルダー
-    conversation: 会話
     deploy_hold_breaks: スキーマ変更
     deploy_hold_jobs: 待っている Job
     deploy_deploying: デプロイ中
@@ -1620,7 +1618,7 @@ todo:
     job_wait_supply: モデルの供給を待っています
     job_wait_unknown: "{kind} を待っています"
     job_wait_wrote: "最終記録 {time} 前"
-    control: 制御
+    control: 管理
     merged_done: "{target} に統合され、併せて完了"
     merged_done_since: "{since} に {target} に統合され、併せて完了"
     merged_into: "#{id} に統合済み"
@@ -1641,7 +1639,6 @@ todo:
     report_final: 完了報告
     report_held: 保留理由
     report_progress: 進捗報告
-    request_text: 依頼の原文
     requested_by: 依頼者
     resolved_at: "解消 · {time}"
     review_accepted: 受理
@@ -1659,7 +1656,6 @@ todo:
     review_report: 報告
     review_ruling: オーナーの決定
     review_stage: "{stage} 段階 · {round} 回目"
-    progress: 進行
     result: 結果
     sources: 出典
     strands: 未決事項
@@ -1781,7 +1777,6 @@ todo:
     deploy_hold_limit: "{time} までに終わらない場合は待機を解除します。"
     deploy_hold_no_jobs: 待っている Job なし
     deploy_hold_suffix: デプロイ待ち
-    done_nothing_to_do: 完了した項目のため、やることなし
     item_loading: 項目を読み込み中…
     item_missing: "#{id} の項目なし"
     job_ended: 終了
@@ -1793,14 +1788,15 @@ todo:
     next_run_applies: 次回の実行から反映
     no_instructions: 指示なし
     no_job_yet: まだ実行された Job なし
-    no_notes: 追加指示なし
-    no_talk: 会話なし
     notes_loading: 追加指示を読み込み中…
     order_loading: 指示を読み込み中…
     paused_suffix: 一時停止
     talk_loading: 会話を読み込み中…
     unreadable: 読み込めません
   title:
+    asked: 最初の言葉
+    now: 現在の作業
+    past: これまでの経過
     workspace: "作業スペース"
     brief: 整理された指示
     conversation: やり取りした会話

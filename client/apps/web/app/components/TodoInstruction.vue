@@ -4,7 +4,7 @@
        part where a chat agent wrote it in parts. `asked` is the words it was asked in, what stands around the work and
        the owner's own word on it. -->
   <section v-if="props.show === 'goal' && (goal !== '' || parts.length > 0)" class="flex min-w-0 flex-col gap-2" :aria-label="$t('todo.label.goal')">
-    <p class="text-sm font-medium text-muted">{{ $t("todo.label.goal") }}</p>
+    <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.label.goal") }}</h3>
 
     <TranslatedText v-if="goal !== ''" :text="goal" class="text-sm text-highlighted" />
 
@@ -33,7 +33,7 @@
     </div>
   </section>
 
-  <div v-else-if="props.show === 'asked' && (words.length > 0 || background !== '' || item.note !== null)" class="flex min-w-0 flex-col gap-3">
+  <div v-else-if="props.show === 'asked' && hasAsked(item)" class="flex min-w-0 flex-col gap-3">
     <div v-if="words.length > 0" class="flex flex-col gap-2">
       <div v-for="(word, at) in words" :key="at">
         <p class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
@@ -60,7 +60,7 @@
 
 <script setup lang="ts">
 import { formatStamp } from "bmo-ui/app/domain/time";
-import { instructionParts, readableSource } from "~/domain/todos";
+import { askedOf, hasAsked, instructionParts, readableSource } from "~/domain/todos";
 
 import type { TodoItem } from "#shared/types";
 
@@ -71,6 +71,6 @@ const { t } = useI18n();
 const goal = computed(() => (props.item.goal?.trim() === "" ? "" : (props.item.goal ?? "")));
 // A row with a goal says its own three things; only one without carries them in its brief.
 const parts = computed(() => (props.item.goal === null ? instructionParts(t, props.item.instruction) : []));
-const words = computed(() => (props.item.goal === null ? [] : (props.item.conversation ?? [])));
-const background = computed(() => (props.item.goal === null || props.item.background?.trim() === "" ? "" : (props.item.background ?? "")));
+const words = computed(() => askedOf(props.item).words);
+const background = computed(() => askedOf(props.item).background);
 </script>

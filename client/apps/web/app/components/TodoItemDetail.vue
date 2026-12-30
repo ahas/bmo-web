@@ -20,9 +20,7 @@
     @close:prevent="askedClose()"
   >
     <template #content>
-      <!-- Where the tabs stand as one row, the head, the row and the tab shown are one scroll whose row holds to its top,
-           and the scroll is the size container the talk takes its height from (docs/web.md, the TODO modal). -->
-      <div class="flex h-full min-h-0 flex-col" :class="twoColumns ? '' : 'overflow-y-auto overscroll-contain [container-type:size]'">
+      <div ref="page" class="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain lg:overflow-hidden">
         <!-- The document's head (docs/web.md, the TODO modal), in three lines: the number and the title with the create
              button, the details button and the close; the state, the answer it needs and the facts that are looked at
              often; and what the item waits for. Everything else of the item stands behind the details button. -->
@@ -112,428 +110,397 @@
           <ItemHeadStrip v-if="openedItem !== null" :key="openedItem.id" :item="openedItem" :wait="openedWait" @open="(id: number) => void openWaited(id)" />
         </div>
 
-        <!-- The body is two parts, each a set of tabs: on the left the request's own words, which stand first and are
-             where every item opens, then the result of an item that has ended, what has happened to it and what the
-             work is told; on the right the talk about it and what he does to it. Where the dialog is narrow the tabs
-             stand as one row over one scroll. -->
+        <!-- Everything under the head is one page: the work and its words on the left, the talk about it and what he
+             does to it on the right, each column its own scroll; where the dialog is narrow they are one scroll, the
+             right column under the left (docs/web.md, the TODO modal). -->
         <div v-if="openedItem !== null" class="flex flex-1 flex-col lg:min-h-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] lg:grid-rows-[minmax(0,1fr)]">
-          <!-- The one row holds to the scroll's top once it reaches it. The tabs' own root is positioned for its
-               indicator, so the row is held by a box of its own around it. -->
-          <div v-if="!twoColumns" class="sticky top-0 z-10 shrink-0 bg-default">
-            <UTabs
-              v-model="singleTab"
-              @update:model-value="pressedTab"
-              :items="detailTabs"
-              :content="false"
-              color="neutral"
-              variant="link"
-              size="sm"
-              :class="['h-10 px-2', TAB_ROW_LINE]"
-              :ui="TAB_ROW_UI"
-              :aria-label="$t('todo.aria.item_view')"
-            />
-          </div>
-
-          <div v-if="twoColumns || leftTabs.some((one) => one.value === singleTab)" class="flex flex-1 flex-col" :class="twoColumns ? 'min-h-0' : ''">
-            <UTabs
-              v-if="twoColumns"
-              v-model="leftTab"
-              @update:model-value="pressedTab"
-              :items="leftTabs"
-              :content="false"
-              color="neutral"
-              variant="link"
-              size="sm"
-              :class="['h-10 shrink-0 px-2', TAB_ROW_LINE]"
-              :ui="TAB_ROW_UI"
-              :aria-label="$t('todo.aria.item_body')"
+          <div ref="leftColumn" class="flex min-w-0 flex-col gap-6 px-4 py-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+            <TodoStageCards
+              :item="openedItem"
+              :stages="jobStages"
+              :since-read="Math.max(0, now - stagesReadAt)"
+              :pending="stagesPending"
+              :failed="stagesFailed"
+              @open="openStage"
+              @reread="rereadJobs"
             />
 
-            <div class="flex flex-1 flex-col gap-4 px-4 py-3" :class="twoColumns ? 'min-h-0 overflow-y-auto overscroll-contain' : ''">
-              <!-- How the item ended, standing behind its own words: every report kept of it but its hold reasons, the
-                   closing one first, and what it left behind, each whole and never folded, so the item reads as the report of itself.
-                   Each report stands in its original with its translation a press away. -->
-              <section v-if="shownLeft === 'result'" class="flex min-w-0 flex-col gap-4" :aria-label="$t('todo.label.result')">
-                <TodoReportCard v-for="report in resultReports" :key="report.id" :report="report" />
+            <!-- What the item is at now: the question its job waits on first, answered here on the same card the questions
+                 window stands, then where its work is. An ended item says how it ended instead. -->
+            <section v-if="standsNow" class="flex min-w-0 flex-col gap-2" :aria-label="openedItem.done ? $t('todo.label.result') : $t('todo.title.now')">
+              <h3 class="text-base font-semibold text-highlighted">{{ openedItem.done ? $t("todo.label.result") : $t("todo.title.now") }}</h3>
 
-                <!-- What the work left behind, exactly as the closing job wrote it, and what is
-                     done about it. Resolving never takes those words off the row: what it adds is
-                     when the outstanding note stopped being outstanding and the one line that says
-                     why, under a line in the note's own cell. The boxes stand with the note rather
-                     than under the manage tab because both are written about these words, and a box
-                     on another tab is written blind. -->
-                <div
-                  v-if="openedItem.unfinished !== null"
-                  class="rounded-md border p-3"
-                  :class="canResolve(openedItem) ? 'border-warning/30 bg-warning/5' : 'border-default bg-elevated/40'"
-                >
-                  <p class="text-sm font-medium" :class="canResolve(openedItem) ? 'text-warning' : 'text-muted'">
-                    {{ unfinishedLabel($t, openedItem) }}
-                  </p>
-                  <MarkdownText :text="openedItem.unfinished" class="mt-1 text-sm text-highlighted" />
+              <div v-if="waitingQuestions.length > 0" ref="questionPlace" class="scroll-mt-3">
+                <QuestionAsk :only="openedItem.id" @chat="emit('chat')" />
+              </div>
 
-                  <div v-if="openedItem.unfinishedResolvedAt !== null" class="-mx-3 mt-4 border-t border-default px-3 pt-4">
-                    <p class="text-sm font-medium text-success">{{ $t("todo.label.resolved_at", { time: formatStamp(openedItem.unfinishedResolvedAt) }) }}</p>
-                    <MarkdownText :text="openedItem.unfinishedResolution ?? ''" class="mt-1 text-sm text-muted" />
-                  </div>
-
-                  <!-- What is done about the note stands with the note: saying why it no longer
-                       holds, or raising a strand of it as a row of its own. Both are written
-                       against the words themselves, which is what they answer. -->
-                  <template v-if="openedItem.unfinishedResolvedAt === null">
-                    <GrowingTextarea
-                      v-model="why"
-                      class="mt-4"
-                      :rows="2"
-                      size="sm"
-                      :maxlength="RESOLUTION_LIMIT"
-                      :placeholder="$t('todo.placeholder.resolve_reason')"
-                      :aria-label="$t('todo.aria.resolve_reason')"
-                    />
-
-                    <div class="mt-2 flex justify-end">
-                      <UButton
-                        size="sm"
-                        color="warning"
-                        variant="subtle"
-                        icon="i-material-symbols-done-all"
-                        :label="$t('todo.label.unfinished_resolved')"
-                        :disabled="why.trim() === ''"
-                        :loading="busy.has(busyKey(openedItem.id, 'resolve'))"
-                        @click="resolve(openedItem.id)"
-                      />
-                    </div>
-                  </template>
-
-                  <!-- A strand of the note that is still real work becomes a row of its own. Which strand this
-                       is is his to say: he picks it among the note's numbered strands, or takes the note whole, and
-                       writes what it is. The note resolves on its own once the rows raised from it are done and
-                       take up every strand. The form opens from the head's create button and stands nothing here
-                       until then. -->
-                  <div v-if="raising.has(openedItem.id)" class="-mx-3 mt-4 border-t border-default px-3 pt-4">
-                    <UInput
-                      ref="raiseTitleBox"
-                      v-model="raiseTitle"
-                      class="w-full"
-                      size="sm"
-                      :maxlength="RAISE_TITLE_LIMIT"
-                      :placeholder="$t('todo.label.new_title')"
-                      :aria-label="$t('todo.label.new_title')"
-                    />
-
-                    <!-- What the new row is to reach, and what stands around it. The note's own words go with the
-                         row as the words it was asked in, so nothing here repeats them (docs/web.md, the TODO
-                         panel's section). -->
-                    <GrowingTextarea
-                      v-model="raiseGoal"
-                      class="mt-2"
-                      :rows="2"
-                      size="sm"
-                      :maxlength="RAISE_LIMIT"
-                      :placeholder="$t('todo.placeholder.new_goal')"
-                      :aria-label="$t('todo.aria.new_goal')"
-                    />
-
-                    <GrowingTextarea
-                      v-model="raiseBackground"
-                      class="mt-2"
-                      :rows="2"
-                      size="sm"
-                      :maxlength="RAISE_LIMIT"
-                      :placeholder="$t('todo.placeholder.new_background')"
-                      :aria-label="$t('todo.aria.new_background')"
-                    />
-
-                    <!-- Which numbered strands of this note the row takes up, named by bmo-job's from-todo label so the
-                         note resolves once its rows are done; none picked takes the note up whole. A note that numbers
-                         no strands is one, and stands no chooser. -->
-                    <div v-if="strandChoices.length > 0" class="mt-2 flex flex-wrap items-center gap-2">
-                      <span class="text-sm text-muted">{{ $t("todo.label.strands") }}</span>
-
-                      <ChoiceSelect
-                        v-model="raiseStrands"
-                        :content="{ align: 'start' }"
-                        :items="strandChoices"
-                        value-key="value"
-                        multiple
-                        size="sm"
-                        class="min-w-40 max-w-full"
-                        :placeholder="$t('todo.placeholder.strands')"
-                        :aria-label="$t('todo.aria.strands')"
-                        data-raise-strands
-                      />
-                    </div>
-
-                    <!-- One strand of work is often left in two notes at once: #164 came out of
-                         both #87 and #88. The row he is standing on is always a source and says
-                         so as a fixed chip; the rest he names here, out of the notes still
-                         standing, read as the form opens, each by its numbered strands or whole.
-                         What he picks rides onto the new row, and each of those notes settles when
-                         the rows raised from it are done and take up every strand. -->
-                    <div class="mt-2 flex flex-wrap items-center gap-2">
-                      <span class="text-sm text-muted">{{ $t("todo.label.sources") }}</span>
-                      <UBadge color="neutral" variant="subtle" size="sm" :label="`#${openedItem.id}`" />
-
-                      <ChoiceSelect
-                        v-model="raiseSources"
-                        :content="{ align: 'start' }"
-                        :items="otherNotes(openedItem.id)"
-                        :loading="openNotes === null"
-                        value-key="value"
-                        multiple
-                        size="sm"
-                        class="min-w-40 max-w-full"
-                        :placeholder="$t('todo.placeholder.more_sources')"
-                        :aria-label="$t('todo.aria.more_sources')"
-                        data-raise-sources
-                      />
-                    </div>
-
-                    <div class="mt-2 flex flex-wrap justify-end gap-2">
-                      <UButton
-                        size="sm"
-                        color="primary"
-                        variant="subtle"
-                        icon="i-material-symbols-playlist-add"
-                        :label="$t('todo.action.submit_for_approval')"
-                        :disabled="raiseTitle.trim() === '' || raiseGoal.trim() === ''"
-                        :loading="busy.has(busyKey(openedItem.id, 'raise'))"
-                        @click="raise(openedItem.id)"
-                      />
-                      <UButton
-                        size="sm"
-                        color="neutral"
-                        variant="ghost"
-                        :label="$t('todo.action.give_up')"
-                        @click="closeRaise(openedItem.id)"
-                      />
-                    </div>
-                  </div>
+              <template v-if="openedItem.done">
+                <div v-if="reportsFailed" class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-sm text-error">{{ $t("todo.error.reports_load_failed") }}</p>
+                  <UButton size="sm" color="neutral" variant="subtle" @click="void loadReports(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
                 </div>
-              </section>
+                <ContentSkeleton v-else-if="!reportsAnswered" :rows="1" listClass="flex flex-col gap-2">
+                  <SkeletonText :lines="3" size="sm" lastWidth="w-2/3" />
+                </ContentSkeleton>
+                <TodoReportCard v-else-if="history.closing !== null" :report="history.closing" />
+              </template>
 
-              <!-- What became of the item and how its work was examined (docs/web.md, the progress tab): why it was held,
-                   its work's steps, the question its job waits on, the merge, what its questions became, and then every entry of
-                   its review, the newest first, each whole, a rejection in the warning colour so its reasons
-                   read apart from the rest. -->
-              <section v-else-if="shownLeft === 'progress'" class="flex min-w-0 flex-col gap-3" :aria-label="$t('todo.label.progress')">
-                  <TodoReportCard v-for="report in holdReports" :key="report.id" :report="report" />
+              <template v-else>
+                <TranslatedText v-if="nowLine !== null" :text="nowLine" class="text-sm text-highlighted" />
+                <TodoPlanStages :key="rowItem?.id" :figures="figuresLine" :stages="plannedStages" />
+              </template>
+            </section>
 
-                  <section v-if="figuresLine !== '' || plannedStages.length > 0" class="min-w-0 rounded-md border border-default p-3" :aria-label="$t('todo.title.coworkers')">
-                    <p class="text-sm font-medium">{{ $t("todo.title.coworkers") }}</p>
-                    <p v-if="figuresLine !== ''" class="mt-1 text-sm text-muted tabular-nums">{{ figuresLine }}</p>
-                    <!-- The plan the item's latest job laid out of its own, on the console's one stepper. -->
-                    <StageStepper v-if="plannedStages.length > 0" class="mt-2" :stages="plannedStages" :label="$t('todo.title.coworkers')" />
-                  </section>
+            <!-- What the work left behind, and what is done about it. -->
+            <section v-if="openedItem.unfinished !== null" ref="unfinishedPlace" class="min-w-0">
+              <!-- What the work left behind, exactly as the closing job wrote it, and what is done about it. Resolving never takes
+               those words off the row: what it adds is when the outstanding note stopped being outstanding and the one
+               line that says why, under a line in the note's own cell. The boxes stand with the note because both are
+               written about these words. -->
+              <div
+                v-if="openedItem.unfinished !== null"
+                class="rounded-md border p-3"
+                :class="canResolve(openedItem) ? 'border-warning/30 bg-warning/5' : 'border-default bg-elevated/40'"
+              >
+                <p class="text-sm font-medium" :class="canResolve(openedItem) ? 'text-warning' : 'text-muted'">
+                  {{ unfinishedLabel($t, openedItem) }}
+                </p>
+                <MarkdownText :text="openedItem.unfinished" class="mt-1 text-sm text-highlighted" />
 
-                  <TodoJobRecord
-                    :key="rowItem?.id"
-                    :jobs="itemJobs"
-                    :now="now"
-                    :reading="runsReading"
-                    :stages="jobStages"
-                    :stages-pending="stagesPending"
-                    :stages-failed="stagesFailed"
-                    :stages-read-at="stagesReadAt"
-                    @open="(job: ItemJob, stage?: number) => emit('job-log', job, stage)"
-                    @reread="rereadJobs"
+                <div v-if="openedItem.unfinishedResolvedAt !== null" class="-mx-3 mt-4 border-t border-default px-3 pt-4">
+                  <p class="text-sm font-medium text-success">{{ $t("todo.label.resolved_at", { time: formatStamp(openedItem.unfinishedResolvedAt) }) }}</p>
+                  <MarkdownText :text="openedItem.unfinishedResolution ?? ''" class="mt-1 text-sm text-muted" />
+                </div>
+
+                <!-- What is done about the note stands with the note: saying why it no longer
+                     holds, or raising a strand of it as a row of its own. Both are written
+                     against the words themselves, which is what they answer. -->
+                <template v-if="openedItem.unfinishedResolvedAt === null">
+                  <GrowingTextarea
+                    v-model="why"
+                    class="mt-4"
+                    :rows="2"
+                    size="sm"
+                    :maxlength="RESOLUTION_LIMIT"
+                    :placeholder="$t('todo.placeholder.resolve_reason')"
+                    :aria-label="$t('todo.aria.resolve_reason')"
                   />
 
-                  <TodoWorkspace :item-id="openedItem.id" :title="openedItem.title" :standing="workspaceStanding" @changed="void readRuns()" />
-
-                  <!-- The question its job waits on the owner's answer to, first of what the tab reads and answered
-                       here (docs/web.md, 「A job standing on a question says so where the owner looks」): the same card the
-                       questions window stands, so there is one card to answer with. The chip that asks for it brings it
-                       into view. -->
-                  <div v-if="waitingQuestions.length > 0" ref="questionPlace" :class="twoColumns ? 'scroll-mt-3' : 'scroll-mt-13'">
-                    <QuestionAsk :only="openedItem.id" @chat="emit('chat')" />
+                  <div class="mt-2 flex justify-end">
+                    <UButton
+                      size="sm"
+                      color="warning"
+                      variant="subtle"
+                      icon="i-material-symbols-done-all"
+                      :label="$t('todo.label.unfinished_resolved')"
+                      :disabled="why.trim() === ''"
+                      :loading="busy.has(busyKey(openedItem.id, 'resolve'))"
+                      @click="resolve(openedItem.id)"
+                    />
                   </div>
-
-                  <!-- The merge on both sides: the item this one's work went to, and the items whose
-                       work this one carries. Each number opens that item. -->
-                  <div v-if="openedItem.mergedInto !== null || openedItem.mergedFrom.length > 0" class="rounded-lg border border-default p-3">
-                    <p class="text-sm font-medium text-muted">{{ $t("todo.label.field_merged") }}</p>
-                    <template v-if="openedItem.mergedInto !== null">
-                      <p class="mt-1 flex min-w-0 items-start gap-2 text-sm">
-                        <UButton
-                          size="sm"
-                          variant="link"
-                          class="shrink-0 p-0 tabular-nums"
-                          :label="`#${openedItem.mergedInto}`"
-                          @click="openLinked(openedItem.mergedInto)"
-                        />
-                        <span class="min-w-0 flex-1 break-words text-highlighted">{{ titleRead(openedItem.mergedIntoTitle) }}</span>
-                      </p>
-                      <p class="mt-1 text-sm text-muted">{{ mergedLine($t, openedItem, formatStamp) }}</p>
-                    </template>
-                    <ul v-if="openedItem.mergedFrom.length > 0" class="mt-1 flex flex-col gap-2">
-                      <!-- Each merged item's number and title on a line of their own, and how it stands on a row under it. -->
-                      <li v-for="one in openedItem.mergedFrom" :key="one.id" class="flex min-w-0 flex-col gap-1 text-sm">
-                        <p class="flex min-w-0 items-start gap-2">
-                          <UButton size="sm" variant="link" class="shrink-0 p-0 tabular-nums" :label="`#${one.id}`" @click="openLinked(one.id)" />
-                          <span class="min-w-0 flex-1 break-words text-highlighted">{{ titleRead(one.title) }}</span>
-                        </p>
-                        <div class="flex">
-                          <UBadge :color="one.done ? 'success' : 'neutral'" variant="subtle" size="sm">{{ one.done ? $t("todo.label.state_done") : $t("todo.label.state_merged") }}</UBadge>
-                        </div>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <!-- What each of the item's questions became once it is settled, in the words it was settled on. -->
-                  <div v-for="card in settledQuestionsOf(openedItem.id)" :key="card.id" class="rounded-md border p-3" :class="questionTone(card)">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <p class="text-sm font-medium">{{ $t("todo.title.questions") }}</p>
-                      <p class="text-sm">{{ card.status }}</p>
-                    </div>
-
-                    <MarkdownText :text="card.question" class="mt-1 text-sm text-muted" />
-
-                    <p v-if="card.answer !== null" class="mt-1 text-sm break-words text-highlighted">→ {{ card.answer }}</p>
-                  </div>
-
-                  <div v-if="settledFailure !== null" class="flex flex-col gap-2 rounded-md border border-default p-3">
-                    <p class="text-sm text-error">{{ settledFailure }}</p>
-                    <UButton class="self-end" size="sm" color="neutral" variant="subtle" :loading="settledLoading" @click="loadSettled(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
-                  </div>
-
-                <article
-                  v-for="entry in newestReviews"
-                  :key="entry.id"
-                  class="rounded-md border p-3"
-                  :class="entry.kind === 'rejection' ? 'border-warning/30 bg-warning/5' : entry.kind === 'accepted' ? 'border-success/30 bg-success/5' : 'border-default bg-elevated/40'"
-                >
-                  <p class="flex flex-wrap items-center gap-x-2 text-sm">
-                    <span class="font-medium" :class="entry.kind === 'rejection' ? 'text-warning' : entry.kind === 'accepted' ? 'text-success' : 'text-highlighted'">{{ receivedWord($t, REVIEW_KIND_LABELS, entry.kind) }}</span>
-                    <span class="text-muted">{{ entry.stage === null ? $t("todo.label.review_final", { round: entry.round }) : $t("todo.label.review_stage", { stage: entry.stage, round: entry.round }) }}</span>
-                    <span v-if="entry.check !== null" class="text-muted">{{ reviewCheckLabel($t, entry.check) }}</span>
-                    <span class="text-muted tabular-nums">{{ formatStamp(entry.at) }}</span>
-                    <span v-if="entry.actor !== ''" class="break-all text-muted">{{ entry.actor }}</span>
-                  </p>
-                  <!-- An entry whose body holds no letter and no figure — the dash a unit writes in place of
-                       nothing — has said nothing, and the place says so rather than drawing the mark as the account. -->
-                  <TranslatedText v-if="isWritten(entry.body)" :text="entry.body" class="mt-1" />
-                  <p v-else class="mt-1 text-sm text-muted">{{ $t("todo.message.review_no_body") }}</p>
-                </article>
-              </section>
-
-              <section v-else-if="shownLeft === 'conversation'" class="flex min-w-0 flex-col gap-2" :aria-label="$t('todo.label.conversation')">
-                <ContentSkeleton v-if="!itemTextsReady && !itemFailed" :rows="3" listClass="flex flex-col gap-2">
-                  <div class="flex flex-col gap-2 rounded-md border border-default p-3">
-                    <SkeletonLine width="w-24" />
-                    <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
-                  </div>
-                </ContentSkeleton>
-
-                <div v-else-if="itemFailed" class="flex flex-wrap items-center justify-between gap-2">
-                  <p class="text-sm text-error">{{ $t("todo.error.item_read_failed", { id: openedItem.id }) }}</p>
-                  <UButton size="sm" color="neutral" variant="subtle" :loading="itemReading" @click="void loadItem(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
-                </div>
-
-                <template v-else>
-                  <TodoInstruction :item="openedItem" show="asked" />
-                  <TodoInstruction :item="openedItem" show="goal" />
                 </template>
 
-                <!-- Words added to an item that already stands. What he thinks of an hour into
-                     the work is said here. The chat agent is the one that judges it and rewrites the item's own
-                     words or its plan when the words ask for it, and the job working on the item hears the word as
-                     words added to its send — widening no step of the plan it runs in and leaving the stage under
-                     way as it is. So the words stand with what was said about the item, and the item's rewritten
-                     words stand above them.
-
-                     One lot of words said is a group, and so is the box that says one more, so
-                     every pair of them stands on the one larger gap and the lines inside a lot
-                     stand on the smaller. Written as one gap throughout, the box that adds a word
-                     would stand off the last one said by exactly what separates two words said, and
-                     read as one more of them. -->
-                <div class="flex flex-col gap-4 rounded-lg border border-default p-3">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-sm font-medium text-muted">{{ $t("todo.title.notes") }}</p>
-                    <p v-if="notes.length > 0" class="text-sm text-muted">
-                      {{ $t("todo.label.summary_queue", { n: countText(notes.length) }) }}
-                    </p>
-                  </div>
-
-                  <ContentSkeleton
-                    v-if="notesLoading && notes.length === 0"
-                    :rows="2"
-                    listClass="flex flex-col gap-4"
-                    :label="$t('todo.status.notes_loading')"
-                  >
-                    <div class="flex flex-col gap-2">
-                      <SkeletonLine width="w-2/5" />
-                      <SkeletonText :lines="2" size="sm" lastWidth="w-1/2" />
-                    </div>
-                  </ContentSkeleton>
-                  <UButton v-if="noteFailure" class="self-end" size="sm" color="neutral" variant="subtle" @click="loadNotes(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
-                  <EmptyState v-if="!notesLoading && notes.length === 0 && !noteFailure" :text="$t('todo.status.no_notes')" />
-
-                  <div v-else class="flex flex-col gap-4">
-                    <div v-for="added in notes" :key="added.id" class="flex flex-col gap-2">
-                      <div class="flex items-center justify-between gap-2">
-                        <p class="min-w-0 flex-1 text-sm text-muted">
-                          <span class="font-medium text-primary">{{ added.author }}</span>
-                          · {{ formatStamp(added.addedAt) }}
-                        </p>
-
-                        <UTooltip v-if="confirmingNote !== added.id" :text="$t('common.action.delete')">
-                          <UButton
-                            size="sm"
-                            color="error"
-                            variant="ghost"
-                            icon="i-material-symbols-delete-outline"
-                            :aria-label="$t('common.action.delete')"
-                            :disabled="busy.has(busyKey(openedItem.id, 'unappend'))"
-                            @click="confirmingNote = added.id"
-                          />
-                        </UTooltip>
-                      </div>
-
-                      <MarkdownText :text="added.text" class="text-sm text-highlighted" />
-
-                      <!-- The press that cannot be taken back asks once more. -->
-                      <div v-if="confirmingNote === added.id" class="flex flex-col gap-2">
-                        <div class="flex flex-wrap justify-end gap-2">
-                          <UButton
-                            size="sm"
-                            color="error"
-                            icon="i-material-symbols-delete-outline"
-                            :label="$t('todo.action.confirm_delete')"
-                            :loading="busy.has(busyKey(openedItem.id, 'unappend'))"
-                            @click="unappend(openedItem.id, added.id)"
-                          />
-                          <UButton
-                            size="sm"
-                            color="neutral"
-                            variant="ghost"
-                            :label="$t('common.action.cancel')"
-                            :disabled="busy.has(busyKey(openedItem.id, 'unappend'))"
-                            @click="confirmingNote = null"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <p v-if="noteFailure !== null" class="text-sm text-error">{{ noteFailure }}</p>
-
-                  <!-- A finished item is one nobody is working on and nobody will be handed
-                       anything for, so there is nothing to add to it: what it carries still reads,
-                       and the box is not there. -->
-                  <ChatInput
-                    v-if="!openedItem.done && openedItem.mergedInto === null"
-                    v-model="noteText"
-                    :placeholder="$t('todo.placeholder.note')"
-                    :maxlength="APPEND_LIMIT"
-                    :busy="busy.has(busyKey(openedItem.id, 'append'))"
-                    @submit="append(openedItem.id)"
+                <!-- A strand of the note that is still real work becomes a row of its own. Which strand this
+                     is is his to say: he picks it among the note's numbered strands, or takes the note whole, and
+                     writes what it is. The note resolves on its own once the rows raised from it are done and
+                     take up every strand. The form opens from the head's create button and stands nothing here
+                     until then. -->
+                <div v-if="raising.has(openedItem.id)" class="-mx-3 mt-4 border-t border-default px-3 pt-4">
+                  <UInput
+                    ref="raiseTitleBox"
+                    v-model="raiseTitle"
+                    class="w-full"
+                    size="sm"
+                    :maxlength="RAISE_TITLE_LIMIT"
+                    :placeholder="$t('todo.label.new_title')"
+                    :aria-label="$t('todo.label.new_title')"
                   />
+
+                  <!-- What the new row is to reach, and what stands around it. The note's own words go with the
+                       row as the words it was asked in, so nothing here repeats them (docs/web.md, the TODO
+                       panel's section). -->
+                  <GrowingTextarea
+                    v-model="raiseGoal"
+                    class="mt-2"
+                    :rows="2"
+                    size="sm"
+                    :maxlength="RAISE_LIMIT"
+                    :placeholder="$t('todo.placeholder.new_goal')"
+                    :aria-label="$t('todo.aria.new_goal')"
+                  />
+
+                  <GrowingTextarea
+                    v-model="raiseBackground"
+                    class="mt-2"
+                    :rows="2"
+                    size="sm"
+                    :maxlength="RAISE_LIMIT"
+                    :placeholder="$t('todo.placeholder.new_background')"
+                    :aria-label="$t('todo.aria.new_background')"
+                  />
+
+                  <!-- Which numbered strands of this note the row takes up, named by bmo-job's from-todo label so the
+                       note resolves once its rows are done; none picked takes the note up whole. A note that numbers
+                       no strands is one, and stands no chooser. -->
+                  <div v-if="strandChoices.length > 0" class="mt-2 flex flex-wrap items-center gap-2">
+                    <span class="text-sm text-muted">{{ $t("todo.label.strands") }}</span>
+
+                    <ChoiceSelect
+                      v-model="raiseStrands"
+                      :content="{ align: 'start' }"
+                      :items="strandChoices"
+                      value-key="value"
+                      multiple
+                      size="sm"
+                      class="min-w-40 max-w-full"
+                      :placeholder="$t('todo.placeholder.strands')"
+                      :aria-label="$t('todo.aria.strands')"
+                      data-raise-strands
+                    />
+                  </div>
+
+                  <!-- One strand of work is often left in two notes at once: #164 came out of
+                       both #87 and #88. The row he is standing on is always a source and says
+                       so as a fixed chip; the rest he names here, out of the notes still
+                       standing, read as the form opens, each by its numbered strands or whole.
+                       What he picks rides onto the new row, and each of those notes settles when
+                       the rows raised from it are done and take up every strand. -->
+                  <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <span class="text-sm text-muted">{{ $t("todo.label.sources") }}</span>
+                    <UBadge color="neutral" variant="subtle" size="sm" :label="`#${openedItem.id}`" />
+
+                    <ChoiceSelect
+                      v-model="raiseSources"
+                      :content="{ align: 'start' }"
+                      :items="otherNotes(openedItem.id)"
+                      :loading="openNotes === null"
+                      value-key="value"
+                      multiple
+                      size="sm"
+                      class="min-w-40 max-w-full"
+                      :placeholder="$t('todo.placeholder.more_sources')"
+                      :aria-label="$t('todo.aria.more_sources')"
+                      data-raise-sources
+                    />
+                  </div>
+
+                  <div class="mt-2 flex flex-wrap justify-end gap-2">
+                    <UButton
+                      size="sm"
+                      color="primary"
+                      variant="subtle"
+                      icon="i-material-symbols-playlist-add"
+                      :label="$t('todo.action.submit_for_approval')"
+                      :disabled="raiseTitle.trim() === '' || raiseGoal.trim() === ''"
+                      :loading="busy.has(busyKey(openedItem.id, 'raise'))"
+                      @click="raise(openedItem.id)"
+                    />
+                    <UButton
+                      size="sm"
+                      color="neutral"
+                      variant="ghost"
+                      :label="$t('todo.action.give_up')"
+                      @click="closeRaise(openedItem.id)"
+                    />
+                  </div>
                 </div>
-              </section>
+              </div>
+            </section>
+
+            <section v-if="!itemTextsReady" class="flex min-w-0 flex-col gap-2" :aria-label="$t('todo.label.goal')">
+              <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.label.goal") }}</h3>
+              <div v-if="itemFailed" class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm text-error">{{ $t("todo.error.item_read_failed", { id: openedItem.id }) }}</p>
+                <UButton size="sm" color="neutral" variant="subtle" :loading="itemReading" @click="void loadItem(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
+              </div>
+              <ContentSkeleton v-else :rows="1" listClass="flex flex-col gap-2">
+                <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
+              </ContentSkeleton>
+            </section>
+            <TodoInstruction v-else :item="openedItem" show="goal" />
+
+            <section v-if="!itemTextsReady" class="flex min-w-0 flex-col gap-2" :aria-label="$t('todo.title.asked')">
+              <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.title.asked") }}</h3>
+              <div v-if="itemFailed" class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm text-error">{{ $t("todo.error.item_read_failed", { id: openedItem.id }) }}</p>
+                <UButton size="sm" color="neutral" variant="subtle" :loading="itemReading" @click="void loadItem(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
+              </div>
+              <ContentSkeleton v-else :rows="1" listClass="flex flex-col gap-2">
+                <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
+              </ContentSkeleton>
+            </section>
+            <section v-else-if="standsAsked" class="flex min-w-0 flex-col gap-3" :aria-label="$t('todo.title.asked')">
+              <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.title.asked") }}</h3>
+
+              <TodoInstruction :item="openedItem" show="asked" />
+
+              <!-- Words added to an item that already stands. What he thinks of an hour into
+                   the work is said here. The chat agent is the one that judges it and rewrites the item's own
+                   words or its plan when the words ask for it, and the job working on the item hears the word as
+                   words added to its send — widening no step of the plan it runs in and leaving the stage under
+                   way as it is. So the words stand with what was said about the item, and the item's rewritten
+                   words stand above them.
+
+                   One lot of words said is a group, and so is the box that says one more, so
+                   every pair of them stands on the one larger gap and the lines inside a lot
+                   stand on the smaller. Written as one gap throughout, the box that adds a word
+                   would stand off the last one said by exactly what separates two words said, and
+                   read as one more of them. -->
+              <div v-if="standsNotes" class="flex flex-col gap-4 rounded-lg border border-default p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-sm font-medium text-muted">{{ $t("todo.title.notes") }}</p>
+                  <p v-if="notes.length > 0" class="text-sm text-muted">
+                    {{ $t("todo.label.summary_queue", { n: countText(notes.length) }) }}
+                  </p>
+                </div>
+
+                <ContentSkeleton
+                  v-if="notesLoading && notes.length === 0"
+                  :rows="2"
+                  listClass="flex flex-col gap-4"
+                  :label="$t('todo.status.notes_loading')"
+                >
+                  <div class="flex flex-col gap-2">
+                    <SkeletonLine width="w-2/5" />
+                    <SkeletonText :lines="2" size="sm" lastWidth="w-1/2" />
+                  </div>
+                </ContentSkeleton>
+                <UButton v-if="noteFailure" class="self-end" size="sm" color="neutral" variant="subtle" @click="loadNotes(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
+
+                <div v-if="notes.length > 0" class="flex flex-col gap-4">
+                  <div v-for="added in notes" :key="added.id" class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="min-w-0 flex-1 text-sm text-muted">
+                        <span class="font-medium text-primary">{{ added.author }}</span>
+                        · {{ formatStamp(added.addedAt) }}
+                      </p>
+
+                      <UTooltip v-if="confirmingNote !== added.id" :text="$t('common.action.delete')">
+                        <UButton
+                          size="sm"
+                          color="error"
+                          variant="ghost"
+                          icon="i-material-symbols-delete-outline"
+                          :aria-label="$t('common.action.delete')"
+                          :disabled="busy.has(busyKey(openedItem.id, 'unappend'))"
+                          @click="confirmingNote = added.id"
+                        />
+                      </UTooltip>
+                    </div>
+
+                    <MarkdownText :text="added.text" class="text-sm text-highlighted" />
+
+                    <!-- The press that cannot be taken back asks once more. -->
+                    <div v-if="confirmingNote === added.id" class="flex flex-col gap-2">
+                      <div class="flex flex-wrap justify-end gap-2">
+                        <UButton
+                          size="sm"
+                          color="error"
+                          icon="i-material-symbols-delete-outline"
+                          :label="$t('todo.action.confirm_delete')"
+                          :loading="busy.has(busyKey(openedItem.id, 'unappend'))"
+                          @click="unappend(openedItem.id, added.id)"
+                        />
+                        <UButton
+                          size="sm"
+                          color="neutral"
+                          variant="ghost"
+                          :label="$t('common.action.cancel')"
+                          :disabled="busy.has(busyKey(openedItem.id, 'unappend'))"
+                          @click="confirmingNote = null"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <p v-if="noteFailure !== null" class="text-sm text-error">{{ noteFailure }}</p>
+
+                <!-- A finished item is one nobody is working on and nobody will be handed
+                     anything for, so there is nothing to add to it: what it carries still reads,
+                     and the box is not there. -->
+                <ChatInput
+                  v-if="!openedItem.done && openedItem.mergedInto === null"
+                  v-model="noteText"
+                  :placeholder="$t('todo.placeholder.note')"
+                  :maxlength="APPEND_LIMIT"
+                  :busy="busy.has(busyKey(openedItem.id, 'append'))"
+                  @submit="append(openedItem.id)"
+                />
+              </div>
+            </section>
+
+            <section v-if="standsPast" class="flex min-w-0 flex-col gap-3" :aria-label="$t('todo.title.past')">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.title.past") }}</h3>
+                <UBadge v-if="openedItem.rejections > 0" color="warning" variant="subtle" size="sm" :label="$t('todo.label.rejections', { n: openedItem.rejections })" />
+              </div>
+
+              <!-- The merge on both sides: the item this one's work went to, and the items whose
+                   work this one carries. Each number opens that item. -->
+              <div v-if="openedItem.mergedInto !== null || openedItem.mergedFrom.length > 0" class="rounded-lg border border-default p-3">
+                <p class="text-sm font-medium text-muted">{{ $t("todo.label.field_merged") }}</p>
+                <template v-if="openedItem.mergedInto !== null">
+                  <p class="mt-1 flex min-w-0 items-start gap-2 text-sm">
+                    <UButton
+                      size="sm"
+                      variant="link"
+                      class="shrink-0 p-0 tabular-nums"
+                      :label="`#${openedItem.mergedInto}`"
+                      @click="openLinked(openedItem.mergedInto)"
+                    />
+                    <span class="min-w-0 flex-1 break-words text-highlighted">{{ titleRead(openedItem.mergedIntoTitle) }}</span>
+                  </p>
+                  <p class="mt-1 text-sm text-muted">{{ mergedLine($t, openedItem, formatStamp) }}</p>
+                </template>
+                <ul v-if="openedItem.mergedFrom.length > 0" class="mt-1 flex flex-col gap-2">
+                  <!-- Each merged item's number and title on a line of their own, and how it stands on a row under it. -->
+                  <li v-for="one in openedItem.mergedFrom" :key="one.id" class="flex min-w-0 flex-col gap-1 text-sm">
+                    <p class="flex min-w-0 items-start gap-2">
+                      <UButton size="sm" variant="link" class="shrink-0 p-0 tabular-nums" :label="`#${one.id}`" @click="openLinked(one.id)" />
+                      <span class="min-w-0 flex-1 break-words text-highlighted">{{ titleRead(one.title) }}</span>
+                    </p>
+                    <div class="flex">
+                      <UBadge :color="one.done ? 'success' : 'neutral'" variant="subtle" size="sm">{{ one.done ? $t("todo.label.state_done") : $t("todo.label.state_merged") }}</UBadge>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              <div v-if="reportsFailed || reviewsFailed" class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm text-error">{{ reportsFailed ? $t("todo.error.reports_load_failed") : $t("todo.error.reviews_load_failed") }}</p>
+                <UButton size="sm" color="neutral" variant="subtle" @click="rereadPast(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
+              </div>
+
+              <ContentSkeleton v-if="!historyReady" :rows="3" listClass="flex flex-col gap-3">
+                <div class="flex flex-col gap-2 ps-7">
+                  <SkeletonLine width="w-32" />
+                  <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
+                </div>
+              </ContentSkeleton>
+              <TodoHistory v-else :key="rowItem?.id" :entries="history.entries" :now="now" />
+
+              <div v-if="settledFailure !== null" class="flex flex-col gap-2 rounded-md border border-default p-3">
+                <p class="text-sm text-error">{{ settledFailure }}</p>
+                <UButton class="self-end" size="sm" color="neutral" variant="subtle" :loading="settledLoading" @click="loadSettled(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
+              </div>
+
+              <TodoPlanStages v-if="openedItem.done" :key="rowItem?.id" :figures="figuresLine" :stages="plannedStages" />
+
+              <TodoJobRecord
+                :key="rowItem?.id"
+                :jobs="itemJobs"
+                :now="now"
+                :reading="runsReading"
+                :stages="jobStages"
+                :stages-pending="stagesPending"
+                :stages-failed="stagesFailed"
+                :stages-read-at="stagesReadAt"
+                @open="(job: ItemJob, stage?: number) => emit('job-log', job, stage)"
+                @reread="rereadJobs"
+              />
 
               <TodoGivenWords
-                v-else-if="shownLeft === 'order'"
                 :item="openedItem"
                 :texts-ready="itemTextsReady"
                 :item-failed="itemFailed"
@@ -543,48 +510,26 @@
                 @retry="void loadItem(openedItem.id)"
                 @reread="void readRuns()"
               />
-            </div>
+            </section>
+
+            <TodoWorkspace :item-id="openedItem.id" :title="openedItem.title" :standing="workspaceStanding" @changed="void readRuns()" />
           </div>
 
-          <div
-            v-if="twoColumns || RIGHT_TABS.some((one) => one.value === singleTab)"
-            class="flex flex-col lg:border-s lg:border-default"
-            :class="twoColumns ? 'min-h-0 flex-1' : shownRight === 'talk' ? 'h-[calc(100cqh-2.5rem)] flex-none' : 'flex-1'"
-          >
-            <UTabs
-              v-if="twoColumns"
-              v-model="rightTab"
-              @update:model-value="pressedTab"
-              :items="RIGHT_TABS"
-              :content="false"
-              color="neutral"
-              variant="link"
-              size="sm"
-              :class="['h-10 shrink-0 px-2', TAB_ROW_LINE]"
-              :ui="TAB_ROW_UI"
-              :aria-label="$t('todo.aria.item_control')"
-            />
+          <div ref="rightColumn" class="flex min-w-0 flex-col gap-6 border-t border-default px-4 py-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-t-0 lg:border-s">
+            <section class="flex flex-col gap-2" :class="talkStands ? 'lg:min-h-72 lg:flex-1' : 'shrink-0'" :aria-label="$t('todo.label.discussion')">
+              <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.label.discussion") }}</h3>
 
-            <!-- The talk scrolls its own messages above the box it is typed into, so its column does not
-                 scroll around it; every other part scrolls with the column. -->
-            <div class="flex min-h-0 flex-1 flex-col gap-2 px-4 py-3" :class="[shownRight === 'talk' ? 'overflow-hidden' : twoColumns ? 'overflow-y-auto' : '', twoColumns ? 'overscroll-contain' : '']">
-
-              <template v-if="shownRight === 'talk'">
               <!-- Talking about this item with the chat agent, and about whatever hangs off it. The chat agent's own
                    session answers, with its tools, so a draft is shaped here message by message and
-                   the parts beside it show what the item now says. The messages are kept with the
+                   the rest of the page shows what the item now says. The messages are kept with the
                    item, so opening it again brings the whole talk back; nothing about it holds
-                   the queue. It takes the tab's whole height, with the box it is typed into
-                   under the messages. -->
+                   the queue. -->
               <div class="flex min-h-0 flex-1 flex-col gap-4">
 
                 <UButton v-if="talkFailure" class="self-end" size="sm" color="neutral" variant="subtle" @click="loadTalk(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
 
-                <!-- The messages take whatever height the tab has, however few there are — none yet,
-                     still loading or not read — so the box under them stands on the tab's bottom
-                     edge the way a room's box does. The messages stand on the smaller gap and the box
-                     on the larger, or the place a message is written into reads as one more message. -->
-                <div ref="talkList" class="flex min-h-40 flex-1 flex-col gap-2 overflow-y-auto" :class="twoColumns ? 'overscroll-contain' : ''">
+                <!-- On a wide screen the messages scroll above the box; on a narrow one they are part of the one scroll. -->
+                <div v-if="talkStands" ref="talkList" class="flex flex-col gap-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
                   <ContentSkeleton
                     v-if="talkLoading && talk.length === 0"
                     :rows="2"
@@ -596,7 +541,6 @@
                       <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
                     </div>
                   </ContentSkeleton>
-                  <EmptyState v-else-if="talk.length === 0 && !talkFailure" :text="$t('todo.status.no_talk')" />
 
                   <div v-for="message in talk" :key="message.id">
                     <p class="text-sm font-medium" :class="message.speaker === 'owner' ? 'text-primary' : 'text-muted'">
@@ -621,23 +565,19 @@
                   @submit="ask(openedItem.id)"
                 />
               </div>
-              </template>
+            </section>
 
-              <template v-else-if="openedItem !== null">
-              <!-- His decision on the row first — approving or throwing out a request, or moving
-                   and taking back an approved one — then setting it aside, which is neither. -->
-              <!-- A merged row is run by nobody, so nothing acts on it here: it is finished with the item
-                   it was merged into. -->
-              <p v-if="openedItem.mergedInto !== null" class="text-sm text-muted">
-                {{ mergedLine($t, openedItem, formatStamp) }}
-              </p>
+            <!-- His decision on the row first — approving or throwing out a request, or moving and taking back an approved
+                 one — then setting it aside, which is neither. An ended or merged item is run by nobody, so nothing acts on it. -->
+            <section v-if="!openedItem.done && openedItem.mergedInto === null" class="flex shrink-0 flex-col gap-2" :aria-label="$t('todo.label.control')">
+              <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.label.control") }}</h3>
 
-              <div v-else-if="!openedItem.done" class="flex flex-col gap-2 rounded-lg border border-default p-3">
+              <div class="flex flex-col gap-2 rounded-lg border border-default p-3">
                 <template v-if="setAside(openedItem) || openedItem.place.state === 'awaiting-approval'">
                   <GrowingTextarea
                     v-if="!setAside(openedItem)"
                     v-model="note"
-                   
+
                     :rows="2"
                     size="sm"
                     :maxlength="NOTE_LIMIT"
@@ -744,7 +684,7 @@
                   <!-- An approved item takes his word too, without having to leave the queue. -->
                   <GrowingTextarea
                     v-model="note"
-                   
+
                     :rows="2"
                     size="sm"
                     :maxlength="NOTE_LIMIT"
@@ -877,11 +817,7 @@
                   <p v-if="noticesFailure !== null" role="alert" class="basis-full text-sm whitespace-pre-line text-error">{{ noticesFailure }}</p>
                 </div>
               </div>
-
-              <EmptyState v-else :text="$t('todo.status.done_nothing_to_do')" />
-
-              </template>
-            </div>
+            </section>
           </div>
         </div>
       </div>
@@ -914,16 +850,11 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useLiveRefresh } from "~/domain/events";
 import { useIsland } from "bmo-ui/app/domain/island";
 import { useNarrow } from "bmo-ui/app/domain/screen";
-import { TAB_ROW_LINE, TAB_ROW_UI } from "bmo-ui/app/domain/tabs";
 import { countText } from "~/domain/numbers";
-import { receivedWord } from "~/domain/received-word";
-import { questionsOfTodo, questionTone } from "~/domain/questions";
-import { isWritten } from "~/domain/written-body";
+import { itemHistory } from "~/domain/item-history";
 import { formatStamp } from "bmo-ui/app/domain/time";
 import {
   approvalCells,
-  REVIEW_KIND_LABELS,
-  reviewCheckLabel,
   busyBlocks,
   busyKey,
   canBottom,
@@ -933,6 +864,7 @@ import {
   canResolve,
   canStop,
   canTop,
+  hasAsked,
   heldLine,
   noticesOffLine,
   mergedLine,
@@ -972,7 +904,6 @@ import type {
   TodoTalk,
   TodoTalkMessage
 } from "#shared/types";
-import type { QuestionCard } from "~/domain/questions";
 
 interface Props {
   // Whether the panel holding this dialog is the one a person is reading, which is the one panel
@@ -1070,7 +1001,7 @@ const narrow = useNarrow();
 // dismissed would slide away as a blank frame.
 const rowItem = useHeldWhileClosing(() => props.item);
 // The item as the dialog's own read of it carries its long texts, laid over the live fields of the row.
-// The list row leaves those texts out (docs/web.md, the TODO panel's section), so the tabs that read
+// The list row leaves those texts out (docs/web.md, the TODO panel's section), so the parts that read
 // them stand on this read while the row still says where the item stands now.
 const readItem = ref<{ id: number; item: TodoItem } | null>(null);
 const itemReading = ref(false);
@@ -1112,7 +1043,7 @@ const openedWait = computed(() => {
 // What the jobs that carried the item say of it — how many ran it and for how long, its latest job's line, the road
 // that job answered on and the plan it laid out of its own — read as it opens, as a job of it starts, every few
 // seconds while it runs, and once more as it ends, so the line stands the ended job's own figures and its end
-// (docs/web.md, the TODO modal's state tab).
+// (docs/web.md, the TODO modal).
 const itemRuns = ref<ItemRuns | null>(null);
 // The plan the item's latest job laid out of its own, and the figures of every run that carried the item.
 const plannedStages = computed(() => planStages(t, itemRuns.value?.plan ?? [], openedItem.value?.worker ?? t("todo.label.base_worker")));
@@ -1260,7 +1191,7 @@ const detailShell = computed(() => {
 const note = ref("");
 
 // The open item's reports as this dialog last read them, by the item they were read for. The list row carries
-// no report bodies, so until the dialog's own read lands the tabs that show them stand empty.
+// no report bodies, so until the dialog's own read lands the parts that show them stand as skeletons.
 const readReports = ref<{ id: number; reports: TodoReport[] } | null>(null);
 const shownReports = computed<TodoReport[]>(() => {
   const item = openedItem.value;
@@ -1269,137 +1200,128 @@ const shownReports = computed<TodoReport[]>(() => {
 
   return readReports.value?.id === item.id ? readReports.value.reports : [];
 });
-// Why the item was held belongs to what became of it, not to how it ended.
-const resultReports = computed(() => shownReports.value.filter((report) => report.kind !== "held"));
-const holdReports = computed(() => shownReports.value.filter((report) => report.kind === "held").sort((a, b) => b.at - a.at || b.id - a.id));
-
-// The detail's tabs stand in the order the work goes through, its last step first (docs/web.md, the TODO modal's
-// section): how the item ended, what became of it, what the work was told and the request's own words on the left,
-// the talk about it and what he does to it on the right. The order is the procedure read backwards, so it never
-// moves as records arrive; where the dialog is too narrow for two columns the same tabs are one row, in the same
-// order.
-// The result tab is there only on an item that carries a report other than a hold reason, or an outstanding note.
-const RESULT_TAB = { value: "result", label: t("todo.label.result"), icon: "i-material-symbols-task-alt" };
-// The progress tab always stands, its label carrying how many times the work was sent back.
-const progressTab = computed(() => {
-  const sent = openedItem.value?.rejections ?? 0;
-  const label = sent > 0 ? `${t("todo.label.progress")} · ${t("todo.label.rejections", { n: sent })}` : t("todo.label.progress");
-
-  return { value: "progress", label, icon: "i-material-symbols-fact-check-outline" };
-});
-// What the work was told: the item's brief, and under it the words each of its jobs was started on.
-const ORDER_TAB = { value: "order", label: t("todo.label.field_instruction"), icon: "i-material-symbols-assignment-outline" };
-// The request's own words: the conversation it was asked in, its background and its goal, with its plan under them.
-const REQUEST_TAB = { value: "conversation", label: t("todo.label.request_text"), icon: "i-material-symbols-forum-outline" };
+// The items whose last read of the reports and of the review failed, and the one whose settled questions have answered.
+const reportsFailedFor = ref<number | null>(null);
+const reviewsFailedFor = ref<number | null>(null);
+const settledReadFor = ref<number | null>(null);
+const reportsAnswered = computed(() => openedItem.value !== null && readReports.value?.id === openedItem.value.id);
+const reportsFailed = computed(() => !reportsAnswered.value && openedItem.value !== null && reportsFailedFor.value === openedItem.value.id);
 // The open item's review as this dialog last read it, by the item it was read for.
 const readReviews = ref<{ id: number; reviews: TodoReview[] } | null>(null);
 const reviews = computed<TodoReview[]>(() => (readReviews.value !== null && readReviews.value.id === openedItem.value?.id ? readReviews.value.reviews : []));
-// The tab reads them newest first.
-const newestReviews = computed(() => [...reviews.value].reverse());
-const RIGHT_TABS = [
-  { value: "talk", label: t("todo.label.discussion"), icon: "i-material-symbols-chat-outline" },
-  { value: "control", label: t("todo.label.control"), icon: "i-material-symbols-settings-outline" }
-];
-const hasResult = computed(() => openedItem.value !== null && (resultReports.value.length > 0 || openedItem.value.unfinished !== null));
+const reviewsAnswered = computed(() => openedItem.value !== null && readReviews.value?.id === openedItem.value.id);
+const reviewsFailed = computed(() => !reviewsAnswered.value && openedItem.value !== null && reviewsFailedFor.value === openedItem.value.id);
 
-const leftTabs = computed(() => [
-  ...(hasResult.value ? [RESULT_TAB] : []),
-  progressTab.value,
-  ORDER_TAB,
-  REQUEST_TAB
-]);
-// The one row of a narrow dialog carries the names alone: six tabs with their icons are wider than
-// a phone, and a row that scrolls sideways hides the last of them. It stands in the same order as the two columns'.
-const detailTabs = computed(() => [...leftTabs.value, ...RIGHT_TABS].map(({ value, label }) => ({ value, label })));
-
-const twoColumns = useNarrow("(min-width: 1024px)");
-const leftTab = ref("progress");
-const rightTab = ref("talk");
-const singleTab = ref("progress");
-// Every item opens on the row's first tab — its result where it carries one, its progress otherwise — and the talk
-// on the right. The one way in that asks for another place is the item's question chip, which stands the progress
-// tab where its card is.
-// The reads the item opens with land after it is drawn, so until the reports have landed the opening place is the
-// progress; once they have, or once the reader presses a tab, the place is his.
-// The place is not chosen again as the item changes, so an item that ends while it is being read keeps the tab he is
-// on; one whose result goes away while he stands on it falls back to the row's first place
-// rather than to a tab that is no longer there.
-// The open item whose tabs were chosen, so a re-read that hands it back after a moment of none keeps the tab being
-// read. The reader closing it lets it go, so the same item opened again opens on its first tab.
-let tabsChosenFor: number | null = null;
-// Whether the item's question chip asked for its card, which then stands its state tab and is brought into view once it
-// is drawn, however the item came to be opened.
-let seekingQuestion = false;
-// Whether a tab of the open item was chosen by hand, a press on a row or a way in that asks for a place; the place
-// then stands where it was put and the reads the item opens with leave it.
-let tabsPressed = false;
-
-// The rows' first places as the tabs stand now, the left column's and the narrow row's, which is where an item opens
-// and where a tab that goes away under the reader falls back to.
-function firstLeftTab(): string {
-  return leftTabs.value[0]?.value ?? "progress";
-}
-function firstSingleTab(): string {
-  return detailTabs.value[0]?.value ?? "progress";
-}
-
-function pressedTab(): void {
-  tabsPressed = true;
-}
-
-// The opening place, stood again on the first tabs as the rows now stand, unless a tab was chosen by hand.
-function standFirstTabs(): void {
-  if (tabsPressed || seekingQuestion) return;
-
-  leftTab.value = firstLeftTab();
-  singleTab.value = firstSingleTab();
-}
-
-watch(
-  () => props.item?.id ?? null,
-  (id) => {
-    if (id !== null && id !== tabsChosenFor) {
-      tabsChosenFor = id;
-      tabsPressed = seekingQuestion;
-      rightTab.value = "talk";
-      if (seekingQuestion) {
-        leftTab.value = "progress";
-        singleTab.value = "progress";
-      } else {
-        standFirstTabs();
-      }
-    }
-  },
-  { immediate: true }
+// What is on the page of the item's past: what ended it, and everything else in one line, latest first.
+const history = computed(() =>
+  itemHistory(
+    openedItem.value?.done === true,
+    shownReports.value,
+    reviews.value,
+    settledQuestions.value.filter((question) => question.todoId === openedItem.value?.id)
+  )
 );
-watch(
-  () => hasResult.value,
-  (has) => {
-    if (!has) {
-      leftTab.value = leftTab.value === "result" ? firstLeftTab() : leftTab.value;
-      singleTab.value = singleTab.value === "result" ? firstSingleTab() : singleTab.value;
-    }
-  }
+// Drawn once the three reads have each answered or failed, so the list is filled once rather than batch by batch.
+const historyReady = computed(
+  () =>
+    (reportsAnswered.value || reportsFailed.value) &&
+    (reviewsAnswered.value || reviewsFailed.value) &&
+    openedItem.value !== null &&
+    settledReadFor.value === openedItem.value.id
 );
-const shownLeft = computed(() => (twoColumns.value ? leftTab.value : singleTab.value));
-const shownRight = computed(() => (twoColumns.value ? rightTab.value : singleTab.value));
+
+function rereadPast(id: number): void {
+  void loadReports(id);
+  void loadReviews(id);
+}
+
+// The one line of what the work does now: the step its job's plan marks as running, else the running stage's sentence.
+const nowLine = computed(() => {
+  if (!itemJobGoingOn.value) return null;
+
+  return (
+    itemRuns.value?.plan.find((step) => step.state === "running")?.title ??
+    readStages.value.find((stage) => stage.state === "running")?.label ??
+    null
+  );
+});
+
+function openStage(stage: number): void {
+  if (newestJob.value !== null) emit("job-log", newestJob.value, stage);
+}
 
 // The open item's questions waiting on the owner's answer, out of the console's one reading of them: what its chip
 // reads, and whether its card stands.
 const waitingQuestions = computed(() =>
   openedItem.value === null ? [] : questions.value.filter((question) => question.todoId === openedItem.value!.id && question.settledAt === null)
 );
+// Which parts of the page stand: a part with nothing in it is not drawn, title and all.
+const standsNow = computed(() => {
+  const item = openedItem.value;
+
+  if (item === null) return false;
+  if (waitingQuestions.value.length > 0) return true;
+  if (item.done) return history.value.closing !== null || !reportsAnswered.value;
+
+  return nowLine.value !== null || figuresLine.value !== "" || plannedStages.value.length > 0;
+});
+// A finished item is one nobody is handed anything for, so only what was already added to it stands.
+const standsNotes = computed(() => {
+  const item = openedItem.value;
+
+  return item !== null && ((!item.done && item.mergedInto === null) || notes.value.length > 0 || notesLoading.value || noteFailure.value !== null);
+});
+const standsAsked = computed(() => openedItem.value !== null && (hasAsked(openedItem.value) || standsNotes.value));
+const standsPast = computed(() => {
+  const item = openedItem.value;
+
+  if (item === null) return false;
+
+  return (
+    item.mergedInto !== null ||
+    item.mergedFrom.length > 0 ||
+    !historyReady.value ||
+    history.value.entries.length > 0 ||
+    reportsFailed.value ||
+    reviewsFailed.value ||
+    settledFailure.value !== null ||
+    itemJobs.value?.length !== 0 ||
+    !itemTextsReady.value ||
+    item.instruction.trim() !== "" ||
+    (item.done && (figuresLine.value !== "" || plannedStages.value.length > 0))
+  );
+});
+const talkStands = computed(() => talk.value.length > 0 || talkLoading.value);
+
 // Where the card stands, once it is drawn.
 const questionPlace = ref<HTMLElement | null>(null);
+// Whether the item's question chip asked for its card, which is then brought into view once it is drawn, however the
+// item came to be opened.
+let seekingQuestion = false;
 
-// The card the item's question is answered on, brought into view: its tab stood, and the card scrolled to once it is
-// drawn, now where it already is, or as soon as the tab or the dialog draws it. The focus stays where the dialog puts it
-// as it opens.
+// The page and its two columns, each of which another item opened starts at its top.
+const pageBox = useTemplateRef<HTMLElement>("page");
+const leftColumn = useTemplateRef<HTMLElement>("leftColumn");
+const rightColumn = useTemplateRef<HTMLElement>("rightColumn");
+// The open item whose place was set, so a re-read that hands it back after a moment of none moves nobody.
+let scrolledFor: number | null = null;
+
+watch(
+  () => props.item?.id ?? null,
+  (id) => {
+    if (id === null || id === scrolledFor) return;
+
+    scrolledFor = id;
+    for (const box of [pageBox.value, leftColumn.value, rightColumn.value]) {
+      if (box !== null) box.scrollTop = 0;
+    }
+  }
+);
+
+// The card the item's question is answered on, brought into view: scrolled to now where it already stands, or as soon as
+// the dialog draws it. The focus stays where the dialog puts it as it opens.
 function showQuestion(): void {
   seekingQuestion = true;
-  tabsPressed = true;
-  leftTab.value = "progress";
-  singleTab.value = "progress";
   void nextTick(() => reveal(questionPlace.value));
 }
 
@@ -1504,10 +1426,6 @@ const settledQuestions = ref<JobQuestion[]>([]);
 const settledLoading = ref(false);
 const settledFailure = ref<string | null>(null);
 
-function settledQuestionsOf(todoId: number): QuestionCard[] {
-  return questionsOfTodo(t, settledQuestions.value, todoId, now.value);
-}
-
 // The open item's settled questions, read as it opens and again when bmo-job says one of its questions or replies
 // moved, so a question its time settled on the recommendation lands here as the card above lets it go. A read that
 // fails leaves what stands and says so beneath them.
@@ -1528,7 +1446,10 @@ async function loadSettled(id: number): Promise<void> {
   } catch (error) {
     if (latest()) settledFailure.value = failureText(error, t("todo.error.questions_load_failed"));
   } finally {
-    if (latest()) settledLoading.value = false;
+    if (latest()) {
+      settledLoading.value = false;
+      settledReadFor.value = id;
+    }
   }
 }
 
@@ -1538,7 +1459,7 @@ function toggled(id: number, closed: boolean, word: string): void {
   detailGeneration++;
 
   if (closed) {
-    tabsChosenFor = null;
+    scrolledFor = null;
     seekingQuestion = false;
     clearRaise();
   } else {
@@ -1569,6 +1490,9 @@ function toggled(id: number, closed: boolean, word: string): void {
   itemFailed.value = false;
   readReports.value = null;
   readReviews.value = null;
+  reportsFailedFor.value = null;
+  reviewsFailedFor.value = null;
+  settledReadFor.value = null;
   noteFailure.value = null;
   confirmingNote.value = null;
 
@@ -1591,18 +1515,14 @@ async function asked(id: number, word: string): Promise<void> {
 }
 
 // Everything the dialog reads of an item it has just opened, however it came to be opened: the item's own long
-// texts, its talk, its added words, its reports, its review, its approval and its settled questions. Once they have
-// landed the tabs carry their moments, and the item opens on the row's first tab as it now stands.
+// texts, its talk, its added words, its reports, its review, its approval and its settled questions.
 async function readOpened(id: number): Promise<void> {
-  const generation = detailGeneration;
-
   await Promise.all([loadItem(id), loadTalk(id), loadNotes(id), loadReports(id), loadReviews(id), loadApprovals(id), loadSettled(id)]);
-  if (generation === detailGeneration && opened.value === id && tabsChosenFor === id) standFirstTabs();
 }
 
 // The item whole, its long texts and its reports' bodies among them: the list row leaves them out, so the dialog
 // reads the item each time it opens and lays its texts over the row's live fields. A read that fails leaves the
-// row standing and says so in the tabs that read those texts, with the press that asks for it again.
+// row standing and says so in the parts that read those texts, with the press that asks for it again.
 async function loadItem(id: number): Promise<void> {
   const generation = detailGeneration;
   const mine = ++itemGeneration;
@@ -1701,8 +1621,7 @@ async function loadNotes(id: number, quiet = false): Promise<void> {
 }
 
 // The item's reports are read when it is opened and again whenever the bot says the queue moved, so a report written
-// while the dialog stands lands in it. A read moves nobody: the result tab takes its place in the row behind the
-// item's own words wherever the reports come in, and the reader stays on the tab they reached.
+// while the dialog stands lands in it.
 async function loadReports(id: number): Promise<void> {
   const generation = detailGeneration;
   const mine = ++reportsGeneration;
@@ -1711,9 +1630,13 @@ async function loadReports(id: number): Promise<void> {
   try {
     const answer = await $fetch<TodoReport[]>(`/api/todos/${id}/reports`);
 
-    if (latest() && opened.value === id) readReports.value = { id, reports: answer };
+    if (latest() && opened.value === id) {
+      readReports.value = { id, reports: answer };
+      reportsFailedFor.value = null;
+    }
   } catch {
-    // A read that fails leaves no reports drawn, since the list row carries none of their words.
+    // What was read stands; where nothing was, the page says the read failed, since the list row carries none of the words.
+    if (latest() && opened.value === id) reportsFailedFor.value = id;
   }
 }
 
@@ -1761,9 +1684,11 @@ async function loadReviews(id: number): Promise<void> {
 
     if (generation === detailGeneration && mine === reviewsGeneration && opened.value === id) {
       readReviews.value = { id, reviews: answer };
+      reviewsFailedFor.value = null;
     }
   } catch {
     // The review stands as last read where this read could not be made.
+    if (generation === detailGeneration && mine === reviewsGeneration && opened.value === id) reviewsFailedFor.value = id;
   }
 }
 
@@ -1965,16 +1890,18 @@ function clearRaise(): void {
   raiseStrands.value = [];
 }
 
-// The head's create button: the result comes forward wherever the reader stood, with the raising form
-// open under the note and its title box holding the typing. A form already open keeps what is typed in it.
+// The head's create button: the raising form under the note opens and comes into view with its title box holding the
+// typing. A form already open keeps what is typed in it.
 function startRaise(id: number): void {
-  tabsPressed = true;
-  leftTab.value = "result";
-  singleTab.value = "result";
   if (!raising.value.has(id)) {
     openRaise(id);
   }
-  void nextTick(() => raiseTitleBox.value?.inputRef?.focus());
+  void nextTick(() => {
+    const box = raiseTitleBox.value?.inputRef;
+
+    box?.scrollIntoView({ block: "center" });
+    box?.focus({ preventScroll: true });
+  });
 }
 
 // The numbered strands of the open note, each by its number and its first words, for the row to take up.

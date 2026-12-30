@@ -12,7 +12,7 @@ import { countText } from "./numbers";
 import { stageNameText } from "./stage-kind";
 
 import type { SearchField } from "bmo-ui/shared/search";
-import type { HeldItem, ItemPlace, ItemPlaceState, ItemTestbedTurn, JobChosenBy, TodoAction, TodoApproval, TodoBoard, TodoBoardRow, TodoItem, TodoReport, TodoReview } from "#shared/types";
+import type { HeldItem, ItemPlace, ItemPlaceState, ItemTestbedTurn, JobChosenBy, TodoAction, TodoApproval, TodoBoard, TodoBoardRow, TodoItem, TodoReport, TodoReview, TodoWord } from "#shared/types";
 import type { JobWaitPart, JobWaitWords } from "#shared/job-wait";
 import type { Translate } from "#shared/wording";
 
@@ -892,6 +892,21 @@ function blockLabel(t: Translate, label: string): string {
   const key = BLOCK_LABELS[label];
 
   return key === undefined ? label : t(key);
+}
+
+// The words an item was asked in and what stands around the work, which only a row with a goal carries apart from its
+// brief. The goal is the mark of such a row.
+export function askedOf(item: TodoItem): { words: TodoWord[]; background: string } {
+  if (item.goal === null) return { words: [], background: "" };
+
+  return { words: item.conversation ?? [], background: item.background?.trim() === "" ? "" : (item.background ?? "") };
+}
+
+// Whether anything was said of the item beside what it is to reach, the owner's own word among it.
+export function hasAsked(item: TodoItem): boolean {
+  const { words, background } = askedOf(item);
+
+  return words.length > 0 || background !== "" || item.note !== null;
 }
 
 export function instructionParts(t: Translate, instruction: string): InstructionPart[] {

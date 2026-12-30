@@ -1382,6 +1382,8 @@ goal:
     remove: "이 목표를 삭제할까요?"
 todo:
   error:
+    reports_load_failed: 보고를 불러오지 못했습니다.
+    reviews_load_failed: 검토 기록을 불러오지 못했습니다.
     workspace_at_work: "Job이 작업 중이라 정리할 수 없습니다."
     merge_not_reviewing: "검토 중인 Job이 아니라 병합할 수 없습니다."
     merge_awaits_owner: "Job이 답변을 기다리고 있어 병합할 수 없습니다."
@@ -1473,9 +1475,6 @@ todo:
     filter: TODO 필터
     filter_of: "{name} 필터"
     filters_set: "필터 {n}개"
-    item_body: 항목 내용
-    item_control: 항목 제어
-    item_view: 항목 보기
     item_worker: 이 항목의 저장소
     item_agent: 이 항목을 담당할 에이전트
     more_sources: 이 항목 외에 출처로 추가할 미결
@@ -1503,7 +1502,6 @@ todo:
     chosen_pin: 고정 모델
     model_chosen_by: "{model} · {by}"
     base_worker: 빈 작업 폴더
-    conversation: 대화
     deploy_hold_breaks: 스키마 변경
     deploy_hold_jobs: 대기 중인 Job
     deploy_deploying: 배포 중
@@ -1556,7 +1554,7 @@ todo:
     wait_come_unknown: 충족 여부 확인 불가
     wait_all_come: 조건은 모두 충족됨 · 아직 시작 전
     detail_description: 지시와 기록
-    discussion: 의논
+    discussion: 논의
     field_id: 번호
     field_instruction: 지시
     field_job_stuck: 멈춤
@@ -1628,7 +1626,7 @@ todo:
     job_wait_supply: 모델 공급 대기 중
     job_wait_unknown: "{kind} 대기 중"
     job_wait_wrote: "마지막 기록 {time} 전"
-    control: 제어
+    control: 관리
     merged_done: "{target}에 병합되어 함께 완료"
     merged_done_since: "{since} {target}에 병합되어 함께 완료"
     merged_into: "#{id}에 병합됨"
@@ -1649,7 +1647,6 @@ todo:
     report_final: 완료 보고
     report_held: 보류 사유
     report_progress: 진행 보고
-    request_text: 요청 원문
     requested_by: 요청한 사람
     resolved_at: "해소 · {time}"
     review_accepted: 수락
@@ -1667,7 +1664,6 @@ todo:
     review_report: 보고
     review_ruling: 소유자 결정
     review_stage: "{stage}단계 · {round}차"
-    progress: 진행
     result: 결과
     sources: 출처
     strands: 미결 건
@@ -1785,7 +1781,6 @@ todo:
     deploy_hold_limit: "{time}까지 끝나지 않으면 대기를 해제합니다."
     deploy_hold_no_jobs: 대기 중인 Job 없음
     deploy_hold_suffix: 배포 대기
-    done_nothing_to_do: 완료된 항목이라 할 일 없음
     item_loading: 항목 불러오는 중…
     item_missing: "#{id}번 항목 없음"
     job_ended: 끝남
@@ -1797,14 +1792,15 @@ todo:
     next_run_applies: 다음 실행부터 반영
     no_instructions: 지시 없음
     no_job_yet: 아직 실행된 Job 없음
-    no_notes: 추가 지시 없음
-    no_talk: 대화 없음
     notes_loading: 추가 지시 불러오는 중…
     order_loading: 지시 불러오는 중…
     paused_suffix: 일시정지
     talk_loading: 대화 불러오는 중…
     unreadable: 불러오지 못함
   title:
+    asked: 처음 한 말
+    now: 지금 하는 일
+    past: 지나온 일
     workspace: "작업 공간"
     brief: 정리된 지시
     conversation: 오간 대화

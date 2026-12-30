@@ -1372,6 +1372,8 @@ goal:
     remove: "Delete this goal?"
 todo:
   error:
+    reports_load_failed: Could not load the reports.
+    reviews_load_failed: Could not load the review.
     workspace_at_work: "A job is at work, so the workspace cannot be cleaned."
     merge_not_reviewing: "The job is not under review, so it cannot be merged."
     merge_awaits_owner: "The job is waiting on a question's answer, so it cannot be merged."
@@ -1463,9 +1465,6 @@ todo:
     filter: TODO filter
     filter_of: "{name} filter"
     filters_set: "{n} filters"
-    item_body: Item content
-    item_control: Item control
-    item_view: Item view
     item_worker: Repository for this item
     item_agent: Agent for this item
     more_sources: Other open issues to use as sources besides this item
@@ -1493,7 +1492,6 @@ todo:
     chosen_pin: Pinned model
     model_chosen_by: "{model} · {by}"
     base_worker: Empty work folder
-    conversation: Conversation
     deploy_hold_breaks: Schema change
     deploy_hold_jobs: Jobs waited on
     deploy_deploying: Deploying
@@ -1620,7 +1618,7 @@ todo:
     job_wait_supply: Waiting for model supply
     job_wait_unknown: "Waiting ({kind})"
     job_wait_wrote: "last written {time} ago"
-    control: Control
+    control: Manage
     merged_done: "Merged into {target} and completed with it"
     merged_done_since: "Merged into {target} on {since} and completed with it"
     merged_into: "Merged into #{id}"
@@ -1641,7 +1639,6 @@ todo:
     report_final: Completion report
     report_held: Reason for putting on hold
     report_progress: Progress report
-    request_text: Original request
     requested_by: Requested by
     resolved_at: "Resolved · {time}"
     review_accepted: Accepted
@@ -1659,7 +1656,6 @@ todo:
     review_report: Report
     review_ruling: "Owner's decision"
     review_stage: "Stage {stage} · round {round}"
-    progress: Progress
     result: Result
     sources: Sources
     strands: Open issues
@@ -1777,7 +1773,6 @@ todo:
     deploy_hold_limit: "The hold is released if they haven't ended by {time}."
     deploy_hold_no_jobs: No Jobs waited on
     deploy_hold_suffix: Waiting to deploy
-    done_nothing_to_do: "Completed item, nothing to do"
     item_loading: Loading item…
     item_missing: "No item #{id}"
     job_ended: Ended
@@ -1789,14 +1784,15 @@ todo:
     next_run_applies: Applies from the next run
     no_instructions: No instructions
     no_job_yet: No Job has run yet
-    no_notes: No added instructions
-    no_talk: No conversation
     notes_loading: Loading added instructions…
     order_loading: Loading instructions…
     paused_suffix: Paused
     talk_loading: Loading conversation…
     unreadable: "Couldn't read"
   title:
+    asked: First words
+    now: Now
+    past: History
     workspace: "Workspace"
     brief: Brief
     conversation: Conversation

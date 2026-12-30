@@ -52,6 +52,12 @@ describe.skipIf(!origin || !touchReady())("a reader's own logins and keys", () =
       const page = await context.newPage();
       const sent: unknown[] = [];
       let rows = [row({})];
+      // The page can look changed before the route has recorded the request.
+      const recorded = async (count: number) => {
+        for (let waited = 0; sent.length < count && waited < 10_000; waited += 100) await Bun.sleep(100);
+
+        return sent.at(-1);
+      };
 
       await page.route(/\/api\/supply\/credentials\?/, (route) => json(route, { rows, adds: { login: null, key: null } }));
       await page.route(/\/api\/secrets$/, (route) => json(route, { secrets: [{ name: SECRET, bytes: 12, changedAt: 1_700_000_000 }] }));
@@ -83,7 +89,7 @@ describe.skipIf(!origin || !touchReady())("a reader's own logins and keys", () =
 
       await page.getByRole("switch", { name: wording("supply.aria.row_switch", { name: SECRET }), exact: true }).click();
       await page.getByRole("switch", { name: wording("supply.aria.row_switch", { name: SECRET }), exact: true, checked: false }).waitFor({ timeout: 10_000 });
-      expect(sent.at(-1)).toEqual({ action: "set-account-enabled", account: "acct-4", enabled: false });
+      expect(await recorded(2)).toEqual({ action: "set-account-enabled", account: "acct-4", enabled: false });
 
       const settings = (name: string) => page.getByRole("button", { name: wording("supply.aria.row_settings", { name }), exact: true });
 
@@ -91,7 +97,7 @@ describe.skipIf(!origin || !touchReady())("a reader's own logins and keys", () =
       await page.locator("[data-supply-row-name]").fill("desk");
       await page.getByRole("dialog").getByRole("button", { name: wording("common.action.save"), exact: true }).click();
       await settings("desk").waitFor({ timeout: 10_000 });
-      expect(sent.at(-1)).toEqual({ action: "update-account", account: "acct-1", name: "desk" });
+      expect(await recorded(3)).toEqual({ action: "update-account", account: "acct-1", name: "desk" });
 
       await settings("desk").click();
       await page.locator("[data-supply-row-remove]").click();
@@ -100,7 +106,7 @@ describe.skipIf(!origin || !touchReady())("a reader's own logins and keys", () =
 
       await asking.getByRole("button", { name: wording("common.action.delete"), exact: true }).click();
       await page.locator('[data-supply-row="acct-1"]').waitFor({ state: "detached", timeout: 10_000 });
-      expect(sent.at(-1)).toEqual({ action: "remove-account", account: "acct-1" });
+      expect(await recorded(4)).toEqual({ action: "remove-account", account: "acct-1" });
     } finally {
       await context.close();
     }

@@ -741,6 +741,14 @@ room:
     room_join: "대화방에 참여하지 못했습니다."
     invite_code_issue: "초대 코드를 만들지 못했습니다."
     invite_code_copy: "초대 코드를 복사하지 못했습니다."
+    talk_server_old: "내 BMO 서버의 응답을 읽을 수 없습니다. 주소를 확인하고, 주소가 맞으면 서버를 업데이트해 주세요."
+    talk_server_off: "내 BMO 서버에서 다른 서버와의 연결이 꺼져 있습니다. 서버 관리자에게 켜 달라고 요청해 주세요."
+    talk_server_down: "내 BMO 서버가 지금 응답하지 않습니다. 잠시 뒤 다시 시도해 주세요."
+    talk_server_unreached: "내 BMO 서버를 확인하지 못했습니다. 내 BMO 서버의 '초대 코드로 참여'에 이 링크를 붙여 넣어도 됩니다."
+    talk_rooms_denied: "대화방을 사용할 권한이 없습니다."
+    talk_move_unread: "대화를 연 서버의 응답을 읽을 수 없습니다. 이전 버전일 수 있으니 손님으로 참여해 주세요."
+    talk_link_unread: "참여 링크가 아닙니다."
+    talk_links_register: "브라우저에 등록하지 못했습니다."
   action:
     talk_join: "참여"
     talk_invite: "실시간 대화 초대"
@@ -751,7 +759,7 @@ room:
     talk_leave: "나가기"
     talk_link_copy: "참여 링크 복사"
     talk_link_close: "링크 취소"
-    talk_server: "내 서버에서 참여"
+    talk_server: "내 BMO 서버에서 참여"
     talk_move: "이동"
     live_talk: "실시간 대화"
     live_stop: "실시간 대화 끄기"
@@ -817,6 +825,15 @@ room:
     new_chat_share: "공유 대화방 만들기"
     new_chat_join: "초대 코드로 참여"
     room_join: "참여"
+    talk_mine: "내 BMO 서버로 참여"
+    talk_forget: "저장한 주소 삭제"
+    talk_open_registered: "등록한 서버로 열기"
+    talk_anyway: "그래도 이동"
+    talk_guest: "손님으로 참여"
+    talk_open_link: "열기"
+    talk_check_again: "다시 확인"
+    talk_register: "다음부터 참여 링크를 내 BMO 서버로 열기"
+    talk_links_register: "등록"
   label:
     talk_count: "{n}명"
     talk_look: "화면 모양"
@@ -836,7 +853,7 @@ room:
     talk_standing: "실시간 대화 진행 중"
     talk_invite_said: "{name}님이 실시간 대화에 초대했습니다."
     talk_name: "이름"
-    talk_server_address: "내 서버 주소"
+    talk_server_address: "내 BMO 서버 주소"
     live_quiet: "침묵 {seconds}초"
     live_hearing: "글자 변환 {seconds}초"
     live_kept: "저장 {seconds}초"
@@ -1062,9 +1079,14 @@ room:
     voice_failed: 음성 인식 실패
     voice_unsure: 알아듣지 못한 말
     quote_send_hint: Ctrl+Enter
-    invite_code: "초대 코드"
+    room_join_code: "초대 코드 또는 참여 링크"
     shared_room: "공유 대화방"
     road_federation: "공유 대화방"
+    talk_link: "참여 링크"
+    talk_link_server: "대화를 연 서버"
+    talk_account: "참여하는 계정"
+    talk_keep_address: "이 브라우저에 주소 저장"
+    talk_links: "참여 링크 열기"
   message:
     talk_invited: "실시간 대화 초대를 보냈습니다."
     talk_link_copied: "참여 링크를 복사했습니다."
@@ -1119,6 +1141,11 @@ room:
     quote_delete_ask: 이 인용을 삭제할까요?
     quote_delete_note: 보낸 메시지에서 이 인용과 덧붙인 말을 삭제합니다.
     invite_code_until: "{time}까지 한 명만 사용할 수 있습니다."
+    talk_discloses: "참여하면 그 서버에 내 이름과 내 BMO 서버 주소가 전달됩니다."
+    talk_address_readable: "이 링크를 만든 서버의 페이지가 저장한 주소를 읽을 수 있습니다."
+    talk_not_opened: "열리지 않았습니다. 내 BMO 서버 주소를 입력해 주세요."
+    talk_links_help: "다른 BMO 서버의 참여 링크를 이 서버에서 엽니다."
+    talk_links_asked: "브라우저에 등록을 요청했습니다."
   title:
     background_stop: "진행 중인 작업을 중지할까요?"
     background_release: "감시를 해제할까요?"

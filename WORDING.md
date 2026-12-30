@@ -1426,7 +1426,7 @@
 - the muted line where a spoken part was too unsure to write down → 알아듣지 못한 말 (Words not made out / 聞き取れなかった言葉 / 未能听清的话语).
 - a talk held aloud with an agent, each side answering as the other stops → 실시간 대화: 실시간 대화, 실시간 대화 설정; its switch → 실시간 대화 사용; the model that answers it first → 답하는 모델, none of its own → 따로 두지 않음 (never 사용 안 함, which reads as the talk turned off), listed as 공급자 모델 and 로컬 모델. Never 음성 채팅, 통화, 라이브 토크.
 - how far a supervisor joins into a talk of several → 대화 참여 강도: 부를 때만 (the default), 틈날 때도, 자유롭게. Never 나서는 정도, 응답 방식.
-- a talk held aloud by several people and supervisors in one room → 실시간 대화, the same word as a talk with one; whoever sits in it → 참여자, taking part → 참여, its link → 참여 링크. Never 통화, 음성 채팅, 게스트.
+- a talk held aloud by several people and supervisors in one room → 실시간 대화, the same word as a talk with one; whoever sits in it → 참여자, taking part → 참여, its link → 참여 링크; the person's own deployment, from that link's page → 내 BMO 서버; sitting by the link without it → 손님으로 참여. Never 통화, 음성 채팅, 게스트, 대화 링크 or 내 콘솔.
 - the administrator's switch in 개발자 옵션 that has the supervisors of administrators and of the platform look back over
   an ended live talk and fix what felt awkward in it → 자체 대화 개선 모드
   (Self-improving conversations / 会話の自己改善モード / 对话自我改进模式).

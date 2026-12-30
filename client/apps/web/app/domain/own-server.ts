@@ -12,7 +12,7 @@ const ADDRESS_KEY = "bmo-own-server";
 const REGISTERED_KEY = "bmo-talk-links-registered";
 
 /** What asking a typed address found: `old` is a server that answers but not this question. */
-export type OwnServer = { state: "ready"; base: string } | { state: "off" | "down" | "old" | "unreached" | "invalid" };
+export type OwnServer = { state: "ready"; base: string } | { state: "unreached"; base: string } | { state: "off" | "down" | "old" | "invalid" };
 
 export type MoveCode = { state: "taken"; code: string } | { state: "refused"; sentence: string } | { state: "unreadable" };
 
@@ -50,7 +50,10 @@ export async function findOwnServer(typed: string): Promise<OwnServer> {
 
     return { state: "old" };
   } catch {
-    return { state: "unreached" };
+    // Where nothing answered to say which base stands, a bare domain is taken at the default one.
+    const [typedBase, defaultBase] = bases as [string, string?];
+
+    return { state: "unreached", base: new URL(typedBase).pathname === "/" ? (defaultBase ?? typedBase) : typedBase };
   }
 }
 

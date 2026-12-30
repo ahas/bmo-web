@@ -57,7 +57,7 @@
           <div v-if="way === 'desktop'" class="flex flex-col gap-4">
             <!-- The installed app opened on this invitation: it keeps the address and approves its own pairing. -->
             <div class="flex flex-col gap-2">
-              <UButton :to="appLink" external icon="i-material-symbols-open-in-new" class="self-start" :label="$t('join.action.open_app')" @click="watchAppOpening" />
+              <UButton :to="appLink" external icon="i-material-symbols-open-in-new" class="self-start" :label="$t('join.action.open_app')" @click="watchApp" />
               <p class="break-keep text-sm text-muted">{{ $t("join.message.open_app") }}</p>
               <p v-if="appNotOpened" role="status" class="break-keep text-sm text-toned">{{ $t("join.message.app_not_opened") }}</p>
             </div>
@@ -111,6 +111,7 @@ import { formatStamp } from "bmo-ui/app/domain/time";
 import { statedIn } from "#shared/attached";
 
 import { PASSWORD_LEAST } from "~/domain/account-security";
+import { watchAppOpening } from "~/domain/app-opening";
 import { GUIDE_PATH } from "~/domain/guide";
 import { copyText } from "~/domain/copy";
 
@@ -204,26 +205,15 @@ function chooseWay(available: boolean): void {
 const appLink = computed(() => `bmo://connect?server=${encodeURIComponent(serverAddress.value)}&invite=${encodeURIComponent(token.value)}`);
 // Whether the link was followed and nothing seemed to open it, so the download step is brought into view.
 const appNotOpened = ref(false);
-let appWatch: ReturnType<typeof setTimeout> | undefined;
+let endAppWatch: (() => void) | undefined;
 
-// An app that opens takes the browser's focus or hides the page; where neither happens within a few seconds, the app
-// is taken as not installed.
-function watchAppOpening(): void {
+function watchApp(): void {
   appNotOpened.value = false;
-  if (appWatch !== undefined) clearTimeout(appWatch);
-
-  let left = false;
-  const leave = () => (left = true);
-
-  window.addEventListener("blur", leave, { once: true });
-  document.addEventListener("visibilitychange", leave, { once: true });
-  appWatch = setTimeout(() => {
-    window.removeEventListener("blur", leave);
-    document.removeEventListener("visibilitychange", leave);
-    if (left || document.visibilityState !== "visible") return;
+  endAppWatch?.();
+  endAppWatch = watchAppOpening(() => {
     appNotOpened.value = true;
     void nextTick(() => document.querySelector("[data-join-step-download]")?.scrollIntoView({ block: "nearest" }));
-  }, 2500);
+  });
 }
 
 // The account is not taken without the person's name, so everyone made through an invitation has one, nor with a
@@ -317,6 +307,6 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   if (timer !== undefined) clearInterval(timer);
-  if (appWatch !== undefined) clearTimeout(appWatch);
+  endAppWatch?.();
 });
 </script>

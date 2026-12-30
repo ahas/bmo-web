@@ -734,6 +734,14 @@ room:
     room_join: "ルームに参加できませんでした。"
     invite_code_issue: "招待コードを作成できませんでした。"
     invite_code_copy: "招待コードをコピーできませんでした。"
+    talk_server_old: "自分のBMOサーバーの応答を読み取れません。アドレスを確認し、正しければサーバーを更新してください。"
+    talk_server_off: "自分のBMOサーバーで他のサーバーとの接続がオフになっています。サーバー管理者にオンにするよう依頼してください。"
+    talk_server_down: "自分のBMOサーバーが現在応答していません。しばらくしてから再試行してください。"
+    talk_server_unreached: "自分のBMOサーバーを確認できませんでした。自分のBMOサーバーの「招待コードで参加」にこのリンクを貼り付けることもできます。"
+    talk_rooms_denied: "ルームを使う権限がありません。"
+    talk_move_unread: "会話を開いたサーバーの応答を読み取れません。古いバージョンの可能性があるため、ゲストとして参加してください。"
+    talk_link_unread: "参加リンクではありません。"
+    talk_links_register: "ブラウザーに登録できませんでした。"
   action:
     talk_join: "参加"
     talk_invite: "リアルタイム会話に招待"
@@ -744,7 +752,7 @@ room:
     talk_leave: "退出"
     talk_link_copy: "参加リンクをコピー"
     talk_link_close: "リンクを取り消す"
-    talk_server: "自分のサーバーから参加"
+    talk_server: "自分のBMOサーバーから参加"
     talk_move: "移動"
     live_talk: "リアルタイム会話"
     live_stop: "リアルタイム会話をオフ"
@@ -810,6 +818,15 @@ room:
     new_chat_share: "共有ルームを作成"
     new_chat_join: "招待コードで参加"
     room_join: "参加"
+    talk_mine: "自分のBMOサーバーで参加"
+    talk_forget: "保存したアドレスを削除"
+    talk_open_registered: "登録したサーバーで開く"
+    talk_anyway: "それでも移動"
+    talk_guest: "ゲストとして参加"
+    talk_open_link: "開く"
+    talk_check_again: "再確認"
+    talk_register: "今後は参加リンクを自分のBMOサーバーで開く"
+    talk_links_register: "登録"
   label:
     talk_count: "{n}人"
     talk_look: "画面レイアウト"
@@ -829,7 +846,7 @@ room:
     talk_standing: "リアルタイム会話中"
     talk_invite_said: "{name}さんがリアルタイム会話に招待しました。"
     talk_name: "名前"
-    talk_server_address: "自分のサーバーのアドレス"
+    talk_server_address: "自分のBMOサーバーのアドレス"
     live_quiet: "無音 {seconds}秒"
     live_hearing: "文字起こし {seconds}秒"
     live_kept: "保存 {seconds}秒"
@@ -1055,9 +1072,14 @@ room:
     voice_failed: 聞き取れず
     voice_unsure: 聞き取れなかった言葉
     quote_send_hint: Ctrl+Enter
-    invite_code: "招待コード"
+    room_join_code: "招待コードまたは参加リンク"
     shared_room: "共有ルーム"
     road_federation: "共有ルーム"
+    talk_link: "参加リンク"
+    talk_link_server: "会話を開いたサーバー"
+    talk_account: "参加するアカウント"
+    talk_keep_address: "このブラウザーにアドレスを保存"
+    talk_links: "参加リンクを開く"
   message:
     talk_invited: "招待を送りました。"
     talk_link_copied: "参加リンクをコピーしました。"
@@ -1112,6 +1134,11 @@ room:
     quote_delete_ask: この引用を削除しますか?
     quote_delete_note: 送信したメッセージからこの引用とコメントを外すよう、メッセージを編集します。
     invite_code_until: "{time}まで、1人が使えます。"
+    talk_discloses: "参加すると、そのサーバーに自分の名前とBMOサーバーのアドレスが送られます。"
+    talk_address_readable: "このリンクを作ったサーバーのページは、保存したアドレスを読み取れます。"
+    talk_not_opened: "開きませんでした。自分のBMOサーバーのアドレスを入力してください。"
+    talk_links_help: "他のBMOサーバーの参加リンクをこのサーバーで開きます。"
+    talk_links_asked: "ブラウザーに登録を依頼しました。"
   title:
     background_stop: "この作業を停止しますか?"
     background_release: "監視を解除しますか?"

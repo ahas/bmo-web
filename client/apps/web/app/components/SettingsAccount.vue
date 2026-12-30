@@ -58,6 +58,8 @@
 
     <SettingsGuideRow v-if="account !== undefined" />
 
+    <SettingsTalkLinksRow />
+
     <SettingsGroup>
       <SettingsRow :label="$t('account.label.licenses')">
         <UButton :to="`${baseURL}licenses.txt`" target="_blank" rel="noopener noreferrer" external color="neutral" variant="outline" trailing-icon="i-material-symbols-open-in-new" :label="$t('common.action.open')" />

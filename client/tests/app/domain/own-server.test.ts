@@ -79,7 +79,8 @@ describe("finding one's own server", () => {
     answers = () => {
       throw new TypeError("no route");
     };
-    expect(await findOwnServer("console.example.test")).toEqual({ state: "unreached" });
+    expect(await findOwnServer("console.example.test")).toEqual({ state: "unreached", base: "https://console.example.test/bmo/" });
+    expect(await findOwnServer("console.example.test/a")).toEqual({ state: "unreached", base: "https://console.example.test/a/" });
   });
 
   test("asks nothing for words that are no address", async () => {

@@ -3,7 +3,7 @@
        (docs/web.md, 「Shared rooms」). A refusal is said under the field and nothing is made. -->
   <SettingsDialog :key="openings" v-model:open="open" :title="$t(joining ? 'room.title.room_join' : 'room.title.room_share')" :dirty="changes">
     <form id="shared-room-form" class="flex min-w-0 flex-col gap-3" @submit.prevent="void send()">
-      <UFormField required v-if="joining" :label="$t('room.label.invite_code')" name="code">
+      <UFormField required v-if="joining" :label="$t('room.label.room_join_code')" name="code">
         <UTextarea v-model="text" class="w-full" :rows="4" autofocus />
       </UFormField>
       <UFormField required v-else :label="$t('room.label.room_open_title')" name="title">
@@ -25,6 +25,7 @@ import { useOpenedWith } from "bmo-ui/app/domain/form-save";
 import { useOpenings } from "bmo-ui/app/domain/openings";
 
 import { ROOM_TITLE_LIMIT } from "#shared/config";
+import { talkLinkIn } from "#shared/talk-link";
 
 import type { RoomAdded } from "#shared/types";
 
@@ -50,6 +51,16 @@ const openings = useOpenings(() => open.value);
 const changes = useOpenedWith(() => [text.value], { open });
 
 async function send(): Promise<void> {
+  // A talk's participation link is taken too, to the page that joins it.
+  const talk = joining.value ? talkLinkIn(text.value) : null;
+
+  if (talk !== null) {
+    way.value = null;
+    await navigateTo({ path: "/talk/move", query: { link: talk.link } });
+
+    return;
+  }
+
   busy.value = true;
   failure.value = "";
 

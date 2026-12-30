@@ -734,6 +734,14 @@ room:
     room_join: "无法加入房间。"
     invite_code_issue: "无法生成邀请码。"
     invite_code_copy: "无法复制邀请码。"
+    talk_server_old: "无法读取你的 BMO 服务器的响应。请检查地址，若地址正确，请更新服务器。"
+    talk_server_off: "你的 BMO 服务器已关闭与其他服务器的连接。请让服务器管理员开启。"
+    talk_server_down: "你的 BMO 服务器目前没有响应。请稍后重试。"
+    talk_server_unreached: "无法确认你的 BMO 服务器。你也可以将此链接粘贴到你的 BMO 服务器的“使用邀请码加入”中。"
+    talk_rooms_denied: "你没有使用房间的权限。"
+    talk_move_unread: "无法读取开启对话的服务器的响应。它可能是旧版本，请以访客身份参与。"
+    talk_link_unread: "这不是参与链接。"
+    talk_links_register: "无法在浏览器中注册。"
   action:
     talk_join: "参与"
     talk_invite: "邀请实时对话"
@@ -744,7 +752,7 @@ room:
     talk_leave: "退出"
     talk_link_copy: "复制参与链接"
     talk_link_close: "取消链接"
-    talk_server: "从我的服务器参与"
+    talk_server: "从我的 BMO 服务器参与"
     talk_move: "前往"
     live_talk: "实时对话"
     live_stop: "关闭实时对话"
@@ -810,6 +818,15 @@ room:
     new_chat_share: "创建共享房间"
     new_chat_join: "使用邀请码加入"
     room_join: "加入"
+    talk_mine: "用我的 BMO 服务器参与"
+    talk_forget: "删除已保存的地址"
+    talk_open_registered: "在已注册的服务器中打开"
+    talk_anyway: "仍然前往"
+    talk_guest: "以访客身份参与"
+    talk_open_link: "打开"
+    talk_check_again: "重新检查"
+    talk_register: "以后用我的 BMO 服务器打开参与链接"
+    talk_links_register: "注册"
   label:
     talk_count: "{n}人"
     talk_look: "界面布局"
@@ -829,7 +846,7 @@ room:
     talk_standing: "实时对话进行中"
     talk_invite_said: "{name}邀请你参与实时对话。"
     talk_name: "名称"
-    talk_server_address: "我的服务器地址"
+    talk_server_address: "我的 BMO 服务器地址"
     live_quiet: "静音 {seconds}秒"
     live_hearing: "转写 {seconds}秒"
     live_kept: "保存 {seconds}秒"
@@ -1055,9 +1072,14 @@ room:
     voice_failed: 未能听取
     voice_unsure: 未能听清的话语
     quote_send_hint: Ctrl+Enter
-    invite_code: "邀请码"
+    room_join_code: "邀请码或参与链接"
     shared_room: "共享房间"
     road_federation: "共享房间"
+    talk_link: "参与链接"
+    talk_link_server: "开启对话的服务器"
+    talk_account: "参与账号"
+    talk_keep_address: "在此浏览器中保存地址"
+    talk_links: "打开参与链接"
   message:
     talk_invited: "邀请已发送。"
     talk_link_copied: "参与链接已复制。"
@@ -1112,6 +1134,11 @@ room:
     quote_delete_ask: 删除此引用？
     quote_delete_note: 将编辑已发送的消息，去掉此引用及其评论。
     invite_code_until: "可供一人在 {time} 前使用。"
+    talk_discloses: "参与后，你的姓名和 BMO 服务器地址会发送给该服务器。"
+    talk_address_readable: "生成此链接的服务器页面可以读取已保存的地址。"
+    talk_not_opened: "未能打开。请输入你的 BMO 服务器地址。"
+    talk_links_help: "在此服务器上打开其他 BMO 服务器的参与链接。"
+    talk_links_asked: "已请求浏览器注册。"
   title:
     background_stop: "要停止此工作吗?"
     background_release: "要解除此监视吗?"

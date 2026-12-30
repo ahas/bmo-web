@@ -3,6 +3,7 @@ import { chromium } from "playwright-core";
 
 import { ORGANIZATION_PAGES, ORGANIZATION_TABS, PERSON_NODE, organizationPagesFor } from "../../apps/web/app/domain/organization";
 import { ORGANIZATION_PATH, PLATFORM_NODE } from "../../apps/web/shared/paths";
+import { TALK_TOKEN } from "../support/browser-console/talk";
 import { harnessScreens } from "./harness-screens";
 import { measureSource } from "./measure-source";
 import { BROWSER_HOOK_MS, touchReady } from "./touch";
@@ -49,6 +50,7 @@ function signedInVisits(company: number): Visit[] {
   return [
     ...[...harnessScreens(), `/rooms/${ROOM}`, `/rooms/${RECORD_ROOM}`, "/agents/agent-a"].map((address) => ({ address, tails: address === "/monitor" })),
     { address: "/?settings=account", ready: '[role="dialog"]' },
+    { address: `/talk/move?link=${encodeURIComponent(`https://talk.example.test/bmo/talk/${TALK_TOKEN}`)}` },
     { address: "/?settings=sidebar", ready: '[role="dialog"]' },
     ...organizationVisits(company),
     { address: `${ORGANIZATION_PATH}?company=${PLATFORM_NODE}&tab=console-apps`, ready: "[data-organization-section] [data-app-switch]" },
@@ -57,7 +59,7 @@ function signedInVisits(company: number): Visit[] {
   ];
 }
 
-const SIGNED_OUT = ["/login", "/forgot-password", "/reset-password?token=unused-reset-token", "/verify-email?token=unused-verify-token", `/join/${"ab".repeat(24)}`];
+const SIGNED_OUT = ["/login", "/forgot-password", "/reset-password?token=unused-reset-token", "/verify-email?token=unused-verify-token", `/join/${"ab".repeat(24)}`, `/talk/${TALK_TOKEN}`];
 
 let browser: Browser | null = null;
 let cookie = "";

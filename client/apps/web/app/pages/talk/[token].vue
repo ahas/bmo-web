@@ -1,166 +1,128 @@
 <template>
-  <!-- A talk of several reached from outside its room (docs/web.md, 「The talk of several」): by a participation link,
-       opened with no sign-in, or at `/talk/move`, by the code another server's link gave. Like the join page, it stands
-       on no shell. -->
-  <div class="relative flex flex-col overflow-y-auto bg-default text-default" :style="{ top: 'var(--bmo-screen-top)', height: 'var(--bmo-screen)' }">
-    <RoomGroupStage
-      v-if="on"
-      v-model:open="standing"
-      :look="look"
-      :shrinkable="false"
-      :title="$t('room.action.live_talk')"
-      :state="state"
-      :avatars="avatars"
-      :faces="faces"
-      :lines="[]"
-      :invitable="false"
-      :link="null"
-      @look="choose"
-      @leave="leave"
-      @change="change"
-    />
-    <EmptyState v-if="on && look === 'strip'" class="m-auto p-4" :text="$t('room.status.talk_no_lines')" />
+  <!-- A talk of several by its participation link, opened with no sign-in (docs/web.md, 「The talk of several」). -->
+  <LinkedTalk v-slot="{ state, join }" :road="road">
+    <UAlert v-if="closed" color="warning" variant="subtle" :description="$t('room.message.talk_link_gone')" />
 
-    <UCard v-if="!on" class="m-auto w-[calc(100%-2rem)] max-w-md">
-      <template #header>
-        <h1 class="text-xl font-semibold text-highlighted">{{ $t("room.action.live_talk") }}</h1>
+    <template v-else>
+      <!-- One who keeps their server's address in this browser goes there by one press. -->
+      <template v-if="kept !== null">
+        <div class="flex flex-col gap-2" data-kept-server>
+          <p class="text-sm break-all text-muted">{{ kept }}</p>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" :label="$t('room.action.talk_forget')" @click="forget()" />
+            <UButton color="primary" variant="soft" :label="$t('room.action.talk_mine')" :loading="asking === 'kept'" :disabled="asking !== null" @click="void go('kept', kept)" />
+          </div>
+          <TalkServerOutcome v-if="outcome?.from === 'kept'" :found="outcome.found" @anyway="leave" />
+        </div>
+        <USeparator />
       </template>
 
-      <UAlert v-if="closed" color="warning" variant="subtle" :description="$t('room.message.talk_link_gone')" />
+      <UForm :state="form" class="flex flex-col gap-4" @submit="void join(linkedTalk(token, form.name.trim()))">
+        <UFormField :label="$t('room.label.talk_name')" name="name" required>
+          <UInput v-model="form.name" class="w-full" maxlength="40" autocomplete="name" :disabled="!ready" />
+        </UFormField>
+        <UButton type="submit" class="self-start" icon="i-material-symbols-graphic-eq" :label="$t('room.action.talk_join')" :loading="state.stage === 'joining'" :disabled="form.name.trim() === ''" />
+      </UForm>
 
-      <div v-else class="flex flex-col gap-4">
-        <p v-if="sat" role="status">{{ $t("room.message.talk_left") }}</p>
-        <UForm :state="form" class="flex flex-col gap-4" @submit="enter">
-          <UFormField v-if="!moving" :label="$t('room.label.talk_name')" name="name" required>
-            <UInput v-model="form.name" class="w-full" maxlength="40" autocomplete="name" :disabled="!ready" />
-          </UFormField>
-          <UButton
-            type="submit"
-            class="self-start"
-            icon="i-material-symbols-graphic-eq"
-            :label="$t('room.action.talk_join')"
-            :loading="state.stage === 'joining'"
-            :disabled="moving ? code === '' : form.name.trim() === ''"
-          />
-        </UForm>
-
-        <!-- One with a server of their own takes a code there and sits by their own account. -->
-        <UCollapsible v-if="!moving">
-          <UButton color="neutral" variant="ghost" trailing-icon="i-material-symbols-keyboard-arrow-down" :label="$t('room.action.talk_server')" />
-          <template #content>
-            <UForm :state="form" class="flex flex-col gap-2 pt-2" @submit="move">
+      <!-- One with a server of their own goes there and sits by their own account. -->
+      <UCollapsible>
+        <UButton color="neutral" variant="ghost" trailing-icon="i-material-symbols-keyboard-arrow-down" :label="$t('room.action.talk_server')" />
+        <template #content>
+          <div class="flex flex-col gap-4 pt-2">
+            <template v-if="registrable">
+              <UButton color="neutral" variant="soft" class="self-end" :label="$t('room.action.talk_open_registered')" @click="openRegistered()" />
+              <p v-if="notOpened" class="text-sm text-muted" role="status">{{ $t("room.message.talk_not_opened") }}</p>
+            </template>
+            <UForm :state="form" class="flex flex-col gap-3" @submit="void go('typed', form.server)">
               <UFormField :label="$t('room.label.talk_server_address')" name="server">
-                <UInput v-model="form.server" class="w-full" type="url" placeholder="https://" />
+                <UInput v-model="form.server" class="w-full" type="text" inputmode="url" autocapitalize="off" spellcheck="false" />
               </UFormField>
-              <UButton type="submit" color="neutral" variant="soft" class="self-start" :label="$t('room.action.talk_move')" :disabled="form.server.trim() === ''" />
+              <UCheckbox v-model="form.keep" :label="$t('room.label.talk_keep_address')" :description="$t('room.message.talk_address_readable')" />
+              <TalkServerOutcome v-if="outcome?.from === 'typed'" :found="outcome.found" @anyway="leave" />
+              <UButton type="submit" color="neutral" variant="soft" class="self-end" :label="$t('room.action.talk_move')" :loading="asking === 'typed'" :disabled="asking !== null || form.server.trim() === ''" />
             </UForm>
-          </template>
-        </UCollapsible>
-      </div>
-    </UCard>
-  </div>
+          </div>
+        </template>
+      </UCollapsible>
+    </template>
+  </LinkedTalk>
 </template>
 
 <script setup lang="ts">
-import { failureText } from "bmo-ui/app/domain/errors";
-import { useIsland } from "bmo-ui/app/domain/island";
-
-import { useTalkAsk } from "~/domain/talk-ask";
-import { useTalkScreen } from "~/domain/talk-desk";
-import { useTalkLook } from "~/domain/group-talk-view";
+import { watchAppOpening } from "~/domain/app-opening";
+import { guestRoad, linkedTalk } from "~/domain/group-talk-room";
+import { canRegisterTalkLinks, findOwnServer, forgetOwnServer, keepOwnServer, keptOwnServer } from "~/domain/own-server";
 import { appUrl } from "~/domain/urls";
+import { TALK_SCHEME } from "#shared/talk-link";
 
-import type { GroupTalkState, SeatChange } from "~/domain/group-talk-room";
-import type { AvatarIndex } from "~/domain/avatars";
+import type { OwnServer } from "~/domain/own-server";
 
 definePageMeta({ layout: false });
 
-const { t } = useI18n();
 const route = useRoute();
 const { user } = useUserSession();
-const island = useIsland(t);
 
 const token = String(route.params.token);
-const moving = token === "move";
-const code = typeof route.query.code === "string" ? route.query.code : "";
+const road = guestRoad(token);
 
-// The console holds the talk, which goes on as this page is left.
-const { desk, here, standing: atDesk } = useTalkScreen((talk) => talk.kind === "group" && (moving ? talk.seating.how === "move" && talk.seating.code === code : talk.seating.how === "link" && talk.seating.token === token));
-const state = computed<GroupTalkState>(() => {
-  const talk = here.value?.kind === "group" ? here.value : null;
+const { error } = useFetch(`/api/talk-links/${token}`, { key: `talk-link:${token}`, server: false });
+const closed = computed(() => error.value !== undefined && error.value !== null);
 
-  return talk?.engine ?? { stage: talk === null ? "off" : "joining", uneven: false, seat: null, talk: null, speaking: new Set() };
-});
-const { look, choose } = useTalkLook(() => user.value?.id ?? null);
-
-const on = computed(() => state.value.stage !== "off" && state.value.stage !== "joining");
-// The talk is the page: there is nowhere to shrink it to.
-const standing = computed({ get: () => on.value, set: () => {} });
-// Seats wear their letters: a link gives no one's photo.
-const avatars: AvatarIndex = new Map();
-const faces = new Map<number, number>();
-
-const sat = ref(false);
-watch(on, (stands) => (sat.value ||= stands));
-
-const { error } = useFetch(`/api/talk-links/${token}`, { key: `talk-link:${token}`, server: false, immediate: !moving });
-const closed = computed(() => !moving && error.value !== undefined && error.value !== null);
-
-const form = reactive({ name: "", server: "" });
+const form = reactive({ name: "", server: "", keep: false });
+const kept = ref<string | null>(null);
+const registrable = ref(false);
+const notOpened = ref(false);
+// Which of the two ways is asking a server, and what the last asking found where it did not lead there.
+const asking = ref<"kept" | "typed" | null>(null);
+const outcome = ref<{ from: "kept" | "typed"; found: Exclude<OwnServer, { state: "ready" }> } | null>(null);
+let endWatch: (() => void) | undefined;
 
 // Words typed before the page is live would be wiped as it comes alive.
 const ready = ref(false);
 onMounted(() => {
   form.name = user.value?.name ?? "";
+  kept.value = keptOwnServer();
+  registrable.value = canRegisterTalkLinks();
   ready.value = true;
 });
-useHead({ title: () => t("room.action.live_talk") });
+onBeforeUnmount(() => endWatch?.());
 
-const ask = useTalkAsk(t);
+// This link as another server is handed it.
+const here = () => `${window.location.origin}${appUrl(`/talk/${token}`)}`;
 
-function enter(): void {
-  if (here.value === null) ask(atDesk.value, sit);
+function leave(base: string): void {
+  window.location.assign(`${base}talk/move?link=${encodeURIComponent(here())}`);
 }
 
-function sit(): void {
-  desk.start({
-    kind: "group",
-    chatId: null,
-    returnTo: route.fullPath,
-    name: t("room.action.live_talk"),
-    // A member's room shows the talk's lines from here on; `sentAt` counts seconds.
-    since: Math.floor(Date.now() / 1000),
-    seating: moving ? { how: "move", code } : { how: "link", token, name: form.name.trim() }
-  });
-}
+// Nobody is sent to a server that has not said it can join.
+async function go(from: "kept" | "typed", address: string): Promise<void> {
+  asking.value = from;
+  outcome.value = null;
 
-function leave(): void {
-  if (here.value !== null) desk.end();
-}
+  const found = await findOwnServer(address);
 
-function change(seat: number, next: SeatChange): void {
-  desk.acts("group")?.change(seat, next);
-}
+  asking.value = null;
 
-async function move(): Promise<void> {
-  const base = URL.parse(`${form.server.trim().replace(/\/+$/, "")}/`);
-
-  if (base === null || !["http:", "https:"].includes(base.protocol)) {
-    void island.fail(new Error("address"), t("room.error.talk_server_address"));
+  if (found.state !== "ready") {
+    outcome.value = { from, found };
 
     return;
   }
 
-  try {
-    const taken = await $fetch<{ code: string }>(appUrl(`/api/talk-links/${token}/moves`), { method: "POST" });
-    const there = new URL("talk/move", base);
+  if (from === "typed" && form.keep) keepOwnServer(found.base);
+  leave(found.base);
+}
 
-    there.searchParams.set("code", taken.code);
-    // Ended first: this talk goes on the other server, so leaving is not asked about.
-    leave();
-    window.location.assign(there);
-  } catch (failed) {
-    void island.fail(failed, failureText(failed, t("room.error.live_unavailable")));
-  }
+function forget(): void {
+  forgetOwnServer();
+  kept.value = null;
+  outcome.value = null;
+}
+
+function openRegistered(): void {
+  notOpened.value = false;
+  endWatch?.();
+  endWatch = watchAppOpening(() => (notOpened.value = true));
+  window.location.assign(`${TALK_SCHEME}:${here()}`);
 }
 </script>

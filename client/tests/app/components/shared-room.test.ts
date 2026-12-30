@@ -17,6 +17,7 @@ interface Sent {
 }
 
 const sent: Sent[] = [];
+const gone: unknown[] = [];
 let refusal: string | null = null;
 
 const ISSUED = { code: "code-a", expiresAt: 1_800_000_000 };
@@ -28,6 +29,7 @@ Object.assign(globalThis, {
   useI18n: () => ({ t: (key: string) => key }),
   useState: <T>(_: string, made: () => T) => ref(made()),
   useAppConfig: () => ({ bmoUi: {} }),
+  navigateTo: async (to: unknown) => void gone.push(to),
   $fetch: async (path: string, options?: { body?: unknown }) => {
     sent.push({ path, body: options?.body });
     if (refusal !== null) throw { data: { message: refusal } };
@@ -118,6 +120,16 @@ describe("a shared room's dialogs", () => {
 
     expect(sent).toEqual([{ path: "/api/rooms/join", body: { code: "code-a" } }]);
     expect(added).toEqual([{ chatId: -5 }]);
+  });
+
+  test("take a talk link to the page that joins it, asking for no room", async () => {
+    const link = `https://talk.example.test/bmo/talk/${"5a".repeat(32)}`;
+    const { added, open } = await asked("join", `Join us: ${link}`);
+
+    expect(gone).toEqual([{ path: "/talk/move", query: { link } }]);
+    expect(sent).toEqual([]);
+    expect(added).toEqual([]);
+    expect(open()).toBe(false);
   });
 
   test("say a refusal and stay open with nothing added", async () => {

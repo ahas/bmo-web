@@ -1224,6 +1224,15 @@ describe("the calls a board makes of the job service", () => {
   });
 });
 
+describe("a merged item carried by one off the whole board", () => {
+  test("stands among the merged ones, searched or not", async () => {
+    stand([item(1, { scope: "project:3" }), item(2, { state: "merged", mergedInto: 1 })]);
+
+    expect(ids((await readTodoBoard()).merged)).toEqual([2]);
+    expect(ids((await readTodoBoard({ query: "Item 2" })).merged)).toEqual([2]);
+  });
+});
+
 describe("an item that ended between the reads of a board", () => {
   test("stands in one list, as its later reading says", async () => {
     stand([item(1), item(2, { state: "done" }), item(3, { state: "merged", mergedInto: 1 })]);

@@ -1222,9 +1222,9 @@ async function narrowedItems(
   underWay: Promise<ReadonlyMap<number, JobUnderWay>>
 ): Promise<BoardItems> {
   const [items, jobs, awaiting] = await Promise.all([itemsAsked(ask), underWay, awaitingItems(conditions)]);
-  // Where every item is in hand, the merges' carriers and the lines raised from notes are found among them; a
-  // queue's own may be carried or raised in another.
-  const all = ask.queue === null ? byNumber(items) : await mergesAmong(items);
+  // A merged item may be carried by one that is not of this board. The whole board reads the lines raised among its
+  // own items; a queue's own may be raised in another.
+  const all = await mergesAmong(items);
   const raised = ask.queue === null ? raisedLinesAmong(items) : await readRaisedLines();
   // No item's line carries its unfinished note, so the condition on one reads the reports of every finished item,
   // kept as the page's are (docs/boundary.md, 「Gaps the console meets」).

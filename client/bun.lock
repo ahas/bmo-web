@@ -23,7 +23,7 @@
       "name": "bmo-web",
       "version": "0.0.0",
       "dependencies": {
-        "@agency/client": "file:../../vendor/agency-client-0.0.0-bda9e9ff.tgz",
+        "@agency/client": "file:../../vendor/agency-client-0.0.0-ba49d2ed.tgz",
         "@bmo/receiver-client": "file:../../vendor/bmo-receiver-client-0.0.0-bfa07d3d.tgz",
         "@internationalized/date": "3.12.4",
         "@nuxt/ui": "4.13.3",
@@ -94,7 +94,7 @@
   "packages": {
     "@adonisjs/hash": ["@adonisjs/hash@9.1.1", "", { "dependencies": { "@phc/format": "^1.0.0", "@poppinss/utils": "^6.9.3" }, "peerDependencies": { "argon2": "^0.31.2 || ^0.41.0 || ^0.43.0", "bcrypt": "^5.1.1 || ^6.0.0" }, "optionalPeers": ["argon2", "bcrypt"] }, "sha512-ZkRguwjAp4skKvKDdRAfdJ2oqQ0N7p9l3sioyXO1E8o0WcsyDgEpsTQtuVNoIdMiw4sn4gJlmL3nyF4BcK1ZDQ=="],
 
-    "@agency/client": ["@agency/client@../../vendor/agency-client-0.0.0-bda9e9ff.tgz", { "dependencies": { "openapi-fetch": "0.17.0" } }, "sha512-udHoufkI8B37NF5rV8iF0Y7OL8PNmLnxvbId6aJW68opZhpqrNOXnHiwHgMx7wwbNhh9HoEemMrZFm0Kw0OvgA=="],
+    "@agency/client": ["@agency/client@../../vendor/agency-client-0.0.0-ba49d2ed.tgz", { "dependencies": { "openapi-fetch": "0.17.0" } }, "sha512-ASoYwICdRif4Ga1cegxF2z1BIctyk2R/oESon8o63a15i3/Q7DyYZfHTYcaSjbwZlS7dMzf0Uqd6GrLX5dpvMg=="],
 
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
 

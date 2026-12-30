@@ -251,7 +251,7 @@ export function useSideOpener(reveal: () => void): void {
   const drawerOpen = useState<boolean>("todo-open", () => false);
   let release: (() => void) | null = null;
 
-  // Nothing but a press opens the drawer.
+  // The drawer opens by a press, or by an address naming a TODO item.
   watch(drawerOpen, (now) => {
     if (now) askForDocument();
   });

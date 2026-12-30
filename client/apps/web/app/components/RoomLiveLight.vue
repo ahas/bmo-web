@@ -14,7 +14,7 @@ import type { TalkTaps } from "~/domain/live-talk-device";
 
 const props = defineProps<{ taps: TalkTaps | null }>();
 
-const MAX_RATIO = 2;
+const MAX_RATIO = 1.5;
 const canvas = useTemplateRef<HTMLCanvasElement>("canvas");
 const colorMode = useColorMode();
 const still = useNarrow("(prefers-reduced-motion: reduce)");

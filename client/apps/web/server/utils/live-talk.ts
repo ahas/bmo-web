@@ -12,6 +12,7 @@ import { unitAt, unitHeaders } from "./units";
 
 import type { LiveTalkLine } from "#shared/live-talk";
 import type { SignedIn } from "./accounts";
+import type { Ears } from "./live-socket";
 import type { ReceiverRoom } from "./receiver";
 
 // A live talk as the console's server carries it (docs/web.md, 「Live talk」): who answers it in a room, and a message's
@@ -90,6 +91,22 @@ export async function liveAgent(chatId: number, signed: SignedIn, ownSupervisor:
     account: signed.id,
     hearing: numbered(row.liveHearing),
     waits: silenceMs === null || patienceMs === null ? null : { silenceMs, patienceMs }
+  };
+}
+
+/** What a seat of a talk of several is heard by: the service and waits of `name`, the first supervisor its person
+ * brought, for the account; the engine's own service and the waits given where none is named or it declares none. */
+export async function seatEars(name: string | null, account: number, waits: LiveWaits): Promise<Ears> {
+  const page = name === null ? null : await agencyRoute<{ items: LiveRow[] }>("GET", "/supervisors?bound=all");
+  const row = page?.items.find((one) => one.name === name);
+  const silenceMs = numbered(row?.liveSilenceMs);
+  const patienceMs = numbered(row?.livePatienceMs);
+
+  return {
+    name: name ?? "",
+    account,
+    hearing: numbered(row?.liveHearing),
+    waits: silenceMs === null || patienceMs === null ? waits : { silenceMs, patienceMs }
   };
 }
 

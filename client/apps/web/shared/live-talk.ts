@@ -159,6 +159,15 @@ export type LiveSocketEvent =
   // No part still to be told holds any sound before the sample `to`.
   | { type: "quiet"; to: number }
   | { type: "beat"; n: number }
+  // A talk of several: this socket's seat, and the talk as its reader sees it, told again as it changes.
+  | { type: "seat"; seat: number; groupTalk: GroupTalk }
+  | { type: "group-talk"; groupTalk: GroupTalk }
+  // Who sits in it, who is muted and which people are heard.
+  | { type: "standing"; seats: { seat: number; muted: boolean }[]; speaking: number[] }
+  // A supervisor's line starting or stopping to sound on its seat.
+  | { type: "line-sound"; seat: number; messageId: ExactMessageId | null; on: boolean }
+  // The talk is over for this seat.
+  | { type: "ended" }
   // `to` as a part's, where a part was not kept.
   | { type: "failed"; code: string; reason?: string; to?: number };
 
@@ -172,4 +181,24 @@ export type LiveVoicePhase = (typeof LIVE_VOICE_PHASES)[number];
 export interface LivePlace {
   second: number;
   at: number;
+}
+
+/** A seat of a talk of several: a person's, a guest's or a supervisor's. `supervisor` stands in a guest's view alone,
+ * where `agentName` does not; `out`, `agentName` and `server` in a member's alone. */
+export interface GroupSeat {
+  seat: number;
+  name: string;
+  muted: boolean;
+  mine: boolean;
+  agentName?: string | null;
+  supervisor?: boolean;
+  out?: boolean;
+  server?: string;
+}
+
+export interface GroupTalk {
+  talkId: number;
+  seats: GroupSeat[];
+  // The supervisors of the room that did not sit, with why.
+  absent?: { agent: string; reason: "live-off" | "voiceless" }[];
 }

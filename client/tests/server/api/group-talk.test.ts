@@ -1,0 +1,328 @@
+import { afterAll, describe, expect, spyOn, test } from "bun:test";
+
+import "../../support/nitro";
+import { globalsRestoredAfter } from "../../support/globals";
+import { dirname } from "node:path";
+
+import { createApp, createRouter, defineEventHandler, sealSession } from "h3";
+
+import { signIn } from "../../../apps/web/server/utils/account-service";
+import { forgetSectionAccess } from "../../../apps/web/server/utils/section-access";
+import { SPEECH_SLOT } from "../../../apps/web/server/utils/slots";
+import { standInAccountService } from "../../support/account-service";
+import { standInHandler } from "../../support/route-handler";
+import { answer, attachTo, standIn } from "../../support/units";
+import { scratchWebDatabase } from "../../support/web-database";
+
+import type { Server, WebSocketHandler } from "bun";
+
+// A talk of several as the console carries it (docs/web.md, 「The talk of several」): who sits, what of a seat reaches
+// the receiver, what another server's connection is handed, and what a talk link opens.
+
+const ROOM = -61;
+const TALK = 5;
+const TOKEN = "ab".repeat(32);
+const CLOSED = "cd".repeat(32);
+const SESSION = { name: "nuxt-session", password: "group-talk-test-password-0123456789" };
+const KEY = "consoles-own-token";
+
+const globals: Record<string, unknown> = globalThis;
+
+globalsRestoredAfter(["defineNitroPlugin", "useRuntimeConfig", "getRouterParam", "signedInUser", "carriesSession", "getCookie", "setCookie", "getRequestURL"]);
+globals.defineNitroPlugin = (plugin: unknown) => plugin;
+// The console's base path: the root the sockets are stood under, and a named one a link's cookie is written under.
+let baseURL = "/";
+globals.useRuntimeConfig = () => ({ app: { baseURL }, session: SESSION, public: {} });
+
+await scratchWebDatabase();
+
+const accounts = standInAccountService({ users: [{ id: 1, name: "tester", password: "a password", administrator: true }, { id: 7, name: "member", password: "a password" }] });
+
+process.env.WEB_SERVER_ADDRESS = accounts.address;
+process.env.WEB_SERVER_TOKEN = accounts.token;
+
+interface Call {
+  method: string;
+  path: string;
+  authorization: string | null;
+  secret: string | null;
+  body: unknown;
+}
+
+const calls: Call[] = [];
+const parts: FormData[] = [];
+// What each seat's sound socket was sent.
+const shared: Buffer[] = [];
+const seatSockets = new Set<{ send(data: string): void }>();
+const sockets: { path: string; authorization: string | null }[] = [];
+let muted = false;
+
+const groupTalk = () => ({
+  talkId: TALK,
+  seats: [
+    { seat: 1, name: "tester", agentName: null, muted, out: false, mine: true },
+    { seat: 2, name: "Agent A", agentName: "agent-a", muted: false, out: false, mine: true }
+  ],
+  absent: []
+});
+const seated = () => ({ talk: "group-1", seat: 1, names: ["Agent A"], kept: 0, betweenLinesMs: 800, silenceMs: 300, patienceMs: 1200, groupTalk: groupTalk() });
+
+const receiver = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  async fetch(request, server) {
+    const path = new URL(request.url).pathname;
+
+    if (request.headers.get("upgrade") !== null) {
+      sockets.push({ path, authorization: request.headers.get("authorization") });
+      // A ticket the receiver did not give opens nothing.
+      if (path.endsWith("/stream/spent")) return answer({ code: "no-ticket" }, 404);
+
+      return server.upgrade(request, { data: undefined }) ? undefined : new Response("no upgrade", { status: 400 });
+    }
+
+    if (path === `/rooms/${ROOM}`) return answer({ id: ROOM, title: null, privateOf: null, sealed: false, senders: [] });
+    if (path.startsWith("/accounts/")) return answer({ rooms: path.startsWith("/accounts/1/") ? [ROOM] : [] });
+    if (path === `/talk-links/${TOKEN}`) return answer({ account: 1, roomId: ROOM, talkId: TALK });
+    if (path === `/talk-links/${CLOSED}`) return answer({ code: "no-link", error: "The link lets nobody in" }, 404);
+
+    const form = request.headers.get("content-type")?.startsWith("multipart/") === true;
+    const body = form || request.method === "GET" ? null : await request.json().catch(() => null);
+
+    calls.push({ method: request.method, path, authorization: request.headers.get("authorization"), secret: request.headers.get("talk-seat"), body });
+
+    if (path === `/rooms/${ROOM}/live-parts` || path === `/talk-links/${TOKEN}/seats/3/parts`) {
+      parts.push(await request.formData());
+
+      return answer({ messageId: 40 });
+    }
+
+    if (path === `/talk-links/${TOKEN}/seats`) return answer({ ...seated(), seat: 3, account: 1, secret: "the-seat-secret" });
+    // Another account's supervisor.
+    if (path === `/rooms/${ROOM}/group-talks/${TALK}/seats/9`) return answer({ code: "not-own-seat", error: "A seat is changed by its own account" }, 403);
+    if (path.startsWith(`/rooms/${ROOM}/group-talks/${TALK}/seats`)) return answer(request.method === "POST" ? seated() : { groupTalk: groupTalk() });
+
+    return answer({});
+  },
+  websocket: {
+    open(socket) {
+      seatSockets.add(socket);
+    },
+    close(socket) {
+      seatSockets.delete(socket);
+    },
+    message(_socket, message) {
+      if (typeof message !== "string") shared.push(Buffer.from(message));
+    }
+  }
+});
+
+process.env.RECEIVER_ADDRESS = `http://127.0.0.1:${receiver.port}`;
+process.env.RECEIVER_TOKEN = KEY;
+
+standIn("AGENCY", () => answer({ items: [{ name: "agent-a", liveSilenceMs: 400, livePatienceMs: 900 }], more: false }));
+
+const hearing = { frames: [] as (string | number[])[], socket: null as null | { send(data: string): void }, urls: [] as string[] };
+
+const voice = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch(request, server) {
+    hearing.urls.push(request.url);
+
+    return server.upgrade(request, { data: undefined }) ? undefined : new Response("no upgrade", { status: 400 });
+  },
+  websocket: {
+    open(socket) {
+      hearing.socket = socket;
+    },
+    message(_socket, message) {
+      hearing.frames.push(typeof message === "string" ? message : [...message]);
+    }
+  }
+});
+
+attachTo(SPEECH_SLOT, "voice", `http://127.0.0.1:${voice.port}`);
+
+interface Adapter {
+  handleUpgrade: (request: Request, server: Server<unknown>) => Promise<Response | undefined>;
+  websocket: WebSocketHandler<unknown>;
+}
+
+const adapterOf = (await import(Bun.resolveSync("crossws/adapters/bun", dirname(Bun.resolveSync("h3", import.meta.dir))))).default as (options: unknown) => Adapter;
+const { standSocketLookup } = await import("../../../apps/web/server/plugins/sockets");
+const member = (await import("../../../apps/web/server/api/rooms/[chatId]/group-talk")).default;
+const guest = (await import("../../../apps/web/server/api/talk-links/[token]/sound")).default;
+const server = (await import("../../../apps/web/server/api/federation/v1/talks/[talk]/stream/[ticket]")).default;
+
+const app = createApp();
+const router = createRouter();
+
+app.use("/", defineEventHandler(() => undefined));
+router.use("/api/rooms/:chatId/group-talk", member as never);
+router.use("/api/talk-links/:token/sound", guest as never);
+router.use("/api/federation/v1/talks/:talk/stream/:ticket", server as never);
+app.use("/", router.handler);
+standSocketLookup({ h3App: app, router });
+
+const adapter = adapterOf(app.websocket);
+const console_ = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  websocket: adapter.websocket as WebSocketHandler<undefined>,
+  async fetch(request, server) {
+    return (await adapter.handleUpgrade(request, server)) ?? new Response(null);
+  }
+});
+
+afterAll(() => {
+  forgetSectionAccess("7");
+  void console_.stop(true);
+  void voice.stop(true);
+  void receiver.stop(true);
+  accounts.stop();
+
+  for (const name of ["WEB_SERVER", "RECEIVER"]) {
+    delete process.env[`${name}_ADDRESS`];
+    delete process.env[`${name}_TOKEN`];
+  }
+});
+
+async function cookieOf(id: number, name: string): Promise<string> {
+  const data = { administrator: false, user: { id, name }, remember: false, loggedInAt: Date.now(), sid: await signIn(name, "a password", "127.0.0.1") };
+  const sealed = await sealSession({ context: { sessions: { [SESSION.name]: { id: crypto.randomUUID(), createdAt: Date.now(), data } } } } as never, SESSION);
+
+  return `${SESSION.name}=${encodeURIComponent(sealed)}`;
+}
+
+function opened(path: string, cookie: string | null) {
+  const SocketWith = WebSocket as new (url: string, options: string | string[] | Bun.WebSocketOptions) => WebSocket;
+  const socket = new SocketWith(`ws://127.0.0.1:${console_.port}${path}`, { headers: cookie === null ? {} : { cookie } });
+  const heard: Record<string, unknown>[] = [];
+  const closed = new Promise<number>((resolve) => socket.addEventListener("close", (close) => resolve(close.code)));
+
+  socket.addEventListener("message", (message) => heard.push(JSON.parse(String(message.data)) as Record<string, unknown>));
+
+  return { socket, heard, closed };
+}
+
+async function until(holds: () => boolean): Promise<void> {
+  for (let tries = 0; tries < 300 && !holds(); tries++) await Bun.sleep(10);
+
+  expect(holds()).toBe(true);
+}
+
+const samples = (...values: number[]): Uint8Array<ArrayBuffer> => new Uint8Array(new Int16Array(values).buffer);
+const told = (from: number, to: number) => JSON.stringify({ type: "part", id: 1, text: "hello", from, to, more: false, quietMs: 700, timings: {} });
+const tester = await cookieOf(1, "tester");
+const memberPath = `/api/rooms/${ROOM}/group-talk?since=1000&talk=${TALK}`;
+
+describe("a seat of a talk of several", () => {
+  test("is taken by nobody signed out, and by no one outside the room", async () => {
+    using _warn = spyOn(console, "warn").mockImplementation(() => {});
+    const before = calls.length;
+
+    expect(await opened(memberPath, null).closed).toBe(1008);
+    expect(await opened(memberPath, await cookieOf(7, "member")).closed).toBe(1008);
+    expect(calls.length).toBe(before);
+  });
+
+  test("has its speech posted once and its sound carried to the others until it is muted", async () => {
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+
+    const { socket, heard } = opened(memberPath, tester);
+
+    await until(() => heard.some((event) => event.type === "ready") && sockets.some((one) => one.path.endsWith("/seats/1/sound")));
+    await Bun.sleep(50);
+    socket.send(samples(1, 2, 3, 4));
+    await until(() => shared.length === 1 && hearing.frames.length > 0);
+
+    // The waits of the first supervisor the person brought, and a frame under the receiver's head.
+    expect(hearing.urls.at(-1)).toContain("silenceMs=400&patienceMs=900");
+    expect(shared[0]!.readUInt32LE(8)).toBe(16_000);
+    expect([...shared[0]!.subarray(12)]).toEqual([...samples(1, 2, 3, 4)]);
+
+    hearing.socket!.send(told(0, 4));
+    await until(() => heard.some((event) => event.type === "part"));
+    expect(parts.length).toBe(1);
+    expect(parts[0]!.get("talk")).toBe("group-1");
+
+    muted = true;
+    socket.send(JSON.stringify({ type: "over" }));
+    // The seat's own mute reaches the socket with its next renewal or standing note; here the note.
+    for (const open of seatSockets) open.send(JSON.stringify({ seats: [{ seat: 1, muted: true }], speaking: [] }));
+    await until(() => heard.some((event) => event.type === "standing"));
+
+    const before = shared.length;
+
+    socket.send(samples(9, 9));
+    await until(() => hearing.frames.some((frame) => Array.isArray(frame) && frame.length === 4 && frame.every((byte) => byte === 0)));
+    expect(shared.length).toBe(before);
+    socket.close(1000);
+    await until(() => calls.some((call) => call.method === "DELETE" && call.path.endsWith("/seats/1")));
+    muted = false;
+  });
+
+  test("of another account's supervisor is refused as the receiver refuses it", async () => {
+    globals.getRouterParam = (event: { params: Record<string, string> }, name: string) => event.params[name];
+    globals.signedInUser = async () => ({ id: 1, name: "tester", administrator: true });
+    const change = standInHandler((await import("../../../apps/web/server/api/rooms/[chatId]/group-talks/[talkId]/seats/[seatId].put")).default);
+
+    await expect(change({ params: { chatId: String(ROOM), talkId: String(TALK), seatId: "9" }, body: { removed: true }, context: {} })).rejects.toMatchObject({ statusCode: 403 });
+  });
+});
+
+describe("another server's connection into a talk", () => {
+  test("is closed where the receiver knows no such ticket, and carries no credential of this server's", async () => {
+    const from = sockets.length;
+
+    expect(await opened(`/api/federation/v1/talks/${TALK}/stream/spent`, null).closed).not.toBe(1000);
+    expect(sockets.slice(from)).toEqual([{ path: `/federation/v1/talks/${TALK}/stream/spent`, authorization: null }]);
+  });
+});
+
+describe("a talk link", () => {
+  const cookies: { name: string; value: string; options: Record<string, unknown> }[] = [];
+
+  globals.carriesSession = () => false;
+  globals.getCookie = () => undefined;
+  globals.setCookie = (_event: unknown, name: string, value: string, options: Record<string, unknown>) => void cookies.push({ name, value, options });
+  globals.getRequestURL = () => new URL("https://console.invalid/");
+
+  const sit = async (token: string) => {
+    globals.getRouterParam = (event: { params: Record<string, string> }, name: string) => event.params[name];
+    const route = standInHandler((await import("../../../apps/web/server/api/talk-links/[token]/seats.post")).default);
+
+    return await route({ params: { token }, body: { name: "Gil" }, context: {} });
+  };
+
+  test("lets nobody in where its value is wrong or it was closed", async () => {
+    await expect(sit("ab")).rejects.toMatchObject({ statusCode: 404 });
+    await expect(sit(CLOSED)).rejects.toMatchObject({ statusCode: 404 });
+    expect(cookies).toEqual([]);
+  });
+
+  test("keeps the guest's secret in a cookie sent to the link's routes alone, which opens the guest's seat", async () => {
+
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+
+    baseURL = "/bmo/";
+    expect(JSON.stringify(await sit(TOKEN))).not.toContain("the-seat-secret");
+    expect(cookies.at(-1)!.options).toMatchObject({ path: `/bmo/api/talk-links/${TOKEN}`, httpOnly: true, sameSite: "lax", secure: true });
+
+    const held = `talk-seat=${encodeURIComponent(cookies.at(-1)!.value)}`;
+    const { socket, heard } = opened(`/api/talk-links/${TOKEN}/sound?since=1000`, held);
+
+    await until(() => heard.some((event) => event.type === "ready"));
+    socket.send(samples(5, 6));
+    hearing.socket!.send(told(0, 2));
+    await until(() => heard.some((event) => event.type === "part"));
+    expect(calls.find((call) => call.path.endsWith("/seats/3/parts"))?.secret).toBe("the-seat-secret");
+    socket.close(1000);
+
+    // With no cookie the link's socket opens nothing.
+    using _warn = spyOn(console, "warn").mockImplementation(() => {});
+
+    expect(await opened(`/api/talk-links/${TOKEN}/sound?since=1000`, null).closed).toBe(1008);
+  });
+});

@@ -4822,6 +4822,22 @@ five seconds.
   its code, how long it stood and how long since its last sound.
 
 
+### The talk of several
+
+A talk of several people and supervisors (the receiver's `docs/messages.md`, 「The talk of several」) reaches the
+console by these roads.
+
+- **A person's seat is a socket,** `/api/rooms/{chatId}/group-talk?talk=&since=&at=`, heard and posted as the live
+  talk's socket. It joins the talk itself, carries the microphone to the receiver's socket of the seat and hands
+  back the other seats' sound and the talk as it changes. One socket holds a seat; a later one closes the earlier
+  with 4001.
+- **The talk's acts** stand under `/api/rooms/{chatId}/group-talks`; the receiver judges whose seat may be changed.
+- **A talk link** stands under `/api/talk-links/{token}` with no sign-in. A guest's seat is held by an HttpOnly
+  cookie sent to that link's routes alone; a signed-in person of the room sits by their own account. A person with a
+  server of their own takes a code there, which `/api/rooms/live-join` joins by.
+- **Another server's connection,** `/api/federation/v1/talks/{talk}/stream/{ticket}`, is relayed to the receiver
+  frame by frame with no credential of the console's.
+
 ### Room screen
 
 - **The room is the receiver's.** Its list, its name and its line, page by page, past a message, one message and

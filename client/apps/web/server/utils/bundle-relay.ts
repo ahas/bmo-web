@@ -43,6 +43,7 @@ class Held {
   upstream?: WebSocket;
   // What the browser sent before the service's socket stood open, handed on in order once it does.
   waiting?: Frame[];
+  waitingBytes = 0;
 }
 
 const HELD = "relay";
@@ -133,11 +134,63 @@ function socketOf(url: string): { bundle: AttachedBundle; rest: string; search: 
   return bundle === null || rest === null || !bundle.manifest.websocket || !relayedPath(bundle.manifest, `/${rest}`) ? null : { bundle, rest, search: asked.search };
 }
 
+/** The browser's or another server's end of a relayed socket, as crossws gives it. */
+interface RelayPeer {
+  context: Record<string, unknown>;
+  websocket: { readyState?: number };
+  send(data: string | ArrayBuffer): unknown;
+  close(code?: number, reason?: string): void;
+}
+
+/** A socket to `target` opened for `peer`, its frames and its close handed back. */
+export function relayOpen(peer: RelayPeer, target: URL, headers: Headers, base: string): void {
+  const held = heldOf(peer);
+
+  openUpstream(target, headers, base, {
+    socket: (socket) => {
+      socket.binaryType = "arraybuffer";
+      held.upstream = socket;
+    },
+    open: (socket) => {
+      for (const frame of held.waiting?.splice(0) ?? []) socket.send(frame);
+    },
+    message: (message) => {
+      if (peer.websocket.readyState === OPEN) peer.send(message.data as string | ArrayBuffer);
+    },
+    close: (close) => {
+      if (close.code === NO_STATUS) peer.close(1000, close.reason);
+      else if (BROKEN.includes(close.code)) peer.close(1011, "the service failed");
+      else peer.close(close.code, close.reason);
+    }
+  });
+}
+
+/** A frame of the peer's handed on, or held until the socket stands, up to `most` bytes where one is given. */
+export function relayMessage(peer: RelayPeer, frame: Frame, most = Infinity): void {
+  const held = heldOf(peer);
+
+  if (held.upstream?.readyState === OPEN) return held.upstream.send(frame);
+
+  held.waitingBytes += typeof frame === "string" ? Buffer.byteLength(frame) : frame.byteLength;
+  if (held.waitingBytes > most) return peer.close(1009, "too much before the service answered");
+
+  (held.waiting ??= []).push(frame);
+}
+
+export function relayClose(peer: RelayPeer, details: { code?: number; reason?: string }): void {
+  const socket = heldOf(peer).upstream;
+  const code = browserClose(details.code);
+
+  if (socket === undefined || socket.readyState > OPEN) return;
+
+  if (code === undefined) socket.close();
+  else socket.close(code, details.reason);
+}
+
 /** The socket hooks of the relay: the service's socket opened at the path the browser's names, and every frame and
  * the close handed on either way. */
 export const socketRelay = defineWebSocket({
   async open(peer) {
-    const held = heldOf(peer);
     const asked = socketOf(peer.request.url);
 
     if (asked === null) {
@@ -177,40 +230,14 @@ export const socketRelay = defineWebSocket({
     const target = new URL(`${unit.address}/${asked.rest}${asked.search}`);
     target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
 
-    openUpstream(target, new Headers({ ...unitHeaders(unit), ...ownerHeaders(signed) }), `${unit.address}/${asked.rest}`, {
-      socket: (socket) => {
-        socket.binaryType = "arraybuffer";
-        held.upstream = socket;
-      },
-      open: (socket) => {
-        for (const frame of held.waiting?.splice(0) ?? []) socket.send(frame);
-      },
-      message: (message) => {
-        if (peer.websocket.readyState === OPEN) peer.send(message.data as string | ArrayBuffer);
-      },
-      close: (close) => {
-        if (close.code === NO_STATUS) peer.close(1000, close.reason);
-        else if (BROKEN.includes(close.code)) peer.close(1011, "the service failed");
-        else peer.close(close.code, close.reason);
-      }
-    });
+    relayOpen(peer, target, new Headers({ ...unitHeaders(unit), ...ownerHeaders(signed) }), `${unit.address}/${asked.rest}`);
   },
 
   message(peer, message) {
-    const held = heldOf(peer);
-    const frame = message.rawData as Frame;
-
-    if (held.upstream?.readyState === OPEN) held.upstream.send(frame);
-    else (held.waiting ??= []).push(frame);
+    relayMessage(peer, message.rawData as Frame);
   },
 
   close(peer, details) {
-    const socket = heldOf(peer).upstream;
-    const code = browserClose(details.code);
-
-    if (socket === undefined || socket.readyState > OPEN) return;
-
-    if (code === undefined) socket.close();
-    else socket.close(code, details.reason);
+    relayClose(peer, details);
   }
 });

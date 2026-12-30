@@ -27,7 +27,8 @@ import type { LiveAgent } from "./live-talk";
 
 /** The browser's end, as crossws gives it. */
 export interface LivePeer {
-  send(data: string): void;
+  // -1 where what was sent waits behind a slow connection.
+  send(data: string | Uint8Array): unknown;
   close(code?: number, reason?: string): void;
 }
 
@@ -39,10 +40,10 @@ export interface LiveUpgrade {
 type Frame = string | Uint8Array;
 
 const SAMPLE_BYTES = 2;
-const SAMPLE_RATE = 16_000;
-const UNAUTHORIZED = 1008;
-const FAILED = 1011;
-const TRY_AGAIN = 1013;
+export const SAMPLE_RATE = 16_000;
+export const UNAUTHORIZED = 1008;
+export const FAILED = 1011;
+export const TRY_AGAIN = 1013;
 // The closes a person's own ending of a talk gives: every other is a lost connection.
 const ENDED: ReadonlySet<number> = new Set([1000, 1001, 1005]);
 // A part cut this far behind the sound received is one of a backlog.
@@ -58,7 +59,7 @@ export const LIVE_PACE = { renewEveryMs: 5_000, repostEveryMs: 500, repostForMs:
 const AWAY: ReadonlySet<number> = new Set([502, 503, 504]);
 
 // A call of the receiver's that failed: its status, or none where the call did not reach it or broke off.
-class ReceiverFailure extends Error {
+export class ReceiverFailure extends Error {
   constructor(readonly status: number | null, message: string) {
     super(message);
   }
@@ -96,8 +97,14 @@ export function talkHeld(chatId: number, account: string, now = Date.now()): boo
   return now - (letGo.get(talk) ?? -Infinity) < HELD_AFTER_MS;
 }
 
-// One socket fewer on a talk; true where it was the last.
-function leave(key: string): boolean {
+/** One socket more on a talk, and the parts an earlier socket of it was still posting let through first. */
+export async function joinTalk(key: string): Promise<void> {
+  openTalks.set(key, (openTalks.get(key) ?? 0) + 1);
+  await posting.get(key);
+}
+
+/** One socket fewer on a talk; true where it was the last. */
+export function leaveTalk(key: string): boolean {
   const left = (openTalks.get(key) ?? 1) - 1;
 
   if (left > 0) openTalks.set(key, left);
@@ -180,9 +187,12 @@ interface Note {
   cut?: { messageId: ExactMessageId; seconds: number };
 }
 
-interface Talk {
+/** What a talk is heard by: the service and waits of an agent, and the account its hearing is put to. */
+export type Ears = Pick<LiveAgent, "name" | "account" | "hearing" | "waits">;
+
+export interface Talk {
   chatId: number;
-  agent: LiveAgent;
+  agent: Ears;
   account: string;
   name: string;
   since: number;
@@ -244,9 +254,9 @@ interface KnownVoice {
   name: string;
 }
 
-interface Opened {
+export interface Opened {
   talk: string;
-  voices: KnownVoice[];
+  voices?: KnownVoice[];
   names: string[];
   betweenLinesMs: number;
   lines?: string[];
@@ -266,14 +276,14 @@ function voiceOf(speaker: Speaker | undefined, name: string | null, unknown: num
   return typeof speaker?.number !== "number" ? null : { number: speaker.number, speaker: name, unknown, settled: speaker.settled === true };
 }
 
-function receiverAt(path: string, method: string, body: FormData | string): Promise<Response> {
+export function receiverAt(path: string, method: string, body?: FormData | string, headers: Record<string, string> = {}): Promise<Response> {
   const unit = unitAt("RECEIVER");
 
   if (unit === null) throw new Error("no receiver is named");
 
   return roadFetch(`${unit.address}${path}`, {
     method,
-    headers: { ...unitHeaders(unit), ...(typeof body === "string" ? { "content-type": "application/json" } : {}) },
+    headers: { ...unitHeaders(unit), ...(typeof body === "string" ? { "content-type": "application/json" } : {}), ...headers },
     body
   }).catch((error: unknown) => {
     throw new ReceiverFailure(null, `the receiver was not reached: ${String(error)}`);
@@ -299,7 +309,7 @@ async function openTalk(chatId: number, account: string, name: string, since: nu
 }
 
 // Whether the login may change a room through the console, which the route guard judges of requests and not of upgrades.
-async function mayTalk(signed: SignedIn, chatId: number): Promise<boolean> {
+export async function mayTalk(signed: SignedIn, chatId: number): Promise<boolean> {
   if (signed.id === null) return false;
 
   if (!signed.administrator) {
@@ -320,17 +330,17 @@ export class LiveSocket {
   private saidBefore: string | null = null;
   private readonly sound = new Sound();
   private notes: Note[] = [];
-  private talk: Talk | null = null;
+  protected talk: Talk | null = null;
   private key: string | null = null;
   // The names voices are known by, by the hearing stream's keys.
   private readonly names = new Map<string, string>();
   // The parts and sounds are posted one at a time, in the order they were told, and what follows them waits its turn.
   private posted: Promise<void> = Promise.resolve();
-  private over = false;
+  protected over = false;
   // The sample of all the talk's sound this socket's first one is, where its browser says.
-  private base: number | null = null;
+  protected base: number | null = null;
   // The bytes at the start of this socket's sound that were kept already, which the hearing stream is given as silence.
-  private hushed = 0;
+  protected hushed = 0;
   private renewal: ReturnType<typeof setInterval> | null = null;
   // The renewal still unanswered, which the talk's letting go waits for.
   private renewing: Promise<void> | null = null;
@@ -354,7 +364,7 @@ export class LiveSocket {
   // What was told of the hearing, in the order it changed.
   private toldHearing: Promise<unknown> = Promise.resolve();
 
-  constructor(private readonly peer: LivePeer) {}
+  constructor(protected readonly peer: LivePeer) {}
 
   async open(request: LiveUpgrade): Promise<void> {
     try {
@@ -365,7 +375,7 @@ export class LiveSocket {
     }
   }
 
-  private async start(request: LiveUpgrade): Promise<void> {
+  protected async start(request: LiveUpgrade): Promise<void> {
     const asked = new URL(request.url, "http://console.invalid");
     const chatId = Number(/\/rooms\/(-?\d+)\/live$/.exec(asked.pathname)?.[1] ?? NaN);
     const since = asked.searchParams.get("since") ?? "";
@@ -398,23 +408,25 @@ export class LiveSocket {
     const key = `${chatId}:${speaker.account}:${since}`;
     let opened: Opened | null = null;
 
-    openTalks.set(key, (openTalks.get(key) ?? 0) + 1);
-
     try {
       // So that the receiver's answer counts what an earlier socket of the talk was still posting.
-      await posting.get(key);
-
+      await joinTalk(key);
       opened = await openTalk(chatId, speaker.account, speaker.name, Number(since));
     } finally {
-      if (opened === null) leave(key);
+      if (opened === null) leaveTalk(key);
     }
 
     if (opened === null) return this.fail("unavailable", UNAUTHORIZED);
 
+    await this.carry(key, { chatId, agent, account: speaker.account, name: speaker.name, since: Number(since), talk: opened.talk, heard: opened.names, betweenLinesMs: opened.betweenLinesMs }, opened);
+  }
+
+  /** The talk opened for this socket, counted under `key`, heard from here on. */
+  protected async carry(key: string, talk: Talk, opened: Opened): Promise<void> {
     this.key = key;
     this.learn(opened.voices);
     this.hearAfter(opened.lines);
-    this.talk = { chatId, agent, account: speaker.account, name: speaker.name, since: Number(since), talk: opened.talk, heard: opened.names, betweenLinesMs: opened.betweenLinesMs };
+    this.talk = talk;
 
     // The socket may have closed while the talk was opened, its close having found no talk to let go.
     if (this.over) return await this.release();
@@ -422,9 +434,9 @@ export class LiveSocket {
     this.hushKept(opened.kept ?? 0);
     this.watchGaps(key);
     this.renewal = setInterval(() => this.renew(), LIVE_PACE.renewEveryMs);
-    heardIn.set(chatId, (heardIn.get(chatId) ?? new Set()).add(this));
+    heardIn.set(talk.chatId, (heardIn.get(talk.chatId) ?? new Set()).add(this));
 
-    this.hear(this.talk);
+    this.hear(talk);
   }
 
   private watchGaps(key: string): void {
@@ -440,7 +452,7 @@ export class LiveSocket {
     if (gap !== null) console.info(`live talk ${key}: sound gap ${JSON.stringify(gap)}`);
   }
 
-  private learn(voices: KnownVoice[]): void {
+  private learn(voices: KnownVoice[] = []): void {
     for (const { key, name } of voices) this.names.set(key, name);
   }
 
@@ -503,6 +515,11 @@ export class LiveSocket {
       message: (message) => this.heard(String(message.data)),
       close: () => this.fail("hearing-lost", FAILED)
     });
+  }
+
+  /** The bytes of sound this socket was sent. */
+  protected get heardBytes(): number {
+    return this.sound.bytes;
   }
 
   /** A frame of the browser's: sound, or one of the words of `LiveSocketWord`. */
@@ -581,14 +598,43 @@ export class LiveSocket {
   }
 
   // While a socket of it is open, the receiver holds the talk as standing.
-  private renew(): void {
+  protected renew(): void {
     const talk = this.talk!;
 
+    this.renewOnce(() => this.say(talk, "live-talks", "PUT", { since: talk.since }));
+  }
+
+  /** One renewal at a time, which the talk's letting go waits for. */
+  protected renewOnce(renewal: () => Promise<unknown>): void {
     if (this.renewing !== null) return;
 
-    this.renewing = this.say(talk, "live-talks", "PUT", { since: talk.since }).then(() => {
+    this.renewing = renewal().then(() => {
       this.renewing = null;
     });
+  }
+
+  /** Where one of the talk's writes goes and what goes with it; null where this talk has no such write. */
+  protected routed(talk: Talk, path: string): { path: string; headers?: Record<string, string> } | null {
+    return { path: `/rooms/${talk.chatId}/${path}` };
+  }
+
+  /** The talk opened again where the receiver holds it no longer. */
+  protected async reopen(talk: Talk): Promise<void> {
+    const opened = await openTalk(talk.chatId, talk.account, talk.name, talk.since);
+
+    if (opened !== null) this.reopened(talk, opened);
+  }
+
+  protected reopened(talk: Talk, opened: Opened): void {
+    talk.talk = opened.talk;
+    this.learn(opened.voices);
+    this.hearAfter(opened.lines);
+  }
+
+  /** The talk's last socket gone: the receiver told, `lost` where its person did not end it. */
+  protected async letTalkGo(talk: Talk, lost: boolean): Promise<void> {
+    letGo.set(`${talk.chatId}:${talk.account}`, Date.now());
+    await receiverAt(`/rooms/${talk.chatId}/live-talks`, "DELETE", JSON.stringify({ account: Number(talk.account), since: talk.since, lost }));
   }
 
   // Told at once, so that newer words no longer take the line back.
@@ -764,6 +810,8 @@ export class LiveSocket {
   // A sound that is no speech: kept in the room, and nothing of it told to the browser.
   private noise(raw: string, { from, to }: Span): void {
     const talk = this.talk!;
+
+    if (this.routed(talk, "live-sounds") === null) return;
     const sound = wav(this.sound.slice(from, to));
     const told = Date.now();
 
@@ -781,18 +829,17 @@ export class LiveSocket {
 
   // A write of the talk's to the receiver, the talk opened again once where it is held no longer.
   private async call(talk: Talk, path: string, method: "POST" | "PUT", body: () => FormData | string, reopens = (): boolean => true): Promise<Response> {
-    const post = (): Promise<Response> => receiverAt(`/rooms/${talk.chatId}/${path}`, method, body());
+    const post = (): Promise<Response> => {
+      const to = this.routed(talk, path);
+
+      if (to === null) throw new ReceiverFailure(404, `this talk has no ${path}`);
+
+      return receiverAt(to.path, method, body(), to.headers);
+    };
     let answer = await post();
 
     if (answer.status === 404 && ((await answer.clone().json().catch(() => null)) as { code?: unknown } | null)?.code === "no-talk" && reopens()) {
-      const opened = await openTalk(talk.chatId, talk.account, talk.name, talk.since);
-
-      if (opened !== null) {
-        talk.talk = opened.talk;
-        this.learn(opened.voices);
-        this.hearAfter(opened.lines);
-      }
-
+      await this.reopen(talk);
       answer = await post();
     }
 
@@ -832,6 +879,8 @@ export class LiveSocket {
 
   // What the receiver is told beside the talk's sound; a failure is logged and the talk goes on.
   private async say(talk: Talk, path: string, method: "POST" | "PUT", said: Record<string, unknown>): Promise<Response | null> {
+    if (this.routed(talk, path) === null) return null;
+
     try {
       // A socket closed by the time of the answer opens no talk again that nobody would let go.
       return await this.call(talk, path, method, () => exactJsonText({ account: Number(talk.account), talk: talk.talk, ...said }, MESSAGE_ID), () => !this.over);
@@ -849,8 +898,8 @@ export class LiveSocket {
     });
     const { messageId, speaker, unknown, held, lines } = exactJson(answer, MESSAGE_ID) as {
       messageId: ExactMessageId | null;
-      speaker: string | null;
-      unknown: number | null;
+      speaker?: string | null;
+      unknown?: number | null;
       held?: { messageId: ExactMessageId }[];
       lines?: string[];
     };
@@ -858,21 +907,21 @@ export class LiveSocket {
     this.hearAfter(lines);
 
     if (messageId !== null) forgetRoomList();
-    if (speaker !== null && typeof part.speaker?.key === "string") this.names.set(part.speaker.key, speaker);
+    if (typeof speaker === "string" && typeof part.speaker?.key === "string") this.names.set(part.speaker.key, speaker);
 
-    return { messageId, voice: voiceOf(part.speaker, speaker, unknown), held: (held ?? []).map((line) => line.messageId) };
+    return { messageId, voice: voiceOf(part.speaker, speaker ?? null, unknown ?? null), held: (held ?? []).map((line) => line.messageId) };
   }
 
-  private tell(event: LiveSocketEvent): void {
+  protected tell(event: LiveSocketEvent): void {
     if (!this.over) this.peer.send(JSON.stringify(event));
   }
 
-  private fail(code: string, closing: number): void {
+  protected fail(code: string, closing: number): void {
     this.tell({ type: "failed", code });
     this.shut(closing, code);
   }
 
-  private shut(code: number, reason: string): void {
+  protected shut(code: number, reason: string): void {
     if (this.over) return;
 
     this.peer.close(code, reason);
@@ -924,17 +973,15 @@ export class LiveSocket {
     // So that a talk a renewal opens again is let go too.
     await this.renewing;
 
-    if (!leave(key)) return;
+    if (!leaveTalk(key)) return;
 
     // Its person's close of any socket ends the talk, though one that was lost before may be noticed after it.
     const lost = !endedTalks.delete(key);
 
     if (!lost) liveGaps.forget(key);
 
-    letGo.set(`${talk.chatId}:${talk.account}`, Date.now());
-
     try {
-      await receiverAt(`/rooms/${talk.chatId}/live-talks`, "DELETE", JSON.stringify({ account: Number(talk.account), since: talk.since, lost }));
+      await this.letTalkGo(talk, lost);
     } catch (error) {
       console.warn(`room ${talk.chatId}: a live talk was not let go: ${String(error)}`);
     }

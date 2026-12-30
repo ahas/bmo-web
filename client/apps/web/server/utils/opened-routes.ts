@@ -376,11 +376,11 @@ export const openedRoutes: readonly OpenedRoute[] = [
   // A group room opened in the console; adding one from a chat service stays the administrator's, refused in the route.
   section(ROOM, "POST", /^\/api\/rooms$/),
   // A shared room made, or come into by an invite code, and the room two people talk in alone.
-  section(ROOM, "POST", /^\/api\/rooms\/(shared|join|direct)$/),
+  section(ROOM, "POST", /^\/api\/rooms\/(shared|join|direct|live-join)$/),
   { ...section(ROOM, "GET", /^\/api\/rooms\/-?\d+\/messages$/), scope: "room" },
   { ...section(ROOM, "POST", /^\/api\/rooms\/-?\d+\/read$/), scope: "room" },
   // A live talk's socket says words in the room, so opening it writes; it judges the room itself as it opens.
-  { ...section(ROOM, "GET", /^\/api\/rooms\/-?\d+\/live$/), access: "write" },
+  { ...section(ROOM, "GET", /^\/api\/rooms\/-?\d+\/(?:live|group-talk)$/), access: "write" },
   { ...section(ROOM, "GET", /^\/api\/rooms\/-?\d+\/.+$/), scope: "room" },
   { ...section(ROOM, "POST", /^\/api\/rooms\/-?\d+\/.+$/), scope: "room" },
   { ...section(ROOM, "PUT", /^\/api\/rooms\/-?\d+\/.+$/), scope: "room" },
@@ -397,6 +397,11 @@ export const openedRoutes: readonly OpenedRoute[] = [
   { method: "GET", path: /^\/api\/push$/, scope: "user" },
   { method: "POST", path: /^\/api\/push(?:\/test)?$/, scope: "user" },
   { method: "DELETE", path: /^\/api\/push$/, scope: "user" },
+  // A talk link's routes, which a signed-in login may open as one with no sign-in does; each judges the link.
+  { method: "GET", path: /^\/api\/talk-links\/[0-9a-f]+(?:\/sound)?$/, scope: "user" },
+  { method: "POST", path: /^\/api\/talk-links\/[0-9a-f]+\/(?:seats|moves)$/, scope: "user" },
+  { method: "PUT", path: /^\/api\/talk-links\/[0-9a-f]+\/seat$/, scope: "user" },
+  { method: "DELETE", path: /^\/api\/talk-links\/[0-9a-f]+\/seat$/, scope: "user" },
   // The voice briefing's switches read, which a player in an app follows; setting them is the administrator's.
   { method: "GET", path: /^\/api\/voice-briefing$/, scope: "user" },
   // The finished briefings an app plays, each route judging the briefing's room.
@@ -545,6 +550,12 @@ export const noSignInRoutes: readonly NoSignInRoute[] = [
   // The join page's reads and acts, each judged by the invitation's link (docs/web.md, 「The join page」).
   { method: "GET", path: /^\/api\/join\/[0-9a-f]+(?:\/share)?$/, subject: "link", object: PUBLIC_AUTH },
   { method: "POST", path: /^\/api\/join\/[0-9a-f]+\/(?:accept|connection|pair|proof|share)$/, subject: "link", object: PUBLIC_AUTH },
+  // A talk link's page, joining by it, the guest's own seat and a code for one's own server, each judged by the
+  // link and the seat's cookie (docs/web.md, 「The talk of several」).
+  { method: "GET", path: /^\/api\/talk-links\/[0-9a-f]+(?:\/sound)?$/, subject: "link", object: PUBLIC_AUTH },
+  { method: "POST", path: /^\/api\/talk-links\/[0-9a-f]+\/(?:seats|moves)$/, subject: "link", object: PUBLIC_AUTH },
+  { method: "PUT", path: /^\/api\/talk-links\/[0-9a-f]+\/seat$/, subject: "link", object: PUBLIC_AUTH },
+  { method: "DELETE", path: /^\/api\/talk-links\/[0-9a-f]+\/seat$/, subject: "link", object: PUBLIC_AUTH },
   // The desktop app's pairing asked and read, and its release read, which the app checks a server by
   // (docs/web.md, 「Access」).
   { method: "POST", path: /^\/api\/desktop\/pairings$/, subject: "public:anyone", object: PAIRING },

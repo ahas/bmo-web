@@ -1,7 +1,7 @@
 import { CONTROL_UNREACHABLE } from "#shared/config";
 import { wording } from "#shared/wording";
 
-import { relayedRest } from "./bundle-relay";
+import { relayClose, relayedRest, relayMessage, relayOpen } from "./bundle-relay";
 import { fail } from "./fail";
 import { roadFetch } from "./road";
 import { unitAt } from "./units";
@@ -71,6 +71,32 @@ export async function fromServer(event: H3Event): Promise<Response> {
 
   return await toReceiver(event, `/federation/v1/${rest}`);
 }
+
+// The most another server sends before the receiver's socket stands.
+const HELD_MAX_BYTES = 1024 * 1024;
+
+/** The socket hooks of another server's talk connection, relayed to the receiver with no credential of this
+ * server's: the ticket in the path is the other server's own. */
+export const serverSocket = {
+  open(peer: Parameters<typeof relayOpen>[0] & { request: { url: string } }): void {
+    const unit = unitAt("RECEIVER");
+    const path = /\/federation\/v1\/talks\/([^/]+)\/stream\/([^/]+)$/.exec(new URL(peer.request.url, "http://console.invalid").pathname);
+    const rest = path === null ? null : relayedRest(["federation", "v1", "talks", path[1]!, "stream", path[2]!]);
+
+    if (unit === null || rest === null) return peer.close(1008, "no such relay");
+
+    const target = new URL(`${unit.address}/${rest}`);
+
+    target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
+    relayOpen(peer, target, new Headers(), `${unit.address}/${rest}`);
+  },
+  message(peer: Parameters<typeof relayMessage>[0], message: { rawData: unknown }): void {
+    relayMessage(peer, message.rawData as Parameters<typeof relayMessage>[1], HELD_MAX_BYTES);
+  },
+  close(peer: Parameters<typeof relayClose>[0], details: { code?: number; reason?: string }): void {
+    relayClose(peer, details);
+  }
+};
 
 /** The receiver's refusals of a person's federated act, each with the pack's sentence. */
 export const FEDERATION_CODES: Readonly<Record<string, string>> = {

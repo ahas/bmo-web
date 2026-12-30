@@ -157,7 +157,7 @@ describe("a seat of a talk of several in the browser", () => {
     ready();
     expect(sent()).toEqual([{ type: "voiced", on: true }]);
 
-    talk.leave();
+    talk.leave(true);
     expect(sent()).toEqual([{ type: "voiced", on: false }, 0]);
   });
 

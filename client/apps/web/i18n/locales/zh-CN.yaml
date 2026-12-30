@@ -5022,7 +5022,7 @@ app_catalogue:
     missing_parts: "请至少选择一个项目。"
     missing_name: "请输入键名。"
     icon_too_big: "图标只能上传不超过 64KB 的 SVG 文件。"
-    inject_personas: "仅安装不会改变任何设置，在主管设置中选择后，该主管的角色设定才会更改。\n删除后恢复原来的角色设定。"
+    inject_personas: "仅安装不会改变任何设置，选为主管的角色设定后才会更改。\n删除后恢复原来的角色设定。"
     inject_memory_packs: "每条指令作为记忆进入此账号所有智能体的大脑。\n删除或关闭后移除。"
     inject_system_prompts: "加入此账号的指令层，与其他指令一起交给智能体。\n删除或关闭后移除。"
     inject_tools: "进入此账号智能体的工具列表。\n删除或关闭后移除。"

@@ -1421,7 +1421,8 @@
 - the settings section holding a browser's audio and the saved voices → 음성 (Audio / 音声 / 音频), the word the voice app
   and the room's voice-note tab also go by; 목소리 stays for a person's own voice, a saved one (저장한 목소리) and a talk's voice.
 - a voice the 마켓플레이스 shares or a person adds, as a thing → 음성 (Voice / 音声 / 语音), one a person added → 내 음성; what a
-  감독관 speaks in → 목소리 (음성 설치, 목소리 변경). A persona or a voice installed applies only once chosen: 감독관 설정에서 고르면. The settings tab of the voices a person added → 에이전트 목소리; a supervisor's own persona or voice,
+  감독관 speaks in → 목소리 (음성 설치, 목소리 변경). A persona or a voice installed applies only once chosen:
+  a persona → 감독관의 페르소나로 고르면 (the start guide chooses it too), a voice → 감독관 설정에서 고르면. The settings tab of the voices a person added → 에이전트 목소리; a supervisor's own persona or voice,
   among the ones to choose → 원래 페르소나, 원래 목소리; the licence of a voice → 사용 조건.
 - the microphone chosen → 입력 장치, the speaker → 출력 장치 (Input device, Output device / 入力デバイス, 出力デバイス / 输入设备, 输出设备),
   one with no name 마이크 {n} or 스피커 {n}, the browser's own choice 기본값, a kept one the browser does not list 저장한 장치; how quiet a voice may be and still begin a turn →

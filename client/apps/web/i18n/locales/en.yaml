@@ -5004,7 +5004,7 @@ app_catalogue:
     missing_parts: "Pick at least one item."
     missing_name: "Enter a key."
     icon_too_big: "An icon must be an SVG file of 64 KB or less."
-    inject_personas: "Installing changes nothing. Choosing it in a supervisor's settings changes that supervisor's persona.\nDeleting it returns the original persona."
+    inject_personas: "Installing changes nothing. Choosing it as a supervisor's persona changes that supervisor's persona.\nDeleting it returns the original persona."
     inject_memory_packs: "Each one stands as a memory in the brain of every agent this account owns.\nThey go when deleted or turned off."
     inject_system_prompts: "It joins this account's instruction layer and is given to your agents with the rest.\nIt goes when deleted or turned off."
     inject_tools: "It stands in your agents' tool list.\nIt goes when deleted or turned off."

@@ -274,3 +274,49 @@ describe("a talk of another server joined by its link", () => {
     expect(joinedBy).toEqual([{ code: "code-a" }, { code: "code-b" }]);
   });
 });
+
+describe("the words so far of each seat in the browser", () => {
+  test("holds what each seat is saying until its line stands, and none of it once the talk is over or taken up again", async () => {
+    const { talk, sockets, told, waits, state } = session();
+    const said = () => [...state().words].map(([seat, { text }]) => [seat, text]);
+    const words = (seat: number, text: string) => told({ type: "seat-words", seat, text });
+
+    await talk.join(seating);
+    sockets[0]!.onopen!();
+    told(sat);
+    words(1, "one");
+    words(2, "two");
+    words(1, "one more");
+    expect(said()).toEqual([[1, "one more"], [2, "two"]]);
+
+    // Cleared before its line came: it stands until the line does.
+    words(1, "");
+    expect(said()).toEqual([[1, "one more"], [2, "two"]]);
+    talk.lineKept(1);
+    expect(said()).toEqual([[2, "two"]]);
+
+    // The line came first.
+    talk.lineKept(2);
+    words(2, "");
+    expect(said()).toEqual([]);
+
+    // No line comes; the old wait does not take newer words.
+    words(1, "three");
+    words(1, "");
+    const late = waits.at(-1)!;
+    words(1, "four");
+    late();
+    expect(said()).toEqual([[1, "four"]]);
+    words(1, "");
+    waits.at(-1)!();
+    expect(said()).toEqual([]);
+
+    words(2, "five");
+    sockets[0]!.onclose!({ code: 1011 });
+    expect(said()).toEqual([]);
+    waits.at(-1)!();
+    words(2, "six");
+    talk.leave();
+    expect(said()).toEqual([]);
+  });
+});

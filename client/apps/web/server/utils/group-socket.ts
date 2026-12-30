@@ -71,6 +71,8 @@ export abstract class GroupSocket extends LiveSocket {
   private voiced = false;
   private shown = "";
   private standing = "";
+  // Whether words so far of this seat show at the others.
+  private saying = false;
   // Until when the others' sound is not sent to this browser.
   private slowUntil = 0;
   // The sample of this switching on that the socket's first one is.
@@ -177,6 +179,22 @@ export abstract class GroupSocket extends LiveSocket {
     if (this.seated !== null && sockets.get(this.seated.key) === this) sockets.delete(this.seated.key);
     this.listening?.close();
     await super.close(code);
+  }
+
+  // This seat's words reach its own browser as every other seat's do, so they are not told here.
+  protected override partial(text: string): void {
+    this.sayWords(text);
+  }
+
+  protected override wordsSettled(): void {
+    if (this.saying) this.sayWords("");
+  }
+
+  private sayWords(words: string): void {
+    if (this.listening?.readyState !== WebSocket.OPEN) return;
+
+    this.saying = words !== "";
+    this.listening.send(JSON.stringify({ words }));
   }
 
   protected override resumed(): boolean {
@@ -289,11 +307,13 @@ export abstract class GroupSocket extends LiveSocket {
       return;
     }
 
-    const said = exactJson(data, EXACT) as Extract<LiveSocketEvent, { type: "line-sound" }> | Extract<LiveSocketEvent, { type: "standing" }>;
+    const said = exactJson(data, EXACT) as SeatNote;
 
     if ("messageId" in said) return this.tell({ ...said, type: "line-sound" });
+    if ("words" in said) return this.tell({ type: "seat-words", seat: said.seat, text: said.words });
+    if (!("seats" in said)) return;
 
-    const { seats } = said as Extract<LiveSocketEvent, { type: "standing" }>;
+    const { seats } = said;
     const standing = JSON.stringify(seats);
     const changed = this.standing !== "" && standing !== this.standing;
 
@@ -319,6 +339,9 @@ export abstract class GroupSocket extends LiveSocket {
     }
   }
 }
+
+// A note on the receiver's seat socket.
+type SeatNote = Omit<Extract<LiveSocketEvent, { type: "line-sound" }>, "type"> | Omit<Extract<LiveSocketEvent, { type: "standing" }>, "type"> | { seat: number; words: string };
 
 // A word the browser sent, empty where it reads as none.
 function wordOf(word: string): { type?: unknown; on?: unknown } {

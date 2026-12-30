@@ -48,8 +48,10 @@
     <p v-if="absent !== ''" class="shrink-0 px-4 py-1 text-center text-sm text-muted">{{ absent }}</p>
     <div v-if="said.length > 0" class="mx-auto flex w-full max-w-2xl shrink-0 flex-col gap-2 px-4 py-2" data-talk-lines>
       <div v-for="line in said" :key="line.key" class="min-w-0" :class="props.look === 'tiles' ? 'text-center' : ''">
-        <span v-if="props.look !== 'tiles'" class="block text-sm text-muted">{{ line.name }}</span>
-        <p class="line-clamp-2 text-lg break-words"><span v-if="props.look === 'tiles'" class="me-2 text-sm text-muted">{{ line.name }}</span>{{ line.words }}</p>
+        <span v-if="props.look !== 'tiles' || line.saying" class="block text-sm text-muted">{{ line.name }}</span>
+        <!-- Words still being said keep their end in sight, a kept line its start. -->
+        <p v-if="line.saying" class="flex max-h-[2lh] flex-col justify-end overflow-hidden text-lg break-words"><span class="shrink-0">{{ line.words }}</span></p>
+        <p v-else class="line-clamp-2 text-lg break-words"><span v-if="props.look === 'tiles'" class="me-2 text-sm text-muted">{{ line.name }}</span>{{ line.words }}</p>
       </div>
     </div>
 
@@ -94,7 +96,7 @@ import { LIVE_FORWARDNESS } from "#shared/axes";
 import type { DropdownMenuItem } from "@nuxt/ui";
 import type { AvatarIndex } from "~/domain/avatars";
 import type { GroupTalkState, SeatChange } from "~/domain/group-talk-room";
-import type { TalkLook } from "~/domain/group-talk-view";
+import type { TalkLine, TalkLook } from "~/domain/group-talk-view";
 import type { LiveForwardness, SupervisorSettingsView } from "#shared/axes";
 import type { GroupSeat } from "#shared/live-talk";
 
@@ -105,7 +107,7 @@ const props = defineProps<{
   avatars: AvatarIndex;
   // Each account's number its photo is kept under.
   faces: ReadonlyMap<number, number>;
-  lines: readonly { key: string; name: string; words: string }[];
+  lines: readonly TalkLine[];
   // Whether the talk is invited into from this screen.
   invitable: boolean;
   // The participation link made from this screen, or null.
@@ -135,7 +137,17 @@ const groups = computed(() =>
     ? [seats.value.filter((seat) => !isSupervisor(seat)), seats.value.filter(isSupervisor)]
     : [seats.value]
 );
-const said = computed(() => (strip.value ? [] : props.lines.slice(props.look === "tiles" ? -1 : -3)));
+// Everyone now speaking has a line, kept lines filling what room is left; the strip stands over the room, which shows
+// the kept ones itself.
+const said = computed(() => {
+  const saying = props.lines.filter((line) => line.saying);
+
+  if (strip.value) return saying;
+
+  const room = (props.look === "tiles" ? 1 : 3) - saying.length;
+
+  return [...(room > 0 ? props.lines.filter((line) => !line.saying).slice(-room) : []), ...saying];
+});
 
 const standing = computed(() => {
   if (props.state.stage === "joining") return t("room.status.talk_joining");

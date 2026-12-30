@@ -53,6 +53,9 @@ const calls: Call[] = [];
 const parts: FormData[] = [];
 // What each seat's sound socket was sent.
 const shared: Buffer[] = [];
+const notes: string[] = [];
+// Holds the posting of a part until called.
+let holding: Promise<void> | null = null;
 const seatSockets = new Set<{ send(data: string): void }>();
 const sockets: { path: string; authorization: string | null }[] = [];
 let muted = false;
@@ -96,6 +99,7 @@ const receiver = Bun.serve({
 
     if (path === `/rooms/${ROOM}/live-parts` || path === `/talk-links/${TOKEN}/seats/3/parts`) {
       parts.push(await request.formData());
+      await holding;
 
       return answer({ messageId: 40 });
     }
@@ -122,7 +126,8 @@ const receiver = Bun.serve({
       seatSockets.delete(socket);
     },
     message(_socket, message) {
-      if (typeof message !== "string") shared.push(Buffer.from(message));
+      if (typeof message === "string") notes.push(message);
+      else shared.push(Buffer.from(message));
     }
   }
 });
@@ -414,5 +419,55 @@ describe("a seat left", () => {
     for (const body of [{ chosen: true }, { chosen: "yes" }, undefined]) await leave({ params: { chatId: String(ROOM), talkId: String(TALK), seatId: "1" }, body, context: {} });
 
     expect(calls.slice(from).filter((call) => call.method === "DELETE").map((call) => call.body)).toEqual([{ account: 1, chosen: true }, { account: 1 }, { account: 1 }]);
+  });
+});
+
+describe("the words so far of a seat", () => {
+  test("has its words so far carried to the seats, and cleared once kept unless newer ones came", async () => {
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+    const { socket, heard } = opened(memberPath, tester);
+    const partial = (text: string): void => hearing.socket!.send(JSON.stringify({ type: "partial", text }));
+    const said = (): unknown[] => notes.map((note) => (JSON.parse(note) as { words: unknown }).words);
+
+    await until(() => heard.some((event) => event.type === "ready") && seatSockets.size > 0);
+    await Bun.sleep(50);
+    socket.send(samples(1, 2, 3, 4));
+    notes.length = 0;
+
+    partial("good");
+    hearing.socket!.send(told(0, 2));
+    await until(() => said().length === 2);
+    expect(said()).toEqual(["good", ""]);
+
+    let release = (): void => {};
+
+    holding = new Promise((done) => (release = done));
+    notes.length = 0;
+    partial("first");
+
+    const posted = parts.length;
+
+    hearing.socket!.send(told(2, 4));
+    await until(() => parts.length > posted);
+    partial("second");
+    await until(() => said().length === 2);
+    release();
+    holding = null;
+    await until(() => heard.filter((event) => event.type === "part").length === 2);
+    expect(said()).toEqual(["first", "second"]);
+    // Its own words come back by the seats alone.
+    expect(heard.some((event) => event.type === "partial")).toBe(false);
+
+    // Notes of the receiver's: one of a kind not known here, and another seat's words.
+    for (const open of seatSockets) {
+      open.send(JSON.stringify({ later: true }));
+      open.send(JSON.stringify({ seat: 2, words: "from there" }));
+    }
+
+    await until(() => heard.some((event) => event.type === "seat-words"));
+    expect(heard.filter((event) => event.type === "seat-words")).toEqual([{ type: "seat-words", seat: 2, text: "from there" }]);
+    expect(heard.some((event) => event.type === "standing" || event.type === "failed")).toBe(false);
+    socket.close(1000);
+    await until(() => seatSockets.size === 0);
   });
 });

@@ -36,6 +36,16 @@ export interface GroupTalkState {
   // The seats marked as speaking: this one as its microphone is judged here, others as their voice is heard here, and
   // supervisors while a line of theirs sounds.
   speaking: ReadonlySet<number>;
+  // What each seat is now saying, by seat, in the order they began.
+  words: ReadonlyMap<number, SeatWords>;
+}
+
+export interface SeatWords {
+  text: string;
+  // Whether a line of the seat's came since these words last changed.
+  kept: boolean;
+  // Whether the words were cleared, standing only until that line comes.
+  ended: boolean;
 }
 
 export interface SeatChange {
@@ -84,7 +94,9 @@ export interface GroupDeps extends Pick<LinkDeps, "after" | "every" | "now" | "p
   failed: (what: "seat" | "mic" | "lost" | "turn", error: unknown) => void;
 }
 
-const OFF: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set() };
+const OFF: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map() };
+// The longest cleared words stand while their line has not come.
+const WORDS_LINGER_MS = 2_000;
 
 // Sent as a seat is left just after it spoke, which ends the last part; longer than a hearing waits for more.
 const CLOSING_SILENCE_MS = 5_000;
@@ -242,6 +254,38 @@ export class GroupTalkSession {
     await road.unlink!(talkId, linkId);
   }
 
+  /** A line of the seat's now stands among the room's, which takes the place of its cleared words. */
+  lineKept(seat: number): void {
+    const said = this.state.words.get(seat);
+
+    if (said !== undefined) this.keepWords(seat, said.ended ? null : { ...said, kept: true });
+  }
+
+  private wordsSaid(seat: number, text: string): void {
+    if (text !== "") return this.keepWords(seat, { text, kept: false, ended: false });
+
+    const said = this.state.words.get(seat);
+
+    if (said === undefined || said.ended) return;
+    if (said.kept) return this.keepWords(seat, null);
+
+    const ended = { ...said, ended: true };
+
+    this.keepWords(seat, ended);
+    this.deps.after(WORDS_LINGER_MS, () => {
+      if (this.state.words.get(seat) === ended) this.keepWords(seat, null);
+    });
+  }
+
+  private keepWords(seat: number, said: SeatWords | null): void {
+    const words = new Map(this.state.words);
+
+    if (said === null) words.delete(seat);
+    else words.set(seat, said);
+
+    this.show({ words });
+  }
+
   private seated(): Sitting {
     if (this.sitting === null) throw new Error("no seat of a talk is held");
 
@@ -321,7 +365,7 @@ export class GroupTalkSession {
         // The next socket knows of no voice.
         this.told = false;
         this.lines.clear();
-        this.show({ stage: "reconnecting", speaking: new Set() });
+        this.show({ stage: "reconnecting", speaking: new Set(), words: new Map() });
       },
       lost: (code) => {
         if (run !== this.run) return this.closed(link);
@@ -373,8 +417,13 @@ export class GroupTalkSession {
         // A server that dropped mid-line never says its line stopped.
         for (const seat of this.lines) if (!muted.has(seat)) this.lines.delete(seat);
 
-        return this.show({ talk: this.state.talk && { ...this.state.talk, seats: this.state.talk.seats.map((one) => mutedAs(one, muted.get(one.seat))) } });
+        return this.show({
+          talk: this.state.talk && { ...this.state.talk, seats: this.state.talk.seats.map((one) => mutedAs(one, muted.get(one.seat))) },
+          words: new Map([...this.state.words].filter(([seat]) => muted.has(seat)))
+        });
       }
+      case "seat-words":
+        return this.wordsSaid(event.seat, event.text);
       case "line-sound":
         if (event.on) this.lines.add(event.seat);
         else this.lines.delete(event.seat);
@@ -696,7 +745,8 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
     acts: {
       change: (seat, next) => void change(seat, next),
       invite: () => void invite(),
-      unlink: (linkId) => void unlink(linkId)
+      unlink: (linkId) => void unlink(linkId),
+      lineKept: (seat) => place?.session.lineKept(seat)
     }
   };
 }

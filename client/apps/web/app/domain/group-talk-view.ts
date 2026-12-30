@@ -3,6 +3,7 @@ import { agentAvatar } from "./room";
 
 import type { AvatarProps } from "@nuxt/ui";
 import type { AvatarIndex } from "./avatars";
+import type { GroupTalkState } from "./group-talk-room";
 import type { LiveForwardness } from "#shared/axes";
 import type { GroupSeat } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
@@ -61,6 +62,31 @@ export function useTalkLook(account: () => number | null) {
 export const shownSeats = (seats: readonly GroupSeat[]): GroupSeat[] => seats.filter((seat) => !seat.out || (seat.mine && isSupervisor(seat)));
 
 export const isSupervisor = (seat: GroupSeat): boolean => seat.supervisor === true || typeof seat.agentName === "string";
+
+/** A line of the talk's screen; `saying` marks words still being said. */
+export interface TalkLine {
+  key: string;
+  name: string;
+  words: string;
+  saying?: boolean;
+}
+
+/** What the seats are now saying, a line each under the seat's name. */
+export function sayingLines({ talk, words }: Pick<GroupTalkState, "talk" | "words">): TalkLine[] {
+  return [...words].flatMap(([seat, { text }]) => {
+    const name = talk?.seats.find((one) => one.seat === seat)?.name;
+
+    return name === undefined ? [] : [{ key: `saying:${seat}`, name, words: text, saying: true }];
+  });
+}
+
+/** The person's seat a room's line was said from: by their account for one of this server's, else by name. */
+export function seatOfLine(seats: readonly GroupSeat[], line: { personKey?: string; senderName: string }): number | undefined {
+  const people = seats.filter((seat) => !isSupervisor(seat));
+  const ours = (seat: GroupSeat): boolean => !seat.guest && seat.server === undefined && typeof seat.account === "number";
+
+  return (people.find((seat) => ours(seat) && `a${seat.account}` === line.personKey) ?? people.find((seat) => !ours(seat) && seat.name === line.senderName))?.seat;
+}
 
 /** The line under a seat's name, empty for another person of this server. */
 export function seatNote(t: Translate, seat: GroupSeat): string {

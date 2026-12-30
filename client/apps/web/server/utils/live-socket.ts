@@ -366,6 +366,8 @@ export class LiveSocket {
   // Whether the receiver was told that words are being heard, and how often it was told so.
   private hearingOn = false;
   private hearings = 0;
+  // Counts the words so far told, so that a clear leaves newer ones standing.
+  private saidSoFar = 0;
   // What was told of the hearing, in the order it changed.
   private toldHearing: Promise<unknown> = Promise.resolve();
 
@@ -741,9 +743,12 @@ export class LiveSocket {
         }
 
         const heard = this.hearings;
+        const said = this.saidSoFar;
 
         this.queue(async () => {
           this.tell({ type: "speaking", on });
+          // Words may have shown of what no part was made of.
+          this.settled(said);
           // Told once every part was, so after the parts before it, and not where words began since.
           if (this.hearingOn && heard === this.hearings) await this.hearingIs(this.talk!, false);
         });
@@ -756,10 +761,8 @@ export class LiveSocket {
         break;
       }
       case "partial": {
-        const { speaker } = event;
-        const name = this.names.get(speaker?.key ?? "") ?? null;
-
-        this.tell({ type: "partial", text: event.text ?? "", voice: voiceOf(speaker, name, speaker?.unknown ?? null) });
+        this.saidSoFar++;
+        this.partial(event.text ?? "", event.speaker);
         break;
       }
       case "part":
@@ -797,6 +800,21 @@ export class LiveSocket {
     }
   }
 
+  // The words so far of the part being said, as the hearing tells them.
+  protected partial(text: string, speaker: Speaker | undefined): void {
+    const name = this.names.get(speaker?.key ?? "") ?? null;
+
+    this.tell({ type: "partial", text, voice: voiceOf(speaker, name, speaker?.unknown ?? null) });
+  }
+
+  // What was said up to the `said`th words so far is kept, or left nothing.
+  private settled(said: number): void {
+    if (said === this.saidSoFar) this.wordsSettled();
+  }
+
+  /** No words so far are newer than what has been kept. */
+  protected wordsSettled(): void {}
+
   // Nobody has spoken since the part `part`, where it is still the last kept.
   private async rest(part: number): Promise<void> {
     if (this.lastKept?.part === part) await this.say(this.talk!, "live-rests", "POST", { messageId: this.lastKept.messageId });
@@ -820,6 +838,7 @@ export class LiveSocket {
     const talk = this.talk!;
     const sound = wav(this.sound.slice(part.from, part.to));
     const told = Date.now();
+    const said = this.saidSoFar;
 
     this.sound.drop(part.to - KEPT_BEHIND);
     this.partTo = part.to;
@@ -851,8 +870,10 @@ export class LiveSocket {
         // Begun where this part ended, so that the next part's end is past it.
         if (part.speaksOn === true) void this.hearingIs(talk, true, () => Date.now() - told + (part.quietMs ?? 0));
 
+        this.settled(said);
         this.tell({ type: "part", ...kept, text: part.text, to: part.to });
       } catch (error) {
+        this.settled(said);
         console.warn(`room ${talk.chatId}: a part of a live talk was not kept: ${String(error)}`);
         this.tell({ type: "failed", code: "unkept", to: part.to });
       }

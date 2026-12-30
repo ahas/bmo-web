@@ -4824,7 +4824,7 @@ five seconds.
 - **The server sends** `ready`, `speaking {on}`, `background {on}`, `partial {text, voice}`,
   `part {messageId, text, voice, held, to}`, `stages {messageId, stages}`, `quiet {to}`, `beat {n}` and
   `failed {code, reason?, to?}`
-  (`LiveSocketEvent`). `voice` is `{number, speaker, unknown, settled}`. `speaking`, `background` and `quiet` follow
+  (`LiveSocketEvent`); a seat of a talk of several is sent `seat-words {seat, text}` and no `partial`. `voice` is `{number, speaker, unknown, settled}`. `speaking`, `background` and `quiet` follow
   the parts told before them. A `failed` ends the talk only where the socket then closes.
 - **A part** is cut from the socket's sound at the stream's `from` and `to` and posted to the receiver's `live-parts`,
   and **a sound** that is no speech likewise to `live-sounds`, one at a time in the order told, the talk opened again
@@ -4861,6 +4861,12 @@ console by these roads.
   talk's socket. It joins the talk itself, carries the microphone to the receiver's socket of the seat and hands
   back the other seats' sound and the talk as it changes. One socket holds a seat; a later one closes the earlier
   with 4001.
+- **Words in progress** go from the console's server to the receiver's seat socket as `{"words"}`, in place of
+  the browser's own `partial`, and every seat hears them from the receiver as `seat-words`, its own among them; an
+  empty text clears them. The server clears a seat's once what was said is kept, or left nothing, unless newer words
+  came meanwhile. The screen shows a line for each seat saying something, showing the end of a long one; cleared
+  words stand until the seat's kept line is among the room's messages, two seconds at the longest. A guest is shown
+  its own words alone.
 - **The talk's acts** stand under `/api/rooms/{chatId}/group-talks`; the receiver judges whose seat may be changed.
 - **A talk link** stands under `/api/talk-links/{token}` with no sign-in. A guest's seat is held by an HttpOnly
   cookie sent to that link's routes alone; a signed-in person of the room sits by their own account. A person with a

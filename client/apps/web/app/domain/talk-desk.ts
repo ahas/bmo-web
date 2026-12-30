@@ -32,7 +32,7 @@ export type TalkKind = keyof EngineStates;
 /** What a screen asks of the engine carrying its talk, beside ending it. A failure is said by the engine itself. */
 interface EngineActs {
   solo: { toggleSpeaker(): void };
-  group: { change(seat: number, change: SeatChange): void; invite(): void; unlink(linkId: number): void };
+  group: { change(seat: number, change: SeatChange): void; invite(): void; unlink(linkId: number): void; lineKept(seat: number): void };
 }
 
 /** How a seat in a talk of several is asked for, as data the engine acts on. */

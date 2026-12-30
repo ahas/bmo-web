@@ -507,7 +507,7 @@
                  from any, one chip each, until they are sent or dropped. -->
             <template v-if="replyTarget !== null || passageQuotes.length > 0 || (liveOn && !liveFull) || (talkOn && !talkFull)" #lead>
               <RoomLiveStatus v-if="liveOn && !liveFull" :state="liveState" :uneven="liveUneven" :captions="liveCaptions" @enlarge="liveFull = true" @stop="stopTalk" />
-              <RoomLiveStatus v-if="talkOn && !talkFull" :state="talkState.stage === 'joining' ? 'off' : 'listening'" :uneven="talkState.uneven || talkState.stage === 'reconnecting'" :captions="talkCaptions" @enlarge="talkFull = true" @stop="leaveTalk" />
+              <RoomLiveStatus v-if="talkOn && !talkFull" :state="talkState.stage === 'joining' ? 'off' : 'listening'" :uneven="talkState.uneven || talkState.stage === 'reconnecting'" :captions="talkCaptions" :tail="liveLines.at(-1)?.saying === true" @enlarge="talkFull = true" @stop="leaveTalk" />
               <RoomQuoteChips v-if="replyTarget !== null || passageQuotes.length > 0" v-model:quotes="passageQuotes" :reply="replyTarget" @jump="jumpTo" @cancel-reply="cancelReply" />
             </template>
           </ChatComposer>
@@ -561,6 +561,8 @@ import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { lineName, soundName, spokenName } from "~/domain/live-stage";
 import { useRoomLiveTalk, useRoomTalkScreen } from "~/domain/room-live-talk";
 import { useRoomGroupTalk } from "~/domain/room-group-talk";
+import { sayingLines } from "~/domain/group-talk-view";
+import type { TalkLine } from "~/domain/group-talk-view";
 import { voiceFailureText } from "~/domain/live-talk";
 import { useVoiceChipPlayer } from "~/domain/voice-chip-player";
 import { useWordFill, useWordTimes } from "~/domain/word-highlight";
@@ -1049,6 +1051,7 @@ const {
   enter: enterTalk,
   accept: acceptTalk,
   leave: leaveTalk,
+  lineKept: talkLineKept,
   change: changeSeat,
   copyLink: copyTalkLink,
   closeLink: closeTalkLink
@@ -1490,6 +1493,20 @@ const itemKeys = computed<string[]>(() => spoken.value.map((item) => item.key));
 // Every line standing, the sounds inside the bubbles among them, in the order they were said.
 const heardItems = computed<FeedItem[]>(() => items.value.flatMap((item) => [item, ...soundsIn(item)]).sort((one, other) => one.sentAt - other.sentAt));
 
+// A line newly said takes the place of the words its seat was saying.
+watch(items, (now, before) => {
+  const newest = before.at(-1)?.sentAt;
+
+  if (!talkOn.value || newest === undefined) return;
+
+  const known = new Set(before.map((item) => item.key));
+
+  for (const item of now) {
+    if (item.sentAt < newest || known.has(item.key) || item.notice || item.thinking || item.deleted || item.sounds !== undefined) continue;
+    if ((item.transcript ?? item.shownText).trim() !== "") talkLineKept(item);
+  }
+});
+
 // The last message standing when the talk began, which its own lines follow.
 const liveSince = computed(() => talkScreen.here.value?.since ?? null);
 
@@ -1512,7 +1529,7 @@ const liveLines = computed(() => {
   if (!liveOn.value && !talkOn.value) return [];
 
   const since = liveSince.value;
-  const lines = heardItems.value.filter((item) => since === null || item.sentAt > since).flatMap((item) => {
+  const lines: TalkLine[] = heardItems.value.filter((item) => since === null || item.sentAt > since).flatMap((item) => {
     if (item.notice || item.thinking || item.deleted) return [];
     if (item.sounds !== undefined) return [{ key: item.key, name: soundName(t, item.sounds), words: "" }];
 
@@ -1524,6 +1541,8 @@ const liveLines = computed(() => {
 
   // Words being said, or kept and not yet among the room's messages, stand last.
   if (liveCaptions.value.person !== "" && keptSaying.value === undefined) lines.push({ key: "saying", name: livePerson.value, words: liveCaptions.value.person });
+
+  if (talkOn.value) lines.push(...sayingLines(talkState.value));
 
   return lines;
 });

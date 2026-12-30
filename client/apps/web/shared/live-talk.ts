@@ -168,6 +168,8 @@ export type LiveSocketEvent =
   | { type: "group-talk"; groupTalk: GroupTalk }
   // Who sits in it and who is muted.
   | { type: "standing"; seats: { seat: number; muted: boolean }[] }
+  // A seat's words so far, this socket's own seat's among them; empty clears them.
+  | { type: "seat-words"; seat: number; text: string }
   // A supervisor's line starting or stopping to sound on its seat.
   | { type: "line-sound"; seat: number; messageId: ExactMessageId | null; on: boolean }
   // The talk is over for this seat.

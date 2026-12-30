@@ -2,7 +2,7 @@ import { useIsland } from "bmo-ui/app/domain/island";
 
 import { useSignedUser } from "./access";
 import { copyText } from "./copy";
-import { useTalkLook } from "./group-talk-view";
+import { seatOfLine, useTalkLook } from "./group-talk-view";
 import { useRoomTalkFaces } from "./room-talk-faces";
 import { appUrl } from "./urls";
 
@@ -16,7 +16,7 @@ import type { Translate } from "#shared/wording";
 // The room screen's side of a talk of several (docs/web.md, 「The talk of several」): sitting in it from the room, its
 // invitation and participation link, and what its screen is drawn from. The desk holds the talk itself.
 
-const NO_SEAT: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set() };
+const NO_SEAT: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map() };
 
 export interface RoomTalkDeps {
   chatId: number;
@@ -93,6 +93,12 @@ export function useRoomGroupTalk({ chatId, screen, t, acts, refresh, ownFace }: 
     talkId,
     press,
     invite: () => desk.acts("group")?.invite(),
+    // A line newly standing in the room.
+    lineKept(line: Parameters<typeof seatOfLine>[1]) {
+      const seat = seatOfLine(state.value.talk?.seats ?? [], line);
+
+      if (seat !== undefined) desk.acts("group")?.lineKept(seat);
+    },
     enter: () => sit({ how: "running", talkId: talkId.value! }),
     accept: (messageId: ExactMessageId) => sit({ how: "invite", messageId }),
     leave,

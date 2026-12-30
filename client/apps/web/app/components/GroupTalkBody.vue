@@ -46,10 +46,10 @@
     </div>
 
     <p v-if="absent !== '' && !strip" class="shrink-0 px-4 py-1 text-center text-sm text-muted">{{ absent }}</p>
-    <div v-if="said.length > 0" class="mx-auto flex max-h-40 w-full max-w-2xl shrink-0 flex-col justify-end gap-2 overflow-hidden px-4 py-2" data-talk-lines>
+    <div v-if="said.length > 0" class="mx-auto flex w-full max-w-2xl shrink-0 flex-col gap-2 px-4 py-2" data-talk-lines>
       <div v-for="line in said" :key="line.key" class="min-w-0" :class="props.look === 'tiles' ? 'text-center' : ''">
-        <span class="me-2 text-sm text-muted" :class="props.look === 'rows' ? 'block' : ''">{{ line.name }}</span>
-        <span class="text-lg break-words">{{ line.words }}</span>
+        <span v-if="props.look !== 'tiles'" class="block text-sm text-muted">{{ line.name }}</span>
+        <p class="line-clamp-2 text-lg break-words"><span v-if="props.look === 'tiles'" class="me-2 text-sm text-muted">{{ line.name }}</span>{{ line.words }}</p>
       </div>
     </div>
 

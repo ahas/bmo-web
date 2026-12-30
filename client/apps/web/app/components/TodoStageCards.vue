@@ -7,7 +7,7 @@
       <UButton size="sm" color="neutral" variant="subtle" @click="emit('reread')" :loading="props.asking">{{ $t("common.action.refresh") }}</UButton>
     </div>
 
-    <ol class="grid grid-cols-2 gap-2 @lg:grid-cols-4">
+    <ol class="grid grid-cols-2 gap-2 @lg:auto-cols-fr @lg:grid-flow-col @lg:grid-cols-none">
       <template v-if="props.pending">
         <li v-for="one in 4" :key="one" class="rounded-lg border border-default px-3 py-2" aria-hidden="true">
           <USkeleton class="my-0.5 h-4 w-16" />
@@ -48,7 +48,7 @@
 
 <script setup lang="ts">
 import { waitsForDeploy } from "#shared/item-place";
-import { spanClock } from "bmo-ui/app/domain/time";
+import { elapsedText } from "bmo-ui/app/domain/time";
 import { jobStageSteps } from "~/domain/job-stages";
 import { stageNameText } from "~/domain/stage-kind";
 import { stepLook } from "~/domain/stepper";
@@ -69,7 +69,7 @@ const cards = computed(() =>
     name: stageNameText(t, props.stages[at]!.seat),
     state: step.state,
     stateLabel: step.stateLabel,
-    time: step.state === "pending" ? t("deploy.label.state_ahead") : step.seconds === null ? step.stateLabel : spanClock(t, step.seconds)
+    time: step.state === "pending" ? t("deploy.label.state_ahead") : step.seconds === null ? step.stateLabel : elapsedText(t, step.seconds)
   }))
 );
 </script>

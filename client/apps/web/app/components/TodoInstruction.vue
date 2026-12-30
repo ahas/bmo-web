@@ -34,7 +34,7 @@
   </section>
 
   <div v-else-if="props.show === 'asked' && hasAsked(item)" class="flex min-w-0 flex-col gap-3">
-    <div v-if="words.length > 0" class="flex flex-col gap-2">
+    <div v-if="words.length > 0" class="flex flex-col gap-2 border-s-2 border-primary ps-3">
       <div v-for="(word, at) in words" :key="at">
         <p class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
           <span class="font-medium break-words text-primary">{{ word.who }}</span>

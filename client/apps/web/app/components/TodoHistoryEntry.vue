@@ -8,14 +8,16 @@
       :is="clipped ? 'button' : 'div'"
       :type="clipped ? 'button' : undefined"
       :aria-expanded="clipped ? open : undefined"
-      class="flex w-full min-w-0 flex-wrap items-center gap-x-2 text-start text-sm"
+      class="flex w-full min-w-0 items-start gap-2 text-start text-sm"
       :class="clipped ? 'rounded-md transition-colors hover:bg-elevated active:bg-accented' : ''"
       @click="open = clipped && !open"
     >
-      <span class="font-medium" :class="face.word">{{ face.title }}</span>
-      <span v-for="(part, at) in face.parts" :key="at" class="min-w-0 break-words text-muted">{{ part }}</span>
-      <span class="text-muted tabular-nums">{{ formatStamp(props.entry.at) }}</span>
-      <UIcon v-if="clipped" name="i-material-symbols-keyboard-arrow-down" class="ms-auto size-4 shrink-0 text-muted" :class="open ? 'rotate-180' : ''" aria-hidden="true" />
+      <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+        <span class="font-medium" :class="face.word">{{ face.title }}</span>
+        <span v-for="(part, at) in face.parts" :key="at" class="min-w-0 break-words text-muted">{{ part }}</span>
+      </span>
+      <span class="shrink-0 text-muted tabular-nums">{{ clockUnder(props.entry.at, dayKey(props.now)) }}</span>
+      <UIcon v-if="clipped" name="i-material-symbols-keyboard-arrow-down" class="mt-0.5 size-4 shrink-0 text-muted" :class="open ? 'rotate-180' : ''" aria-hidden="true" />
     </component>
 
     <TranslatedText v-if="written !== null" :text="written" class="mt-1">
@@ -54,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatStamp } from "bmo-ui/app/domain/time";
+import { clockUnder, dayKey } from "bmo-ui/app/domain/time";
 import { questionCard, questionTone } from "~/domain/questions";
 import { receivedWord } from "~/domain/received-word";
 import { REPORT_KIND_LABELS, REVIEW_KIND_LABELS, reviewCheckLabel } from "~/domain/todos";

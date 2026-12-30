@@ -7500,9 +7500,9 @@ that arrives or changes later is followed by a screen that asks as it draws.
   - **Stage cards** stand the stages of the newest job, two across where the column is narrow and four where it is wide:
     each its name, state mark and time, 예정 for one not begun, pressed for that stage's log. After them stands the
     deployment's card while the item waits on it. A job's stages are the administrator's alone to read.
-  - **지금 하는 일** stands the question the item's job waits on first, answered there; then, while a job goes on, the
-    step its plan marks as running, else the running stage's sentence; then the figures of the item's runs and the
-    folded **작업 단계**. An ended item stands **결과** instead: its latest **완료 보고** whole, and the figures and
+  - **지금 하는 일** is one line under the stage cards, with no title of its own: while a job goes on, the step its
+    plan marks as running, else the running stage's sentence. Under it stand the question the item's job waits on,
+    answered there, then the figures of the item's runs and the folded **작업 단계**. An ended item stands **결과** instead: its latest **완료 보고** whole, and the figures and
     작업 단계 go to **지나온 일**.
   - **작업 단계** stands the plan the item's latest job laid out — the newest plan it wrote with its plan tool, as the
     work view reads it (「The work view」 under 「Agent screen」) — on the progress stepper (「The progress stepper」), each

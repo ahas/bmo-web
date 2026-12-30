@@ -115,49 +115,54 @@
              right column under the left (docs/web.md, the TODO modal). -->
         <div v-if="openedItem !== null" class="flex flex-1 flex-col lg:min-h-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] lg:grid-rows-[minmax(0,1fr)]">
           <div ref="leftColumn" class="flex min-w-0 flex-col gap-6 px-4 py-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
-            <TodoStageCards
-              :item="openedItem"
-              :stages="jobStages"
-              :since-read="Math.max(0, now - stagesReadAt)"
-              :pending="stagesPending"
-              :failed="stagesFailed"
-              :asking="stagesAsking"
-              @open="openStage"
-              @reread="rereadJobs"
-            />
+            <!-- The stages with what is being done now on the line under them; an ended item says how it ended, under its
+                 own title. -->
+            <div class="flex min-w-0 flex-col empty:hidden" :class="openedItem.done ? 'gap-6' : 'gap-2'">
+              <TodoStageCards
+                :item="openedItem"
+                :stages="jobStages"
+                :since-read="Math.max(0, now - stagesReadAt)"
+                :pending="stagesPending"
+                :failed="stagesFailed"
+                :asking="stagesAsking"
+                @open="openStage"
+                @reread="rereadJobs"
+              />
 
-            <!-- What the item is at now: the question its job waits on first, answered here on the same card the questions
-                 window stands, then where its work is. An ended item says how it ended instead. -->
-            <section v-if="standsNow" class="flex min-w-0 flex-col gap-2" :aria-label="openedItem.done ? $t('todo.label.result') : $t('todo.title.now')">
-              <h3 class="text-base font-semibold text-highlighted">{{ openedItem.done ? $t("todo.label.result") : $t("todo.title.now") }}</h3>
+              <section v-if="standsNow" class="flex min-w-0 flex-col gap-2" :aria-label="openedItem.done ? $t('todo.label.result') : $t('todo.title.now')">
+                <h3 v-if="openedItem.done" class="text-base font-semibold text-highlighted">{{ $t("todo.label.result") }}</h3>
 
-              <div v-if="waitingQuestions.length > 0" ref="questionPlace" class="scroll-mt-3">
-                <QuestionAsk :only="openedItem.id" @chat="emit('chat')" />
-              </div>
+                <template v-if="!openedItem.done">
+                  <div v-if="itemJobGoingOn && itemJobs === null" class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-sm text-error">{{ $t("todo.status.unreadable") }}</p>
+                    <UButton size="sm" color="neutral" variant="subtle" :loading="runsReading" @click="void readRuns()">{{ $t("common.action.refresh") }}</UButton>
+                  </div>
+                  <ContentSkeleton v-else-if="itemJobGoingOn && itemJobs === undefined" :rows="1" listClass="flex flex-col gap-2">
+                    <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
+                  </ContentSkeleton>
+                  <div v-if="nowLine !== null" class="flex min-w-0 items-start gap-2 text-sm">
+                    <span class="shrink-0 font-semibold text-highlighted">{{ $t("todo.title.now") }}</span>
+                    <TranslatedText :text="nowLine" class="min-w-0 flex-1 text-highlighted" />
+                  </div>
+                </template>
 
-              <template v-if="openedItem.done">
-                <div v-if="reportsFailed" class="flex flex-wrap items-center justify-between gap-2">
-                  <p class="text-sm text-error">{{ $t("todo.error.reports_load_failed") }}</p>
-                  <UButton size="sm" color="neutral" variant="subtle" @click="void rereadPast(openedItem.id)" :loading="pastReading">{{ $t("common.action.refresh") }}</UButton>
+                <div v-if="waitingQuestions.length > 0" ref="questionPlace" class="scroll-mt-3">
+                  <QuestionAsk :only="openedItem.id" @chat="emit('chat')" />
                 </div>
-                <ContentSkeleton v-else-if="!reportsAnswered" :rows="1" listClass="flex flex-col gap-2">
-                  <SkeletonText :lines="3" size="sm" lastWidth="w-2/3" />
-                </ContentSkeleton>
-                <TodoReportCard v-else-if="history.closing !== null" :report="history.closing" />
-              </template>
 
-              <template v-else>
-                <div v-if="itemJobGoingOn && itemJobs === null" class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-sm text-error">{{ $t("todo.status.unreadable") }}</p>
-        <UButton size="sm" color="neutral" variant="subtle" :loading="runsReading" @click="void readRuns()">{{ $t("common.action.refresh") }}</UButton>
-      </div>
-      <ContentSkeleton v-else-if="itemJobGoingOn && itemJobs === undefined" :rows="1" listClass="flex flex-col gap-2">
-        <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
-      </ContentSkeleton>
-      <TranslatedText v-if="nowLine !== null" :text="nowLine" class="text-sm text-highlighted" />
-                <TodoPlanStages :key="rowItem?.id" :figures="figuresLine" :stages="plannedStages" />
-              </template>
-            </section>
+                <template v-if="openedItem.done">
+                  <div v-if="reportsFailed" class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-sm text-error">{{ $t("todo.error.reports_load_failed") }}</p>
+                    <UButton size="sm" color="neutral" variant="subtle" @click="void rereadPast(openedItem.id)" :loading="pastReading">{{ $t("common.action.refresh") }}</UButton>
+                  </div>
+                  <ContentSkeleton v-else-if="!reportsAnswered" :rows="1" listClass="flex flex-col gap-2">
+                    <SkeletonText :lines="3" size="sm" lastWidth="w-2/3" />
+                  </ContentSkeleton>
+                  <TodoReportCard v-else-if="history.closing !== null" :report="history.closing" />
+                </template>
+                <TodoPlanStages v-else :key="rowItem?.id" :figures="figuresLine" :stages="plannedStages" />
+              </section>
+            </div>
 
             <!-- What the work left behind, and what is done about it. -->
             <section v-if="openedItem.unfinished !== null" class="min-w-0">
@@ -551,7 +556,7 @@
                     <p class="text-sm font-medium" :class="message.speaker === 'owner' ? 'text-primary' : 'text-muted'">
                       {{ message.speaker === "owner" ? $t("common.label.speaker_owner") : $t("common.label.speaker_bmo") }}
                     </p>
-                    <MarkdownText :text="message.text" class="text-sm text-highlighted" />
+                    <MarkdownText :text="message.text" class="mt-1 rounded-lg bg-elevated px-3 py-2 text-sm text-highlighted" />
                   </div>
                 </div>
 

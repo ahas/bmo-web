@@ -96,16 +96,18 @@ export function indexedShelf(database: string, store: string): KeptShelf | null 
 }
 
 // A browser that keeps nothing opens every screen from its read alone.
-const forgetful: KeptStore<never> = {
-  load: async () => null,
-  save: async () => undefined,
-  forget: async () => undefined,
-  purge: async () => undefined
-};
+function forgetful<T>(): KeptStore<T> {
+  return {
+    load: async () => null,
+    save: async () => undefined,
+    forget: async () => undefined,
+    purge: async () => undefined
+  };
+}
 
 /** The copies on a shelf, the `kept` saved last. */
 export function keptStore<T>(shelf: KeptShelf | null, build: string, kept: number): KeptStore<T> {
-  if (shelf === null) return forgetful;
+  if (shelf === null) return forgetful();
 
   let holder: string | null = null;
   // One after another, so a save asked before a purge or a forget never lands after it.

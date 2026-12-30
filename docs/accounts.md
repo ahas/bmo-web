@@ -54,7 +54,9 @@ flowchart TD
   move `member` on `web/account-move:root`, the supply hook `editor` on `web/supply-hook:root`, the
   watching `viewer` or `editor` on `web/watching:root`, a room's moved marks `editor` on `web/room-reads:root`, and the
   machine, install and pairing routes `viewer` or `editor` on `web/node-installs:root`, and an administrator's decision
-  on a service's request `editor` on `web/right-decisions:root`. A key the service does not know
+  on a service's request `editor` on `web/right-decisions:root`. A service holding `editor` on
+  `web/company-offers:root` may offer a person's own shared app to their company (「Who changes a link」). A key the
+  service does not know
   is refused 401, one it knows that holds no such relation 403, and a call carrying neither token nor key 401.
 - **A door held by request alone is narrow.** A service that holds `member` on `web/account-service:root` by its own
   request, no line of this service naming it, reaches the relation and caller checks, its own declaration, attachment
@@ -231,7 +233,7 @@ route's request and answer; this section states what each does.
   `common/<name>`, which services share, or one the platform names: `agency/machines`, `agency/cards`,
   `receiver/speech`, `web/raster` and `web/link-preview`. An opening's object may end `:?`, where the asking
   service's name stands. Nothing over `web/account-move`, `web/supply-hook`, `web/node-installs`, `web/room-reads`,
-  `web/watching`, `web/right-decisions` or `secret/space` opens to request.
+  `web/watching`, `web/right-decisions`, `web/company-offers` or `secret/space` opens to request.
 - **A line on another service's object is a request,** its subject `service:<namespace>` of the caller and its
   relation one an opening gives; any other is 400. A request is kept whether or not anything opens it, and gives its
   right only while an opening with the same relation answers it.
@@ -1769,6 +1771,12 @@ What stands for a person, or for a unit, is read up its chain, the subject's own
   unit's, besides, whoever holds the kind's `unitPermission` on the unit; a person's, as the kind's `personWriter`
   says, `heads` being whoever holds the `unitPermission` on the person's home unit. Anyone else is refused 403
   `forbidden`.
+- **A person's own shared app is offered to their company by a service that holds `editor` on
+  `web/company-offers:root`,** calling under its key in their name: at the platform's link, one `true` rule naming
+  their own company, on a `narrowing` flag keyed `app.shared-<company>-<person>-<name>.offered`. The rules standing
+  there are kept and the answer holds this rule alone, not `writable`. Where a platform administrator recalled the
+  app, by the company's rule saying otherwise, or with no such rule by the link holding `false` or `lock`, it is
+  refused 409 `recalled` and nothing changes. Any other call is judged by the link's writers.
 - **Whether a reader may change a link now is one rule:** they write it, no link above it holds a lock, and it is
   one of the kind's levels. The entry answers it as `writable`, and a unit's secret space is held by it
   (「The secret store」).
@@ -1826,7 +1834,7 @@ Each is declared by the module that uses it, as the service stands, under the un
   stands again the moment the links above let go.
 - **A personal app a person shares with their company, alone or in a plugin, is an app of that company alone** (bmo-pocket's
   `docs/catalogue.md`, 「The app on the delegation chain」): its key is `shared-<company>-…`, the company it was shared
-  in, and the issuer offers it to that company by the platform's rule. Every list a person or a unit is shown — their
+  in, and the issuer offers it to that company by the platform's rule (「Who changes a link」). Every list a person or a unit is shown — their
   own apps, a unit's — holds the platform's apps and their own company's shared apps and never another company's, not
   even as one not offered, and a write naming another company's is refused as no app; the platform administrator's
   list of every app holds them all.

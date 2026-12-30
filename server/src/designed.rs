@@ -38,7 +38,7 @@ const APPROVED: &str = "approved:";
 const SLOTS: &[&str] =
   &["agency/machines", "agency/cards", "receiver/speech", "web/raster", "web/link-preview"];
 /// What no service may request: a right over how accounts and machines come to be, over who may allow requests,
-/// or over the platform's secrets.
+/// over what a company is offered, or over the platform's secrets.
 const NEVER_OPEN: &[&str] = &[
   "web/account-move:",
   "web/supply-hook:",
@@ -46,6 +46,7 @@ const NEVER_OPEN: &[&str] = &[
   "web/room-reads:",
   "web/watching:",
   "web/right-decisions:",
+  "web/company-offers:",
   "secret/space:",
 ];
 

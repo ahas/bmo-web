@@ -5143,6 +5143,7 @@ app_catalogue:
     make_withheld: Your organisation does not let you make or share personal apps.
     permission_withheld: "Your organisation does not allow what this plugin asks for."
     install_withheld: "Your organisation does not let you install shared plugins."
+    recalled: "A platform administrator recalled this plugin, so it cannot be shared or installed again. Only a platform administrator can undo that."
     withdrawn: "Sharing of this plugin has stopped."
     awaiting_approval: "This plugin awaits a head's approval."
     not_offered: "This plugin is turned off by your organisation's settings."

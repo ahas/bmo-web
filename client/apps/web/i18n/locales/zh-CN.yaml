@@ -5161,6 +5161,7 @@ app_catalogue:
     make_withheld: 根据组织设置，无法创建或共享个人应用。
     permission_withheld: "根据组织设置，无法使用此插件所需的权限。"
     install_withheld: "根据组织设置，无法安装共享的插件。"
+    recalled: "该插件已被平台管理员收回，无法再次共享或安装。只有平台管理员可以撤销收回。"
     withdrawn: "此插件已停止共享。"
     awaiting_approval: "此插件正在等待负责人批准。"
     not_offered: "此插件已按组织设置关闭。"

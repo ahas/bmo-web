@@ -207,7 +207,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** A link's rules written whole, each naming a person, a group or a unit under the link. */
+        /** A link's rules written whole, each naming a person, a group or a unit under the link. A service holding `editor` on `web/company-offers:root` also offers the person's own shared app to their company at `platform`, adding that one rule; 409 `recalled` where it was recalled. */
         put: operations["setChainRules"];
         post?: never;
         delete?: never;
@@ -5972,7 +5972,7 @@ export interface operations {
                     "application/json": components["schemas"]["ChainEntry"];
                 };
             };
-            /** @description A refusal or failure: bad-request, bad-link, forbidden, not-found, no-such-kind, locked, unauthorized, not-in-force, database, failed, bad-rule */
+            /** @description A refusal or failure: bad-request, bad-link, forbidden, not-found, no-such-kind, locked, unauthorized, not-in-force, database, failed, bad-rule, recalled */
             default: {
                 headers: {
                     [name: string]: unknown;

@@ -3,15 +3,17 @@
 
 use axum::Json;
 use axum::Router;
-use axum::extract::{Path as Segment, Query, State};
+use axum::extract::{Extension, Path as Segment, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{get, put};
 use bmo_web_client::{
   ChainDelegationAsk, ChainEntry, ChainKind, ChainKinds, ChainLinkStanding, ChainResolution,
   ChainResolveAsk, ChainRule, ChainRulesAsk, ChainShape, ChainValueAsk,
 };
+use sea_orm::TransactionTrait;
 
-use super::{Link, Subject, Who, kind, kinds, standing, writes};
+use super::{Link, Subject, Who, company_offers, kind, kinds, standing, writes};
+use crate::callers::Caller;
 use crate::ids::{parsed, shown};
 use crate::readers::{Reader, reader};
 use crate::routes::{Answer, Body};
@@ -211,9 +213,14 @@ async fn delegation_route(
 async fn rules_route(
   State(service): State<Service>,
   Segment((key, link)): Segment<(String, String)>,
+  Extension(caller): Extension<Caller>,
   headers: HeaderMap,
   Body(ask): Body<ChainRulesAsk>,
 ) -> Answer<ChainEntry> {
+  if let Some(entry) = company_offers::offered(&service, &caller, &headers, &key, &link, &ask).await? {
+    return Ok(Json(entry));
+  }
+
   let (who, kind, link) = writer(&service, &headers, &key, &link).await?;
   let rules = ask
     .rules
@@ -225,7 +232,11 @@ async fn rules_route(
     })
     .collect::<Result<Vec<_>, _>>()?;
 
-  super::put_rules(&service.db, &kind, link, &rules, Some(who.user)).await?;
+  // Written in one transaction, so a company offer made beside it waits for the whole list.
+  let txn = service.db.begin().await?;
+
+  super::put_rules(&txn, &kind, link, &rules, Some(who.user)).await?;
+  txn.commit().await?;
   entry_view(&service, &who, &kind, link).await
 }
 

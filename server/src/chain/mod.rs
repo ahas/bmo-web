@@ -3,6 +3,7 @@
 //! keeps each link's entry — a value, a delegation and rules — and resolves what stands for a person or a unit.
 //! It holds no kind of its own and knows nothing of what a setting does.
 
+mod company_offers;
 pub mod groups;
 pub mod routes;
 

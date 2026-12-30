@@ -69,6 +69,7 @@ const CALL: AgencyCall = {
     "personal-apps-withheld": "app_catalogue.error.make_withheld",
     "permission-withheld": "app_catalogue.error.permission_withheld",
     "install-withheld": "app_catalogue.error.install_withheld",
+    recalled: "app_catalogue.error.recalled",
     withdrawn: "app_catalogue.error.withdrawn",
     "awaiting-approval": "app_catalogue.error.awaiting_approval",
     "not-offered": "app_catalogue.error.not_offered",

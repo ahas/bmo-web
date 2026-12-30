@@ -372,3 +372,17 @@ subject = "service:secret"
 relation = "member"
 object = "web/account-service:root"
 why = "secret calls the account service under its own key"
+
+# A service that offers a person's own shared app to their company (docs/accounts.md, 「Who changes a link」).
+
+[[relation]]
+subject = "service:agency"
+relation = "editor"
+object = "web/company-offers:root"
+why = "agency offers a person's own shared app to their company"
+
+[[relation]]
+subject = "service:pocket"
+relation = "editor"
+object = "web/company-offers:root"
+why = "pocket offers a person's own shared app to their company"

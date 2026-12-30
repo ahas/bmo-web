@@ -6,10 +6,12 @@
 use std::path::Path;
 
 use crate::support::{Scratch, console_hash, ready};
+use crate::tree::{placed, unit};
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};
-use bmo_web_client::InviteAsk;
+use bmo_web_client::{ChainKind, ChainLevel, ChainMode, ChainPersonWriter, ChainShape, InviteAsk};
+use bmo_web_server::chain::declare;
 use bmo_web_server::data_move::{MoveAsk, run_move};
 use bmo_web_server::designed::declare_own;
 use bmo_web_server::invites::make;
@@ -157,6 +159,15 @@ async fn the_service_writes_its_own_relations_as_a_declaration_does_and_again_ch
 
   assert!(holds(&world.app, "service:agency", "member", "web/account-service:root").await);
   assert!(holds(&world.app, "service:agency", "act_for", "web/user:7").await);
+  for (service, offers) in [("agency", true), ("pocket", true), ("web", false)] {
+    let subject = format!("service:{service}");
+
+    assert_eq!(
+      holds(&world.app, &subject, "editor", "web/company-offers:root").await,
+      offers,
+      "{service}"
+    );
+  }
   assert!(holds(&world.app, "service:receiver", "viewer", "web/watching:root").await);
   assert!(!holds(&world.app, "service:receiver", "editor", "web/watching:root").await);
   assert!(holds(&world.app, "service:agent-a", "viewer", "web/health:root").await);
@@ -570,5 +581,213 @@ async fn a_named_person_reads_the_platform_s_default_and_the_secret_kinds_by_the
     assert_eq!(status, StatusCode::FORBIDDEN, "{said}");
     let (status, said) = send(&world.app, Method::GET, path, &token(), Value::Null).await;
     assert_eq!(status, StatusCode::OK, "{said}");
+  }
+}
+
+/// An app's `offered` kind, as the agency declares it.
+fn offered_kind(key: &str) -> ChainKind {
+  ChainKind {
+    key: key.to_owned(),
+    declared_by: "agency".to_owned(),
+    description: String::new(),
+    shape: ChainShape::Flag,
+    choices: vec![],
+    mode: ChainMode::Narrowing,
+    default: Some(Value::Bool(false)),
+    rules: true,
+    levels: vec![ChainLevel::Platform, ChainLevel::Unit],
+    unit_permission: "manage".to_owned(),
+    person_writer: ChainPersonWriter::Heads,
+    person_raises: false,
+    titles: Default::default(),
+  }
+}
+
+/// Two companies with a member each, the first one's about to share an app.
+struct Sharing {
+  world: World,
+  company: i32,
+  other: i32,
+  maker: i32,
+  stranger: i32,
+  key: String,
+}
+
+async fn sharing() -> Sharing {
+  let world = world().await;
+  let company = unit(&world.scratch, "company-a", None).await;
+  let other = unit(&world.scratch, "company-b", None).await;
+  let maker = placed(&world.scratch, "maker", company).await;
+  let stranger = placed(&world.scratch, "stranger", other).await;
+  let key = format!("app.shared-{company}-{maker}-weekly.offered");
+
+  declare(world.scratch.db(), &offered_kind(&key)).await.unwrap();
+
+  Sharing {
+    world,
+    company,
+    other,
+    maker,
+    stranger,
+    key,
+  }
+}
+
+fn rule(company: i32, value: bool) -> Value {
+  json!({ "who": format!("unit:{company}"), "value": value })
+}
+
+impl Sharing {
+  /// The maker's call through a service under its key.
+  fn through(&self, key: &'static str) -> Presented {
+    Presented {
+      token: true,
+      caller_key: Some(key),
+      person: Some(self.maker),
+      ..Presented::default()
+    }
+  }
+
+  async fn share(&self, caller: &Presented, key: &str, part: &str, body: Value) -> (StatusCode, Value) {
+    let path = format!("/chain/kinds/{key}/links/platform/{part}");
+
+    send(&self.world.app, Method::PUT, &path, caller, body).await
+  }
+
+  async fn offer(&self) -> (StatusCode, Value) {
+    let body = json!({ "rules": [rule(self.company, true)] });
+
+    self.share(&self.through(AGENCY_KEY), &self.key, "rules", body).await
+  }
+
+  /// The administrator's write at the platform's link.
+  async fn set(&self, part: &str, body: Value) {
+    let boss = Presented {
+      person: Some(self.world.boss),
+      ..token()
+    };
+    let (status, said) = self.share(&boss, &self.key, part, body).await;
+
+    assert_eq!(status, StatusCode::OK, "{part} {said}");
+  }
+
+  /// The platform's entry as the administrator reads it, the moment it was written aside.
+  async fn standing(&self) -> Value {
+    let boss = Presented {
+      person: Some(self.world.boss),
+      ..token()
+    };
+    let path = format!("/chain/kinds/{}/links/platform", self.key);
+    let (status, said) = send(&self.world.app, Method::GET, &path, &boss, Value::Null).await;
+
+    assert_eq!(status, StatusCode::OK, "{said}");
+
+    said
+  }
+
+  async fn offered_to(&self, person: i32) -> Value {
+    let path = format!("/chain/kinds/{}/resolve?person={person}", self.key);
+    let (status, said) = send(&self.world.app, Method::GET, &path, &token(), Value::Null).await;
+
+    assert_eq!(status, StatusCode::OK, "{said}");
+
+    said["value"].clone()
+  }
+}
+
+#[tokio::test]
+async fn a_service_holding_the_right_offers_a_member_s_app_to_their_company_alone() {
+  let sharing = sharing().await;
+
+  sharing.set("rules", json!({ "rules": [rule(sharing.other, false)] })).await;
+
+  let (status, said) = sharing.offer().await;
+
+  assert_eq!(status, StatusCode::OK, "{said}");
+  assert_eq!(said["rules"], json!([rule(sharing.company, true)]));
+  assert_eq!(said["writable"], json!(false));
+  assert_eq!(sharing.offered_to(sharing.maker).await, json!(true));
+  assert_eq!(sharing.offered_to(sharing.stranger).await, json!(false));
+
+  let held = sharing.standing().await;
+  let rules = held["rules"].as_array().unwrap();
+
+  assert_eq!(rules.len(), 2, "{held}");
+  assert!(rules.contains(&rule(sharing.other, false)), "{held}");
+
+  let (status, said) = sharing.offer().await;
+
+  assert_eq!(status, StatusCode::OK, "{said}");
+  assert_eq!(sharing.standing().await, held);
+}
+
+#[tokio::test]
+async fn every_other_platform_write_stays_with_the_link_s_writers() {
+  let sharing = sharing().await;
+  let Sharing {
+    company,
+    other,
+    maker,
+    key,
+    ..
+  } = &sharing;
+  let agency = sharing.through(AGENCY_KEY);
+  let own = json!({ "rules": [rule(*company, true)] });
+  let others = format!("app.shared-{company}-{}-weekly.offered", maker + 1);
+  let provider = "provider.claude.offered".to_owned();
+
+  for kind in [&others, &provider] {
+    declare(sharing.world.scratch.db(), &offered_kind(kind)).await.unwrap();
+  }
+
+  let token_alone = Presented {
+    person: Some(*maker),
+    ..token()
+  };
+  let refused = [
+    (&agency, key, "rules", json!({ "rules": [rule(*other, true)] })),
+    (&agency, key, "rules", json!({ "rules": [rule(*company, true), rule(*other, true)] })),
+    (&agency, key, "rules", json!({ "rules": [rule(*company, false)] })),
+    (&agency, key, "rules", json!({ "rules": [] })),
+    (&agency, &others, "rules", own.clone()),
+    (&agency, &provider, "rules", own.clone()),
+    (&agency, key, "value", json!({ "value": true })),
+    (&agency, key, "delegation", json!({ "delegation": "lock" })),
+    (&sharing.through(STRANGER_KEY), key, "rules", own.clone()),
+    (&token_alone, key, "rules", own.clone()),
+  ];
+
+  for (caller, kind, part, body) in refused {
+    let (status, said) = sharing.share(caller, kind, part, body.clone()).await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN, "{kind} {part} {body} {said}");
+  }
+
+  assert_eq!(sharing.standing().await["rules"], json!([]));
+}
+
+#[tokio::test]
+async fn a_recalled_app_is_not_offered_again_by_its_maker() {
+  let sharing = sharing().await;
+  let recalls = [
+    vec![("value", json!({ "value": false }))],
+    vec![("delegation", json!({ "delegation": "lock" }))],
+    vec![("rules", json!({ "rules": [rule(sharing.company, false)] }))],
+  ];
+
+  for recall in recalls {
+    for (part, body) in &recall {
+      sharing.set(part, body.clone()).await;
+    }
+
+    let held = sharing.standing().await;
+    let (status, said) = sharing.offer().await;
+
+    assert_eq!((status, &said["code"]), (StatusCode::CONFLICT, &json!("recalled")), "{recall:?} {said}");
+    assert_eq!(sharing.standing().await, held);
+
+    sharing.set("value", json!({ "value": null })).await;
+    sharing.set("delegation", json!({ "delegation": "inherit" })).await;
+    sharing.set("rules", json!({ "rules": [] })).await;
   }
 }

@@ -597,7 +597,7 @@ resolution answer any caller.
 | `GET /chain/kinds/{key}/links/{link}` | `Owner-Key` | the entry: `kind`, `link`, `value?`, `delegation` (`allow`, `lock`, `inherit`), `rules` (each `who` and `value`), `setBy?`, `setAt?`, `lockedBy?` (the farthest link above holding a lock), `writable` (whether the caller may change it now: they write it, no lock stands above it and it is of the kind's levels); for whoever writes the link and the person at their own |
 | `PUT /chain/kinds/{key}/links/{link}/value` | `Owner-Key`, `Declared-By?`, `value?` (null to follow above) | 200, the entry; 409 `consumer-written` for a `json` kind but where `Declared-By` names the unit that declared it, which judged the value |
 | `PUT /chain/kinds/{key}/links/{link}/delegation` | `Owner-Key`, `delegation` | 200, the entry |
-| `PUT /chain/kinds/{key}/links/{link}/rules` | `Owner-Key`, `rules` whole, each `who` and `value` | 200, the entry; 400 `bad-rule` |
+| `PUT /chain/kinds/{key}/links/{link}/rules` | `Owner-Key`, `rules` whole, each `who` and `value` | 200, the entry; 400 `bad-rule`; 409 `recalled` where a service offers a person's recalled shared app to their company (`docs/accounts.md`, 「Who changes a link」) |
 | `DELETE /chain/kinds/{key}/links/{link}` | `Owner-Key` | 204: the entry taken away, the link following above |
 | `GET /chain/groups?unit=` | `Owner-Key` | `groups`: the groups the unit keeps, by name, each `id`, `unit`, `name`, `members` (user ids); for anyone of the unit's company and a head of the unit |
 | `POST /chain/groups` | `Owner-Key`, `unit`, `name`, `members` | 201, the group; 409 `group-exists`, 409 `other-company` |

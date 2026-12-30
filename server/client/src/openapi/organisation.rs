@@ -881,11 +881,11 @@ pub(super) fn add(document: &mut Document) {
     "/chain/kinds/{key}/links/{link}/rules",
     "setChainRules",
     "The delegation chain",
-    "A link's rules written whole, each naming a person, a group or a unit under the link.",
+    "A link's rules written whole, each naming a person, a group or a unit under the link. A service holding `editor` on `web/company-offers:root` also offers the person's own shared app to their company at `platform`, adding that one rule; 409 `recalled` where it was recalled.",
     params: vec![string_path("key"), string_path("link"), owner_key()],
     body: Some(json!(document.generator.subschema_for::<ChainRulesAsk>())),
     answers: vec![(200, json_answer::<ChainEntry>(&mut document.generator))],
-    codes: vec!["bad-request", "bad-link", "forbidden", "not-found", "no-such-kind", "locked", "unauthorized", "not-in-force", "database", "failed", "bad-rule"],
+    codes: vec!["bad-request", "bad-link", "forbidden", "not-found", "no-such-kind", "locked", "unauthorized", "not-in-force", "database", "failed", "bad-rule", "recalled"],
     refusal: Refusal::Wire,
     security: bearer()
   );

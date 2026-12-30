@@ -33,7 +33,7 @@
         </span>
       </span>
       <span class="mt-2 w-full truncate font-medium" :class="props.look === 'strip' ? 'text-sm' : ''">{{ props.name }}</span>
-      <span v-if="props.look !== 'strip'" class="min-h-5 w-full truncate text-sm text-muted">{{ props.note }}</span>
+      <span v-if="props.look !== 'strip'" class="line-clamp-2 min-h-5 w-full text-sm break-keep text-muted">{{ props.note }}</span>
     </component>
   </component>
 </template>

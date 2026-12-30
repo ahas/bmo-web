@@ -21,6 +21,8 @@ const HILL_SHARE = 0.58;
 // How far a hill's flank runs down from it, and how high it starts, so that the light slopes between two groups of peaks.
 const SLOPE_REACH = 80;
 const SLOPE_SHARE = 0.75;
+// The height from which a louder sound raises a point less and less.
+const KNEE = 0.6;
 // What stays of the loudest height everywhere while anything sounds.
 const FOOT_SHARE = 0.12;
 
@@ -164,6 +166,13 @@ function onHills(own: readonly number[]): number[] {
   });
 }
 
+// A height under the knee as it is; above it a curve that nears one, so that a loud peak stays round.
+function softened(height: number): number {
+  const above = height - KNEE;
+
+  return above <= 0 ? height : KNEE + (1 - KNEE) * Math.tanh(above / (1 - KNEE));
+}
+
 // The loudness at a place between two bins.
 function between(bin: number): number {
   const below = Math.floor(bin);
@@ -190,7 +199,7 @@ function heightsAt(from: number, length: number, rate: number, { floor, ceiling 
 
     for (let bin = Math.ceil(low); bin <= high; bin++) loudest = Math.max(loudest, loudness[bin]!);
 
-    return Math.min(1, Math.max(0, (20 * Math.log10(loudest) + tilts[point]! - floor) / (ceiling - floor)));
+    return softened(Math.max(0, (20 * Math.log10(loudest) + tilts[point]! - floor) / (ceiling - floor)));
   });
 
   return onHills(own);

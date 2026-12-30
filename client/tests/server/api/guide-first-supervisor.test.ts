@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { wording } from "../../../apps/web/shared/wording";
 import { useWebSql } from "../../../apps/web/server/utils/db";
 import { keptGuide } from "../../../apps/web/server/utils/guides";
 import { globalsRestoredAfter } from "../../support/globals";
@@ -42,6 +43,7 @@ const agency = standIn("AGENCY", (one) => {
 
   if (path === "/supervisors") return answer({ items: supervisors, more: false });
   if (path === "/catalogue/1/github/install") return answer({ id: "1", name: "voices", kind: "persona", versions: [], parts: [{ kind: "persona", name: "calm", piece: "voices-1" }] });
+  if (path === "/greeting-runs" && one.body?.personaItem === "gone") return answer({ code: "not-found", error: "none" }, 404);
   if (path === "/greeting-runs") return answer({ text: "Hello.", provider: "claude-code", model: "model-a" });
   if (path.startsWith("/supervisors/")) {
     const found = supervisors.find((supervisor) => path === `/supervisors/${supervisor.name}`);
@@ -125,12 +127,13 @@ describe("the start guide's making of the first supervisor", () => {
 
     await keepDraft({ ...DRAFT, persona: "marketplace", personaItem: "gone" });
 
-    expect((await asked(route, {})).status).toBeGreaterThanOrEqual(400);
+    expect((await asked(greet, {})).message).toBe(wording("guide.error.persona_gone"));
+    expect((await asked(route, {})).message).toBe(wording("guide.error.persona_gone"));
     expect(added().at(-1)).toMatchObject({ personaItem: "gone" });
     expect(added().at(-1)).not.toHaveProperty("persona");
     expect((await keptGuide(1))?.draft?.personaItem).toBe("gone");
 
-    await keepDraft(DRAFT);
+    await keepDraft({ ...DRAFT, persona: "none", personaItem: "gone" });
     receiver.asked.length = 0;
   });
 
@@ -147,9 +150,10 @@ describe("the start guide's making of the first supervisor", () => {
 
     expect((await keptGuide(1))?.finished).toBe(true);
     expect(added().map((body) => [body?.name, body?.label, body?.persona, body?.ownerAccount])).toEqual([
-      ["agent-a", "Helper", "Speak briefly.", 1],
+      ["agent-a", "Helper", undefined, 1],
       ["u8", expect.any(String), undefined, 8]
     ]);
+    expect(added()[0]).not.toHaveProperty("personaItem");
     expect((await keptGuide(1))?.made).toBe(true);
   });
 });

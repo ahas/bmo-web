@@ -61,7 +61,10 @@ mock.module("@vue-flow/core", () => ({
   })
 }));
 mock.module("@vue-flow/core/dist/style.css", () => ({}));
-mock.module("bmo-ui/app/domain/screen", () => ({ useNarrow: () => narrow }));
+// The rest of the module stays, which other files' imports read after this stub.
+const screen = await import("bmo-ui/app/domain/screen");
+
+mock.module("bmo-ui/app/domain/screen", () => ({ ...screen, useNarrow: () => narrow }));
 
 const Canvas = ((await import(new URL("../../../apps/web/app/components/PipelineCanvas.vue", import.meta.url).pathname)) as { default: Component }).default;
 const Palette = ((await import(new URL("../../../apps/web/app/components/PipelinePalette.vue", import.meta.url).pathname)) as { default: Component }).default;

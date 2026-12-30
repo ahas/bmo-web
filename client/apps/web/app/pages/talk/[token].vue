@@ -8,7 +8,7 @@
       <template v-if="kept !== null">
         <div class="flex flex-col gap-2" data-kept-server>
           <p class="text-sm break-all text-muted">{{ kept }}</p>
-          <div class="flex justify-end gap-2">
+          <div class="flex flex-wrap justify-end gap-2">
             <UButton color="neutral" variant="ghost" :label="$t('room.action.talk_forget')" @click="forget()" />
             <UButton color="primary" variant="soft" :label="$t('room.action.talk_mine')" :loading="asking === 'kept'" :disabled="asking !== null" @click="void go('kept', kept)" />
           </div>

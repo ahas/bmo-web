@@ -47,6 +47,7 @@ beforeAll(() => {
       close(): void {}
     },
     useId: () => "one",
+    useRouter: () => ({ options: {}, beforeEach: () => undefined }),
     useState: (key: string, initial: () => unknown) => {
       if (!states.has(key)) states.set(key, ref(initial()));
 

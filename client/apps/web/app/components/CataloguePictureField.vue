@@ -1,7 +1,7 @@
 <template>
   <!-- The introduction pictures of a listing being written (docs/web.md, 「App catalogue」): added several at a time,
        each seen small, put in order by its handle and taken off. -->
-  <UFormField :label="$t('app_catalogue.label.listing_pictures')" :description="$t('app_catalogue.message.pictures_limit')" :error="refusal === '' ? undefined : $t(refusal)">
+  <UFormField :label="$t('app_catalogue.label.listing_pictures')" :help="$t('app_catalogue.message.pictures_limit')" :error="refusal === '' ? undefined : $t(refusal)">
     <div class="flex min-w-0 flex-col gap-2">
       <SortableList v-if="pictures.length > 0" :items="pictures" :item-key="(one) => one.key" :item-label="placed" :disabled="props.disabled" list-class="flex flex-col gap-2" :on-move="move">
         <template #item="{ item, index }">
@@ -57,7 +57,11 @@ async function add(event: Event): Promise<void> {
     const read = await readPicture(file, "introduction", { count: pictures.value.length, bytes: props.bytes + chosenBytes(pictures.value) });
 
     if ("fault" in read) refusal.value = read.fault;
-    else pictures.value = [...pictures.value, read.picture];
+    else {
+      pictures.value = [...pictures.value, read.picture];
+      // The model reads the new list once the parent has drawn it, which the next file is checked against.
+      await nextTick();
+    }
   }
 }
 </script>

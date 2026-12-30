@@ -122,7 +122,7 @@ export async function waitingVoice(chatId: number, signed: SignedIn): Promise<st
 }
 
 // The sentences of words still arriving: each handed on once, when more follows it or it closes on its own mark.
-class Sentences {
+export class Sentences {
   private readonly segmenter = new Intl.Segmenter(undefined, { granularity: "sentence" });
   private held = "";
 

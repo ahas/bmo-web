@@ -371,6 +371,32 @@ describe("a talk link", () => {
     expect(cookies).toEqual([]);
   });
 
+  test("passes a member's and a guest's own seat deafened to the receiver, and no value that is not a boolean", async () => {
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+
+    globals.signedInUser = async () => ({ id: 1, name: "tester", administrator: true });
+    await sit(TOKEN);
+    const held = cookies.at(-1)!.value;
+    globals.getCookie = () => held;
+
+    const own = standInHandler((await import("../../../apps/web/server/api/rooms/[chatId]/group-talks/[talkId]/seats/[seatId].put")).default);
+    const linked = standInHandler((await import("../../../apps/web/server/api/talk-links/[token]/seat.put")).default);
+    const roads = [
+      { put: own, params: { chatId: String(ROOM), talkId: String(TALK), seatId: "1" }, path: `/rooms/${ROOM}/group-talks/${TALK}/seats/1` },
+      { put: linked, params: { token: TOKEN }, path: `/talk-links/${TOKEN}/seats/3` }
+    ];
+
+    for (const { put, params, path } of roads) {
+      await put({ params, body: { deafened: true }, context: {} });
+      expect(calls.at(-1)).toMatchObject({ method: "PUT", path, body: { deafened: true } });
+      await put({ params, body: { deafened: "true" }, context: {} });
+      expect(calls.at(-1)).toMatchObject({ method: "PUT", path });
+      expect(calls.at(-1)!.body).not.toHaveProperty("deafened");
+    }
+
+    globals.getCookie = () => undefined;
+  });
+
   test("keeps the guest's secret in a cookie sent to the link's routes alone, which opens the guest's seat", async () => {
 
     using _info = spyOn(console, "info").mockImplementation(() => {});

@@ -29,6 +29,8 @@ export interface DeployRunView {
   endedAt: number | null;
   /** How it ended; null while it runs. */
   end: DeployEnd | null;
+  /** Why it ended, as the testbed wrote it; null while it runs, for a run cut off and where the ending gives none. */
+  why: string | null;
   commit: string | null;
   /** The live commit, which already contains this run's own, where the run laid nothing down; none otherwise. */
   containedIn?: string | null;
@@ -55,10 +57,16 @@ export interface DeployView {
   run: DeployRunView | null;
   /** Every run under way, each with the commits it brings live, for the rows whose item one of them carries. */
   runs?: DeployRunView[];
+  /** Every run no longer under way whose end still stands on the bar, of every unit. */
+  ended?: DeployRunView[];
+  /** How long each stage last took in a run that went live, by unit name, as far as the console server has seen. */
+  stageSeconds?: StageSeconds;
   /** The deployments waiting their turn in the testbed's deployment line, the one begun first first. */
   line?: DeployWaiting[];
   hold: DeployHold | null;
 }
+
+export type StageSeconds = Record<string, Partial<Record<DeployStage, number>>>;
 
 /** A deployment started and waiting its turn in the testbed's deployment line, before it writes its progress record. */
 export interface DeployWaiting {

@@ -48,6 +48,9 @@ export const STREAM_SILENCE_MS = STREAM_KEEPALIVE_MS * 4;
 // what has just happened, not a log.
 export const STATUS_HISTORY_LIMIT = 10;
 
+/** How long an ended deployment run stays on the title bar. */
+export const ENDING_SHOWN_MS = 120_000;
+
 // What one room reads as: the owner's own private chat, which carries no title of its own, by the
 // chat agent's label; any other room by the title the receiver recorded for it; and a chat with no
 // title by its own number, which is all there is left to say about it.

@@ -3,6 +3,7 @@ import { deployPhase } from "#shared/deploy-progress";
 import { publishConsoleEvent } from "../utils/console-events";
 import { readDeployReadings, standsAsRead } from "../utils/deploy";
 import { deployUnitsStanding } from "../utils/deploy-line";
+import { rememberStageSeconds } from "../utils/deploy-times";
 
 // The console's word that a deployment moved (docs/web.md, 「Deployment in the title bar」). Every listed unit's
 // progress record is looked at every second — its last write, and whether the run that began it still runs — with the
@@ -25,6 +26,10 @@ export default defineNitroPlugin((nitro) => {
     try {
       const readings = readDeployReadings();
       const stands = standsAsRead(readings);
+
+      // A run's record is written over by the next run of its unit, so its stage times are taken as it is seen.
+      rememberStageSeconds(readings);
+
       const records = readings
         .map(({ unitName, record, writtenAt }) => (record === null ? `${unitName}:none` : `${unitName}:${writtenAt}:${deployPhase(record, stands)}`))
         .join("|");

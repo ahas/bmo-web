@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { wording } from "../../../apps/web/shared/wording";
 
-import { deployMarkOf, ENDING_SHOWN_MS, holdLimit, holdWaits, itemWaysLive, itemWayLiveLabel, otherRuns, stageRows, stageSpans, standingRun, stepLabel } from "../../../apps/web/app/domain/deploy";
+import { deployLanes, deployMarkOf, holdLimit, holdWaits, itemWaysLive, itemWayLiveLabel, otherRuns, stageRows, stageSpans, stageSplit, stageTrack, standingRun, stepLabel, stillServing } from "../../../apps/web/app/domain/deploy";
+import { ENDING_SHOWN_MS } from "../../../apps/web/shared/config";
 import { placeOf } from "../../support/item-place";
 import type { ItemOnItsWayLive } from "../../../apps/web/app/domain/deploy";
 
@@ -28,6 +29,7 @@ function run(over: Partial<DeployRunView> = {}): DeployRunView {
     startedAt: NOW - 754_000,
     endedAt: null,
     end: null,
+    why: null,
     commit: "c".repeat(40),
     brings: [],
     plan: [],
@@ -430,5 +432,86 @@ describe("the line", () => {
     expect(standingRun(view({ run: ended }), NOW)).toBe(ended);
     expect(standingRun(view({ run: ended }), NOW + ENDING_SHOWN_MS)).toBeNull();
     expect(standingRun(view(), NOW)).toBeNull();
+  });
+});
+
+describe("the popover's lines", () => {
+  const ended = (unitName: string, end: DeployRunView["end"], ago: number): DeployRunView => run({ unitName, phase: "ended", end, endedAt: NOW - ago });
+
+  test("are each run once, the failed first, then those under way the one begun last first, then the other ends, none past its two minutes", () => {
+    const early = run({ unitName: "unit-early", startedAt: NOW - 900_000 });
+    const late = run({ unitName: "unit-late", startedAt: NOW - 30_000 });
+    const lanes = deployLanes(view({
+      run: late,
+      runs: [early, late],
+      ended: [ended("unit-live", "live", 1_000), ended("unit-back", "rolled-back", 5_000), ended("unit-failed", "failed", 2_000), ended("unit-old", "failed", ENDING_SHOWN_MS)]
+    }), NOW);
+
+    expect(lanes.map((one) => one.unitName)).toEqual(["unit-failed", "unit-back", "unit-late", "unit-early", "unit-live"]);
+    expect(deployLanes(view({ run: ended("unit-old", "live", ENDING_SHOWN_MS) }), NOW)).toEqual([]);
+  });
+});
+
+describe("the bar of a run", () => {
+  const going = run({ plan: ["check", "build", "restart"] });
+
+  test("is as long as the stages last took where every planned stage has a time, the shortest still seen", () => {
+    const track = stageTrack(going, { check: 0, build: 120, restart: 80 }, NOW);
+
+    expect(track.map((cell) => [cell.stage, cell.state, cell.length])).toEqual([["check", "done", 0.01], ["build", "current", 0.6], ["restart", "ahead", 0.4]]);
+    expect(track[1]!.fill).toBe(0.5);
+    expect(stageTrack(going, { check: 1, build: 10, restart: 1 }, NOW)[1]!.fill).toBe(0.95);
+  });
+
+  test("is cut alike where a stage has no time, the fill standing only on the current stage's own", () => {
+    const track = stageTrack(going, { build: 120 }, NOW);
+
+    expect(track.map((cell) => cell.length)).toEqual([1 / 3, 1 / 3, 1 / 3]);
+    expect(track[1]!.fill).toBe(0.5);
+    expect(stageTrack(going, undefined, NOW)[1]!.fill).toBeNull();
+    expect(stageTrack(going, { build: 0 }, NOW)[1]!.fill).toBeNull();
+  });
+
+  test("shows where an ended run stopped and nothing under way, the stages reached where none were planned", () => {
+    const back = run({ phase: "ended", end: "rolled-back", endedAt: NOW, stages: [{ stage: "check", at: NOW - 3_000 }, { stage: "restart", at: NOW - 2_000 }, { stage: "rollback", at: NOW - 1_000 }] });
+    const unchanged = run({ phase: "ended", end: "unchanged", endedAt: NOW, plan: ["check", "build", "restart"] });
+
+    expect(stageTrack(back, undefined, NOW).map((cell) => [cell.stage, cell.state])).toEqual([["check", "done"], ["restart", "failed"]]);
+    expect(stageTrack(unchanged, undefined, NOW).map((cell) => cell.state)).toEqual(["done", "done", "ahead"]);
+  });
+});
+
+describe("a run's stages split for its open line", () => {
+  const plan: DeployRunView["plan"] = ["check", "restart", "after"];
+  const stages: DeployRunView["stages"] = [{ stage: "check", at: NOW - 3_000 }, { stage: "restart", at: NOW - 2_000 }];
+  const rolled: DeployRunView["stages"] = [...stages, { stage: "rollback", at: NOW - 1_000 }];
+  const named = (one: DeployRunView) => {
+    const split = stageSplit(one, NOW);
+
+    return { passed: split.passed.map((row) => row.stage), focus: split.focus?.stage ?? null, rollback: split.rollback?.stage ?? null, left: split.left };
+  };
+
+  test("looks at the stage under way, or the one a failed run stopped at with its rollback apart", () => {
+    const split = { passed: ["check"], focus: "restart", rollback: null, left: ["after"] } as const;
+
+    expect(named(run({ plan, stages }))).toEqual({ ...split, passed: [...split.passed], left: [...split.left] });
+    expect(named(run({ plan, stages: rolled }))).toEqual({ passed: ["check"], focus: "restart", rollback: "rollback", left: ["after"] });
+    expect(named(run({ plan, stages: rolled, phase: "ended", end: "rolled-back", endedAt: NOW }))).toEqual({ passed: ["check"], focus: "restart", rollback: "rollback", left: ["after"] });
+    expect(named(run({ plan, stages: rolled, phase: "cut", end: "withdrawn", endedAt: NOW }))).toEqual({ passed: ["check", "restart"], focus: "rollback", rollback: null, left: [] });
+  });
+
+  test("looks at no stage of a run that went through or refused", () => {
+    for (const end of ["live", "unchanged", "refused"] as const) {
+      expect(named(run({ plan, stages, phase: "ended", end, endedAt: NOW }))).toEqual({ passed: ["check", "restart"], focus: null, rollback: null, left: [] });
+    }
+  });
+
+  test("says the version before still serves only where the run never reached the switch or put it back", () => {
+    const failed = (reached: DeployRunView["stages"]) => stillServing(run({ phase: "ended", end: "failed", endedAt: NOW, stages: reached }));
+
+    expect(failed([{ stage: "before", at: NOW }])).toBe("untouched");
+    for (const stage of ["restart", "stay-up", "after", "rollback"] as const) expect(failed([{ stage, at: NOW }])).toBeNull();
+    expect(stillServing(run({ phase: "ended", end: "rolled-back", endedAt: NOW, stages: rolled }))).toBe("rolled-back");
+    expect(stillServing(run())).toBeNull();
   });
 });

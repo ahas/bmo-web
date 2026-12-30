@@ -1,3 +1,5 @@
+import { rememberStageSeconds } from "../utils/deploy-times";
+
 import type { DeployView } from "#shared/types";
 
 // The deployment as the title bar reads it (docs/web.md, 「Deployment in the title bar」). Every tab
@@ -10,10 +12,11 @@ export default defineEventHandler(async (event): Promise<DeployView> => {
   const stands = standsAsRead(readings);
   const reading = shownReading(readings, stands);
   const release = useRuntimeConfig().app.buildId;
+  const stageSeconds = rememberStageSeconds(readings);
 
   if (!signed.administrator) return deployViewFor(reading, release, null, stands);
 
   const [hold, line] = await Promise.all([readDeployHoldRow(), readDeployLine(readings)]);
 
-  return deployViewFor(reading, release, { hold, brings: readDeployCommits(reading), runs: runningDeployRuns(readings, stands), line }, stands);
+  return deployViewFor(reading, release, { hold, brings: readDeployCommits(reading), runs: runningDeployRuns(readings, stands), ended: endedDeployRuns(readings, stands), stageSeconds, line }, stands);
 });

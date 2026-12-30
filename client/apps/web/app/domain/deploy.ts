@@ -1,4 +1,5 @@
 import { countText } from "./numbers";
+import { ENDING_SHOWN_MS } from "#shared/config";
 import { waitsForDeploy } from "#shared/item-place";
 import { formatClock, spanClock } from "bmo-ui/app/domain/time";
 
@@ -8,9 +9,6 @@ import type { DeployPart, DeployStage, DeployStep, DeployStepAhead } from "#shar
 
 // The deployment mark of the title bar (docs/web.md, 「Deployment in the title bar」): which of its
 // states stands, in what words and colour. The screen draws it; what it says is decided here, once.
-
-/** How long an ended run stays on the bar. */
-export const ENDING_SHOWN_MS = 120_000;
 
 /**
  * The deploy icon a page older than the console wears, on the mark and on the popover's reload button. It trades
@@ -141,7 +139,10 @@ function keyed<Row>(rows: Row[], name: (row: Row) => string): (Row & { key: stri
  * rollback — has none planned after it.
  */
 export function stagesAhead(run: DeployRunView): DeployStage[] {
-  const at = currentStage(run);
+  return stagesAfter(run, currentStage(run));
+}
+
+function stagesAfter(run: DeployRunView, at: DeployStage | null): DeployStage[] {
   const from = at === null ? 0 : run.plan.indexOf(at) + 1;
 
   if (at !== null && from === 0) return [];
@@ -192,11 +193,17 @@ function stepFailure(t: Translate, step: DeployStep): string {
   return t("deploy.label.step_failed", { step: stepLabel(t, step), code: step.code });
 }
 
+// The last stage reached short of the rollback: where a failed run stopped.
+function lastForwardStage(run: DeployRunView): DeployStage | null {
+  return run.stages.findLast((one) => one.stage !== "rollback")?.stage ?? null;
+}
+
 // What the mark says of a failed run after its unit: the stage it failed at, the last it reached short of its
 // rollback, and why, where a heavy step of that stage failed it: the last such step and how it ended. A stage that
 // failed outside any step, as a service that did not come up does, stands alone.
 function failedDetail(t: Translate, run: DeployRunView): string {
-  const span = stageSpans(run, run.endedAt ?? Date.now()).findLast((one) => one.stage !== "rollback");
+  const stopped = lastForwardStage(run);
+  const span = stageSpans(run, run.endedAt ?? Date.now()).findLast((one) => one.stage === stopped);
   const step = span?.steps.findLast((one) => one.code !== 0);
 
   return runDetail(run, stageLabel(t, span?.stage ?? null), step === undefined ? "" : stepFailure(t, step));
@@ -258,7 +265,116 @@ export function standingRun(view: DeployView | null | undefined, now: number): D
 
   if (run === null) return null;
 
-  return run.phase === "running" || (run.endedAt !== null && now - run.endedAt < ENDING_SHOWN_MS) ? run : null;
+  return stands(run, now) ? run : null;
+}
+
+function stands(run: DeployRunView, now: number): boolean {
+  return run.phase === "running" || (run.endedAt !== null && now - run.endedAt < ENDING_SHOWN_MS);
+}
+
+function failedRun(run: DeployRunView): boolean {
+  return run.end === "failed" || run.end === "rolled-back";
+}
+
+/**
+ * The popover's lines, one a run: every run the view names that is under way or whose end still stands, each once.
+ * The failed and put back come first, then those under way the one begun last first, then the other ends; ends go
+ * the latest first.
+ */
+export function deployLanes(view: DeployView | null | undefined, now: number): DeployRunView[] {
+  const named = [...(view?.run ? [view.run] : []), ...(view?.runs ?? []), ...(view?.ended ?? [])];
+  const once = new Map<string, DeployRunView>();
+
+  for (const run of named) {
+    const key = `${run.unitName}|${run.startedAt}`;
+
+    if (!once.has(key) && stands(run, now)) once.set(key, run);
+  }
+
+  const group = (run: DeployRunView): number => (failedRun(run) ? 0 : run.phase === "running" ? 1 : 2);
+  const latest = (run: DeployRunView): number => (run.phase === "running" ? run.startedAt : (run.endedAt ?? run.startedAt));
+
+  return [...once.values()].sort((one, other) => group(one) - group(other) || latest(other) - latest(one));
+}
+
+/** One stage's cell of a line's progress bar. `failed` is where an ended run stopped short, however it ended. */
+export interface TrackCell {
+  stage: DeployStage;
+  state: ProgressState | "failed";
+  /** Its share of the bar. */
+  length: number;
+  /** How far the stage under way has come by the time it last took; null where that is unknown, and for every other cell. */
+  fill: number | null;
+}
+
+// The least share of the bar a cell takes, and the most a stage under way is filled however long it goes on.
+const SHORTEST_CELL = 0.01;
+const FULLEST_FILL = 0.95;
+
+/**
+ * The bar of one run: a cell for every planned stage, or where it planned none, for every stage it reached; the
+ * rollback has none. Cells are as long as the stages last took where every one has a kept time, else all alike.
+ */
+export function stageTrack(run: DeployRunView, seconds: Partial<Record<DeployStage, number>> | undefined, now: number): TrackCell[] {
+  const reached = run.stages.filter((one) => one.stage !== "rollback");
+  const stages: DeployStage[] = run.plan.length > 0 ? run.plan : reached.map((one) => one.stage);
+  const times = stages.map((stage) => seconds?.[stage]);
+  const total = times.reduce<number>((sum, time) => sum + (time ?? 0), 0);
+  const proportional = total > 0 && times.every((time) => time !== undefined);
+  const last = reached.at(-1);
+  const whole = run.end === "live" || run.end === "unchanged" || run.end === "refused";
+  const lastState: TrackCell["state"] = run.phase === "running"
+    ? (currentStage(run) === "rollback" ? "failed" : "current")
+    : (whole ? "done" : "failed");
+
+  return stages.map((stage, index) => {
+    const state = stage === last?.stage ? lastState : reached.some((one) => one.stage === stage) ? "done" : "ahead";
+    const length = proportional ? Math.max(times[index]! / total, SHORTEST_CELL) : 1 / stages.length;
+    const kept = times[index];
+    const fill = state === "current" && kept !== undefined && kept > 0 ? Math.min(Math.max(0, (now - last!.at) / 1000) / kept, FULLEST_FILL) : null;
+
+    return { stage, state, length, fill };
+  });
+}
+
+/** A run's stages as a line's open body lays them out. */
+export interface StageSplit {
+  /** The stages behind it. */
+  passed: StageRow[];
+  /** The stage under way, or the one it stopped at. */
+  focus: StageRow | null;
+  rollback: StageRow | null;
+  /** The planned stages it has not reached. */
+  left: DeployStage[];
+}
+
+export function stageSplit(run: DeployRunView, now: number): StageSplit {
+  const rows = stageRows(run, now).filter((row) => row.state !== "ahead");
+
+  // A run that refused never began, and one that went through has no stage to look at.
+  if (run.end === "refused" || run.end === "live" || run.end === "unchanged") return { passed: rows, focus: null, rollback: null, left: [] };
+
+  // A run withdrawn stopped wherever it stood; any other is looked at short of its rollback.
+  const stopped = run.end === "withdrawn" ? currentStage(run) : lastForwardStage(run);
+  const focus = rows.findLast((row) => row.stage === stopped) ?? null;
+  const rollback = rows.find((row) => row.stage === "rollback" && row !== focus) ?? null;
+  const passed = rows.filter((row) => row !== focus && row !== rollback);
+
+  return { passed, focus, rollback, left: stopped === "rollback" ? [] : stagesAfter(run, stopped) };
+}
+
+// The stages from which on the running services have been touched.
+const SWITCHING_STAGES: readonly DeployStage[] = ["restart", "stay-up", "after", "rollback"];
+
+/**
+ * What a run that did not go through left serving: the version before it, put back or never switched from; null where
+ * that cannot be said (the testbed's docs/deploy.md, 「What the deploy run does」).
+ */
+export function stillServing(run: DeployRunView): "rolled-back" | "untouched" | null {
+  if (run.end === "rolled-back") return "rolled-back";
+  if (run.end !== "failed" && run.end !== "refused" && run.end !== "withdrawn") return null;
+
+  return run.stages.some((one) => SWITCHING_STAGES.includes(one.stage)) ? null : "untouched";
 }
 
 // The hold's limit as the clock time it falls at: what happens then, rather than how long is left.

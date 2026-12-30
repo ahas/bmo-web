@@ -1632,6 +1632,10 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
     more run beside it, 「배포 중 · bmo-web 외 1 · 빌드 · 2분 14초」, and the popover lists those others under 함께 배포
     중, the one begun last first, each by its unit, the stage it stands in and its time ticking. The testbed's
     status names every seat's holder as holding the line, so none of them stands under 순서 대기.
+  - **What `/api/deploy` hands the administrator beside the standing run:** every run under way; `ended`, every run of
+    any unit no longer under way whose end still stands, each with why the testbed says it ended; and `stageSeconds`,
+    how long each stage last took in a run of that unit that went live, kept in the console server's memory.
+    `/api/deploy/log` reads the journal of the unit its `unit` query names, or of the standing run's without one.
   - **What stands first.** A run under way, then the deployment's hold, then the deployments waiting in the line,
     then a run ended within its two minutes, then a page older than the console.
   - **A deployment waiting its turn stands too.** The testbed starts every deployment in a unit of its own,

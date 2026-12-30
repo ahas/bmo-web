@@ -206,7 +206,8 @@
 </template>
 
 <script setup lang="ts">
-import { DEPLOY_ICON, ENDING_SHOWN_MS, currentStage, deployMarkOf, holdLimit, otherRuns, stageLabel, stageRows, standingRun, stepLabel } from "~/domain/deploy";
+import { DEPLOY_ICON, currentStage, deployMarkOf, holdLimit, otherRuns, stageLabel, stageRows, standingRun, stepLabel } from "~/domain/deploy";
+import { ENDING_SHOWN_MS } from "#shared/config";
 import { useIsland } from "bmo-ui/app/domain/island";
 import { useConfirm } from "~/domain/confirm";
 import { useTitleBarShort } from "~/domain/title-bar";

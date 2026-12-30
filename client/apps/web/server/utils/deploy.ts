@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
+import { ENDING_SHOWN_MS } from "#shared/config";
 import { deployPhase, readDeployProgress } from "#shared/deploy-progress";
 
 import { holdOf, readDeployHold } from "./todos";
 
-import type { DeployCommit, DeployEnd, DeployLogLine, DeployRunView, DeployView, DeployWaiting } from "#shared/types";
+import type { DeployCommit, DeployEnd, DeployLogLine, DeployRunView, DeployView, DeployWaiting, StageSeconds } from "#shared/types";
 import type { DeployProgress, ProcessStands } from "#shared/deploy-progress";
 
 // The deployment as the title bar reads it (docs/web.md, 「Deployment in the title bar」): the testbed's progress
@@ -182,6 +183,11 @@ export function standsAsRead(readings: readonly DeployReading[], now: ProcessSta
   return (pid, mark) => stood.get(`${pid} ${mark}`) ?? now(pid, mark);
 }
 
+// When a run no longer under way ended: at its ending, or a run cut off at its record's last write.
+function endedAt(reading: DeployReading): number {
+  return reading.record!.ending?.at ?? reading.writtenAt ?? reading.record!.startedAt;
+}
+
 /**
  * The run the mark stands: a run under way before any that ended, the one begun last where several run at once;
  * with none under way, the one that ended last, a run cut off counting as ended at its record's last write.
@@ -189,11 +195,10 @@ export function standsAsRead(readings: readonly DeployReading[], now: ProcessSta
 export function shownReading(readings: readonly DeployReading[], stands: ProcessStands = processStands): DeployReading {
   const held = readings.filter((reading) => reading.record !== null);
   const running = held.filter((reading) => deployPhase(reading.record!, stands) === "running");
-  const endOf = (reading: DeployReading): number => reading.record!.ending?.at ?? reading.writtenAt ?? reading.record!.startedAt;
   const latest = (pool: DeployReading[], when: (reading: DeployReading) => number): DeployReading | undefined =>
     pool.reduce<DeployReading | undefined>((best, one) => (best === undefined || when(one) > when(best) ? one : best), undefined);
 
-  return latest(running, (reading) => reading.record!.startedAt) ?? latest(held, endOf) ?? { unitName: null, record: null, writtenAt: null, root: null };
+  return latest(running, (reading) => reading.record!.startedAt) ?? latest(held, endedAt) ?? { unitName: null, record: null, writtenAt: null, root: null };
 }
 
 /** Every run under way, each read with the commits it brings live: several units deploy at once. */
@@ -201,6 +206,19 @@ export function runningDeployRuns(readings: readonly DeployReading[], stands: Pr
   return readings
     .filter((reading) => reading.record !== null && deployPhase(reading.record, stands) === "running")
     .map((reading) => deployRunView(reading.record!, reading.writtenAt, reading.unitName, stands, readDeployCommits(reading)));
+}
+
+/** Every run no longer under way whose end still stands on the bar. Only those are read further: a run's commits and
+ * the stop asked of its unit each start a process. */
+export function endedDeployRuns(readings: readonly DeployReading[], stands: ProcessStands = processStands, now: number = Date.now(), stopAsked: (unit: string) => boolean = unitStopAsked): DeployRunView[] {
+  return readings
+    .filter((reading) => reading.record !== null && deployPhase(reading.record, stands) !== "running" && now - endedAt(reading) < ENDING_SHOWN_MS)
+    .map((reading) => deployRunView(reading.record!, reading.writtenAt, reading.unitName, stands, readDeployCommits(reading), stopAsked));
+}
+
+/** The reading whose log is asked for: the named unit's, none for a name no root bears, the shown run's where none is named. */
+export function loggedReading(readings: readonly DeployReading[], unitName: unknown, stands: ProcessStands = processStands): DeployReading | undefined {
+  return unitName === undefined ? shownReading(readings, stands) : readings.find((reading) => reading.unitName === unitName);
 }
 
 export function readDeployReading(path: string | null): Omit<DeployReading, "unitName"> {
@@ -475,6 +493,7 @@ export function deployRunView(record: DeployProgress, writtenAt: number | null, 
     startedAt: record.startedAt,
     endedAt: record.ending?.at ?? (phase === "cut" ? (writtenAt ?? record.startedAt) : null),
     end: runEnd(record, phase, stopAsked),
+    why: record.ending?.why ?? null,
     commit: record.commit,
     containedIn: record.containedIn,
     brings,
@@ -486,11 +505,13 @@ export function deployRunView(record: DeployProgress, writtenAt: number | null, 
   };
 }
 
-/** What the administrator is handed beside the run that stands: the deployment's hold, what that run brings live, every run under way and the deployments waiting in the line. */
+/** What the administrator is handed beside the run that stands: the deployment's hold, what that run brings live, every run under way or just ended, the kept stage times and the deployments waiting in the line. */
 export interface DeployDetail {
   hold: DeployView["hold"];
   brings: DeployCommit[];
   runs: DeployRunView[];
+  ended: DeployRunView[];
+  stageSeconds: StageSeconds;
   line: DeployWaiting[];
 }
 
@@ -504,7 +525,7 @@ export function deployViewFor(reading: DeployReading, release: string, detail: D
 
   const run = reading.record === null ? null : deployRunView(reading.record, reading.writtenAt, reading.unitName, stands, detail.brings, stopAsked);
 
-  return { release, detailed: true, run, runs: detail.runs, line: detail.line, hold: detail.hold };
+  return { release, detailed: true, run, runs: detail.runs, ended: detail.ended, stageSeconds: detail.stageSeconds, line: detail.line, hold: detail.hold };
 }
 
 /** The deployment's hold as bmo-job keeps it; none where bmo-job does not answer, since the mark then knows of none. */

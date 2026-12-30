@@ -32,8 +32,9 @@ standIn("JOB", (one) => (one.path.startsWith("/queues")
     })
   : answer({ code: "not_found" }, 404)));
 
-const { deployRoots, deployViewFor, processMark, processStands, readDeployCommits, readDeployHoldRow, readDeployReading, readDeployReadings, readWaitingBrings, runningDeployRuns, shownReading, standsAsRead } = await import("../../../apps/web/server/utils/deploy");
+const { deployRoots, deployViewFor, endedDeployRuns, loggedReading, processMark, processStands, readDeployCommits, readDeployHoldRow, readDeployReading, readDeployReadings, readWaitingBrings, runningDeployRuns, shownReading, standsAsRead } = await import("../../../apps/web/server/utils/deploy");
 const { deployLineOf, readDeployLine } = await import("../../../apps/web/server/utils/deploy-line");
+const { rememberStageSeconds } = await import("../../../apps/web/server/utils/deploy-times");
 
 const record: DeployProgress = {
   unit: "deploy-unit-a",
@@ -293,7 +294,7 @@ describe("the run the mark stands", () => {
 // the number alone, is what says whether the run behind it still stands (the testbed's `docs/testbed.md`,
 // 「A holder that dies lets go」). Each reading here asks the machine itself, the way the console server does.
 describe("whether the run behind a record still stands", () => {
-  const detail = { hold: null, brings: [], runs: [], line: [] };
+  const detail = { hold: null, brings: [], runs: [], ended: [], stageSeconds: {}, line: [] };
   const other = "11111111-2222-3333-4444-555555555555 1";
   const gone = 2_147_483_647;
 
@@ -375,21 +376,23 @@ describe("whether the run behind a record still stands", () => {
 
 describe("the deployment a tab is handed", () => {
   test("the administrator is handed the run and the hold as they stand, with every heavy step the run ended", () => {
-    const detail = { hold, brings: [], runs: [], line: [] };
+    const detail = { hold, brings: [], runs: [], ended: [], stageSeconds: {}, line: [] };
     const view = deployViewFor({ unitName: "unit-a", record, writtenAt: 3_000 }, "r1", detail, () => true);
 
     expect(view).toEqual({
       release: "r1",
       detailed: true,
       hold,
-      run: { unitName: "unit-a", phase: "running", startedAt: 1_000, endedAt: null, end: null, commit: record.commit, containedIn: null, brings: [], plan: record.plan, stages: record.stages, steps: record.steps, ahead: record.ahead, running: record.running },
+      run: { unitName: "unit-a", phase: "running", startedAt: 1_000, endedAt: null, end: null, commit: record.commit, why: null, containedIn: null, brings: [], plan: record.plan, stages: record.stages, steps: record.steps, ahead: record.ahead, running: record.running },
       runs: [],
+      ended: [],
+      stageSeconds: {},
       line: []
     });
   });
 
   test("a run whose process went without ending is cut off at the record's last write", () => {
-    const detail = { hold: null, brings: [], runs: [], line: [] };
+    const detail = { hold: null, brings: [], runs: [], ended: [], stageSeconds: {}, line: [] };
 
     expect(deployViewFor({ unitName: "unit-a", record, writtenAt: 3_000 }, "r1", detail, () => false, () => false).run).toMatchObject({ phase: "cut", endedAt: 3_000 });
   });
@@ -397,7 +400,7 @@ describe("the deployment a tab is handed", () => {
   // The testbed writes a gate that did not pass and a refusal alike as stopped (its docs/deploy.md, 「What a
   // deployment says of itself as it runs」); a run cut off is withdrawn only where its unit was stopped on request.
   test("a run stopped at its gate failed, a refused one never began, and a cut one was withdrawn only where its unit was asked to stop", () => {
-    const detail = { hold: null, brings: [], runs: [], line: [] };
+    const detail = { hold: null, brings: [], runs: [], ended: [], stageSeconds: {}, line: [] };
     const ended = (over: Partial<DeployProgress>, alive = false, asked = false) => deployViewFor({ unitName: "unit-a", record: { ...record, ...over }, writtenAt: 3_000 }, "r1", detail, () => alive, (unit) => asked && unit === record.unit).run?.end;
     const stopped = { outcome: "stopped" as const, at: 4_000, why: "the gate did not pass" };
 
@@ -414,7 +417,7 @@ describe("the deployment a tab is handed", () => {
     expect(ended({}, true, true)).toBeNull();
   });
 
-  test("a member is handed nothing of a run, under way or ended, nor of the hold or the line", () => {
+  test("a member is handed nothing of a run, under way or ended, nor of the hold, the line or the stage times", () => {
     expect(deployViewFor({ unitName: "unit-a", record, writtenAt: 3_000 }, "r1", null, () => true)).toEqual({
       release: "r1",
       detailed: false,
@@ -422,6 +425,56 @@ describe("the deployment a tab is handed", () => {
       run: null
     });
     expect(deployViewFor({ unitName: "unit-a", record: { ...record, ending: { outcome: "live", at: 4_000, why: null } }, writtenAt: 4_000 }, "r1", null).run).toBeNull();
+  });
+});
+
+describe("the runs just ended", () => {
+  const failed: DeployProgress = { ...record, ending: { outcome: "failed", at: 10_000, why: "a step failed" } };
+  const reading = (unitName: string, over: DeployProgress, writtenAt = 0) => ({ unitName, record: over, writtenAt });
+
+  test("stand beside a run under way with why they ended, for two minutes", () => {
+    const readings = [reading("unit-a", { ...record, pid: 1 }), reading("unit-b", { ...failed, pid: 2 })];
+    const stands = (pid: number) => pid === 1;
+
+    expect(endedDeployRuns(readings, stands, 129_999)).toMatchObject([{ unitName: "unit-b", end: "failed", why: "a step failed" }]);
+    expect(endedDeployRuns(readings, stands, 130_000)).toEqual([]);
+  });
+
+  test("ask nothing of the unit of a run cut off long ago", () => {
+    const asked: string[] = [];
+
+    expect(endedDeployRuns([reading("unit-a", record, 3_000)], () => false, 1_000_000, (unit) => asked.push(unit) > 0)).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+});
+
+describe("the stage times", () => {
+  const live: DeployProgress = { ...record, ending: { outcome: "live", at: 5_000, why: null } };
+
+  test("are learned from a run that went live and kept once the unit's next run writes over its record", () => {
+    rememberStageSeconds([{ unitName: "unit-timed", record: live, writtenAt: 0 }]);
+
+    expect(rememberStageSeconds([{ unitName: "unit-timed", record, writtenAt: 0 }])["unit-timed"]).toEqual({ backup: 0.5, restart: 3 });
+  });
+
+  test("are not learned from a run that failed or laid nothing down", () => {
+    const kept = rememberStageSeconds([
+      { unitName: "unit-failed", record: { ...live, ending: { outcome: "failed", at: 5_000, why: null } }, writtenAt: 0 },
+      { unitName: "unit-unchanged", record: { ...live, containedIn: "d".repeat(40) }, writtenAt: 0 }
+    ]);
+
+    expect(Object.keys(kept)).not.toContain("unit-failed");
+    expect(Object.keys(kept)).not.toContain("unit-unchanged");
+  });
+});
+
+describe("the reading whose log is asked for", () => {
+  const readings = [{ unitName: "unit-a", record: { ...record, unit: "deploy-a" }, writtenAt: 0 }, { unitName: "unit-b", record: { ...record, unit: "deploy-b", startedAt: 9_000 }, writtenAt: 0 }];
+
+  test("is the named unit's, the shown run's where none is named, and none for a name no root bears", () => {
+    expect(loggedReading(readings, "unit-a", () => true)?.record?.unit).toBe("deploy-a");
+    expect(loggedReading(readings, undefined, () => true)?.record?.unit).toBe("deploy-b");
+    for (const name of ["deploy-a", "", ["unit-a"]]) expect(loggedReading(readings, name, () => true)).toBeUndefined();
   });
 });
 

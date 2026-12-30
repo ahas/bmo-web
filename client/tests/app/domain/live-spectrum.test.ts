@@ -9,8 +9,10 @@ import type { SoundTap } from "../../../apps/web/app/domain/live-spectrum";
 const RATE = 48_000;
 const DELAY = 0.2;
 
-function tap(currentTime: number, state: AudioContextState = "running", hz = 440): SoundTap {
-  const tone = (time: number): number => (time >= 1 && time < 1.5 ? 0.2 * Math.sin(2 * Math.PI * hz * time) : 0);
+function tap(currentTime: number, state: AudioContextState = "running", ...pitches: number[]): SoundTap {
+  const tones = pitches.length > 0 ? pitches : [440];
+  const tone = (time: number): number =>
+    time >= 1 && time < 1.5 ? tones.reduce((sum, hz) => sum + 0.1 * Math.sin(2 * Math.PI * hz * time), 0) : 0;
 
   return {
     analyser: {
@@ -57,6 +59,13 @@ describe("a live talk's spectrum", () => {
 
     expect(low).toBeLessThan(SPECTRUM_POINTS / 4);
     expect(high).toBeGreaterThan(SPECTRUM_POINTS / 2);
+  });
+
+  test("holds its height between two harmonics of a voice", () => {
+    const [low, high] = [200, 400].map((hz) => peak(agentVoice(tap(1.45, "running", hz)).heard));
+    const { heard } = agentVoice(tap(1.45, "running", 200, 400));
+
+    expect(Math.min(...heard.slice(low, high! + 1))).toBeGreaterThanOrEqual(0.5 * Math.min(heard[low!]!, heard[high!]!));
   });
 
   test("is silent where the context stands still", () => {

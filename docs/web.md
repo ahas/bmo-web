@@ -4742,8 +4742,9 @@ Four bounds keep it from growing forever.
   mint, with the lines it speaks, and the person's in their bubble's hue, both showing where they overlap. Each is a
   smooth curve with no bars through 260 heights across the width, low pitches at the left, over a weaker rippling
   reflection 150 ms behind it. Where less movement is asked for, both hold one still shape. The heights are read off
-  each sound's latest samples with no smoothing (`app/domain/live-spectrum.ts`, drawn by `app/domain/live-light.ts`):
-  the agent's at the moment the context says is heard, the person's from the newest. The words are the person's last,
+  each sound's latest samples with no smoothing over time (`app/domain/live-spectrum.ts`, drawn by
+  `app/domain/live-light.ts`): the agent's at the moment the context says is heard, the person's from the newest. Each
+  height stands on a smooth hill over the peaks around it, and its own pitch only ripples the hill's top. The words are the person's last,
   shown as they are heard, and the agent's line that sounds, each under their name, or, at the head's button, every
   line of this talk; either is kept at its end unless the reader scrolled up.
 - **The times** are the receiver's stages of the last answer, from the end of what was said to the first sound heard

@@ -11,6 +11,15 @@ const WINDOW_SECONDS = 2048 / 48_000;
 // The window is padded with silence to this length, so that neighbouring low pitches do not stand as steps.
 const TRANSFORM = 4096;
 const LATE_SECONDS = 0.15;
+// How far to either side a point's hill looks for peaks: half the widest gap between a voice's harmonics in pitch, and
+// within these counts of points.
+const HILL_REACH_HZ = 200;
+const HILL_REACH_FEWEST = 8;
+const HILL_REACH_MOST = 16;
+// The share of a height that the hill holds; the point's own loudness ripples on the rest.
+const HILL_SHARE = 0.58;
+// What stays of the loudest height everywhere while anything sounds.
+const FOOT_SHARE = 0.12;
 
 // The decibels spread from no height to the full one.
 interface Range {
@@ -88,6 +97,40 @@ function transform(): void {
 const mel = (hz: number): number => 1127 * Math.log(1 + hz / 700);
 const hertz = (pitch: number): number => 700 * (Math.exp(pitch / 1127) - 1);
 
+const LOWEST_PITCH = mel(LOWEST_HZ);
+const PITCH_STEP = (mel(HIGHEST_HZ) - LOWEST_PITCH) / (SPECTRUM_POINTS - 1);
+const reaches = Array.from({ length: SPECTRUM_POINTS }, (_, point) => {
+  const pitch = LOWEST_PITCH + PITCH_STEP * point;
+  const points = HILL_REACH_HZ / (hertz(pitch + PITCH_STEP) - hertz(pitch));
+
+  return Math.round(Math.min(HILL_REACH_MOST, Math.max(HILL_REACH_FEWEST, points)));
+});
+
+// Each point's own height, raised onto a smooth hill over the peaks around it. The hill is the highest within reach,
+// averaged within the same reach, so it never stands under the point's own height.
+function onHills(own: readonly number[]): number[] {
+  const clamped = (point: number): number => Math.min(SPECTRUM_POINTS - 1, Math.max(0, point));
+  const highest = own.map((_, point) => Math.max(...own.slice(clamped(point - reaches[point]!), point + reaches[point]! + 1)));
+  const foot = FOOT_SHARE * Math.max(...own);
+
+  return own.map((height, point) => {
+    const reach = reaches[point]!;
+    let sum = 0;
+    let weights = 0;
+
+    for (let step = -reach; step <= reach; step++) {
+      const weight = 1 + Math.cos((Math.PI * step) / (reach + 1));
+
+      sum += weight * highest[clamped(point + step)]!;
+      weights += weight;
+    }
+
+    const hill = Math.max(foot, sum / weights);
+
+    return HILL_SHARE * hill + (1 - HILL_SHARE) * height;
+  });
+}
+
 // The loudness at a place between two bins.
 function between(bin: number): number {
   const below = Math.floor(bin);
@@ -103,11 +146,8 @@ function heightsAt(from: number, length: number, rate: number, { floor, ceiling 
   transform();
   for (let bin = 0; bin <= TRANSFORM / 2; bin++) loudness[bin] = Math.hypot(real[bin]!, imaginary[bin]!) / length;
 
-  const lowest = mel(LOWEST_HZ);
-  const step = (mel(HIGHEST_HZ) - lowest) / (SPECTRUM_POINTS - 1);
-  const edge = (point: number): number => (hertz(lowest + step * (point - 0.5)) * TRANSFORM) / rate;
-
-  return Array.from({ length: SPECTRUM_POINTS }, (_, point) => {
+  const edge = (point: number): number => (hertz(LOWEST_PITCH + PITCH_STEP * (point - 0.5)) * TRANSFORM) / rate;
+  const own = Array.from({ length: SPECTRUM_POINTS }, (_, point) => {
     const low = edge(point);
 
     if (low > TRANSFORM / 2) return 0;
@@ -119,6 +159,8 @@ function heightsAt(from: number, length: number, rate: number, { floor, ceiling 
 
     return Math.min(1, Math.max(0, (20 * Math.log10(loudest) - floor) / (ceiling - floor)));
   });
+
+  return onHills(own);
 }
 
 /** A voice's heights, each from nought to one: as it is heard, and as it was 150 ms before. */

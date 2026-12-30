@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { chromium } from "playwright-core";
 
 import { ACCOUNTS } from "../support/browser-console/accounts";
+import { RECORD_CHAT } from "../support/browser-console/rooms";
 import { TALK_TOKEN } from "../support/browser-console/talk";
 import { BROWSER_HOOK_MS, touchReady } from "./touch";
 import { wording } from "../../apps/web/shared/wording";
@@ -13,7 +14,6 @@ import type { Browser, Page } from "playwright-core";
 // and a link cancelled lets nobody in. The console is the one in BMO_CONSOLE_TEST_URL; without it the file skips.
 
 const origin = process.env.BMO_CONSOLE_TEST_URL;
-const ROOM = 42;
 const TEST_MS = 180_000;
 
 let browser: Browser | null = null;
@@ -65,7 +65,7 @@ describe.skipIf(!origin || !touchReady())("a talk of several by its link", () =>
 
     expect(login.ok).toBe(true);
 
-    const cancelled = await fetch(`${origin}/api/rooms/${ROOM}/group-talks/5/links/1`, {
+    const cancelled = await fetch(`${origin}/api/rooms/${RECORD_CHAT}/group-talks/5/links/1`, {
       method: "DELETE",
       headers: { cookie: login.headers.get("set-cookie")!.split(";")[0]!, origin: new URL(origin!).origin }
     });

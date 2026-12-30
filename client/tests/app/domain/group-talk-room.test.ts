@@ -370,6 +370,19 @@ describe("a seat of a talk of several in the browser", () => {
 
     expect(asked).toEqual([true, true]);
   });
+
+  test("marks the seat that cannot answer as the standing word says, and clears it", async () => {
+    const { talk, sockets, told, state } = session();
+
+    await talk.join(seating);
+    sockets[0]!.onopen!();
+    told(sat);
+    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: false, unable: true }], speaking: [] });
+    expect(state().talk!.seats.map((one) => one.unable)).toEqual([false, true]);
+
+    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: false }], speaking: [] });
+    expect(state().talk!.seats.map((one) => one.unable)).toEqual([false, false]);
+  });
 });
 
 describe("a talk of another server joined by its link", () => {

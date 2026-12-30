@@ -127,14 +127,14 @@ describe.skipIf(!origin || !touchReady())("a signed-in person's talk of several"
     await small.waitFor();
     await goesOn();
 
-    await page.goBack();
-    await small.waitFor({ state: "detached" });
-    await goesOn();
-
     // The window's mute press reaches the talk's seat.
     await small.getByRole("button", { name: wording("room.action.talk_mute"), exact: true }).click();
     await small.getByRole("button", { name: wording("room.action.talk_unmute"), exact: true }).click();
     await small.getByRole("button", { name: wording("room.action.talk_mute"), exact: true }).waitFor();
+
+    await page.goBack();
+    await small.waitFor({ state: "detached" });
+    await goesOn();
 
     // An address no screen stands at, moved to inside the console.
     await page.evaluate((to) => (document.querySelector("#__nuxt") as unknown as { __vue_app__: { config: { globalProperties: { $router: { push: (to: string) => unknown } } } } }).__vue_app__.config.globalProperties.$router.push(to), "/no-such-screen");

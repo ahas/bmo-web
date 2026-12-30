@@ -26,8 +26,10 @@ afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
+const EVERY_LANGUAGE = { ko: {}, en: {}, ja: {}, "zh-CN": {} };
+
 // A unit whose screen's module is `source`, its manifest built on the console's own layer with `over` laid on it.
-function unit(source: string | null, over: Record<string, unknown> = {}): string {
+function unit(source: string | null, over: Record<string, unknown> = {}, words: object = EVERY_LANGUAGE): string {
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -35,7 +37,7 @@ function unit(source: string | null, over: Record<string, unknown> = {}): string
       const { pathname } = new URL(request.url);
 
       if (pathname === "/console-manifest") return Response.json(manifestFields("mail", over));
-      if (pathname === "/console/words") return Response.json({});
+      if (pathname === "/console/words") return Response.json(words);
       if (pathname === "/console/bundle.js" && source !== null && request.headers.get("owner-role") === "member") return new Response(source);
 
       return new Response(null, { status: 404 });
@@ -59,7 +61,9 @@ async function fit(args: string[], environment: Record<string, string> = {}, inp
 
   expect(out + err).not.toContain(TOKEN);
 
-  return { code, lines: out.trim().split("\n").filter((line) => line !== "") };
+  const said = (text: string) => text.trim().split("\n").filter((line) => line !== "");
+
+  return { code, lines: said(out), ...(err === "" ? {} : { errors: said(err) }) };
 }
 
 const single = (address: string) => fit([], {}, JSON.stringify({ address, token: TOKEN, name: "mail" }));
@@ -91,6 +95,14 @@ test("a name the console lacks ends 1 and names the unit and the name", async ()
 
   expect(await single(address)).toEqual({ code: 1, lines: ["mail: vue offers no GONE"] });
   expect(await live(address)).toEqual({ code: 1, lines: ["mail: vue offers no GONE", "0 screens fit this console"] });
+});
+
+test("a screen lacking a console language is noted and fits all the same, on the errors where asked alone", async () => {
+  const address = unit(FITTING, {}, { ko: {}, en: {} });
+  const notice = "notice: mail: no words in ja, zh-CN";
+
+  expect(await single(address)).toEqual({ code: 0, lines: [], errors: [notice] });
+  expect(await live(address)).toEqual({ code: 0, lines: [notice, "1 screens fit this console"] });
 });
 
 test("a manifest that does not read, or a screen the console would leave out, ends 1", async () => {

@@ -9,6 +9,7 @@ import { ACCOUNT_SERVICE_UNIT } from "../server/utils/console-key";
 import { roadFetch } from "../server/utils/road";
 import { unitAt, unitHeaders } from "../server/utils/units";
 import { misfits } from "../shared/bundle-uses";
+import { CONSOLE_LANGUAGES } from "../shared/languages";
 
 import type { UnitAddress } from "../server/utils/units";
 import type { ConsoleOffers } from "../shared/bundle-uses";
@@ -18,7 +19,9 @@ import type { ConsoleManifest } from "bmo-ui/shared/console-manifest";
 // browser: the deployment bundles this as `console-fit/fit.js` beside the `offers.json` of the same release.
 // `fit.js --live` holds every unit the console's environment and the attachments name to it; `fit.js` alone holds
 // the one unit its standard input names as `{address, token, name}`. It ends 0 where all that was read fits, 1
-// where something does not, and 2 where it could not judge. No credential is ever written.
+// where something does not, and 2 where it could not judge. A screen carrying no words in a console language is
+// noted, which changes no end: live among its lines, alone on the errors, since the lines say what does not fit.
+// No credential is ever written.
 
 const FITS = 0;
 const UNFIT = 1;
@@ -28,8 +31,8 @@ const UNTOLD = 2;
 const WAIT_MS = Number(process.env.BMO_CONSOLE_FIT_WAIT_MS || 5000);
 
 // What a unit's screen came to: no screen at all, one that fits, one the console would not open, or one that
-// could not be read.
-type Verdict = { kind: "none" | "fits" } | { kind: "unfit" | "unread"; lines: string[] };
+// could not be read; with the note of the console languages it carries no words in.
+type Verdict = ({ kind: "none" | "fits" } | { kind: "unfit" | "unread"; lines: string[] }) & { notice?: string };
 
 class Unread extends Error {}
 
@@ -64,6 +67,12 @@ async function jsonOf(address: string, headers: Record<string, string>): Promise
   return value;
 }
 
+function languageNotice(name: string, words: object): string | undefined {
+  const missing = CONSOLE_LANGUAGES.filter((language) => (words as Record<string, unknown>)[language] === undefined);
+
+  return missing.length === 0 ? undefined : `notice: ${name}: no words in ${missing.join(", ")}`;
+}
+
 async function judged(unit: UnitAddress, name: string, offers: ConsoleOffers, again = true): Promise<Verdict> {
   let value: object;
 
@@ -89,11 +98,10 @@ async function judged(unit: UnitAddress, name: string, offers: ConsoleOffers, ag
   if (left !== null) return { kind: "unfit", lines: [`${manifest.name}: ${left}`] };
 
   try {
-    await jsonOf(`${unit.address}${manifest.words}`, unitHeaders(unit));
-
+    const notice = languageNotice(manifest.name, await jsonOf(`${unit.address}${manifest.words}`, unitHeaders(unit)));
     const lines = misfits(await bundleUsesOf(unit, manifest, textOf), offers).map((line) => `${manifest.name}: ${line}`);
 
-    return lines.length === 0 ? { kind: "fits" } : { kind: "unfit", lines };
+    return lines.length === 0 ? { kind: "fits", notice } : { kind: "unfit", lines, notice };
   } catch (error) {
     // A unit released since its manifest was read serves its files under new names, so it is read once more.
     if (error instanceof Unread && again) return judged(unit, name, offers, false);
@@ -132,6 +140,8 @@ async function live(offers: ConsoleOffers): Promise<number> {
       code = UNFIT;
       say(verdict.lines);
     } else if (verdict.kind === "unread") say(verdict.lines.map((line) => `not checked: ${line}`));
+
+    if (verdict.notice !== undefined) say([verdict.notice]);
   }
 
   say([`${verdicts.filter(({ kind }) => kind === "fits").length} screens fit this console`]);
@@ -145,6 +155,8 @@ async function one(offers: ConsoleOffers): Promise<number> {
   if (typeof address !== "string" || typeof token !== "string" || typeof name !== "string") throw new Error("standard input names no address, token and name");
 
   const verdict = await judged({ address: address.replace(/\/+$/, ""), token }, name, offers);
+
+  if (verdict.notice !== undefined) console.error(verdict.notice);
 
   if (verdict.kind === "fits") return FITS;
 

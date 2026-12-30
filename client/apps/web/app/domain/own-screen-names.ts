@@ -21,15 +21,18 @@ function wordAt(tree: Record<string, unknown> | undefined, key: string): string 
   return typeof held === "string" && held !== "" ? held : null;
 }
 
-/** Every language's words a screen stands in, each under its locale: those it carries and, for a reader's own screen,
- * the maker's — those of the first language it carries — in each language of the console's it carries none in. */
+/** Every language's words a screen stands in, each under its locale: those it carries and, in each language of the
+ * console's it carries none in, a unit's screen its English, a reader's own screen the maker's — those of the first
+ * language it carries, which also stand for a unit that carries no English. */
 export function screenWords(screen: ConsoleScreen): [string, Record<string, unknown>][] {
   const carried = Object.entries(screen.words);
   const maker = carried[0]?.[1];
 
-  if (screen.personal === undefined || maker === undefined) return carried;
+  if (maker === undefined) return carried;
 
-  return [...carried, ...CONSOLE_LANGUAGES.filter((locale) => screen.words[locale] === undefined).map((locale): [string, Record<string, unknown>] => [locale, maker])];
+  const stand = screen.personal === undefined ? (screen.words.en ?? maker) : maker;
+
+  return [...carried, ...CONSOLE_LANGUAGES.filter((locale) => screen.words[locale] === undefined).map((locale): [string, Record<string, unknown>] => [locale, stand])];
 }
 
 /** A reader's own screen's name as a reader of `locale` meets it: in their locale where its words carry it (`own`),

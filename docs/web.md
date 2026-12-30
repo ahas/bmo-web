@@ -978,7 +978,8 @@ writing the words. A wording fix is an edit to the packs alone, once the guide b
 - **The mechanism is `@nuxtjs/i18n`**, set up as the bmo-ui layer asks of its host (bmo-ui's
   `docs/boundary.md`, 「What the host owes」): no locale prefix in the address, the packs in YAML under
   `client/apps/web/i18n/locales/`, each locale declared with the `language` tag the document's `lang` is written
-  as. A key a pack lacks reads as the Korean's.
+  as. A key one of the console's own packs lacks reads as the Korean's; an app's text in a language its screen
+  carries no words in reads as its English.
 - **A reader reads the console in their account's language,** chosen on 설정's 계정 (「Settings」) and kept against
   the account on the server, so it follows the person to every browser and device. An account that chose none,
   and a page read before anyone signs in, reads it in the language the browser asks for: the first of the browser's
@@ -11114,7 +11115,8 @@ address is read with no share offered.
 - **A text is read in the reader's language** where the plugin carries it, marked 번역기로 번역됨 where a translation
   wrote it, else read through the console's translator (「The original, and its translation in its place」). A 빌트인's
   title is its app's name, which the console's server lays on it as `names`: the names the service states where they
-  cover every console language, else its screen bundle's title over what it states.
+  cover every console language, else its screen bundle's title over what it states. An app's name is read in the
+  reader's language, else in English, else in Korean, in the store and on the screens that switch apps.
 - **Pictures are served by the console alone,** from `/api/account/app-catalogue/<id>/pictures/<sha256>` for a
   shared plugin and `/api/account/app-catalogue/public/pictures/<sha256>` for a previewed or public one, under
   headers that run nothing in an SVG. A plugin's icon is drawn alike in the list, the public list, its page, the
@@ -12170,6 +12172,8 @@ title bar」), its people directory and the members of the reader's company.
   does not, naming the unit and what is lacking, and 2 where it could not judge. A unit that does not answer, or
   whose files cannot be read, is named and passed over by `--live`, and ends 1 asked alone. Only names are held:
   a changed prop or behaviour under the same name is not seen, and neither is an app a person's own machine serves.
+  A screen carrying no words in a console language is noted by name with the languages, and ends as it would without:
+  `--live` among its lines, and `fit.js` alone on its errors.
 - **A screen that was read and does not open says it does not fit.** Only a bundle's file that did not come, a
   broken connection or an answer that is no 200, counts as the service not answering; anything else that stops the
   load is the screen not fitting this console, told apart by no browser's error wording. The page then says so, and

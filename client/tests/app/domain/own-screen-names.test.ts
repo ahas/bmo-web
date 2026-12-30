@@ -6,8 +6,8 @@ import type { ConsoleScreen } from "../../../apps/web/shared/console-bundles";
 
 // The names of a reader's own screens (docs/web.md, 「Sidebar」, the my-apps section, and 「A reader's own screens」): the reader's
 // locale's name where the screen's words carry it, else the maker's, the first language its words carry; a name read
-// in the reader's language names its row and keeps the maker's beside it; and a reader's own screen's words standing
-// as the maker's in every language of the console's they carry none of, a unit's left as they are.
+// in the reader's language names its row and keeps the maker's beside it; and, in every language of the console's a
+// screen carries no words in, a reader's own screen's standing as the maker's and a unit's screen's as its English.
 
 function screen(name: string, words: ConsoleScreen["words"], personal = true): ConsoleScreen {
   return {
@@ -58,16 +58,14 @@ test("a name read in the reader's language names its row, drawn through its slot
   expect(withReadNames(menus, new Map())).toBe(menus);
 });
 
-test("a reader's own screen's words stand as the maker's in every language they carry none of, a unit's as they are", () => {
-  const unit = screen("my-unit", { ko: { "my-unit": { title: "Unit" } } }, false);
+test("a language a screen carries no words in is filled, a reader's own by the maker's, a unit's by its English", () => {
+  const ko = { "my-unit": { title: "Unit in ko" } };
+  const en = { "my-unit": { title: "Unit in en" } };
+  const filled = (words: ConsoleScreen["words"], personal: boolean) => Object.fromEntries(screenWords(screen("my-unit", words, personal)));
 
-  expect(screenWords(BOTH)).toEqual([
-    ["en", { "my-notes": { title: "Notes" } }],
-    ["ja", { "my-notes": { title: "Notes in ja" } }],
-    ["ko", { "my-notes": { title: "Notes" } }],
-    ["zh-CN", { "my-notes": { title: "Notes" } }]
-  ]);
-  expect(screenWords(unit)).toEqual([["ko", { "my-unit": { title: "Unit" } }]]);
+  expect(filled({ ko, en }, false)).toEqual({ ko, en, ja: en, "zh-CN": en });
+  expect(filled({ ko }, false)).toEqual({ ko, en: ko, ja: ko, "zh-CN": ko });
+  expect(filled({ ko, en }, true)).toEqual({ ko, en, ja: ko, "zh-CN": ko });
 });
 
 test("the search and the user menu name a reader's own screen by its reading, its original beside it", async () => {

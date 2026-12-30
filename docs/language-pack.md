@@ -39,8 +39,9 @@
 - **Tests hold the languages to the source:** the server's pack test reads every folder against the Korean, key
   for key, shape for shape and mark for mark, and the console's language test does so for its packs
   (`docs/web.md`, 「Wording and the language pack」).
-- **A key a language lacks is read as the Korean's,** on both sides, so a key the Korean gains before its
-  translation still says something.
+- **A key a language of the console's own packs lacks is read as the Korean's,** on both sides, so a key the Korean
+  gains before its translation still says something. An app's missing language is read as its English instead
+  (`docs/web.md`, 「Wording and the language pack」).
 - **The languages are named in one place on each side:** the server's part reader, which compiles every folder
   in, and the locales the console's i18n module is given with the console's own list of the languages it
   speaks. Nothing else names a language.

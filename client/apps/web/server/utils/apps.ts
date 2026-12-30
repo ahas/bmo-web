@@ -5,7 +5,7 @@ import { AccountRefusal, chainEntry, chainKinds, homeUnit, resolveChain, setChai
 import { appKind, appOfKind } from "./app-gate";
 import { unitNamed } from "./chain-names";
 import { recallSharedApp, sharedItems, turnOnSharedApp } from "./app-catalogue";
-import { wordAt } from "./bundle-notices";
+import { bundleWord } from "./app-names";
 import { standingService } from "./console-manifests";
 import { fail } from "./fail";
 import { callerOf, organizationFailure } from "./organization";
@@ -65,12 +65,11 @@ export function companyApps<T>(apps: ReadonlyMap<string, T>, company: number | n
  * declared with its settings in the console's language (docs/accounts.md, 「The delegation chain」), or none. */
 export function appName(app: string, kind?: ChainKindView): AppName {
   const bundle = standingService(app);
-  const words = bundle?.words[consoleLocale()] ?? bundle?.words[WORDING_LANGUAGE];
-  const title = bundle === null || words === undefined ? undefined : wordAt(words as Record<string, unknown>, bundle.manifest.title.split("."));
+  const title = bundle === null ? null : bundleWord(bundle, bundle.manifest.title, consoleLocale());
   const titles = kind?.titles ?? {};
-  const declared = titles[consoleLocale()] ?? titles[WORDING_LANGUAGE] ?? Object.values(titles)[0] ?? null;
+  const declared = titles[consoleLocale()] ?? titles.en ?? Object.values(titles)[0] ?? null;
 
-  return { app, title: typeof title === "string" && title !== "" ? title : declared, icon: bundle === null ? null : heldIcon(bundle.manifest.icon, UNIT_ICON) };
+  return { app, title: title ?? declared, icon: bundle === null ? null : heldIcon(bundle.manifest.icon, UNIT_ICON) };
 }
 
 /** The apps in the order of the names a reader reads them by. */

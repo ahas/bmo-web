@@ -748,6 +748,7 @@ room:
     talk_rooms_denied: "대화방을 사용할 권한이 없습니다."
     talk_move_unread: "대화를 연 서버의 응답을 읽을 수 없습니다. 이전 버전일 수 있으니 손님으로 참여해 주세요."
     talk_link_unread: "참여 링크가 아닙니다."
+    talk_join_unchecked: "지금은 실시간 대화에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
     talk_links_register: "브라우저에 등록하지 못했습니다."
   action:
     talk_join: "참여"

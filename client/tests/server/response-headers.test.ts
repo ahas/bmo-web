@@ -32,7 +32,7 @@ const router = createRouter()
 const refuse = eventHandler(() => {
   throw createError({ statusCode: 409 });
 });
-router.get("/api/talk-ready", refuse).get("/api/talk-links/:token/moves", refuse);
+router.get("/api/talk-ready", refuse).get("/api/talk-links/:token", refuse).get("/api/talk-links/:token/moves", refuse);
 
 const app = createApp({ onRequest: standConsoleHeaders, onBeforeResponse: dropPoweredBy }).use(router);
 const ask = (path: string): Promise<Response> => toWebHandler(app)(new Request(`http://localhost${path}`));
@@ -58,8 +58,8 @@ describe("the console's answers", () => {
     }
   });
 
-  test("are read across origins on a talk's readiness and move routes alone, a refusal among them", async () => {
-    for (const path of ["/api/talk-ready", `/api/talk-links/${"5a".repeat(32)}/moves`]) {
+  test("are read across origins on a talk's readiness, link and move routes alone, a refusal among them", async () => {
+    for (const path of ["/api/talk-ready", `/api/talk-links/${"5a".repeat(32)}`, `/api/talk-links/${"5a".repeat(32)}/moves`]) {
       const refused = await ask(path);
 
       expect(refused.status, path).toBe(409);
@@ -67,7 +67,7 @@ describe("the console's answers", () => {
       expect(refused.headers.get("access-control-allow-credentials"), path).toBeNull();
     }
 
-    for (const path of ["/api/talk-links/5a/seats", "/api/talk-links/5a", "/api/talk-ready/more", "/page"]) {
+    for (const path of ["/api/talk-links/5a/seats", "/api/talk-links/5a/seat", "/api/talk-links/5a/sound", "/api/talk-ready/more", "/page"]) {
       expect((await ask(path)).headers.get("access-control-allow-origin"), path).toBeNull();
     }
   });

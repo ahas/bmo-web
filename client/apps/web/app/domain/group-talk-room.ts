@@ -655,6 +655,7 @@ export const linkMovedTalk = (link: TalkLink, unreadable: string) => async (): P
   const taken = await takeMoveCode(link);
 
   if (taken.state === "taken") return movedTalk(taken.code)();
+  if (taken.state === "unanswered") throw new Error("the link's server did not answer");
 
   // Shaped as a refusal of this console's server, whose sentence the failure shows.
   throw Object.assign(new Error("no moving code was had"), { data: { message: taken.state === "refused" ? taken.sentence : unreadable } });
@@ -725,7 +726,7 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
     hold.handle.on();
   }
 
-  function placeOf(key: string, road: SeatRoad, chatId: number | null, report: TalkReport<"group">): Place {
+  function placeOf(key: string, road: SeatRoad, chatId: number | null, report: TalkReport<"group">, outside: boolean): Place {
     const session = new GroupTalkSession({
       async open(handlers) {
         const sound = at.chatId === null ? () => {} : talkRoad(at.chatId).report;
@@ -763,7 +764,7 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
       failed: (what, error) => {
         console.warn("talk of several:", error);
 
-        island.say({ key: noticeOf(at.chatId), tone: "error", title: failureWords(t, what, error) });
+        island.say({ key: noticeOf(at.chatId), tone: "error", title: failureWords(t, what, error, outside) });
       }
     });
     const at: Place = { key, session, state: OFF, chatId, report };
@@ -776,7 +777,8 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
     const key = seating.how === "link" ? `link:${seating.token}` : seating.how === "move" ? `move:${seating.code}` : seating.how === "move-link" ? `move-link:${seating.link.link}` : `room:${chatId}`;
     // A seat taken by a moving code answers its own road.
     const road = seating.how === "link" ? guestRoad(seating.token) : seating.how === "move" || seating.how === "move-link" ? guestRoad("") : memberRoad(chatId!);
-    const at = place?.key === key ? place : placeOf(key, road, chatId, report);
+    const outside = seating.how === "link" || seating.how === "move" || seating.how === "move-link";
+    const at = place?.key === key ? place : placeOf(key, road, chatId, report, outside);
 
     at.report = report;
     place = at;
@@ -880,12 +882,19 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
 }
 
 // Why a talk did not open, was lost or left something said unkept.
-function failureWords(t: Translate, what: "seat" | "mic" | "lost" | "turn", error: unknown): string {
+export function failureWords(t: Translate, what: "seat" | "mic" | "lost" | "turn", error: unknown, outside = false): string {
   if (what === "turn") return t("room.error.live_turn_failed");
   if (what === "lost") return t(error === "replaced" ? "room.error.talk_replaced" : error === "unavailable" ? "room.error.live_unavailable" : "room.error.talk_lost");
-  if (what === "seat") return failureText(error, t("room.error.live_unavailable"));
+  if (what === "seat") return outside && unanswered(error) ? t("room.error.talk_join_unchecked") : failureText(error, t("room.error.live_unavailable"));
 
   return t(MICROPHONE_WORDS[faultOf(error)]);
+}
+
+// A failing server or no answer at all, whose words say nothing of the talk.
+function unanswered(error: unknown): boolean {
+  const { statusCode, data } = error as { statusCode?: number; data?: { message?: unknown } };
+
+  return statusCode === undefined ? typeof data?.message !== "string" : statusCode >= 500;
 }
 
 const MICROPHONE_WORDS = {

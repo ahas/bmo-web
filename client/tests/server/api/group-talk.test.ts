@@ -23,6 +23,8 @@ const ROOM = -61;
 const TALK = 5;
 const TOKEN = "ab".repeat(32);
 const CLOSED = "cd".repeat(32);
+// A link whose receiver fails as it is asked about.
+const FAILING = "ef".repeat(32);
 const SESSION = { name: "nuxt-session", password: "group-talk-test-password-0123456789" };
 const KEY = "consoles-own-token";
 
@@ -91,6 +93,7 @@ const receiver = Bun.serve({
     if (path.startsWith("/accounts/")) return answer({ rooms: path.startsWith("/accounts/1/") ? [ROOM] : [] });
     if (path === `/talk-links/${TOKEN}`) return answer({ account: 1, roomId: ROOM, talkId: TALK });
     if (path === `/talk-links/${CLOSED}`) return answer({ code: "no-link", error: "The link lets nobody in" }, 404);
+    if (path === `/talk-links/${FAILING}`) return answer({ error: "failing-a" }, 500);
 
     const form = request.headers.get("content-type")?.startsWith("multipart/") === true;
     const body = form || request.method === "GET" ? null : await request.json().catch(() => null);
@@ -495,5 +498,23 @@ describe("the words so far of a seat", () => {
     expect(heard.some((event) => event.type === "standing" || event.type === "failed")).toBe(false);
     socket.close(1000);
     await until(() => seatSockets.size === 0);
+  });
+});
+
+describe("a talk link looked up", () => {
+  const look = async (token: string) => {
+    globals.getRouterParam = (event: { params: Record<string, string> }, name: string) => event.params[name];
+    const route = standInHandler((await import("../../../apps/web/server/api/talk-links/[token]/index.get")).default);
+
+    return await route({ params: { token }, context: {} });
+  };
+
+  test("is refused by the code that says it is closed, which a failing receiver never gives", async () => {
+    await expect(look(CLOSED)).rejects.toMatchObject({ statusCode: 404, data: { code: "no-link" } });
+
+    const failed = (await look(FAILING).catch((error: unknown) => error)) as { statusCode: number; data?: { code?: unknown } };
+
+    expect(failed.statusCode).toBeGreaterThanOrEqual(500);
+    expect(["no-link", "no-talk"]).not.toContain(failed.data?.code);
   });
 });

@@ -741,6 +741,7 @@ room:
     talk_rooms_denied: "你没有使用房间的权限。"
     talk_move_unread: "无法读取开启对话的服务器的响应。它可能是旧版本，请以访客身份参与。"
     talk_link_unread: "这不是参与链接。"
+    talk_join_unchecked: "暂时无法连接到实时对话。请稍后重试。"
     talk_links_register: "无法在浏览器中注册。"
   action:
     talk_join: "参与"

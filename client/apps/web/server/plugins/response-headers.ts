@@ -19,9 +19,9 @@ export const CONSOLE_HEADERS = {
 /** The framing an embedded page and a share page carry, which the console alone may frame (docs/web.md, 「Access」). */
 export const EMBEDDED_FRAMING = "frame-ancestors 'self'";
 
-// What the page of another server's talk link reads across origins: whether this server can join, and the code the
-// link gives. No credentials are allowed, so it reads only what anyone may ask.
-const READ_ACROSS = /^\/api\/(?:talk-ready|talk-links\/[0-9a-f]+\/moves)$/;
+// What the page of another server's talk link reads across origins: whether this server can join, how the link
+// stands and the code it gives. No credentials are allowed, so it reads only what anyone may ask.
+const READ_ACROSS = /^\/api\/(?:talk-ready|talk-links\/[0-9a-f]+(?:\/moves)?)$/;
 
 // A request's path read under the console's base path.
 function underBase(url: URL, base: string): string {

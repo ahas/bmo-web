@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { globalsRestoredAfter } from "../../support/globals";
-import { GroupTalkSession, linkMovedTalk, MARK_LOOK_MS } from "../../../apps/web/app/domain/group-talk-room";
+import { failureWords, GroupTalkSession, linkMovedTalk, MARK_LOOK_MS } from "../../../apps/web/app/domain/group-talk-room";
 import { AS_SENT } from "../../../apps/web/app/domain/talk-hearing";
 import { SEAT_REPLACED } from "../../../apps/web/shared/live-talk";
 import { talkLinkIn } from "../../../apps/web/shared/talk-link";
@@ -444,5 +444,19 @@ describe("the words so far of each seat in the browser", () => {
     words(2, "six");
     talk.leave(true);
     expect(said()).toEqual([]);
+  });
+});
+
+describe("why a seat was not had", () => {
+  const said = (error: object, outside: boolean) => failureWords((key) => key, "seat", error, outside);
+  const refusal = (statusCode: number | undefined) => ({ statusCode, data: { message: "refused-a" } });
+
+  test("is that the talk could not be reached, to one from outside, where a server failed or gave no answer", () => {
+    for (const error of [refusal(503), refusal(502), new Error("no answer")]) expect(said(error, true)).toBe("room.error.talk_join_unchecked");
+  });
+
+  test("stays the refusal's sentence below 500, and from inside a room", () => {
+    for (const error of [refusal(409), refusal(undefined)]) expect(said(error, true)).toBe("refused-a");
+    expect(said(refusal(503), false)).toBe("refused-a");
   });
 });

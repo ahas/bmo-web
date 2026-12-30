@@ -741,6 +741,7 @@ room:
     talk_rooms_denied: "You don't have permission to use rooms."
     talk_move_unread: "Couldn't read the answer of the server holding the talk. It may be an older version, so join as a visitor."
     talk_link_unread: "This isn't a join link."
+    talk_join_unchecked: "Couldn't connect to the live talk just now. Try again shortly."
     talk_links_register: "Couldn't register with the browser."
   action:
     talk_join: "Join"

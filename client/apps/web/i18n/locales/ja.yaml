@@ -741,6 +741,7 @@ room:
     talk_rooms_denied: "ルームを使う権限がありません。"
     talk_move_unread: "会話を開いたサーバーの応答を読み取れません。古いバージョンの可能性があるため、ゲストとして参加してください。"
     talk_link_unread: "参加リンクではありません。"
+    talk_join_unchecked: "現在、リアルタイム会話に接続できません。しばらくしてから再試行してください。"
     talk_links_register: "ブラウザーに登録できませんでした。"
   action:
     talk_join: "参加"

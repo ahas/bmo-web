@@ -14,7 +14,7 @@ const REGISTERED_KEY = "bmo-talk-links-registered";
 /** What asking a typed address found: `old` is a server that answers but not this question. */
 export type OwnServer = { state: "ready"; base: string } | { state: "unreached"; base: string } | { state: "off" | "down" | "old" | "invalid" };
 
-export type MoveCode = { state: "taken"; code: string } | { state: "refused"; sentence: string } | { state: "unreadable" };
+export type MoveCode = { state: "taken"; code: string } | { state: "refused"; sentence: string } | { state: "unreadable" | "unanswered" };
 
 function ask(address: string, init: RequestInit = {}): Promise<Response> {
   return fetch(address, { ...init, credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(ASK_WAIT_MS) });
@@ -62,14 +62,18 @@ export async function findOwnServer(typed: string): Promise<OwnServer> {
 export async function takeMoveCode(link: TalkLink): Promise<MoveCode> {
   try {
     const answer = await ask(`${link.base}api/talk-links/${link.token}/moves`, { method: "POST" });
+
+    if (answer.status >= 500) return { state: "unanswered" };
+
     const { code, message } = (await answer.json()) as { code?: unknown; message?: unknown };
 
     if (answer.ok && typeof code === "string") return { state: "taken", code };
     if (!answer.ok && typeof message === "string" && message !== "") return { state: "refused", sentence: message };
 
     return { state: "unreadable" };
-  } catch {
-    return { state: "unreadable" };
+  } catch (error) {
+    // A body that is no JSON was still an answer.
+    return { state: error instanceof SyntaxError ? "unreadable" : "unanswered" };
   }
 }
 

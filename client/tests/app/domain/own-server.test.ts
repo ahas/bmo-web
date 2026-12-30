@@ -116,6 +116,18 @@ describe("the code a talk link gives", () => {
     answers = () => new Response("<!doctype html>", { status: 404 });
     expect(await takeMoveCode(link)).toEqual({ state: "unreadable" });
   });
+
+  test("is unanswered where the server fails, whatever it says, or cannot be reached", async () => {
+    answers = () => Response.json({ message: "failing-a" }, { status: 503 });
+    expect(await takeMoveCode(link)).toEqual({ state: "unanswered" });
+
+    for (const failure of [new TypeError("no route"), new DOMException("no answer", "TimeoutError")]) {
+      answers = () => {
+        throw failure;
+      };
+      expect(await takeMoveCode(link)).toEqual({ state: "unanswered" });
+    }
+  });
 });
 
 describe("what the browser keeps", () => {

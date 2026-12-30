@@ -103,6 +103,7 @@
                   </div>
                 </template>
               </UCollapsible>
+              <!-- empty-line: no empty place but the same waiting line, not pressable where it has nothing to open. -->
               <div v-else class="flex w-full items-center gap-2 px-4 py-3">
                 <UIcon name="i-material-symbols-radio-button-unchecked" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 <span class="min-w-0 flex-1 truncate font-semibold text-muted">{{ one.unitName }}</span>

@@ -11,6 +11,8 @@
       </span>
     </div>
 
+    <CataloguePictures :pictures="props.preview.listing.pictures" :picture-at="pictureAt(null, props.company ?? null)" />
+
     <p v-if="description !== ''" class="break-keep break-words text-sm text-default">{{ description }}</p>
 
     <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-sm">

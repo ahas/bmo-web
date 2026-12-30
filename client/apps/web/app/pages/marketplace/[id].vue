@@ -97,6 +97,8 @@
               <UButton v-for="link in links" :key="link.key" :to="link.url" target="_blank" rel="noopener noreferrer" color="neutral" variant="outline" trailing-icon="i-material-symbols-open-in-new" :label="$t(link.word)" />
             </div>
 
+            <CataloguePictures :pictures="app.listing.pictures" :picture-at="pictureAt(app.id, catalogue.company)" />
+
             <div v-if="details.text !== ''" class="min-w-0">
               <MarkdownText v-if="details.own" :text="details.text" kind="document" class="min-w-0" />
               <TranslatedText v-else :text="details.text" kind="document" text-class="break-words text-sm" />

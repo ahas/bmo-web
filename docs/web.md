@@ -11081,7 +11081,7 @@ address is read with no share offered.
   by kind, who stands behind it and its install count. A search and the choices of 카테고리, 구성 항목, 공유 대상 and 정렬
   narrow and order it; notices stand above it; 저장소에서 설치, 레지스트리에서 설치 and 플러그인 공유 are its doors.
 - **A plugin's page,** `/marketplace/<id>`, has its mark, name, description and acts, then three tabs: 세부 정보
-  (properties, links, the detailed description, what it holds with what each item asks for, what is left out of an
+  (properties, links, the introduction pictures, the detailed description, what it holds with what each item asks for, what is left out of an
   install, its requirements and related plugins), 검토·버전 and 원본. Its menu holds 새 버전 공유 for the reader's own
   plugin, 소개 수정 where `may.text` allows, and the other acts the agency allows: approve, clone, platform request,
   translate, delete and end sharing. A 빌트인 is switched off and on for the reader instead of installed.
@@ -11094,7 +11094,9 @@ address is read with no share offered.
   voices and their supervisors' personas, a picked persona's words edited before they go with a note to take out
   personal information, one with no words or a placeholder left refused; a new version opens with the last version's
   words; 소개 is
-  the key, given on the first share only, and the listing (name, description, category, details, SVG icon, links);
+  the key, given on the first share only, and the listing (name, description, category, details, an icon as PNG,
+  JPG or SVG, up to 8 introduction pictures put in order by their handles, links), a picture's type, size, count,
+  total and decoding checked in the browser as it is chosen;
   공유 대상 is the scopes the organisation allows, people, groups and units already named being kept. A share under a
   key the reader already uses is a new version of that plugin and opens with what the last one held. Only the listing
   fields that changed are sent, since a sent one no longer follows the manifest. 소개 수정 shows the 소개 tab alone and
@@ -11104,6 +11106,11 @@ address is read with no share offered.
   wrote it, else read through the console's translator (「The original, and its translation in its place」). A 빌트인's
   title is its app's name, which the console's server lays on it as `names`: the names the service states where they
   cover every console language, else its screen bundle's title over what it states.
+- **Pictures are served by the console alone,** from `/api/account/app-catalogue/<id>/pictures/<sha256>` for a
+  shared plugin and `/api/account/app-catalogue/public/pictures/<sha256>` for a previewed or public one, under
+  headers that run nothing in an SVG. A plugin's icon is drawn alike in the list, the public list, its page and the
+  install preview, its kind's icon standing where it has none or it does not load. Its introduction pictures are a
+  row that scrolls sideways on its page and its preview, each opening in the image viewer.
 - **What an app may reach is said line by line** wherever it is shown, and in 내 개인 앱 (「Settings」): its own data
   alone, else the addresses and the secrets it names, with what the reader's secret vault lacks and what the
   organisation does not allow in the warning colour. The server answers the reader's side of it as `reach`,

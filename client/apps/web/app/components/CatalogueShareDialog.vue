@@ -41,13 +41,17 @@
             </UFormField>
             <UFormField :label="$t(LISTING_WORDS.icon)" :error="iconRefusal === '' ? undefined : iconRefusal">
               <div class="flex min-w-0 items-center gap-2">
-                <CatalogueItemMark :app="iconPreview" :label="$t(LISTING_WORDS.icon)" />
+                <span v-if="form.svg === '' && form.iconPicture !== null" class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-elevated/60">
+                  <img :src="formPictureSource(form.iconPicture, keptAt)" :alt="$t(LISTING_WORDS.icon)" class="size-8 object-contain" />
+                </span>
+                <CatalogueItemMark v-else :app="iconPreview" :label="$t(LISTING_WORDS.icon)" />
                 <span class="flex-1" />
-                <UButton v-if="form.svg !== '' || form.iconName !== null" color="neutral" variant="ghost" :label="$t('common.action.delete')" :disabled="busy" @click="removeIcon" />
+                <UButton v-if="form.svg !== '' || form.iconName !== null || form.iconPicture !== null" color="neutral" variant="ghost" :label="$t('common.action.delete')" :disabled="busy" @click="removeIcon" />
                 <UButton color="neutral" variant="outline" icon="i-material-symbols-upload" :label="$t('app_catalogue.action.choose_icon')" :disabled="busy" @click="chooser?.click()" />
-                <input ref="chooser" type="file" accept=".svg,image/svg+xml" hidden :aria-label="$t('app_catalogue.action.choose_icon')" @change="chooseIcon" />
+                <input ref="chooser" type="file" :accept="PICTURE_ACCEPT" hidden :aria-label="$t('app_catalogue.action.choose_icon')" @change="chooseIcon" />
               </div>
             </UFormField>
+            <CataloguePictureField v-model="form.pictures" :kept-at="keptAt" :bytes="chosenBytes([form.iconPicture])" :disabled="busy" />
             <UFormField v-for="key in LINK_KEYS" :key="key" :label="$t(LINK_WORDS[key])" :error="broken.includes(key) ? $t('app_catalogue.message.link_https') : undefined">
               <UInput v-model="form.links[key]" type="url" class="w-full" placeholder="https://" :disabled="busy" />
             </UFormField>
@@ -80,10 +84,11 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { CATEGORY_WORDS, FILTER_WORDS, KIND_WORDS, LINK_WORDS, LISTING_WORDS, previewText } from "~/domain/app-catalogue";
-import { ICON_SVG_MOST, LINK_KEYS, badLinks, listingEdit, listingForm, mayShareAnew, openedScopes, ownPlugin, shareTargets } from "~/domain/catalogue-listing";
+import { CATEGORY_WORDS, FILTER_WORDS, KIND_WORDS, LINK_WORDS, LISTING_WORDS, pictureAt, previewText } from "~/domain/app-catalogue";
+import { LINK_KEYS, PICTURE_ACCEPT, badLinks, chosenBytes, formSaid, listingEdit, listingForm, mayShareAnew, openedScopes, ownPlugin, shareTargets } from "~/domain/catalogue-listing";
 
 import { personaText, unfilledPlaceholders } from "~/domain/catalogue-persona";
+import { formPictureSource, readPicture } from "~/domain/catalogue-picture-file";
 
 import { CATALOGUE_CATEGORIES, SHARE_SCOPES, copiedItems, pluginName } from "#shared/app-catalogue";
 
@@ -229,6 +234,8 @@ const categoryItems = computed(() => [...CATALOGUE_CATEGORIES, "other" as const]
 const iconPreview = computed(() => ({ kind: "plugin" as const, extension: null, listing: { ...(target.value?.listing ?? EMPTY_LISTING), icon: { svg: form.value.svg === "" ? null : form.value.svg, name: form.value.iconName, picture: null } } }));
 const EMPTY_LISTING = { category: null, details: {}, icon: null, pictures: [], links: { documentation: null, support: null, website: null, privacy: null }, developer: null };
 
+const keptAt = computed(() => pictureAt(target.value?.id ?? null, props.company));
+
 const broken = computed(() => badLinks(form.value));
 const edit = computed(() => (opened.value === null ? null : listingEdit(opened.value.form, form.value, language.value)));
 const scopeItems = computed(() => SHARE_SCOPES.map((scope) => ({ value: scope, label: t(FILTER_WORDS[scope]), disabled: catalogue.value?.ceiling.includes(scope) !== true })));
@@ -258,7 +265,7 @@ const missing = computed<string[]>(() => {
   ];
 });
 
-const said = () => JSON.stringify([name.value, picked.value.toSorted(), pickedPersonas.value.map((one) => personaOf(one.name)), scopes.value.toSorted(), form.value]);
+const said = () => JSON.stringify([name.value, picked.value.toSorted(), pickedPersonas.value.map((one) => personaOf(one.name)), scopes.value.toSorted(), formSaid(form.value)]);
 const dirty = computed(() => opened.value !== null && opened.value.said !== said());
 
 const scope = () => (props.company === null ? {} : { company: props.company });
@@ -354,6 +361,7 @@ watch(open, (now) => void (now ? read() : undefined), { immediate: true });
 function removeIcon(): void {
   form.value.svg = "";
   form.value.iconName = null;
+  form.value.iconPicture = null;
   iconRefusal.value = "";
 }
 
@@ -365,14 +373,22 @@ async function chooseIcon(event: Event): Promise<void> {
 
   if (file === undefined) return;
 
-  if (file.size > ICON_SVG_MOST) {
-    iconRefusal.value = t("app_catalogue.message.icon_too_big");
+  const held = form.value;
+  const read = await readPicture(file, "icon", { count: 0, bytes: chosenBytes(held.pictures) });
+
+  if ("fault" in read) {
+    iconRefusal.value = t(read.fault);
 
     return;
   }
 
   iconRefusal.value = "";
-  form.value.svg = await file.text();
+
+  // An SVG icon travels as its text, a PNG or JPEG as its bytes.
+  const svg = read.picture.type === "image/svg+xml" ? await file.text() : "";
+
+  held.svg = svg;
+  held.iconPicture = svg === "" ? read.picture : null;
 }
 
 function sharing(): Promise<CatalogueApp> {

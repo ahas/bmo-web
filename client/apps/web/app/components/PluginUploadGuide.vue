@@ -5,6 +5,7 @@
     <ol class="flex list-decimal flex-col gap-2 ps-5 text-sm text-default">
       <li class="break-keep break-words">{{ $t("app_catalogue.message.upload_repository") }}</li>
       <li class="break-keep break-words">{{ $t("app_catalogue.message.upload_manifest") }}</li>
+      <li class="break-keep break-words">{{ $t("app_catalogue.message.upload_pictures") }}</li>
       <li class="break-keep break-words">{{ topics === "" ? $t("app_catalogue.message.upload_topic_unread") : $t("app_catalogue.message.upload_topic", { topic: topics }) }}</li>
       <li class="break-keep break-words">{{ $t("app_catalogue.message.upload_wait") }}</li>
     </ol>

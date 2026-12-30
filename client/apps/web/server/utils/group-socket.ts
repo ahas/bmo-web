@@ -4,6 +4,7 @@ import { exactJson } from "./exact-json";
 import { attachmentsStand } from "./console-manifests";
 import { speakerOf } from "./console-rooms";
 import { SEAT_REPLACED } from "#shared/live-talk";
+import { TALK_TOKEN } from "#shared/talk-link";
 import { cookiesOf, signedIn } from "./bundle-relay";
 import { seatEars } from "./live-talk";
 import { replacedBy } from "./one-talk";

@@ -1052,7 +1052,7 @@ const {
   change: changeSeat,
   copyLink: copyTalkLink,
   closeLink: closeTalkLink
-} = useRoomGroupTalk({ chatId, screen: talkScreen, t, acts: () => sessionActs.value, refresh: () => refreshActs() });
+} = useRoomGroupTalk({ chatId, screen: talkScreen, t, acts: () => sessionActs.value, refresh: () => refreshActs(), ownFace: () => owner.value.senders[0] ?? null });
 // An invitation says a talk opened, and an open one is asked after until it ends.
 watch(() => roomFeed.messages.value.findLast((message) => message.invite !== undefined)?.messageId, () => void refreshActs());
 useLiveRefresh(() => { if (talkStands.value !== null) void refreshActs(); }, { on: [], everyMs: 15_000 });

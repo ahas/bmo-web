@@ -3,6 +3,7 @@ import { useIsland } from "bmo-ui/app/domain/island";
 import { useSignedUser } from "./access";
 import { copyText } from "./copy";
 import { useTalkLook } from "./group-talk-view";
+import { useRoomTalkFaces } from "./room-talk-faces";
 import { appUrl } from "./urls";
 
 import type { GroupTalkState, SeatChange } from "./group-talk-room";
@@ -24,9 +25,10 @@ export interface RoomTalkDeps {
   // What the room offers the reader, and reads it again.
   acts: () => RoomSessionActs | null | undefined;
   refresh: () => unknown;
+  ownFace: () => number | null;
 }
 
-export function useRoomGroupTalk({ chatId, screen, t, acts, refresh }: RoomTalkDeps) {
+export function useRoomGroupTalk({ chatId, screen, t, acts, refresh, ownFace }: RoomTalkDeps) {
   const { desk, here, begin } = screen;
   const group = computed(() => (here.value?.kind === "group" ? here.value : null));
   const state = computed<GroupTalkState>(() => group.value?.engine ?? (group.value === null ? NO_SEAT : { ...NO_SEAT, stage: "joining" }));
@@ -45,9 +47,7 @@ export function useRoomGroupTalk({ chatId, screen, t, acts, refresh }: RoomTalkD
   const others = computed(() => people.value.some((person) => person.account !== String(me.value)));
   // Whether pressing the room's live talk button would open a talk and invite into it.
   const inviting = computed(() => several.value && others.value && !on.value && talkId.value === null);
-  const faces = computed(
-    () => new Map(people.value.flatMap((person) => (person.account === null || person.face === null ? [] : [[Number(person.account), person.face] as const])))
-  );
+  const faces = useRoomTalkFaces({ me: () => me.value, people: () => people.value, reread: () => readPeople(), ownFace, state: () => state.value });
 
   async function readPeople(): Promise<void> {
     try {

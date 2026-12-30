@@ -3,9 +3,8 @@ import { createSSRApp, defineComponent, h, inject } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 import { globalsRestoredAfter } from "../../support/globals";
-import { dropSideDocument, openSideDocument, restoreSideDocuments, sideDocument, sidePlace, standAt } from "../../../apps/web/app/domain/side-documents";
+import { closeSideDocument, holdSidePanel, openSideDocument, restoreSideDocuments, sideDocument, sidePlace, standAt } from "../../../apps/web/app/domain/side-documents";
 import {
-  closeSideDocument,
   CONSOLE_SIDE_PANEL,
   provideConsoleSidePanel,
   sideStandsWide,
@@ -37,7 +36,7 @@ beforeEach(() => {
 afterAll(() => {
   for (const place of [PLACE_A, PLACE_B]) {
     standAt(place);
-    dropSideDocument();
+    closeSideDocument();
   }
 });
 
@@ -171,15 +170,22 @@ describe("the side panel lent to a screen", () => {
     release();
   });
 
-  test("closing the document leaves the list of the tab that reads shares", async () => {
+  test("closing the document returns to the tab it was opened from", async () => {
     const { offer } = await offered(undefined, () => "screen-d");
     const release = offer.lend(tabs);
+    const unhold = holdSidePanel({ read: () => ({ folded: false, drawer: false, seen: true }), putBack: () => {} });
 
     standAt(PLACE_A);
-    openSideDocument("/share/a", "A");
-    closeSideDocument();
-    expect(sideDocument.value).toBeNull();
-    expect(useLentTab().value).toBe("artifacts");
+
+    for (const tab of ["notices", "artifacts"]) {
+      useLentTab().value = tab;
+      openSideDocument("/share/a", "A");
+      closeSideDocument();
+      expect(sideDocument.value).toBeNull();
+      expect(useLentTab().value).toBe(tab);
+    }
+
+    unhold();
     release();
   });
 

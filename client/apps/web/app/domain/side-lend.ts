@@ -1,6 +1,6 @@
 import { computed, provide, shallowRef } from "vue";
 
-import { documentShown, dropSideDocument, showSideDocument, sideDocument, standEmpty } from "./side-documents";
+import { documentShown, showSideDocument, sideDocument } from "./side-documents";
 
 import type { Component, ComputedRef, InjectionKey } from "vue";
 import type { LentAction } from "~/domain/todo-lend";
@@ -113,17 +113,6 @@ function choose(value: string): void {
   chosen.value = value;
   rememberChoice(lenderScreen ?? DEFAULT_SCREEN, value);
   showSideDocument(false);
-}
-
-/** Closes the place's document: the lent tab that reads shares stays on its own list, else the artifacts tab stands
- * empty. */
-export function closeSideDocument(): void {
-  const reading = sharingTab();
-
-  dropSideDocument();
-
-  if (reading === undefined) standEmpty();
-  else choose(reading.value);
 }
 
 /** The lent tab shown: the one that reads shares where this place stands on its document, else the one chosen where

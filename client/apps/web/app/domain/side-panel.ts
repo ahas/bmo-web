@@ -1,3 +1,4 @@
+import { useNarrow } from "bmo-ui/app/domain/screen";
 import { getCurrentInstance } from "vue";
 
 import { useHeldItems } from "~/domain/held-items";
@@ -6,6 +7,8 @@ import { noticeKeys, unreadCount, useNoticeReads } from "~/domain/notice-reads";
 import { useOwnerChecks } from "~/domain/owner-checks";
 import {
   artifactsStand,
+  askForDocument,
+  holdSidePanel,
   openSideDocument,
   restoreSideDocuments,
   showSideDocument,
@@ -18,6 +21,7 @@ import { useLentTabs } from "~/domain/side-lend";
 import { useSignedLogin } from "~/domain/signed-login";
 import { useSourceNotices, type NoticeSource } from "~/domain/source-notices";
 import { useSystemNotices, type SystemNotice } from "~/domain/system-notices";
+import { useTodoPanelLayout } from "~/domain/todo-settings";
 import { useOpenQuestions, type QuestionCard } from "~/domain/questions";
 import type { HeldItem, OwnerCheck } from "#shared/types";
 import type { Translate } from "#shared/wording";
@@ -242,6 +246,16 @@ export function useSideOpener(reveal: () => void): void {
     watch(() => sidePlace(login.value, router.currentRoute.value.path), standAt, { immediate: true, flush: "sync" });
   }
 
+  const { collapsed, setCollapsed } = useTodoPanelLayout();
+  const asideShown = useNarrow("(min-width: 1280px)");
+  const drawerOpen = useState<boolean>("todo-open", () => false);
+  let release: (() => void) | null = null;
+
+  // Nothing but a press opens the drawer.
+  watch(drawerOpen, (now) => {
+    if (now) askForDocument();
+  });
+
   const open: SideOpener = (href, title) => {
     openSideDocument(href, title);
     reveal();
@@ -250,8 +264,16 @@ export function useSideOpener(reveal: () => void): void {
   onMounted(() => {
     restoreSideDocuments();
     opener = open;
+    release = holdSidePanel({
+      read: () => ({ folded: collapsed.value, drawer: drawerOpen.value, seen: asideShown.value ? !collapsed.value : drawerOpen.value }),
+      putBack: (look) => {
+        if (look.folded) setCollapsed(true);
+        if (!look.drawer) drawerOpen.value = false;
+      }
+    });
   });
   onBeforeUnmount(() => {
     if (opener === open) opener = null;
+    release?.();
   });
 }

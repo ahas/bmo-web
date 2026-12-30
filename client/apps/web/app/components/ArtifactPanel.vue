@@ -58,7 +58,7 @@
 import { useIsland } from "bmo-ui/app/domain/island";
 
 import { copyText } from "~/domain/copy";
-import { closeSideDocument } from "~/domain/side-lend";
+import { closeSideDocument } from "~/domain/side-documents";
 import { SHARE_LEAVES_SIDE, framedInSide, useSideShare } from "~/domain/side-panel";
 
 // Whether the reader can see the panel this stands in.
@@ -79,7 +79,7 @@ watch(
   { immediate: true }
 );
 // A press of the refresh button makes the frame anew, loading its page alone.
-const reloads = ref(0);
+const reloads = defineModel<number>("reloads", { required: true });
 
 // The address the head stands for is put on the clipboard, and the island says whether it went there.
 async function copyAddress(): Promise<void> {

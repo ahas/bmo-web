@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import {
   artifactsStand,
   documentShown,
-  dropSideDocument,
+  closeSideDocument,
+  holdSidePanel,
   moveSideDocument,
   openSideDocument,
   restoreSideDocuments,
@@ -93,7 +94,7 @@ describe("the side panel's documents", () => {
     loadedAt(A);
     openSideDocument("/share/a", "A");
     held.set(KEY, JSON.stringify([...JSON.parse(held.get(KEY) ?? "[]"), ...JSON.parse(other)]));
-    dropSideDocument();
+    closeSideDocument();
     expect(sideDocument.value).toBeNull();
 
     loadedAt(B);
@@ -145,6 +146,55 @@ describe("the side panel's documents", () => {
     expect(sideDocument.value?.href).toBe("/share/new");
     standAt(sidePlace("user:1", "/rooms/9"));
     expect(sideDocument.value).toBeNull();
+  });
+
+  test("closing puts the panel back as it stood before the first document, also after a reload", () => {
+    const look = { folded: true, drawer: false, seen: false };
+    const putBack: unknown[] = [];
+    const release = holdSidePanel({ read: () => ({ ...look }), putBack: (before) => putBack.push(before) });
+
+    loadedAt(A);
+    standEmpty();
+    openSideDocument("/share/a", "A");
+    Object.assign(look, { folded: false, seen: true });
+    openSideDocument("/share/a2", "A2");
+    loadedAt(B);
+    loadedAt(A);
+    closeSideDocument();
+    expect(putBack).toEqual([{ folded: true, drawer: false, blank: true }]);
+    expect(artifactsStand.value).toBe(true);
+    release();
+  });
+
+  test("a document the panel is folded over is not what the next one inherits from", () => {
+    const look = { folded: false, drawer: false, seen: true };
+    const putBack: unknown[] = [];
+    const release = holdSidePanel({ read: () => ({ ...look }), putBack: (before) => putBack.push(before) });
+
+    loadedAt(A);
+    openSideDocument("/share/a", "A");
+    Object.assign(look, { folded: true, seen: false });
+    openSideDocument("/share/a2", "A2");
+    closeSideDocument();
+    expect(putBack).toEqual([{ folded: true, drawer: false, blank: false }]);
+    release();
+  });
+
+  test("a document kept without the look before it, or with a broken one, closes and leaves the panel", () => {
+    const putBack: unknown[] = [];
+    const release = holdSidePanel({ read: () => ({ folded: false, drawer: false, seen: false }), putBack: (before) => putBack.push(before) });
+    const kept = { href: "/share/a", title: "A", shown: true };
+
+    for (const record of [kept, { ...kept, before: { folded: "yes" } }]) {
+      held.set(KEY, JSON.stringify([[A, record]]));
+      loadedAt(A);
+      expect(sideDocument.value?.href).toBe("/share/a");
+      closeSideDocument();
+      expect(sideDocument.value).toBeNull();
+    }
+
+    expect(putBack).toEqual([]);
+    release();
   });
 
   test("a browser that refuses storage keeps every place in memory", () => {

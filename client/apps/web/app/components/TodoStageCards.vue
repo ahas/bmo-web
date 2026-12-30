@@ -4,7 +4,7 @@
   <section v-if="props.pending || props.failed || props.stages.length > 0 || deploy !== null" class="@container min-w-0" :aria-label="$t('agents.title.work_stages')">
     <div v-if="props.failed" class="mb-2 flex flex-wrap items-center justify-between gap-2">
       <p class="text-sm text-error">{{ $t("agents.error.job_stages_failed") }}</p>
-      <UButton size="sm" color="neutral" variant="subtle" @click="emit('reread')">{{ $t("common.action.refresh") }}</UButton>
+      <UButton size="sm" color="neutral" variant="subtle" @click="emit('reread')" :loading="props.asking">{{ $t("common.action.refresh") }}</UButton>
     </div>
 
     <ol class="grid grid-cols-2 gap-2 @lg:grid-cols-4">
@@ -57,7 +57,7 @@ import { stateLabel } from "~/domain/todos";
 import type { JobStage, TodoItem } from "#shared/types";
 
 // `sinceRead` is how many seconds the clock has moved since the stages were read, so a running stage's time moves.
-const props = defineProps<{ item: TodoItem; stages: readonly JobStage[]; sinceRead: number; pending: boolean; failed: boolean }>();
+const props = defineProps<{ item: TodoItem; stages: readonly JobStage[]; sinceRead: number; pending: boolean; failed: boolean; asking: boolean }>();
 const emit = defineEmits<{ open: [stage: number]; reread: [] }>();
 const { t } = useI18n();
 

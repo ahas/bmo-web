@@ -121,6 +121,7 @@
               :since-read="Math.max(0, now - stagesReadAt)"
               :pending="stagesPending"
               :failed="stagesFailed"
+              :asking="stagesAsking"
               @open="openStage"
               @reread="rereadJobs"
             />
@@ -137,7 +138,7 @@
               <template v-if="openedItem.done">
                 <div v-if="reportsFailed" class="flex flex-wrap items-center justify-between gap-2">
                   <p class="text-sm text-error">{{ $t("todo.error.reports_load_failed") }}</p>
-                  <UButton size="sm" color="neutral" variant="subtle" @click="void loadReports(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
+                  <UButton size="sm" color="neutral" variant="subtle" @click="void rereadPast(openedItem.id)" :loading="pastReading">{{ $t("common.action.refresh") }}</UButton>
                 </div>
                 <ContentSkeleton v-else-if="!reportsAnswered" :rows="1" listClass="flex flex-col gap-2">
                   <SkeletonText :lines="3" size="sm" lastWidth="w-2/3" />
@@ -146,13 +147,20 @@
               </template>
 
               <template v-else>
-                <TranslatedText v-if="nowLine !== null" :text="nowLine" class="text-sm text-highlighted" />
+                <div v-if="itemJobGoingOn && itemJobs === null" class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-error">{{ $t("todo.status.unreadable") }}</p>
+        <UButton size="sm" color="neutral" variant="subtle" :loading="runsReading" @click="void readRuns()">{{ $t("common.action.refresh") }}</UButton>
+      </div>
+      <ContentSkeleton v-else-if="itemJobGoingOn && itemJobs === undefined" :rows="1" listClass="flex flex-col gap-2">
+        <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
+      </ContentSkeleton>
+      <TranslatedText v-if="nowLine !== null" :text="nowLine" class="text-sm text-highlighted" />
                 <TodoPlanStages :key="rowItem?.id" :figures="figuresLine" :stages="plannedStages" />
               </template>
             </section>
 
             <!-- What the work left behind, and what is done about it. -->
-            <section v-if="openedItem.unfinished !== null" ref="unfinishedPlace" class="min-w-0">
+            <section v-if="openedItem.unfinished !== null" class="min-w-0">
               <!-- What the work left behind, exactly as the closing job wrote it, and what is done about it. Resolving never takes
                those words off the row: what it adds is when the outstanding note stopped being outstanding and the one
                line that says why, under a line in the note's own cell. The boxes stand with the note because both are
@@ -319,20 +327,17 @@
             </section>
             <TodoInstruction v-else :item="openedItem" show="goal" />
 
-            <section v-if="!itemTextsReady" class="flex min-w-0 flex-col gap-2" :aria-label="$t('todo.title.asked')">
+            <section v-if="!itemTextsReady || standsAsked" class="flex min-w-0 flex-col gap-3" :aria-label="$t('todo.title.asked')">
               <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.title.asked") }}</h3>
-              <div v-if="itemFailed" class="flex flex-wrap items-center justify-between gap-2">
+
+              <div v-if="!itemTextsReady && itemFailed" class="flex flex-wrap items-center justify-between gap-2">
                 <p class="text-sm text-error">{{ $t("todo.error.item_read_failed", { id: openedItem.id }) }}</p>
                 <UButton size="sm" color="neutral" variant="subtle" :loading="itemReading" @click="void loadItem(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
               </div>
-              <ContentSkeleton v-else :rows="1" listClass="flex flex-col gap-2">
+              <ContentSkeleton v-else-if="!itemTextsReady" :rows="1" listClass="flex flex-col gap-2">
                 <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
               </ContentSkeleton>
-            </section>
-            <section v-else-if="standsAsked" class="flex min-w-0 flex-col gap-3" :aria-label="$t('todo.title.asked')">
-              <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.title.asked") }}</h3>
-
-              <TodoInstruction :item="openedItem" show="asked" />
+              <TodoInstruction v-else :item="openedItem" show="asked" />
 
               <!-- Words added to an item that already stands. What he thinks of an hour into
                    the work is said here. The chat agent is the one that judges it and rewrites the item's own
@@ -430,7 +435,7 @@
               </div>
             </section>
 
-            <section v-if="standsPast" class="flex min-w-0 flex-col gap-3" :aria-label="$t('todo.title.past')">
+            <section v-if="standsPast" :key="rowItem?.id" class="flex min-w-0 flex-col gap-3" :aria-label="$t('todo.title.past')">
               <div class="flex flex-wrap items-center gap-2">
                 <h3 class="text-base font-semibold text-highlighted">{{ $t("todo.title.past") }}</h3>
                 <UBadge v-if="openedItem.rejections > 0" color="warning" variant="subtle" size="sm" :label="$t('todo.label.rejections', { n: openedItem.rejections })" />
@@ -469,7 +474,7 @@
 
               <div v-if="reportsFailed || reviewsFailed" class="flex flex-wrap items-center justify-between gap-2">
                 <p class="text-sm text-error">{{ reportsFailed ? $t("todo.error.reports_load_failed") : $t("todo.error.reviews_load_failed") }}</p>
-                <UButton size="sm" color="neutral" variant="subtle" @click="rereadPast(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
+                <UButton size="sm" color="neutral" variant="subtle" @click="void rereadPast(openedItem.id)" :loading="pastReading">{{ $t("common.action.refresh") }}</UButton>
               </div>
 
               <ContentSkeleton v-if="!historyReady" :rows="3" listClass="flex flex-col gap-3">
@@ -478,23 +483,23 @@
                   <SkeletonText :lines="2" size="sm" lastWidth="w-2/3" />
                 </div>
               </ContentSkeleton>
-              <TodoHistory v-else :key="rowItem?.id" :entries="history.entries" :now="now" />
+              <TodoHistory v-else :entries="history.entries" :now="now" />
 
               <div v-if="settledFailure !== null" class="flex flex-col gap-2 rounded-md border border-default p-3">
                 <p class="text-sm text-error">{{ settledFailure }}</p>
                 <UButton class="self-end" size="sm" color="neutral" variant="subtle" :loading="settledLoading" @click="loadSettled(openedItem.id)">{{ $t("common.action.refresh") }}</UButton>
               </div>
 
-              <TodoPlanStages v-if="openedItem.done" :key="rowItem?.id" :figures="figuresLine" :stages="plannedStages" />
+              <TodoPlanStages v-if="openedItem.done" :figures="figuresLine" :stages="plannedStages" />
 
               <TodoJobRecord
-                :key="rowItem?.id"
                 :jobs="itemJobs"
                 :now="now"
                 :reading="runsReading"
                 :stages="jobStages"
                 :stages-pending="stagesPending"
                 :stages-failed="stagesFailed"
+                :stages-asking="stagesAsking"
                 :stages-read-at="stagesReadAt"
                 @open="(job: ItemJob, stage?: number) => emit('job-log', job, stage)"
                 @reread="rereadJobs"
@@ -1089,6 +1094,7 @@ const {
   stages: readStages,
   failed: stagesFailed,
   answered: stagesAnswered,
+  asking: stagesAsking,
   readAt: stagesReadAt,
   read: rereadStages
 } = useJobStages(stagesJobId, computed(() => newestJob.value?.state === "running"));
@@ -1230,9 +1236,12 @@ const historyReady = computed(
     settledReadFor.value === openedItem.value.id
 );
 
-function rereadPast(id: number): void {
-  void loadReports(id);
-  void loadReviews(id);
+const pastReading = ref(false);
+
+async function rereadPast(id: number): Promise<void> {
+  pastReading.value = true;
+  await Promise.all([loadReports(id), loadReviews(id)]);
+  pastReading.value = false;
 }
 
 // The one line of what the work does now: the step its job's plan marks as running, else the running stage's sentence.
@@ -1263,7 +1272,7 @@ const standsNow = computed(() => {
   if (waitingQuestions.value.length > 0) return true;
   if (item.done) return history.value.closing !== null || !reportsAnswered.value;
 
-  return nowLine.value !== null || figuresLine.value !== "" || plannedStages.value.length > 0;
+  return (itemJobGoingOn.value && !itemJobs.value) || nowLine.value !== null || figuresLine.value !== "" || plannedStages.value.length > 0;
 });
 // A finished item is one nobody is handed anything for, so only what was already added to it stands.
 const standsNotes = computed(() => {
@@ -1485,22 +1494,27 @@ function toggled(id: number, closed: boolean, word: string): void {
 
   notes.value = [];
   noteText.value = "";
-  readItem.value = null;
   itemReading.value = false;
   itemFailed.value = false;
-  readReports.value = null;
-  readReviews.value = null;
-  reportsFailedFor.value = null;
-  reviewsFailedFor.value = null;
-  settledReadFor.value = null;
   noteFailure.value = null;
   confirmingNote.value = null;
 
   approvals.value = [];
   approvalsFailure.value = null;
 
-  settledQuestions.value = [];
-  settledFailure.value = null;
+
+  // What was read of the item stands while the dialog slides out: each is kept by the item it was read for, and the next
+  // opening lets it go.
+  if (!closed) {
+    readItem.value = null;
+    readReports.value = null;
+    readReviews.value = null;
+    settledQuestions.value = [];
+    settledFailure.value = null;
+    reportsFailedFor.value = null;
+    reviewsFailedFor.value = null;
+    settledReadFor.value = null;
+  }
 
   if (!closed) {
     void readOpened(id);

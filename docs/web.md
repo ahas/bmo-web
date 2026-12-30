@@ -7504,6 +7504,14 @@ that arrives or changes later is followed by a screen that asks as it draws.
     step its plan marks as running, else the running stage's sentence; then the figures of the item's runs and the
     folded **작업 단계**. An ended item stands **결과** instead: its latest **완료 보고** whole, and the figures and
     작업 단계 go to **지나온 일**.
+  - **작업 단계** stands the plan the item's latest job laid out — the newest plan it wrote with its plan tool, as the
+    work view reads it (「The work view」 under 「Agent screen」) — on the progress stepper (「The progress stepper」), each
+    step with its state, read again every few seconds while the job runs (「실행 기록」 below). A step of it opens nothing,
+    since the plan is the job's own work and that job's log is opened from **Job 기록**. With no plan and no figures of
+    the job's work the part is not drawn, title and all; with figures alone it holds the figures.
+  - **Boxes grow with their text.** On a phone no box in the modal has a ceiling, so the modal's own scroll is never
+    caught by a box; on a wide screen a box stops at a ceiling and scrolls inside, and the talk's messages always do,
+    since the box they are answered in must stay in view.
   - **미결** stands where the item carries one, with its resolution. The **미결 해소** box with its button stands while
     the note still stands, and the form raising a new item under a line once the head's **항목 만들기** is pressed, which
     brings the form into view with its title box holding the typing.
@@ -7540,38 +7548,38 @@ that arrives or changes later is followed by a screen that asks as it draws.
   - While a job of the item runs, the dialog reads the item's runs again every few seconds, so the head's time, tool
     calls and tokens and how far the job has come move as they happen. It reads them again as the item's job starts and
     ends, and reads the reports and the review again whenever the queue moves.
-    - **A kind or a state the console has no word for** — a review entry's kind or check, a report's kind, the row's
-      report mark, a task's or an order's state, a job's state — stands under the name the service answered with, and
-      the dialog opens and stays open all the same. Where the value is an item's place the rule turns over: an unknown
-      place wears the word for having read nothing, in every language, because a row's place is read as one word among
-      many and another service's code has no place there.
+  - **A kind or a state the console has no word for** — a review entry's kind or check, a report's kind, the row's
+    report mark, a task's or an order's state, a job's state — stands under the name the service answered with, and
+    the dialog opens and stays open all the same. Where the value is an item's place the rule turns over: an unknown
+    place wears the word for having read nothing, in every language, because a row's place is read as one word among
+    many and another service's code has no place there.
+  - **지시** is what the work is told, in one part that stands folded under its title. The brief of an item raised before an item's own words were three stands
+    first, where the row carries one: in the original a job reads, with its translation a press away (「The
+    original, and its translation in its place」). An item raised after carries no brief and stands no block for one,
+    since its goal is read under **목표**.
+    - **Under the brief stand the words each of the item's jobs was started on**, the newest job first, as the job
+      record lists them: the prompt the job service reads for that job — the deployment's own reading of it, with
+      the English its worker was handed standing beside it where that says something else, as the work view's
+      **작업 지시** reads it — and under them the sentence the job's plan wrote for each of its stages, each by its
+      place in the plan. A job started on no prompt whose plan wrote no sentence stands nowhere, and an item no
+      job carried stands no list of them, one whose jobs left nothing to read says **지시 없음**, and with no brief and no
+      job the part is not drawn, title and all. These words are the job service's and
+      the agency's, not the item's own, so the part reads them from `GET /api/agents/{agent}/job-prompt?job={job}`
+      and `GET /api/jobs/{job}/stages` the first time the part is unfolded for the item, and again only on the 새로고침
+      the failure beside them offers. A read that cannot be made says so there, with that press: a failure is
+      never shown as no instruction.
+  - **Job 기록** stands under **지나온 일**: every job that carried the item, newest first, in every state
+    the item stands in, done and dropped among them, since a finished item's work is read here and nowhere else. It
+    stands folded under its title, and is not drawn, title and all, for an item no job has carried. Each job
+    is one line: how it stands as a mark (실행 중, 끝남 or 중지됨), its run's name (`job-<번호>`), the agent that did the
+    work, when it started and how long it ran, the time standing under the name where the row is too narrow for both.
+    For the administrator (「Access」), pressing a line opens that job's log at the job (「Where the log comes from」), the same dialog the line's Job 로그
+    opens. Where the jobs cannot be read the part says 불러오지 못함 with 새로고침, folded or not.
+    Over the lines stand, for the administrator, the **진행 단계** of the newest job alone, where its answer holds two or more of them, drawn as
+    the work view draws them and re-read while the job runs, with **시간 통계** (「Stage time statistics」) and **전체
+    로그** beside their title. Pressing a stage opens the job log held on that stage; 전체 로그 opens it on the job whole.
+    A read of the stages that fails says so in their place, with 새로고침. Only the dialog that is drawn reads them.
   - **작업 공간** stands last (「An item's workspace」 below).
-    - **지시** is what the work is told, in one part that stands folded under its title. The brief of an item raised before an item's own words were three stands
-      first, where the row carries one: in the original a job reads, with its translation a press away (「The
-      original, and its translation in its place」). An item raised after carries no brief and stands no block for one,
-      since its goal is read under **목표**.
-      - **Under the brief stand the words each of the item's jobs was started on**, the newest job first, as the job
-        record lists them: the prompt the job service reads for that job — the deployment's own reading of it, with
-        the English its worker was handed standing beside it where that says something else, as the work view's
-        **작업 지시** reads it — and under them the sentence the job's plan wrote for each of its stages, each by its
-        place in the plan. A job started on no prompt whose plan wrote no sentence stands nowhere, and an item no
-        job carried stands no list of them, one whose jobs left nothing to read says **지시 없음**, and with no brief and no
-        job the part is not drawn, title and all. These words are the job service's and
-        the agency's, not the item's own, so the part reads them from `GET /api/agents/{agent}/job-prompt?job={job}`
-        and `GET /api/jobs/{job}/stages` the first time the part is unfolded for the item, and again only on the 새로고침
-        the failure beside them offers. A read that cannot be made says so there, with that press: a failure is
-        never shown as no instruction.
-- **Job 기록** stands under **지나온 일**: every job that carried the item, newest first, in every state
-  the item stands in, done and dropped among them, since a finished item's work is read here and nowhere else. It
-  stands folded under its title, and is not drawn, title and all, for an item no job has carried. Each job
-  is one line: how it stands as a mark (실행 중, 끝남 or 중지됨), its run's name (`job-<번호>`), the agent that did the
-  work, when it started and how long it ran, the time standing under the name where the row is too narrow for both.
-  For the administrator (「Access」), pressing a line opens that job's log at the job (「Where the log comes from」), the same dialog the line's Job 로그
-  opens. Where the jobs cannot be read the part says 불러오지 못함 with 새로고침, folded or not.
-  Over the lines stand, for the administrator, the **진행 단계** of the newest job alone, where its answer holds two or more of them, drawn as
-  the work view draws them and re-read while the job runs, with **시간 통계** (「Stage time statistics」) and **전체
-  로그** beside their title. Pressing a stage opens the job log held on that stage; 전체 로그 opens it on the job whole.
-  A read of the stages that fails says so in their place, with 새로고침. Only the dialog that is drawn reads them.
   - **The original, and its translation in its place.** A text a worker or a job wrote is read in the language it
     was written in or in the reader's own, one at a time in the same place: each of an item's three texts, the brief of an
     item raised before them and each change to it, the

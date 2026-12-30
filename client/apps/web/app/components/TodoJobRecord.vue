@@ -34,7 +34,7 @@
           </div>
           <div v-if="props.stagesFailed" class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-error">{{ $t("agents.error.job_stages_failed") }}</p>
-            <UButton size="sm" color="neutral" variant="subtle" @click="emit('reread')">{{ $t("common.action.refresh") }}</UButton>
+            <UButton size="sm" color="neutral" variant="subtle" :loading="props.stagesAsking" @click="emit('reread')">{{ $t("common.action.refresh") }}</UButton>
           </div>
           <div v-if="props.stagesPending" class="flex flex-col gap-1">
             <ProgressStepSkeleton v-for="one in 3" :key="one" detail />
@@ -110,6 +110,7 @@ const props = defineProps<{
   stages: readonly JobStage[];
   stagesPending: boolean;
   stagesFailed: boolean;
+  stagesAsking: boolean;
   stagesReadAt: number;
 }>();
 const emit = defineEmits<{ open: [job: ItemJob, stage?: number]; reread: [] }>();

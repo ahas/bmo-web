@@ -129,16 +129,6 @@ export function dueToRead(questions: JobQuestion[], now: number, readThrough: nu
   return passed.length === 0 ? null : Math.max(...passed);
 }
 
-// What one item's work stopped to ask, oldest first, whether it is answered or not.
-export function questionsOfTodo(
-  t: Translate,
-  questions: JobQuestion[],
-  todoId: number,
-  now: number = toUnixSeconds(Date.now())
-): QuestionCard[] {
-  return questions.filter((question) => question.todoId === todoId).map((question) => questionCard(t, question, now));
-}
-
 // The colours a question's card wears: still waiting, his own answer, or the recommendation its time ran out on.
 export function questionTone(card: QuestionCard): string {
   if (card.state === "open") {

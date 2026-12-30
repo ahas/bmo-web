@@ -9,7 +9,6 @@ import {
   questionCard,
   questionReply,
   questionSendLabel,
-  questionsOfTodo,
   questionState,
   questionSummary
 } from "../../../apps/web/app/domain/questions";
@@ -122,7 +121,7 @@ describe("how a question reads on the screen", () => {
 
 describe("what the service's recommendation says", () => {
   test("a recommendation on one choice marks only that choice, and its reason stands with it", () => {
-    const [card] = questionsOfTodo(wording, [question({ recommended: 1, why: KO.line_27, options: [KO.line_18, KO.line_18_2] })], 12, askedAt + 10);
+    const [card] = [questionCard(wording, question({ recommended: 1, why: KO.line_27, options: [KO.line_18, KO.line_18_2] }), askedAt + 10)];
 
     expect(card?.options.map((option) => option.recommended)).toEqual([false, true]);
     expect(card?.why).toBe(KO.line_27);
@@ -131,7 +130,7 @@ describe("what the service's recommendation says", () => {
   // A recommendation that is a choice with other words beside it, as a supervisor once marked one, names no choice.
   test("a recommendation that names no choice marks none, and stands on the card in its own words", () => {
     const words = `${KO.line_18} (recommended)`;
-    const [card] = questionsOfTodo(wording, [question({ recommended: null, recommendation: words, why: KO.line_27 })], 12, askedAt + 60);
+    const [card] = [questionCard(wording, question({ recommended: null, recommendation: words, why: KO.line_27 }), askedAt + 60)];
 
     expect(card?.options.map((option) => option.recommended)).toEqual([false, false]);
     expect(card?.recommendation).toBe(words);
@@ -157,12 +156,6 @@ describe("which questions the panel puts in front of him", () => {
   test("a wait that has run out still stands in front of him", () => {
     expect(openQuestions(wording, asked, askedAt + 601).map((card) => card.id)).toEqual([3, 2]);
     expect(questionSummary(wording, asked, askedAt + 601)).toBe(wording("question.label.summary", { n: "2" }));
-  });
-
-  test("an item's own questions stay with the item, answered or not", () => {
-    expect(questionsOfTodo(wording, asked, 12, askedAt + 60).map((card) => card.id)).toEqual([1, 3]);
-    expect(questionsOfTodo(wording, asked, 13, askedAt + 60).map((card) => card.id)).toEqual([2]);
-    expect(questionsOfTodo(wording, asked, 99, askedAt + 60)).toEqual([]);
   });
 });
 

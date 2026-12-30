@@ -1203,14 +1203,13 @@ describe("the calls a board makes of the job service", () => {
   test("name the signed-in person on the reads the published client has no type for", async () => {
     stand([item(1)]);
     job.asked.length = 0;
-    const scope = globalThis as unknown as { useEvent?: () => unknown };
-    const before = scope.useEvent;
+    const before: unknown = Reflect.get(globalThis, "useEvent");
 
-    scope.useEvent = () => ({ context: { actingAccount: 7 } });
+    Reflect.set(globalThis, "useEvent", () => ({ context: { actingAccount: 7 } }));
     try {
       await readTodoBoard();
     } finally {
-      scope.useEvent = before;
+      Reflect.set(globalThis, "useEvent", before);
     }
 
     const read = job.asked.filter((one) => one.path.startsWith("/ended-items") || one.path.startsWith("/items?mergedInto="));

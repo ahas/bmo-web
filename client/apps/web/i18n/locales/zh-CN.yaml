@@ -998,7 +998,7 @@ room:
     unreceivable: 无法接收
     voice_message: 语音消息
     voice_failed: 未能听取
-    voice_unsure: 未能听清的简短话语
+    voice_unsure: 未能听清的话语
     quote_send_hint: Ctrl+Enter
     invite_code: "邀请码"
     shared_room: "共享房间"

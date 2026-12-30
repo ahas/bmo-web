@@ -998,7 +998,7 @@ room:
     unreceivable: 受信できません
     voice_message: 音声メッセージ
     voice_failed: 聞き取れず
-    voice_unsure: 聞き取れなかった短い言葉
+    voice_unsure: 聞き取れなかった言葉
     quote_send_hint: Ctrl+Enter
     invite_code: "招待コード"
     shared_room: "共有ルーム"

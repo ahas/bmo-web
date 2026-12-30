@@ -6940,8 +6940,8 @@ five seconds.
   whether it could be heard at all (the receiver's `docs/messages.md`), and the bubble stands all three: the length
   on the chip beside the time, and the words as its own paragraph, in the room's reading and wrapping as words do. A
   recording that could not be heard stands one muted line, 음성 인식 실패, where the words would have stood, and the chip
-  plays it all the same; a short part of a live talk too unsure to write down (the voice state `unsure`) stands
-  알아듣지 못한 짧은 말 the same way. A sound that is not said aloud — an audio file, a briefing sent as a file — keeps its player
+  plays it all the same; a part of a live talk too unsure to write down (the voice state `unsure`) stands
+  알아듣지 못한 말 the same way. A sound that is not said aloud — an audio file, a briefing sent as a file — keeps its player
   alone. The words are the bubble's own to find: 검색 matches them as it matches the message's text. The
   meta line stands at the bubble's trailing foot on the blank kept beside the last line of the heard words or the
   unheard line, so it never covers them, and their lines shorten around it only where the room caps the bubble

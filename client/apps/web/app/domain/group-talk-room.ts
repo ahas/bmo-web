@@ -472,6 +472,8 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
 
   // A browser talks once: a seat in a room is said to its other pages, a guest's by a link is not.
   function keepHold(at: Place): void {
+    // A seat answered late is a place already left, whose end must not let the next one's hold go.
+    if (place !== at) return;
     if (at.chatId === null || at.state.stage === "off") return release();
 
     if (hold?.chatId !== at.chatId) {

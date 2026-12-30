@@ -55,7 +55,7 @@ interface StartOf {
   group: { seating: TalkSeating };
 }
 
-// `since` is the `sentAt` of the last message standing as the talk was asked for.
+// `since` is the `sentAt` the talk's lines follow: the last message standing as it was asked for, else that moment.
 export type TalkStart<K extends TalkKind = TalkKind> = { [P in K]: TalkPlace & StartOf[P] & { kind: P; since: number | null } }[K];
 
 export interface TalkLink {

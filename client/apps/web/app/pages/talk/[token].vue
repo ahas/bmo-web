@@ -123,7 +123,8 @@ function enter(): void {
     chatId: null,
     returnTo: route.fullPath,
     name: t("room.action.live_talk"),
-    since: null,
+    // A member's room shows the talk's lines from here on; `sentAt` counts seconds.
+    since: Math.floor(Date.now() / 1000),
     seating: moving ? { how: "move", code } : { how: "link", token, name: form.name.trim() }
   });
 }

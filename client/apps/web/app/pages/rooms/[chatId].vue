@@ -1128,14 +1128,14 @@ const removalOpen = ref(false);
 // The room's registration was removed while this screen's own removal dialog stood open.
 const removed = ref(false);
 
-// A room whose registration was removed — from this dialog or from another device — is gone, so its
-// screen goes home and says why; where this screen's removal dialog is open, once that is closed,
-// so what the removal took stays to be read.
 // A talk of a room that is gone, or gone on under another number, ends with it.
 function endTalk(): void {
   if (talkScreen.here.value !== null) talkScreen.desk.end();
 }
 
+// A room whose registration was removed — from this dialog or from another device — is gone, so its
+// screen goes home and says why; where this screen's removal dialog is open, once that is closed,
+// so what the removal took stays to be read.
 function leaveRemoved(): void {
   endTalk();
   forgetKept();

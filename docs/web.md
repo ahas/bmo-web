@@ -4764,8 +4764,8 @@ Four bounds keep it from growing forever.
 - **A briefing that comes by itself** while a talk is on plays without a sound and the tab shows no player, and
   moving to another page leaves the talk going.
 - **A talk with no screen of its own stands as a small window** (`app/components/LiveTalkWindow.vue`): its name, its
-  state or who is heard, the mute of one's own seat in a talk of several, a button back to the talk's screen at the
-  full view and the end button. It is dragged by any part of it or moved with the arrow keys, rests on the left or
+  state or who is heard, the mute of one's own seat in a talk of several, the button that enlarges it on the talk's
+  screen and the end button. It is dragged by any part of it or moved with the arrow keys, rests on the left or
   right side of the page area between the bars at its head and foot, under the title row and above a phone's own
   bar, and is kept there in this browser, a narrow screen apart from a wide one (`app/domain/talk-window-place.ts`).
   It stands on the layer of what plays over the sheets, and a press on it closes none of them.

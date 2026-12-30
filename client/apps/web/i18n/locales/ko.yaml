@@ -758,7 +758,6 @@ room:
     live_speaker: "스피커 모드"
     live_reopen: "다시 열기"
     talk_switch: "끝내고 시작"
-    talk_open: "대화 화면 열기"
     live_shrink: "작게 보기"
     live_enlarge: "크게 보기"
     live_lines: "대화 내용"

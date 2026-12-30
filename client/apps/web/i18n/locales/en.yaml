@@ -751,7 +751,6 @@ room:
     live_speaker: "Speaker mode"
     live_reopen: "Open again"
     talk_switch: "End and start"
-    talk_open: "Open the talk screen"
     live_shrink: "Shrink"
     live_enlarge: "Enlarge"
     live_lines: "Talk so far"

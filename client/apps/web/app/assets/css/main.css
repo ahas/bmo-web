@@ -706,8 +706,8 @@
 /* The layers, in the one order every floating part follows (docs/web.md, 「Layers」): the page and its sidebar
    under everything at their own order; a sheet's shade and the sheet (a dialog, a drawer, a slideover) over them,
    whatever an element of the page is given, and a later sheet over an earlier one by standing after it; a live
-   talk's window and the briefing playing over the sheets; what drops from a control (a menu, a list, a popover, a tooltip) over those,
-   since it is opened from them; a notice over all of those; and the tip that reads out a cut line over
+   talk's window and the briefing playing over the sheets; what drops from a control (a menu, a list, a popover, a
+   tooltip) over those, since it is opened from them; a notice over all of those; and the tip that reads out a cut line over
    everything. Every page element's own order stays under the sheet's. */
 :root {
   --bmo-layer-sheet: 100;

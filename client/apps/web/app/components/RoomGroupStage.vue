@@ -15,8 +15,10 @@ import type { TalkLook } from "~/domain/group-talk-view";
 
 defineOptions({ inheritAttrs: false });
 
-// Everything but the look and whether it stands is the body's own.
-const forwarded = useAttrs() as unknown as InstanceType<typeof GroupTalkBody>["$props"];
+// Everything but the look and whether it stands is the body's own. Attributes are typed as a bare record, so an `as`
+// is the one way to say whose they are.
+const attrs: object = useAttrs();
+const forwarded = attrs as InstanceType<typeof GroupTalkBody>["$props"];
 
 const props = withDefaults(defineProps<{ look: TalkLook; shrinkable?: boolean }>(), { shrinkable: true });
 const open = defineModel<boolean>("open", { required: true });

@@ -77,7 +77,7 @@
 import { useFormSave } from "bmo-ui/app/domain/form-save";
 import { useAttached } from "~/domain/attached";
 
-import { useAdministrator, useSignedUser } from "~/domain/access";
+import { useSignedUser } from "~/domain/access";
 import { agentPicture, profiledBmo, useAgentFaces } from "~/domain/agent-face";
 
 import type { SupervisorSettingsView, SupervisorView } from "#shared/axes";
@@ -105,13 +105,12 @@ const failed = ref(false);
 const piecesFailed = ref(false);
 // Whose BMO this is: the reader's own, whose profile they set as their organisation allows, or another's.
 const signedId = useSignedUser();
-// The reader's own BMO, whose profile above holds its name, its call names and its picture: a supervisor of their own
-// account, and for an administrator, whose account every platform supervisor stands under, the one named after it.
-const administrator = useAdministrator();
+// The reader's own BMO, whose profile above holds its name, its call names and its picture: the supervisor of their
+// own account named after it.
 const owned = computed(
   () => supervisor.value !== null && supervisor.value.ownerAccount !== null && signedId.value !== null && String(signedId.value) === String(supervisor.value.ownerAccount)
 );
-const ownBmo = computed(() => owned.value && (!administrator.value || supervisor.value?.name === `u${signedId.value}`));
+const ownBmo = computed(() => owned.value && supervisor.value?.name === `u${signedId.value}`);
 // The picture set for it, its face; it is kept under a number its words stand under, so it is set only once the
 // receiver names one.
 const faces = useAgentFaces();

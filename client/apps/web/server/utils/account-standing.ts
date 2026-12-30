@@ -60,8 +60,10 @@ async function standNode(user: number): Promise<void> {
 
 export async function standSupervisor(user: number, options: { given?: boolean } = {}): Promise<void> {
   const supervisors = await readSupervisors();
+  const held = supervisors.filter((supervisor) => supervisor.ownerAccount === user);
 
-  if (supervisors.some((supervisor) => supervisor.ownerAccount === user)) return;
+  // At sign-up any supervisor of the account's stands in for a new one; one the person adds back waits on `u<user>` alone.
+  if (options.given === true ? held.some((supervisor) => supervisor.name === `u${user}`) : held.length > 0) return;
   // A person whose organisation gives no supervisor at sign-up stands with none: its table of them stands empty
   // (docs/accounts.md, 「A person's BMO profile」). One the person adds back themselves is made all the same.
   if (options.given !== true && !(await givenSupervisor(user))) return;

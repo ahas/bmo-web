@@ -10127,8 +10127,8 @@ it, are the account service's word.
   whether the reader may change, add or remove one. A supervisor's row opens its settings from its settings button,
   the supervisor's settings dialog (「Agent management screen」, 「감독관」); for the reader's own BMO its first tab begins
   with the profile below, and for any other supervisor with its picture, its call names then standing among its own
-  fields. The reader's own BMO is a supervisor of their own account; for an administrator, whose account the
-  supervisors they add stand under, it is the one named after their account, `u<user>`. No block of the BMO stands
+  fields. The reader's own BMO, as that dialog shows it, is the supervisor of their own account named after
+  it, `u<user>`. No block of the BMO stands
   apart from the table. The console opens the
   supervisors' list and the reads and changes of a supervisor filed under the reader's account to the reader whatever
   sections they hold, the agency judging each change by the account it is filed under.
@@ -10239,8 +10239,8 @@ by the agency for them; the console decides none of it.
   set it, and a line saying they apply before the reader's own. The group is not drawn where none stands.
 - **The reader's own BMO is taken away and made again by the reader** where their organisation lets them personalise
   it (`agent-profile.personalize`, `docs/accounts.md`, 「A person's BMO profile」): its row's more-menu holds 삭제,
-  asked first, and with none standing 에이전트 추가's window offers 내 감독관, which makes `u<user>` as their
-  sign-up makes one and stands its profile on it, then saves the name typed as the BMO's own name. The console's own routes do it (`POST` and `DELETE /api/account/own-bmo`), each
+  asked first, and with none standing 에이전트 추가's window offers 내 감독관, which makes `u<user>`, whatever
+  other supervisors they hold, as their sign-up makes one and stands its profile on it, then saves the name typed as the BMO's own name. The console's own routes do it (`POST` and `DELETE /api/account/own-bmo`), each
   refused 403 where the account service's `personalize` answer for the reader's own BMO is false. The routes make no
   exception for the administrator: that answer is the relation rules' word for the BMO's owner, and the platform
   administrator's pass is stated there (`docs/accounts.md`, 「A person's BMO profile」), never in the console.

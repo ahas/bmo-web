@@ -5,7 +5,7 @@ import { globalsRestoredAfter } from "../../support/globals";
 import { answer, standIn, standInSlot } from "../../support/units";
 
 import { userOf } from "../../../apps/web/server/utils/account-service";
-import { followPersonName, ownTitles, standAccount as standAccountUnder } from "../../../apps/web/server/utils/account-standing";
+import { followPersonName, ownTitles, standAccount as standAccountUnder, standSupervisor } from "../../../apps/web/server/utils/account-standing";
 import { standRecordIdentities } from "../../../apps/web/server/utils/console-rooms";
 import { nodeRetry, nodeRetrying, nodeRound } from "../../../apps/web/server/utils/person-node";
 
@@ -215,6 +215,22 @@ describe("an account made ready", () => {
       await standAccount(9);
 
       expect(receiver.asked.filter((call) => call.method === "POST")).toHaveLength(0);
+    } finally {
+      supervisors = [ANSWERER];
+    }
+  });
+
+  test("an account holding only another supervisor is given none at sign-up, and its `u<user>` once it asks for one", async () => {
+    supervisors = [ANSWERER, { ...ANSWERER, name: "agent-b", ownerAccount: 9 }];
+    const made = () => receiver.asked.filter((call) => call.method === "POST" && call.path.split("?")[0] === "/supervisors").map((call) => call.body?.name);
+
+    try {
+      receiver.asked.length = 0;
+      await standAccount(9);
+      expect(made()).toEqual([]);
+
+      await standSupervisor(9, { given: true });
+      expect(made()).toEqual(["u9"]);
     } finally {
       supervisors = [ANSWERER];
     }

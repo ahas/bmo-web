@@ -4,7 +4,7 @@
   <LinkedTalk v-slot="{ state, join }" :mine="mine" @started="started">
     <form v-if="code === '' && link === null" class="flex flex-col gap-4" @submit.prevent="paste()">
       <UFormField :label="$t('room.label.talk_link')" name="link" :error="unread ? $t('room.error.talk_link_unread') : undefined">
-        <UInput v-model="pasted" class="w-full" type="text" inputmode="url" autocapitalize="off" spellcheck="false" />
+        <UInput v-model="pasted" class="w-full" type="text" inputmode="url" autocapitalize="off" spellcheck="false" :disabled="!ready" />
       </UFormField>
       <UButton type="submit" class="self-end" :label="$t('room.action.talk_open_link')" :disabled="pasted.trim() === ''" />
     </form>
@@ -76,11 +76,14 @@ const unread = ref(link.value === null && handed.length > 0);
 
 const standing = ref<"checking" | "ready" | "off" | "down" | "denied">("checking");
 const offered = ref(false);
+// Words typed before the page is live would be wiped as it comes alive.
+const ready = ref(false);
 // A code another page gave joins once: these have been sent.
 const sent = useState<string[]>("talk-codes-sent", () => []);
 const used = computed(() => code !== "" && sent.value.includes(code));
 
 onMounted(() => {
+  ready.value = true;
   offered.value = canRegisterTalkLinks() && !talkLinksRegistered();
   stayOrGo();
   void check();

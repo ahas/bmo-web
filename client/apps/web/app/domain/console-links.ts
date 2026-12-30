@@ -1,5 +1,6 @@
 import { secretRequestOfLink } from "#shared/secret-kinds";
 import { screenAt, useConsoleScreens } from "./console-screens";
+import { NOT_FOUND } from "./not-found";
 import { useConsoleBases } from "./secret-form";
 import { useLentTabs } from "./side-lend";
 import { OPENS_IN_SIDE, SHARE_LEAVES_SIDE, sharePage, sideOpener } from "./side-panel";
@@ -168,7 +169,11 @@ export function useConsoleLinks(): void {
     signedIn: loggedIn.value,
     framed: window.top !== window,
     screens: screens.value,
-    matches: (path) => router.resolve(path).matched.length > 0,
+    matches: (path) => {
+      const found = router.resolve(path);
+
+      return found.matched.length > 0 && found.name !== NOT_FOUND;
+    },
     opener: sideOpener() !== null,
     lent: lent.value
   });

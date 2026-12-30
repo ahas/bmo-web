@@ -1,6 +1,7 @@
 import { MEMBER_HOME, MEMBER_LAYOUT, isAdministrator } from "~/domain/access";
 import { adminLanding, agentsLanding } from "~/domain/organization";
 import { GUIDE_PATH, guideOpens, guideOpensState } from "~/domain/guide";
+import { NOT_FOUND } from "~/domain/not-found";
 import { openScreen, renewScreens, screenAt, screenOpened, sharePath, useConsoleScreens, useScreensReader } from "~/domain/console-screens";
 import { standUnavailable, unavailableRoute } from "~/domain/screen-unavailable";
 import { NO_SIGN_IN_PAGES, asksOtherAccount, loginRoute, returnPath } from "~/domain/login-end";
@@ -112,7 +113,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     // A console page opens on its section's read, a page under no section where it says a member may, and a unit's
     // screen where its manifest opens it to them.
     const stated = statedSections(screens);
-    const page = inConsoleSections(to.path, stated) ? to.matched.length > 0 : to.meta.member === true;
+    const page = inConsoleSections(to.path, stated) ? to.matched.length > 0 && to.name !== NOT_FOUND : to.meta.member === true;
     const opens = screenMayRead(access, to.path, stated) && (page || screen !== null);
     const home = homeFor(access, screensWithBundles(screens, featuredScreens(features)).map((one) => one.to), stated);
 

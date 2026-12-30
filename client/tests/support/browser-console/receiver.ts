@@ -39,7 +39,7 @@ function chime(): Uint8Array<ArrayBuffer> {
 const CHIME = chime();
 
 export const receiverUnit: UnitAnswer = async (path, request) => {
-  const several = talkAnswer(path, request.method);
+  const several = await talkAnswer(path, request);
 
   if (several !== null) return several;
 

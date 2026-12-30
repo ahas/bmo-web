@@ -157,6 +157,7 @@ import { useBackClose } from "bmo-ui/app/domain/layers";
 import { usePolling } from "~/domain/polling";
 import { stopTargetOf, uptimeClock } from "~/domain/status";
 import { useRoomSummaries } from "~/domain/room-list";
+import { NOT_FOUND } from "~/domain/not-found";
 import { screenKey } from "~/domain/route-key";
 import { stopKey, useStops } from "~/domain/stopping";
 
@@ -169,7 +170,15 @@ import type { BarAction } from "bmo-ui/app/domain/tabs";
 import type { LogPlace } from "~/domain/log";
 
 // Another agent, or another run or moment to open its log at, is another screen.
-definePageMeta({ key: (route) => screenKey(route, ["run", "at", "chat"]) });
+definePageMeta({
+  key: (route) => screenKey(route, ["run", "at", "chat"]),
+  // A move inside the console to a name no agent can bear keeps the app standing, the live talk with it.
+  middleware: (to) => {
+    if (isAgentName(decodeURIComponent(String(to.params.name))) || !useRouter().hasRoute(NOT_FOUND)) return;
+
+    return navigateTo(`${to.path}/unknown`, { replace: true });
+  }
+});
 
 // The log itself is the shared view; the page reaches it only to follow new lines after a
 // launch it made.

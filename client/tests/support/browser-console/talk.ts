@@ -45,7 +45,17 @@ function roomAnswer(path: string, method: string): Response | null {
   return Response.json(method === "DELETE" ? {} : { groupTalk: groupTalk(talkId) });
 }
 
-export function talkAnswer(path: string, method: string): Response | null {
+export async function talkAnswer(path: string, request: Request): Promise<Response | null> {
+  const method = request.method;
+
+  // A seat changed is answered as it was sent.
+  if (method === "PUT" && path.startsWith(`/rooms/${RECORD_CHAT}/group-talks/`)) {
+    const sent = (await request.json()) as { muted?: boolean };
+    const talk = groupTalk(opened);
+
+    return Response.json({ groupTalk: { ...talk, seats: talk.seats.map((one) => (one.mine ? { ...one, ...sent } : one)) } });
+  }
+
   const room = roomAnswer(path, method);
 
   if (room !== null) return room;

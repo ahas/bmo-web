@@ -4771,6 +4771,8 @@ Four bounds keep it from growing forever.
   It stands on the layer of what plays over the sheets, and a press on it closes none of them.
   Where the browser has Document Picture-in-Picture, one button draws the same content in a window outside the browser,
   the console's styles carried into it (`app/domain/talk-outside.ts`); closing that window brings the console's back.
+  An address inside the console that no screen stands at draws the console's own not-found screen, not Nuxt's error
+  page, which would take the app and its talk down (`app/plugins/not-found.client.ts`).
 - **A talk started over another is asked about:** the room's talk button, joining, taking up an invitation and a
   link's join button ask first where a talk stands at the desk or on another page of the browser. Another device's
   talk is not known of before the press: the later one takes over, and the earlier says why.

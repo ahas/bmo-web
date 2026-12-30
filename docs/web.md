@@ -4764,7 +4764,10 @@ Four bounds keep it from growing forever.
   enlarges it again.
 - **A talk's lines in the room** stand as any message, a spoken one with its play chip (「소리 듣기」).
 - **A briefing that comes by itself** while a talk is on plays without a sound and the tab shows no player, and
-  leaving the room ends the talk.
+  moving to another page leaves the talk going.
+- **The console window holds the talk, not a page:** the talk desk (`app/domain/talk-desk.ts`) holds one, the
+  engines `LiveTalkHost` connects carry it, and a room's screen, a link's page and a framed room ask the desk and draw
+  what it shows. A talk ends as its person ends it, as they sign out, or as its room goes.
 
 ### The live talk's socket
 

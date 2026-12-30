@@ -1,6 +1,6 @@
-import type { GroupTalkState } from "./group-talk-room";
+import type { GroupTalkState, SeatChange } from "./group-talk-room";
 import type { TalkWaits } from "./live-sound";
-import type { Captions, LiveState, LiveTimes, TalkVoices } from "./live-talk";
+import type { Captions, LiveState, LiveTimes, SaidMessage, TalkVoices } from "./live-talk";
 import type { TalkTaps } from "./live-talk-device";
 import type { ExactMessageId } from "#shared/types";
 
@@ -28,9 +28,16 @@ interface EngineStates {
 
 export type TalkKind = keyof EngineStates;
 
+/** What a screen asks of the engine carrying its talk, beside ending it. A failure is said by the engine itself. */
+interface EngineActs {
+  solo: { toggleSpeaker(): void };
+  group: { change(seat: number, change: SeatChange): void; invite(): void; unlink(linkId: number): void };
+}
+
 /** How a seat in a talk of several is asked for, as data the engine acts on. */
 export type TalkSeating =
-  | { how: "open" }
+  // `invite`: the room's other people are invited once the opener is seated.
+  | { how: "open"; invite: boolean }
   | { how: "running"; talkId: number }
   | { how: "invite"; messageId: ExactMessageId }
   | { how: "link"; token: string; name: string }
@@ -60,6 +67,8 @@ export type Talk<K extends TalkKind = TalkKind> = {
   [P in K]: TalkPlace & {
     kind: P;
     since: number | null;
+    // What a group talk was asked by, which never changes: a link's page knows its own talk by it.
+    seating: P extends "group" ? TalkSeating : null;
     full: boolean;
     link: TalkLink | null;
     // Null until the engine first reports.
@@ -77,11 +86,13 @@ export interface TalkView {
 export interface TalkReport<K extends TalkKind> {
   state(state: EngineStates[K]): void;
   placed(place: Partial<TalkPlace>): void;
+  linked(link: TalkLink | null): void;
   // The talk ended by itself. An engine says so: a state reading off may only be between two openings.
   over(): void;
 }
 
 export interface TalkEngine<K extends TalkKind> {
+  readonly acts: EngineActs[K];
   /** Called within the press that asked for the talk, so the microphone can be asked for at once. */
   start(talk: TalkStart<K>, report: TalkReport<K>): void;
   end(): void;
@@ -124,8 +135,9 @@ export class TalkDesk {
 
     this.end();
 
-    const { kind, chatId, returnTo, name, since } = spec;
-    const running: Running = { engine, talk: { kind, chatId, returnTo, name, since, full: true, link: null, engine: null } };
+    const { chatId, returnTo, name, since } = spec;
+    const shared = { chatId, returnTo, name, since, full: true, link: null, engine: null };
+    const running: Running = { engine, talk: spec.kind === "group" ? { ...shared, kind: spec.kind, seating: spec.seating } : { ...shared, kind: spec.kind, seating: null } };
 
     this.running = running;
     this.publish();
@@ -141,6 +153,12 @@ export class TalkDesk {
     this.running = null;
     this.publish();
     running.engine.end();
+  }
+
+  /** The acts of the engine carrying the standing talk; none while no talk of that kind stands. */
+  acts<K extends TalkKind>(kind: K): EngineActs[K] | null {
+    // `as`: the engine of a standing talk is the one its kind was found by.
+    return this.running?.talk.kind === kind ? (this.running.engine.acts as EngineActs[K]) : null;
   }
 
   subscribe(listener: (view: TalkView) => void): () => void {
@@ -173,10 +191,6 @@ export class TalkDesk {
     if (this.running !== null) this.amend(this.running, { full });
   }
 
-  setLink(link: TalkLink | null): void {
-    if (this.running !== null) this.amend(this.running, { link: link && { ...link } });
-  }
-
   private view(): TalkView {
     return { talk: this.running?.talk ?? null, attached: this.screens > 0 };
   }
@@ -199,6 +213,7 @@ export class TalkDesk {
     return {
       state: (engine) => this.amend(running, { engine } as Partial<Talk>),
       placed: (place) => this.amend(running, place),
+      linked: (link) => this.amend(running, { link }),
       over: () => {
         if (this.running !== running) return;
 
@@ -220,9 +235,19 @@ export interface DeskWindow {
   bmoTalkDesk?: TalkDesk;
 }
 
-/** The desk a window uses: the top window's where that is a console of this origin, else its own. */
+/** The desk a window uses: the one it already has, else the top window's where that is a console of this origin,
+ * else a new one of its own. */
 export function deskOf(own: DeskWindow): TalkDesk {
-  return topDesk(own) ?? (own.bmoTalkDesk ??= new TalkDesk());
+  return own.bmoTalkDesk ?? topDesk(own) ?? (own.bmoTalkDesk = new TalkDesk());
+}
+
+/** The messages a talk has read, a newer read of one taking its place. */
+export function mergedSaid(held: readonly SaidMessage[], arriving: readonly SaidMessage[]): SaidMessage[] {
+  const byId = new Map(held.map((message) => [message.messageId, message]));
+
+  for (const message of arriving) byId.set(message.messageId, message);
+
+  return [...byId.values()];
 }
 
 function topDesk(own: DeskWindow): TalkDesk | undefined {
@@ -236,7 +261,8 @@ function topDesk(own: DeskWindow): TalkDesk | undefined {
   }
 }
 
-/** The desk and its view as a ref, both let go with the calling scope. `attach` answers its own release. */
+/** The desk and its view as a ref, both let go with the calling scope. `attach` answers its own release, and `hosts`
+ * says the desk is this document's own, whose engines it is to connect. */
 export function useTalkDesk() {
   const view = shallowRef<TalkView>(NO_TALK);
   // A server render holds no talk, and shares no desk between requests.
@@ -283,5 +309,23 @@ export function useTalkDesk() {
     });
   }
 
-  return { desk, view, attach };
+  return { desk, view, attach, hosts: import.meta.client && desk === window.bmoTalkDesk };
+}
+
+/** A screen's side of the desk: `here` is the standing talk where it is this screen's, which then stands attached. */
+export function useTalkScreen(mine: (talk: Talk) => boolean) {
+  const { desk, view, attach } = useTalkDesk();
+  const here = computed(() => (view.value.talk !== null && mine(view.value.talk) ? view.value.talk : null));
+  let release: (() => void) | null = null;
+
+  watch(
+    () => here.value !== null,
+    (stands) => {
+      release?.();
+      release = stands ? attach() : null;
+    },
+    { immediate: true }
+  );
+
+  return { desk, here };
 }

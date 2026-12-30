@@ -13,6 +13,8 @@ import { appUrl } from "./urls";
 
 import type { GroupMixer } from "./group-talk-sound";
 import type { LinkDeps, TalkSocket } from "./live-link";
+import type { TalkHold } from "./live-talk-hold";
+import type { TalkEngine, TalkReport, TalkStart } from "./talk-desk";
 import { LIVE_CLOSING_MS } from "./live-talk";
 import type { EarHandlers, TalkEars } from "./live-talk";
 import type { GroupSeat, GroupTalk, LiveSocketEvent } from "#shared/live-talk";
@@ -60,6 +62,8 @@ export interface Seating {
   talkId: number;
   seat?: number;
   road?: SeatRoad;
+  // The room of this server the seat is in, where asking for it told.
+  chatId?: number;
 }
 
 export interface GroupDevice {
@@ -407,14 +411,14 @@ export const runningTalk = (talkId: number) => async (): Promise<Seating> => ({ 
 export const linkedTalk = (token: string, name: string) => async (): Promise<Seating> => {
   const sat = await $fetch<{ seat: number; groupTalk: GroupTalk } & ({ as: "guest" } | { as: "member"; chatId: number })>(appUrl(`/api/talk-links/${token}/seats`), { method: "POST", body: { name } });
 
-  return { ...seatOf(sat), ...(sat.as === "member" && { road: memberRoad(sat.chatId) }) };
+  return { ...seatOf(sat), ...(sat.as === "member" && { road: memberRoad(sat.chatId), chatId: sat.chatId }) };
 };
 
 /** Another server's talk joined by the code its link gave, over the room this server holds it in. */
 export const movedTalk = (code: string) => async (): Promise<Seating> => {
   const sat = await $fetch<{ chatId: number; seat: number; groupTalk: GroupTalk }>(appUrl("/api/rooms/live-join"), { method: "POST", body: { code } });
 
-  return { ...seatOf(sat), road: memberRoad(sat.chatId) };
+  return { ...seatOf(sat), road: memberRoad(sat.chatId), chatId: sat.chatId };
 };
 
 /** The road of a signed-in person of the room. */
@@ -443,54 +447,179 @@ export function guestRoad(token: string): SeatRoad {
   };
 }
 
-// The seat one screen holds in a talk, given up as the screen goes; `chatId` is null on a talk link's page.
-export function useGroupTalk(chatId: number | null, road: SeatRoad, t: Translate) {
-  const state = shallowRef<GroupTalkState>(OFF);
+// The console's engine of a talk of several, its room or link handed in as each talk starts.
+export function useGroupTalk(t: Translate): TalkEngine<"group"> {
   const island = useIsland(t);
-  const notice = `group-talk:${chatId ?? "link"}`;
 
-  const session = new GroupTalkSession({
-    async open(handlers) {
-      const report = chatId === null ? () => {} : talkRoad(chatId).report;
-      const opened = await openTalkDevice(handlers, appUrl("/live-talk/"), report, undefined, undefined, { echoCancelled: true });
+  // The room or link last sat in. Kept while off, so that what was just said there is still saved to it.
+  interface Place {
+    key: string;
+    session: GroupTalkSession;
+    state: GroupTalkState;
+    chatId: number | null;
+    report: TalkReport<"group">;
+  }
 
-      // The lines' player of a talk with one is not used here: every seat's sound goes through the mixer.
-      opened.speaker.close();
+  let place: Place | null = null;
+  let hold: { chatId: number; handle: TalkHold } | null = null;
 
-      return { ears: opened.ears, mixer: groupMixer(opened.output, opened.wakeSound) };
-    },
-    road,
-    now: Date.now,
-    after: (ms, run) => {
-      const timer = setTimeout(run, ms);
+  const noticeOf = (chatId: number | null): string => `group-talk:${chatId ?? "link"}`;
 
-      return () => clearTimeout(timer);
-    },
-    every: (ms, run) => {
-      const timer = setInterval(run, ms);
+  function release(): void {
+    hold?.handle.off();
+    hold = null;
+  }
 
-      return () => clearInterval(timer);
-    },
-    page: () => ({ hidden: document.hidden, offline: !navigator.onLine }),
-    changed: (next) => (state.value = next),
-    failed: (what, error) => {
-      console.warn("talk of several:", error);
+  // A browser talks once: a seat in a room is said to its other pages, a guest's by a link is not.
+  function keepHold(at: Place): void {
+    if (at.chatId === null || at.state.stage === "off") return release();
 
-      island.say({ key: notice, tone: "error", title: failureWords(t, what, error) });
+    if (hold?.chatId !== at.chatId) {
+      release();
+      hold = { chatId: at.chatId, handle: useLiveTalks().hold(at.chatId, () => at.session.drop()) };
     }
-  });
 
-  const hold = import.meta.client && chatId !== null ? useLiveTalks().hold(chatId, () => session.drop()) : null;
+    hold.handle.on();
+  }
 
-  watch(() => state.value.stage !== "off", (on) => (on ? hold?.on() : hold?.off()));
+  function placeOf(key: string, road: SeatRoad, chatId: number | null, report: TalkReport<"group">): Place {
+    const session = new GroupTalkSession({
+      async open(handlers) {
+        const sound = at.chatId === null ? () => {} : talkRoad(at.chatId).report;
+        const opened = await openTalkDevice(handlers, appUrl("/live-talk/"), sound, undefined, undefined, { echoCancelled: true });
+
+        // The lines' player of a talk with one is not used here: every seat's sound goes through the mixer.
+        opened.speaker.close();
+
+        return { ears: opened.ears, mixer: groupMixer(opened.output, opened.wakeSound) };
+      },
+      road,
+      now: Date.now,
+      after: (ms, run) => {
+        const timer = setTimeout(run, ms);
+
+        return () => clearTimeout(timer);
+      },
+      every: (ms, run) => {
+        const timer = setInterval(run, ms);
+
+        return () => clearInterval(timer);
+      },
+      page: () => ({ hidden: document.hidden, offline: !navigator.onLine }),
+      changed: (next) => {
+        at.state = next;
+        if (place !== at) return;
+
+        at.report.state(next);
+        if (next.stage !== "off") return;
+
+        release();
+        at.report.over();
+      },
+      failed: (what, error) => {
+        console.warn("talk of several:", error);
+
+        island.say({ key: noticeOf(at.chatId), tone: "error", title: failureWords(t, what, error) });
+      }
+    });
+    const at: Place = { key, session, state: OFF, chatId, report };
+
+    return at;
+  }
+
+  function start(asked: TalkStart<"group">, report: TalkReport<"group">): void {
+    const { seating, chatId } = asked;
+    const key = seating.how === "link" ? `link:${seating.token}` : seating.how === "move" ? `move:${seating.code}` : `room:${chatId}`;
+    // A seat taken by a moving code answers its own road.
+    const road = seating.how === "link" ? guestRoad(seating.token) : seating.how === "move" ? guestRoad("") : memberRoad(chatId!);
+    const at = place?.key === key ? place : placeOf(key, road, chatId, report);
+
+    at.report = report;
+    place = at;
+    island.settle(noticeOf(at.chatId));
+
+    const seat =
+      seating.how === "open" ? openedTalk(chatId!)
+      : seating.how === "running" ? runningTalk(seating.talkId)
+      : seating.how === "invite" ? acceptedTalk(chatId!, seating.messageId)
+      : seating.how === "link" ? linkedTalk(seating.token, seating.name)
+      : movedTalk(seating.code);
+
+    // Not awaited: the session asks for the microphone before anything else.
+    const joined = at.session.join(async () => {
+      const sat = await seat();
+
+      if (sat.chatId !== undefined && at.report === report) {
+        at.chatId = sat.chatId;
+        report.placed({ chatId: sat.chatId, returnTo: `/rooms/${sat.chatId}` });
+        keepHold(at);
+      }
+
+      return sat;
+    });
+
+    keepHold(at);
+    if (seating.how === "open" && seating.invite) void joined.then(() => (at.report === report && at.state.stage !== "off" ? invite() : undefined));
+  }
+
+  async function invite(): Promise<void> {
+    const at = place;
+
+    if (at === null) return;
+
+    // The talk asked of, which may be over by the answer.
+    const report = at.report;
+
+    try {
+      const made = await at.session.invite();
+
+      if (made.link !== null) report.linked({ linkId: made.link.linkId, url: new URL(appUrl(`/talk/${made.link.token}`), location.href).href });
+
+      island.say({ title: t("room.message.talk_invited"), tone: "success" });
+    } catch (error) {
+      void island.fail(error, t("room.error.talk_invite"));
+    }
+  }
+
+  async function change(seat: number, next: SeatChange): Promise<void> {
+    try {
+      await place?.session.change(seat, next);
+    } catch (error) {
+      void island.fail(error, t("room.error.talk_change"));
+    }
+  }
+
+  async function unlink(linkId: number): Promise<void> {
+    const at = place;
+
+    if (at === null) return;
+
+    const report = at.report;
+
+    try {
+      await at.session.unlink(linkId);
+      report.linked(null);
+      island.say({ title: t("room.message.talk_link_closed"), tone: "success" });
+    } catch (error) {
+      void island.fail(error, t("room.error.talk_change"));
+    }
+  }
+
   onScopeDispose(() => {
-    session.leave();
-    // The watcher may be gone by now.
-    hold?.off();
-    island.settle(notice);
+    place?.session.leave();
+    release();
+    if (place !== null) island.settle(noticeOf(place.chatId));
   });
 
-  return { state, session };
+  return {
+    start,
+    end: () => place?.session.leave(),
+    acts: {
+      change: (seat, next) => void change(seat, next),
+      invite: () => void invite(),
+      unlink: (linkId) => void unlink(linkId)
+    }
+  };
 }
 
 // Why a talk did not open, was lost or left something said unkept.

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { deskOf, TalkDesk } from "../../../apps/web/app/domain/talk-desk";
+import { deskOf, mergedSaid, TalkDesk } from "../../../apps/web/app/domain/talk-desk";
 
 import type { TalkEngine, TalkReport, TalkStart, TalkView } from "../../../apps/web/app/domain/talk-desk";
 
@@ -16,7 +16,8 @@ function engine() {
       calls.push(`start ${asked.chatId}`);
       reports.push(report);
     },
-    end: () => calls.push("end")
+    end: () => calls.push("end"),
+    acts: { toggleSpeaker: () => calls.push("speaker") }
   };
 
   return { solo, calls, reports };
@@ -64,8 +65,9 @@ describe("the talk desk", () => {
     expect(calls).toEqual(["start 1", "end", "start 2"]);
 
     reports[0]!.placed({ name: "stale" });
+    reports[0]!.linked({ linkId: 1, url: "https://console.test/talk/stale" });
     reports[0]!.over();
-    expect(seen().talk).toMatchObject({ chatId: 2, name: "room-2" });
+    expect(seen().talk).toMatchObject({ chatId: 2, name: "room-2", link: null });
 
     reports[1]!.over();
     expect(seen().talk).toBeNull();
@@ -77,7 +79,7 @@ describe("the talk desk", () => {
 
     held.start(talk(1));
 
-    expect(() => held.start({ kind: "group", chatId: 2, returnTo: "/rooms/2", name: "room-2", since: null, seating: { how: "open" } })).toThrow();
+    expect(() => held.start({ kind: "group", chatId: 2, returnTo: "/rooms/2", name: "room-2", since: null, seating: { how: "running", talkId: 7 } })).toThrow();
     expect(seen().talk?.chatId).toBe(1);
   });
 
@@ -89,6 +91,27 @@ describe("the talk desk", () => {
 
     expect(seen().talk).toBeNull();
     expect(calls).toEqual(["start 1", "end"]);
+  });
+
+  test("keeps what a link's talk was asked by as its seat names a room", () => {
+    const held = new TalkDesk();
+    const reports: TalkReport<"group">[] = [];
+    let seen: TalkView = { talk: null, attached: false };
+
+    held.connect("group", { start: (_asked, report) => reports.push(report), end: () => {}, acts: { change: () => {}, invite: () => {}, unlink: () => {} } });
+    held.subscribe((view) => (seen = view));
+    held.start({ kind: "group", chatId: null, returnTo: "/talk/abc", name: "talk", since: null, seating: { how: "link", token: "abc", name: "tester" } });
+    reports[0]!.placed({ chatId: 3, returnTo: "/rooms/3" });
+
+    expect(seen.talk).toMatchObject({ chatId: 3, returnTo: "/rooms/3", seating: { how: "link", token: "abc" } });
+    expect(held.acts("group")).not.toBeNull();
+    expect(held.acts("solo")).toBeNull();
+  });
+
+  test("reads a message anew over what was held of it", () => {
+    const said = (messageId: string, text: string) => ({ messageId: messageId as never, text });
+
+    expect(mergedSaid([said("1", "one"), said("2", "two")], [said("2", "two, edited"), said("3", "three")]).map((one) => one.text)).toEqual(["one", "two, edited", "three"]);
   });
 
   test("shows two subscribers the same talk, until one lets go", () => {
@@ -112,7 +135,10 @@ describe("the talk desk", () => {
       }
     };
 
+    const own = new TalkDesk();
+
     expect(deskOf({ top })).toBe(top.bmoTalkDesk);
+    expect(deskOf({ top, bmoTalkDesk: own })).toBe(own);
     expect(deskOf({ top: foreign })).toBeInstanceOf(TalkDesk);
   });
 });

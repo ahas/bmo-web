@@ -559,7 +559,7 @@ import { useRoomFindBar } from "~/domain/room-find-bar";
 import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access";
 import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { lineName, soundName, spokenName } from "~/domain/live-stage";
-import { useLiveTalk } from "~/domain/live-talk-room";
+import { useRoomLiveTalk, useRoomTalkScreen } from "~/domain/room-live-talk";
 import { useRoomGroupTalk } from "~/domain/room-group-talk";
 import { voiceFailureText } from "~/domain/live-talk";
 import { useVoiceChipPlayer } from "~/domain/voice-chip-player";
@@ -685,9 +685,9 @@ const roomFeed = useRoomFeed(t, chatId, () => {
   void followMove();
 });
 const quoteOrigins = useQuoteOrigins(chatId, roomFeed.messages);
-const { state: liveState, opening: liveOpening, uneven: liveUneven, times: liveTimes, captions: liveCaptions, voices: liveVoices, taps: liveTaps, speaker: liveSpeaker, volumeHint: liveVolumeHint, toggleSpeaker: toggleLiveSpeaker, toggle: toggleLive, stop: stopLive, heard: liveHeard } = useLiveTalk(chatId, t, () => sessionActs.value?.liveWaits);
-
-watch(roomFeed.messages, liveHeard);
+// The talk is the console's, outliving this screen, which draws it while it is this room's.
+const talkScreen = useRoomTalkScreen({ chatId, name: () => title.value, since: () => items.value.findLast((item) => item.messageId !== null)?.sentAt ?? null });
+const { state: liveState, opening: liveOpening, uneven: liveUneven, times: liveTimes, captions: liveCaptions, voices: liveVoices, taps: liveTaps, speaker: liveSpeaker, volumeHint: liveVolumeHint, full: liveFull, toggleSpeaker: toggleLiveSpeaker, toggle: toggleLive, stop: stopTalk } = useRoomLiveTalk(talkScreen, () => sessionActs.value?.liveWaits);
 
 const liveOn = computed<boolean>(() => liveOpening.value || liveState.value !== "off");
 const { current: voiceRow, state: voiceState, toggle: toggleVoice, place: voicePlace, stop: stopVoice } = useVoiceChipPlayer(chatId, (reason) => {
@@ -716,9 +716,6 @@ useWordFill({
   marks: voiceMarks,
   seconds: () => voiceLength.value
 });
-
-// Whether the talk fills the window: it begins so, and shrinking it leaves the talk as it was.
-const liveFull = ref(false);
 
 const { data: listedRooms, status: roomsStatus } = useHeldRoomList();
 // The counts as the sidebar shows them, so the room opens at the first message unread by the newest count.
@@ -1055,7 +1052,7 @@ const {
   change: changeSeat,
   copyLink: copyTalkLink,
   closeLink: closeTalkLink
-} = useRoomGroupTalk({ chatId, t, acts: () => sessionActs.value, refresh: () => refreshActs() });
+} = useRoomGroupTalk({ chatId, screen: talkScreen, t, acts: () => sessionActs.value, refresh: () => refreshActs() });
 // An invitation says a talk opened, and an open one is asked after until it ends.
 watch(() => roomFeed.messages.value.findLast((message) => message.invite !== undefined)?.messageId, () => void refreshActs());
 useLiveRefresh(() => { if (talkStands.value !== null) void refreshActs(); }, { on: [], everyMs: 15_000 });
@@ -1122,6 +1119,7 @@ function openLetIn(): void {
 
 // A room the reader has left is no longer theirs to read: the list drops it and the screen goes home.
 async function roomLeft(): Promise<void> {
+  endTalk();
   await refreshNuxtData("rooms");
   await navigateTo("/");
 }
@@ -1133,7 +1131,13 @@ const removed = ref(false);
 // A room whose registration was removed — from this dialog or from another device — is gone, so its
 // screen goes home and says why; where this screen's removal dialog is open, once that is closed,
 // so what the removal took stays to be read.
+// A talk of a room that is gone, or gone on under another number, ends with it.
+function endTalk(): void {
+  if (talkScreen.here.value !== null) talkScreen.desk.end();
+}
+
 function leaveRemoved(): void {
+  endTalk();
   forgetKept();
   island.say({ title: t("room.message.room_removed"), tone: "warning" });
   void router.replace("/");
@@ -1156,7 +1160,10 @@ watch(
 );
 
 useBotEvents((event) => {
-  if (movedRoom(event) === chatId) void followMove();
+  if (movedRoom(event) === chatId) {
+    endTalk();
+    void followMove();
+  }
   if (removedRoom(event) !== chatId) return;
 
   if (removalOpen.value) {
@@ -1484,24 +1491,12 @@ const itemKeys = computed<string[]>(() => spoken.value.map((item) => item.key));
 // Every line standing, the sounds inside the bubbles among them, in the order they were said.
 const heardItems = computed<FeedItem[]>(() => items.value.flatMap((item) => [item, ...soundsIn(item)]).sort((one, other) => one.sentAt - other.sentAt));
 
-// The last line standing when a talk began, which its own lines follow.
-const liveSince = ref<string | null>(null);
+// The last message standing when the talk began, which its own lines follow.
+const liveSince = computed(() => talkScreen.here.value?.since ?? null);
 
-watch(liveOn, (on) => {
-  liveFull.value = on;
-
-  if (!on) return;
-
-  stopVoice();
-  liveSince.value = items.value.findLast((item) => item.messageId !== null)?.key ?? null;
-});
-
-// The same for a talk of several, whose words are the room's own lines.
-watch(talkOn, (stands) => {
-  if (!stands) return;
-
-  stopVoice();
-  liveSince.value = items.value.findLast((item) => item.messageId !== null)?.key ?? null;
+// A voice chip gives way to the talk.
+watch(() => talkScreen.here.value !== null, (on) => {
+  if (on) stopVoice();
 });
 
 const voiceNumbered = (number: number | undefined) => (number === undefined ? undefined : liveVoices.value.voices.get(number));
@@ -1517,12 +1512,8 @@ const livePerson = computed(() => spokenName(t, speaker.value.name, voiceNumbere
 const liveLines = computed(() => {
   if (!liveOn.value && !talkOn.value) return [];
 
-  const since = liveSince.value === null ? -1 : heardItems.value.findIndex((item) => item.key === liveSince.value);
-
-  // A window of the history that no longer holds where the talk began shows none of it.
-  if (liveSince.value !== null && since === -1) return [];
-
-  const lines = heardItems.value.slice(since + 1).flatMap((item) => {
+  const since = liveSince.value;
+  const lines = heardItems.value.filter((item) => since === null || item.sentAt > since).flatMap((item) => {
     if (item.notice || item.thinking || item.deleted) return [];
     if (item.sounds !== undefined) return [{ key: item.key, name: soundName(t, item.sounds), words: "" }];
 
@@ -1538,12 +1529,6 @@ const liveLines = computed(() => {
   return lines;
 });
 const talkCaptions = computed(() => ({ person: "", agent: talkOn.value ? (liveLines.value.at(-1)?.words ?? "") : "" }));
-
-// Ending a talk whose microphone is still opening takes the toggle's own way out.
-function stopTalk(): void {
-  if (liveState.value === "off") toggleLive();
-  else stopLive();
-}
 
 async function jumpFromTalk(messageId: ExactMessageId): Promise<void> {
   liveFull.value = false;

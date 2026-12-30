@@ -16,6 +16,10 @@
     <ClientOnly>
       <BriefingHost v-if="loggedIn && hosted" :key="user?.id ?? user?.name" />
     </ClientOnly>
+    <!-- A live talk ends as its reader signs out or another signs in. -->
+    <ClientOnly>
+      <LiveTalkHost :key="user?.id ?? user?.name ?? 'guest'" />
+    </ClientOnly>
     <SecretRequestHost v-if="loggedIn" />
     <MessageIsland />
     <CutLineTip />

@@ -16,7 +16,7 @@
       :invitable="false"
       :link="null"
       @look="choose"
-      @leave="session.leave()"
+      @leave="leave"
       @change="change"
     />
     <EmptyState v-if="on && look === 'strip'" class="m-auto p-4" :text="$t('room.status.talk_no_lines')" />
@@ -65,11 +65,11 @@
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useIsland } from "bmo-ui/app/domain/island";
 
-import { guestRoad, linkedTalk, movedTalk, useGroupTalk } from "~/domain/group-talk-room";
+import { useTalkScreen } from "~/domain/talk-desk";
 import { useTalkLook } from "~/domain/group-talk-view";
 import { appUrl } from "~/domain/urls";
 
-import type { SeatChange } from "~/domain/group-talk-room";
+import type { GroupTalkState, SeatChange } from "~/domain/group-talk-room";
 import type { AvatarIndex } from "~/domain/avatars";
 
 definePageMeta({ layout: false });
@@ -83,7 +83,13 @@ const token = String(route.params.token);
 const moving = token === "move";
 const code = typeof route.query.code === "string" ? route.query.code : "";
 
-const { state, session } = useGroupTalk(null, guestRoad(token), t);
+// The console holds the talk, which goes on as this page is left.
+const { desk, here } = useTalkScreen((talk) => talk.kind === "group" && (moving ? talk.seating.how === "move" && talk.seating.code === code : talk.seating.how === "link" && talk.seating.token === token));
+const state = computed<GroupTalkState>(() => {
+  const talk = here.value?.kind === "group" ? here.value : null;
+
+  return talk?.engine ?? { stage: talk === null ? "off" : "joining", uneven: false, seat: null, talk: null, speaking: new Set() };
+});
 const { look, choose } = useTalkLook(() => user.value?.id ?? null);
 
 const on = computed(() => state.value.stage !== "off" && state.value.stage !== "joining");
@@ -109,16 +115,25 @@ onMounted(() => {
 });
 useHead({ title: () => t("room.action.live_talk") });
 
-async function enter(): Promise<void> {
-  await session.join(moving ? movedTalk(code) : linkedTalk(token, form.name.trim()));
+function enter(): void {
+  if (here.value !== null) return;
+
+  desk.start({
+    kind: "group",
+    chatId: null,
+    returnTo: route.fullPath,
+    name: t("room.action.live_talk"),
+    since: null,
+    seating: moving ? { how: "move", code } : { how: "link", token, name: form.name.trim() }
+  });
 }
 
-async function change(seat: number, next: SeatChange): Promise<void> {
-  try {
-    await session.change(seat, next);
-  } catch (failed) {
-    void island.fail(failed, t("room.error.talk_change"));
-  }
+function leave(): void {
+  if (here.value !== null) desk.end();
+}
+
+function change(seat: number, next: SeatChange): void {
+  desk.acts("group")?.change(seat, next);
 }
 
 async function move(): Promise<void> {
@@ -135,6 +150,8 @@ async function move(): Promise<void> {
     const there = new URL("talk/move", base);
 
     there.searchParams.set("code", taken.code);
+    // Ended first: this talk goes on the other server, so leaving is not asked about.
+    leave();
     window.location.assign(there);
   } catch (failed) {
     void island.fail(failed, failureText(failed, t("room.error.live_unavailable")));

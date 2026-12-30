@@ -11597,9 +11597,10 @@ What a screen or a dialog that keeps settings and records is held to, after the 
   way would be a shape that fits nothing. The browser's own fullscreen — a video, the remote screen — is the
   browser's and draws no movement of the console's.
 - **What is not cleared** is a tooltip, which answers hover and keyboard focus rather than a press, and what grows
-  inside the screen instead of floating over it, as a panel a press opened beside the page does not — a spread verdict line, the chat agent's spread thinking-stage line, the
+  inside the screen instead of floating over it — a spread verdict line, the chat agent's spread thinking-stage line, the
   stand-an-item cell in an unfinished-item, the discard's confirm step. Several of those may be spread at once, so
-  folding them one by one with back would take ten presses to leave a page.
+  folding them one by one with back would take ten presses to leave a page. A panel a press opened beside the page
+  is not one of these: back closes it.
 - **No screen registers what the component library floats.** The library marks every floating thing it draws as a
   dismissable layer and says on the same element whether it stands open; the console watches the page for those
   marks, so each one becomes a layer the moment it opens and stops being one the moment it closes, on every screen,

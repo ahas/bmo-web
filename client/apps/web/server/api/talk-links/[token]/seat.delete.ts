@@ -10,7 +10,12 @@ export default defineEventHandler(async (event): Promise<{ ok: true }> => {
   if (held === null) throw createError({ statusCode: 403, statusMessage: "Forbidden" });
 
   leaveGuestSeat(token, held.seat);
-  await talkRoute(`/talk-links/${token}/seats/${held.seat}`, "DELETE", { body: {}, headers: { [SEAT_SECRET_HEADER]: held.secret } });
+  try {
+    await talkRoute(`/talk-links/${token}/seats/${held.seat}`, "DELETE", { body: {}, headers: { [SEAT_SECRET_HEADER]: held.secret } });
+  } catch (error) {
+    // The closed socket's own leaving may have been first.
+    if ((error as { statusCode?: number } | null)?.statusCode !== 404) throw error;
+  }
 
   return { ok: true };
 });

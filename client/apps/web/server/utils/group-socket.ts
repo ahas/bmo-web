@@ -35,6 +35,8 @@ export interface Seated {
   key: string;
 }
 
+// A seat keeps its talk's name across switching on, so where its sound lies counts from the moment it was switched on.
+const SAMPLES_PER_MS = SAMPLE_RATE / 1000;
 // The close of a socket whose seat another socket took over; the browser opens none again for it.
 const REPLACED = 4001;
 // How long the others' sound is dropped once a slow browser's connection is found waiting.
@@ -68,6 +70,8 @@ export abstract class GroupSocket extends LiveSocket {
   private standing = "";
   // Until when the others' sound is not sent to this browser.
   private slowUntil = 0;
+  // The sample of this switching on that the socket's first one is.
+  private at = 0;
 
   constructor(peer: LivePeer) {
     super(peer);
@@ -93,8 +97,10 @@ export abstract class GroupSocket extends LiveSocket {
     const since = asked.searchParams.get("since") ?? "";
     const at = asked.searchParams.get("at") ?? "";
 
-    this.base = /^\d{1,15}$/.test(at) ? Number(at) : null;
-    if (!/^\d{1,15}$/.test(since)) return this.shut(UNAUTHORIZED, "unauthorized");
+    if (!/^\d{1,14}$/.test(since)) return this.shut(UNAUTHORIZED, "unauthorized");
+
+    this.at = /^\d{1,12}$/.test(at) ? Number(at) : 0;
+    this.base = Number(since) * SAMPLES_PER_MS + this.at;
 
     const seated = await this.admit(request);
 
@@ -133,7 +139,10 @@ export abstract class GroupSocket extends LiveSocket {
 
     const talk: Talk = { chatId: seated.chatId, agent: ears, account: String(seated.account), name: seated.name, since: Number(since), talk: joined.talk, heard: joined.names, betweenLinesMs: joined.betweenLinesMs };
 
-    await this.carry(seated.key, talk, joined);
+    // Seated muted, what came before that was known is heard by nobody either.
+    const kept = this.muted ? Math.max(joined.kept ?? 0, this.base! + this.heardBytes / 2) : joined.kept;
+
+    await this.carry(seated.key, talk, { ...joined, kept });
     if (!this.over) this.listen();
   }
 
@@ -159,6 +168,10 @@ export abstract class GroupSocket extends LiveSocket {
     if (this.seated !== null && sockets.get(this.seated.key) === this) sockets.delete(this.seated.key);
     this.listening?.close();
     await super.close(code);
+  }
+
+  protected override resumed(): boolean {
+    return this.at > 0;
   }
 
   replaced(): void {

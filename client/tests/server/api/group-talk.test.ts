@@ -56,6 +56,9 @@ const shared: Buffer[] = [];
 const seatSockets = new Set<{ send(data: string): void }>();
 const sockets: { path: string; authorization: string | null }[] = [];
 let muted = false;
+// How far the seat's kept parts reach, and whether the receiver already holds the guest's seat as left.
+let kept = 0;
+let left = false;
 
 const groupTalk = () => ({
   talkId: TALK,
@@ -65,7 +68,7 @@ const groupTalk = () => ({
   ],
   absent: []
 });
-const seated = () => ({ talk: "group-1", seat: 1, names: ["Agent A"], kept: 0, betweenLinesMs: 800, silenceMs: 300, patienceMs: 1200, groupTalk: groupTalk() });
+const seated = () => ({ talk: "group-1", seat: 1, names: ["Agent A"], kept, betweenLinesMs: 800, silenceMs: 300, patienceMs: 1200, groupTalk: groupTalk() });
 
 const receiver = Bun.serve({
   hostname: "127.0.0.1",
@@ -98,6 +101,13 @@ const receiver = Bun.serve({
     }
 
     if (path === `/talk-links/${TOKEN}/seats`) return answer({ ...seated(), seat: 3, account: 1, secret: "the-seat-secret" });
+    if (request.method === "DELETE" && path === `/talk-links/${TOKEN}/seats/3`) {
+      const gone = left;
+
+      left = true;
+
+      return gone ? answer({ code: "no-seat", error: "The talk has no such seat" }, 404) : answer({});
+    }
     // Another account's supervisor.
     if (path === `/rooms/${ROOM}/group-talks/${TALK}/seats/9`) return answer({ code: "not-own-seat", error: "A seat is changed by its own account" }, 403);
     if (path.startsWith(`/rooms/${ROOM}/group-talks/${TALK}/seats`)) return answer(request.method === "POST" ? seated() : { groupTalk: groupTalk() });
@@ -263,6 +273,29 @@ describe("a seat of a talk of several", () => {
     muted = false;
   });
 
+  test("switched on anew is heard though an earlier switching on reached further, and its resent sound is not", async () => {
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+    // The earlier switching on, at 1000, kept four samples.
+    kept = 1000 * 16 + 4;
+    const heardAt = async (since: number): Promise<number[]> => {
+      const from = hearing.frames.length;
+      const opening = hearing.urls.length;
+      const { socket, heard } = opened(`/api/rooms/${ROOM}/group-talk?since=${since}&talk=${TALK}`, tester);
+
+      await until(() => heard.some((event) => event.type === "ready") && hearing.urls.length > opening);
+      socket.send(samples(7, 7));
+      await until(() => hearing.frames.slice(from).some(Array.isArray));
+      socket.close(1000);
+      await socket.readyState;
+
+      return hearing.frames.slice(from).find(Array.isArray) as number[];
+    };
+
+    expect(await heardAt(2000)).toEqual([...samples(7, 7)]);
+    expect(await heardAt(1000)).toEqual([0, 0, 0, 0]);
+    kept = 0;
+  });
+
   test("of another account's supervisor is refused as the receiver refuses it", async () => {
     globals.getRouterParam = (event: { params: Record<string, string> }, name: string) => event.params[name];
     globals.signedInUser = async () => ({ id: 1, name: "tester", administrator: true });
@@ -318,7 +351,13 @@ describe("a talk link", () => {
     hearing.socket!.send(told(0, 2));
     await until(() => heard.some((event) => event.type === "part"));
     expect(calls.find((call) => call.path.endsWith("/seats/3/parts"))?.secret).toBe("the-seat-secret");
-    socket.close(1000);
+    // Left while its socket is open, whose own leaving may reach the receiver first.
+    const leave = standInHandler((await import("../../../apps/web/server/api/talk-links/[token]/seat.delete")).default);
+
+    globals.getCookie = () => cookies.at(-1)!.value;
+    expect(await leave({ params: { token: TOKEN }, context: {} })).toEqual({ ok: true });
+    await until(() => calls.filter((call) => call.method === "DELETE" && call.path === `/talk-links/${TOKEN}/seats/3`).length === 2);
+    globals.getCookie = () => undefined;
 
     // With no cookie the link's socket opens nothing.
     using _warn = spyOn(console, "warn").mockImplementation(() => {});

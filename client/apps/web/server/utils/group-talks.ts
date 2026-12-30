@@ -1,6 +1,6 @@
 import { speakerOf } from "./console-rooms";
 import { ownerHeaders } from "./owner-key";
-import { receiverRoute } from "./receiver";
+import { MESSAGE_IDS, receiverRoute } from "./receiver";
 import { requireWritableRoom } from "./room-reach";
 
 import type { GroupTalk } from "#shared/live-talk";
@@ -27,7 +27,7 @@ export const GROUP_TALK_CODES: Readonly<Record<string, string>> = {
 
 /** One call on a talk of several, its refusals keeping their status and said in the pack's words. */
 export async function talkRoute<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE", sent: { body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
-  return await receiverRoute<T>(path, { method, ...sent }, { passStatus: [400, 403, 404, 409], codes: GROUP_TALK_CODES });
+  return await receiverRoute<T>(path, { method, ...sent }, { passStatus: [400, 403, 404, 409], codes: GROUP_TALK_CODES, exactIds: MESSAGE_IDS });
 }
 
 /** The signed-in person in a room they may change, as the receiver is told of them. */

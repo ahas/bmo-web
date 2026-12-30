@@ -439,8 +439,13 @@ export class LiveSocket {
     this.hear(talk);
   }
 
+  /** Whether this socket carries on a talk an earlier one sent sound of. */
+  protected resumed(): boolean {
+    return (this.base ?? 0) > 0;
+  }
+
   private watchGaps(key: string): void {
-    liveGaps.join(key, (this.base ?? 0) > 0, Date.now());
+    liveGaps.join(key, this.resumed(), Date.now());
 
     if (this.soundedFirst !== null) liveGaps.sound(key, this.soundedFirst, this.soundedLast!);
     if (this.beaten !== null) this.logGap(key, this.beaten);

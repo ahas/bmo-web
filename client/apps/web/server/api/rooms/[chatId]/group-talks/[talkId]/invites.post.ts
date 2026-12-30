@@ -8,10 +8,10 @@ import type { ExactMessageId } from "#shared/types";
 export default defineEventHandler(async (event): Promise<{ messageId: ExactMessageId; link: { linkId: number; token: string } | null }> => {
   const { chatId, account, headers } = await talkerOf(event);
   const talk = requireTalkNumber(event, "talkId");
-  const { messageId, link } = await talkRoute<{ messageId: ExactMessageId | number; link: { linkId: number; token: string } | null }>(`/rooms/${chatId}/group-talks/${talk}/invites`, "POST", {
+  const { messageId, link } = await talkRoute<{ messageId: ExactMessageId; link: { linkId: number; token: string } | null }>(`/rooms/${chatId}/group-talks/${talk}/invites`, "POST", {
     body: { account, address: linkBase(event, true) },
     headers
   });
 
-  return { messageId: String(messageId), link };
+  return { messageId, link };
 });

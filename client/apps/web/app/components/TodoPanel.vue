@@ -1113,7 +1113,7 @@ async function reloadFromTop(): Promise<void> {
 
 // A heading opened, or a new one, holds rows the board in hand was read without. While an order is on its way the read
 // that follows it brings them.
-watch([headingFolds, lastRead, loaded], () => {
+watch([headingFolds, lastRead, loaded, saving], () => {
   if (!loaded.value || goals.value === null || hasPhrase.value || saving.value || !headingsUnread(lastRead.value, headingFolds.value)) return;
 
   void read(reach.value, true);
@@ -1759,7 +1759,9 @@ onMounted(() => {
   if (props.itemOnly) {
     void reload().then(openAsked);
   } else {
-    watch(goalsAwaited, () => void reload().then(openAsked), { once: true });
+    watch(goalsAwaited, (awaited) => {
+      if (!awaited) void reload().then(openAsked);
+    });
     loadGoals();
   }
 

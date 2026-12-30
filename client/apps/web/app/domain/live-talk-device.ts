@@ -21,6 +21,8 @@ import type { OggOpusDecoder } from "ogg-opus-decoder";
 
 // The voice engine's samples: mono, sixteen bits.
 const SOUND_RATE = 24_000;
+// Eased, so that a seat turned up or down is not heard as a click.
+const LEVEL_EASE_SECONDS = 0.05;
 // A device's name is cut here, so that a report stays within what the console's server reads.
 const LABEL_CHARS = 120;
 // A sound context not running this long after the microphone was granted is not going to.
@@ -64,7 +66,7 @@ function tapOf(context: AudioContext): TalkTaps["mic"] {
   return { analyser, context };
 }
 
-export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string, options: { echoCancelled?: boolean } = {}): Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker; output: (rate: number) => SoundOutput; wakeSound: () => void }> {
+export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string, options: { echoCancelled?: boolean } = {}): Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker; seatOutput: (level: number) => SeatOutput; wakeSound: () => void }> {
   const turn = turns.take();
   const contexts: AudioContext[] = [];
   const watching = new AbortController();
@@ -225,7 +227,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       waiting,
       follower,
       taps,
-      output: (rate) => soundOutput(sounding, rate, out),
+      seatOutput: (level) => seatOutput(sounding, out, level),
       // For sound played past the speaker, which wakes the context for its own lines alone.
       wakeSound: () => {
         if (sounding.state !== "running") wake(sounding);
@@ -396,6 +398,27 @@ export function soundOutput(context: AudioContext, rate = SOUND_RATE, into: Audi
         }
       };
     }
+  };
+}
+
+/** The way to the ear of one seat of a talk of several, loud as that seat alone is set. */
+export interface SeatOutput {
+  at: (rate: number) => Pick<SoundOutput, "now" | "heard" | "piece">;
+  level: (gain: number) => void;
+  close: () => void;
+}
+
+export function seatOutput(context: AudioContext, into: AudioNode, level: number): SeatOutput {
+  const node = context.createGain();
+
+  // Set at once: eased from full, a muted seat's first sound would be heard.
+  node.gain.value = level;
+  node.connect(into);
+
+  return {
+    at: (rate) => soundOutput(context, rate, node),
+    level: (gain) => void node.gain.setTargetAtTime(gain, context.currentTime, LEVEL_EASE_SECONDS),
+    close: () => node.disconnect()
   };
 }
 

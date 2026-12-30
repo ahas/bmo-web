@@ -23,21 +23,32 @@ function frame(seat: number, number: number, quiet = false, voiced = false): Arr
 function output() {
   const played: { number: number; at: number; stopped: boolean }[] = [];
   const clock = { now: 0 };
-  const mixer = groupMixer((rate) => ({
-    now: () => clock.now,
-    heard: () => clock.now,
-    piece: (samples) => {
-      const piece = { number: Math.round(samples[0]! * 0x8000) - LOUD, at: -1, stopped: false };
+  const seats: { level: number; closed: boolean }[] = [];
+  const mixer = groupMixer((level) => {
+    const seat = { level, closed: false };
 
-      return {
-        duration: samples.length / rate,
-        start: (at) => void played.push(Object.assign(piece, { at })),
-        stop: () => void (piece.stopped = true)
-      };
-    }
-  }));
+    seats.push(seat);
 
-  return { mixer, played, clock };
+    return {
+      at: (rate) => ({
+        now: () => clock.now,
+        heard: () => clock.now,
+        piece: (samples) => {
+          const piece = { number: Math.round(samples[0]! * 0x8000) - LOUD, at: -1, stopped: false };
+
+          return {
+            duration: samples.length / rate,
+            start: (at) => void played.push(Object.assign(piece, { at })),
+            stop: () => void (piece.stopped = true)
+          };
+        }
+      }),
+      level: (gain) => void (seat.level = gain),
+      close: () => void (seat.closed = true)
+    };
+  });
+
+  return { mixer, played, clock, seats };
 }
 
 describe("a talk's mixer", () => {
@@ -119,5 +130,33 @@ describe("a talk's mixer", () => {
     expect([...mixer.speaking()]).toEqual([1]);
     mixer.drop(1);
     expect([...mixer.speaking()]).toEqual([]);
+  });
+
+  test("plays a seat as loud as it alone is set, set before its first sound and after it came back", () => {
+    const { mixer, seats } = output();
+
+    mixer.level(1, 0);
+    mixer.frame(frame(1, 1));
+    mixer.frame(frame(2, 1));
+    expect(seats.map((one) => one.level)).toEqual([0, 1]);
+
+    mixer.level(2, 1.5);
+    mixer.drop(1);
+    mixer.frame(frame(1, 2));
+    expect(seats.map((one) => [one.level, one.closed])).toEqual([[0, true], [1.5, false], [0, false]]);
+  });
+
+  test("plays nothing while silenced, a seat first heard then included, and marks who speaks all the same", () => {
+    const { mixer, seats, clock } = output();
+
+    mixer.frame(frame(1, 1, false, true));
+    mixer.silence(true);
+    mixer.frame(frame(2, 1));
+    mixer.level(1, 1.5);
+    clock.now = 0.1;
+    expect([seats.map((one) => one.level), [...mixer.speaking()]]).toEqual([[0, 0], [1]]);
+
+    mixer.silence(false);
+    expect(seats.map((one) => one.level)).toEqual([1.5, 1]);
   });
 });

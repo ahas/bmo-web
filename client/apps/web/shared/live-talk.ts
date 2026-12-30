@@ -167,7 +167,7 @@ export type LiveSocketEvent =
   | { type: "seat"; seat: number; groupTalk: GroupTalk }
   | { type: "group-talk"; groupTalk: GroupTalk }
   // Who sits in it and who is muted.
-  | { type: "standing"; seats: { seat: number; muted: boolean }[] }
+  | { type: "standing"; seats: { seat: number; muted: boolean; deafened?: boolean }[] }
   // A seat's words so far, this socket's own seat's among them; empty clears them.
   | { type: "seat-words"; seat: number; text: string }
   // A supervisor's line starting or stopping to sound on its seat.
@@ -201,6 +201,8 @@ export interface GroupSeat {
   seat: number;
   name: string;
   muted: boolean;
+  // The person hears nobody; absent where the receiver tells none.
+  deafened?: boolean;
   mine: boolean;
   agentName?: string | null;
   // A person's own account, and the name of the person a supervisor belongs to; in a member's view alone.

@@ -4875,10 +4875,14 @@ console by these roads.
   frame by frame with no credential of the console's.
 - **In the browser** `group-talk-room` holds one seat: who sits and who is muted, as the receiver tells them, and the
   socket, opened again for the same seat where it breaks. `group-talk-sound` gathers each other seat's frames a
-  little and plays them in order on one output, with echo cancellation on.
+  little and plays them in order, through a gain of that seat's own into one output, with echo cancellation on.
 - **Who is speaking** is judged in the speaker's browser: `voice-mark` reads the voice detector, the seat's own mark
   follows it at once, and `voiced {on}` has the console's server set the top bit of the frame's number. Another
   seat's mark is lit as its marked sound is heard; a supervisor's while its line sounds.
+- **Hearing** is the reader's own. A seat's volume (0 to 200 percent) and mute-for-me are kept by `talk-hearing` in
+  the browser under the account, by who sits there, and no server is told. A deafened seat hears nobody and its
+  microphone is muted with it, which the receiver keeps and tells the others.
+  Volume, mute-for-me and deafening change only what is heard: the marks of who speaks light the same.
 - **The room screen** opens or joins the talk from the live talk's button where the room's talk is one of several,
   inviting as it opens one where the room has other people; an open talk shows a row to join it by, and its
   invitation carries the same press. A talk of one is unchanged.

@@ -2,23 +2,31 @@ import { describe, expect, test } from "bun:test";
 
 import { globalsRestoredAfter } from "../../support/globals";
 import { GroupTalkSession, linkMovedTalk, MARK_LOOK_MS } from "../../../apps/web/app/domain/group-talk-room";
+import { AS_SENT } from "../../../apps/web/app/domain/talk-hearing";
 import { SEAT_REPLACED } from "../../../apps/web/shared/live-talk";
 import { talkLinkIn } from "../../../apps/web/shared/talk-link";
 
 import type { GroupDeps, GroupTalkState } from "../../../apps/web/app/domain/group-talk-room";
 import type { TalkSocket } from "../../../apps/web/app/domain/live-link";
 import type { EarHandlers } from "../../../apps/web/app/domain/live-talk";
+import type { Hearing } from "../../../apps/web/app/domain/talk-hearing";
+import type { GroupSeat } from "../../../apps/web/shared/live-talk";
 
 // A seat of a talk of several as the browser holds it (docs/web.md, 「The talk of several」).
 
 const TALK = 5;
 
-function session() {
+function session(kept = new Map<string, Hearing>()) {
   const sockets: (TalkSocket & { url: { since: number; at: number }; sent: unknown[]; closed: boolean })[] = [];
   const waits: (() => void)[] = [];
   const states: GroupTalkState[] = [];
   const failures: string[] = [];
   const left: [seat: number, chosen: boolean][] = [];
+  const changes: object[] = [];
+  const levels = new Map<number, number>();
+  const frames: ArrayBuffer[] = [];
+  const silenced: boolean[] = [];
+  let talkNow: GroupSeat[] = seats;
   let ears: EarHandlers;
   const looks: (() => void)[] = [];
   // What the mixer answers of the others' sound.
@@ -29,7 +37,7 @@ function session() {
     open: async (handlers) => {
       ears = handlers;
 
-      return { ears: { close: () => {}, speaking: (on) => void asked.push(on) }, mixer: { frame: () => {}, drop: () => {}, close: () => {}, speaking: () => others.speaking, loud: () => others.loud } };
+      return { ears: { close: () => {}, speaking: (on) => void asked.push(on) }, mixer: { frame: (data) => void frames.push(data), level: (seat, gain) => void levels.set(seat, gain), silence: (on) => void silenced.push(on), drop: () => {}, close: () => {}, speaking: () => others.speaking, loud: () => others.loud } };
     },
     road: {
       socket: (_talkId, since, at) => {
@@ -39,9 +47,15 @@ function session() {
 
         return socket;
       },
-      change: async () => ({ talkId: TALK, seats: [] }),
+      change: async (_talkId, seat, change) => {
+        changes.push(change);
+        talkNow = talkNow.map((one) => (one.seat === seat ? { ...one, ...change } : one));
+
+        return { talkId: TALK, seats: talkNow };
+      },
       leave: async (_talkId, seat, chosen) => void left.push([seat, chosen])
     },
+    kept: { read: (person) => kept.get(person) ?? AS_SENT, keep: (person, hearing) => void kept.set(person, hearing) },
     changed: (state) => states.push(state),
     failed: (what) => failures.push(what),
     now: () => 1_000,
@@ -63,10 +77,10 @@ function session() {
   const say = (samples: Int16Array, voiced = false, sure = false): void => ears.frame(samples, voiced, sure);
   const look = (): void => looks.at(-1)!();
 
-  return { talk, sockets, told, waits, failures, left, micFails: () => ears.failed(new Error("gone")), others, asked, look, state: () => states.at(-1)!, say };
+  return { talk, sockets, told, waits, failures, left, micFails: () => ears.failed(new Error("gone")), others, asked, look, changes, levels, frames, silenced, state: () => states.at(-1)!, say };
 }
 
-const seats = [
+const seats: GroupSeat[] = [
   { seat: 1, name: "tester", muted: false, mine: true },
   { seat: 2, name: "Agent A", muted: false, mine: true }
 ];
@@ -243,6 +257,57 @@ describe("a seat of a talk of several in the browser", () => {
     micFails();
 
     expect([left, failures]).toEqual([[[1, false]], ["mic"]]);
+  });
+
+  test("hears a seat as its reader set it, telling no server, and so in the next talk", async () => {
+    const kept = new Map<string, Hearing>();
+    const first = session(kept);
+
+    await first.talk.join(seating);
+    first.told(sat);
+    first.talk.hear(2, { volume: 150 });
+    expect([first.levels.get(2), first.levels.get(1)]).toEqual([1.5, 1]);
+    first.talk.hear(2, { muted: true });
+    expect([first.levels.get(2), first.changes]).toEqual([0, []]);
+    first.talk.leave(true);
+
+    const next = session(kept);
+
+    await next.talk.join(seating);
+    next.told(sat);
+    expect(next.state().hearing.get(2)).toEqual({ volume: 150, muted: true });
+    expect(next.levels.get(2)).toBe(0);
+  });
+
+  test("hears nobody while deafened, and has its microphone as before once undone", async () => {
+    const { talk, sockets, told, changes, levels, frames, silenced, state } = session();
+
+    await talk.join(seating);
+    told(sat);
+    await talk.deafen(true);
+    sockets[0]!.onmessage!({ data: new ArrayBuffer(16) });
+    // Its frames still reach the mixer, which marks who speaks.
+    expect([[...levels.values()], silenced.at(-1), frames.length]).toEqual([[0, 0], true, 1]);
+
+    await talk.deafen(false);
+    expect([[...levels.values()], silenced.at(-1)]).toEqual([[1, 1], false]);
+    expect(changes).toEqual([
+      { muted: true, deafened: true },
+      { muted: false, deafened: false }
+    ]);
+
+    // Muted beforehand, it stays muted; opening the microphone ends the deafening.
+    await talk.change(1, { muted: true });
+    await talk.deafen(true);
+    await talk.deafen(false);
+    expect(changes.at(-1)).toEqual({ muted: true, deafened: false });
+    await talk.deafen(true);
+    await talk.change(1, { muted: false });
+    expect(changes.at(-1)).toEqual({ muted: false, deafened: false });
+
+    // What the receiver says of the seat decides, from whichever screen it was asked.
+    told({ type: "standing", seats: [{ seat: 1, muted: true, deafened: true }, { seat: 2, muted: false }] });
+    expect([state().talk!.seats[0]!.deafened, levels.get(2)]).toEqual([true, 0]);
   });
 });
 

@@ -8,6 +8,7 @@ import { appUrl } from "./urls";
 
 import type { GroupTalkState, SeatChange } from "./group-talk-room";
 import type { RoomTalkScreen } from "./room-live-talk";
+import type { Hearing } from "./talk-hearing";
 import type { TalkSeating } from "./talk-desk";
 import type { RoomMentionable, RoomSessionActs } from "#shared/room-shapes";
 import type { ExactMessageId } from "#shared/types";
@@ -16,7 +17,7 @@ import type { Translate } from "#shared/wording";
 // The room screen's side of a talk of several (docs/web.md, 「The talk of several」): sitting in it from the room, its
 // invitation and participation link, and what its screen is drawn from. The desk holds the talk itself.
 
-const NO_SEAT: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map() };
+const NO_SEAT: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map(), hearing: new Map() };
 
 export interface RoomTalkDeps {
   chatId: number;
@@ -103,6 +104,8 @@ export function useRoomGroupTalk({ chatId, screen, t, acts, refresh, ownFace }: 
     accept: (messageId: ExactMessageId) => sit({ how: "invite", messageId }),
     leave,
     change: (seat: number, change: SeatChange) => desk.acts("group")?.change(seat, change),
+    hear: (seat: number, hearing: Partial<Hearing>) => desk.acts("group")?.hear(seat, hearing),
+    deafen: (on: boolean) => desk.acts("group")?.deafen(on),
     async copyLink() {
       if (link.value !== null && (await copyText(link.value.url))) island.say({ title: t("room.message.talk_link_copied"), tone: "success" });
     },

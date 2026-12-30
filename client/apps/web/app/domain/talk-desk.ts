@@ -1,4 +1,5 @@
 import type { GroupTalkState, SeatChange } from "./group-talk-room";
+import type { Hearing } from "./talk-hearing";
 import type { TalkWaits } from "./live-sound";
 import type { Captions, LiveState, LiveTimes, SaidMessage, TalkVoices } from "./live-talk";
 import type { TalkTaps } from "./live-talk-device";
@@ -32,7 +33,14 @@ export type TalkKind = keyof EngineStates;
 /** What a screen asks of the engine carrying its talk, beside ending it. A failure is said by the engine itself. */
 interface EngineActs {
   solo: { toggleSpeaker(): void };
-  group: { change(seat: number, change: SeatChange): void; invite(): void; unlink(linkId: number): void; lineKept(seat: number): void };
+  group: {
+    change(seat: number, change: SeatChange): void;
+    hear(seat: number, hearing: Partial<Hearing>): void;
+    deafen(on: boolean): void;
+    invite(): void;
+    unlink(linkId: number): void;
+    lineKept(seat: number): void;
+  };
 }
 
 /** How a seat in a talk of several is asked for, as data the engine acts on. */

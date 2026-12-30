@@ -101,7 +101,7 @@ describe("the talk desk", () => {
     const reports: TalkReport<"group">[] = [];
     let seen: TalkView = { talk: null, attached: false };
 
-    held.connect("group", { start: (_asked, report) => reports.push(report), end: () => {}, acts: { change: () => {}, invite: () => {}, unlink: () => {}, lineKept: () => {} } });
+    held.connect("group", { start: (_asked, report) => reports.push(report), end: () => {}, acts: { change: () => {}, hear: () => {}, deafen: () => {}, invite: () => {}, unlink: () => {}, lineKept: () => {} } });
     held.subscribe((view) => (seen = view));
     held.start({ kind: "group", chatId: null, returnTo: "/talk/abc", name: "talk", since: null, seating: { how: "link", token: "abc", name: "tester" } });
     reports[0]!.placed({ chatId: 3, returnTo: "/rooms/3" });

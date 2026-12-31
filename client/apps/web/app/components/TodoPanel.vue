@@ -1340,23 +1340,35 @@ function boardItem(id: number): TodoItem | undefined {
 // than the page — read on its own, so the link opens it all the same.
 const stray = ref<TodoItem | null>(null);
 
-// Reads one item the board does not carry; the answer is put in only while `wanted` still holds, so a late one neither
+// Reads one item by number. Only while `wanted` still holds is it answered, or its failure said, so a late one neither
 // opens a closed window nor takes the place of a newer item.
-async function readStray(id: number, wanted: () => boolean = () => stray.value?.id === id): Promise<void> {
+async function fetchItem(id: number, wanted: () => boolean): Promise<TodoItem | undefined> {
   try {
     const answer = await $fetch<TodoItem>(`/api/todos/${id}`);
 
-    if (wanted()) stray.value = answer;
+    return wanted() ? answer : undefined;
   } catch (error) {
     if (wanted()) island.fail(error, t("todo.error.item_read_failed", { id }));
+
+    return undefined;
   }
+}
+
+// Reads the item the board does not carry again.
+async function readStray(id: number): Promise<void> {
+  const answer = await fetchItem(id, () => stray.value?.id === id);
+
+  if (answer !== undefined) stray.value = answer;
 }
 
 let shown = 0;
 
 // Opens the window on an item asked for by number, ahead of its read, so it stands as a layer of the back gesture from
-// the press on. A window already showing an item keeps it until the next one is read.
+// the press on. A window already showing an item keeps it until the next one is read and may take its place.
 async function showItem(id: number): Promise<void> {
+  // The window still waits on its read, which stays the one to fill it.
+  if (opened.value === id && itemOf(id) === undefined) return;
+
   const mine = ++shown;
 
   if (opened.value === id) return;
@@ -1367,19 +1379,23 @@ async function showItem(id: number): Promise<void> {
 
   const standing = opened.value;
   const wanted = (): boolean => mine === shown && opened.value === standing;
+  const found = itemOf(id) ?? (await fetchItem(id, wanted));
 
-  if (itemOf(id) === undefined) await readStray(id, wanted);
   if (!wanted()) return;
 
-  if (itemOf(id) === undefined) {
+  if (found === undefined) {
     if (!over) dismiss();
-  } else if (over) {
-    if ((await detail.value?.mayLeave()) === false || !wanted()) return;
 
-    toggle(id);
-  } else {
-    detail.value?.worded(itemOf(id)?.note ?? "");
+    return;
   }
+
+  if (over && ((await detail.value?.mayLeave()) === false || !wanted())) return;
+
+  // Taken together, so the item standing keeps what it is drawn from until the window has left it.
+  if (boardItem(id) === undefined) stray.value = found;
+
+  if (over) toggle(id);
+  else detail.value?.worded(found.note ?? "");
 }
 
 // The dialog the open row is read in, and what it acts through: which row is open, the buttons

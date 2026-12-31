@@ -463,7 +463,12 @@ describe("a talk link", () => {
       expect(offered.filter((one) => one.word.includes("offer")).at(-1)).toEqual({ path, word: JSON.stringify({ udp: "offer", sdp: `from ${path}` }) });
     }
 
+    const from = calls.length;
+
     for (const { socket } of seats) socket.socket.close(1000);
+
+    // Each seat is given back as its socket goes, which would otherwise count in what follows.
+    await until(() => calls.slice(from).filter((call) => call.method === "DELETE").length === seats.length);
   });
 });
 

@@ -377,10 +377,10 @@ describe("a seat of a talk of several in the browser", () => {
     await talk.join(seating);
     sockets[0]!.onopen!();
     told(sat);
-    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: false, unable: true }], speaking: [] });
+    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: false, unable: true }] });
     expect(state().talk!.seats.map((one) => one.unable)).toEqual([false, true]);
 
-    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: false }], speaking: [] });
+    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: false }] });
     expect(state().talk!.seats.map((one) => one.unable)).toEqual([false, false]);
   });
 });

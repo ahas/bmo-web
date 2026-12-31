@@ -316,7 +316,7 @@ describe("the words so far of each seat in the browser", () => {
     expect(said()).toEqual([]);
     waits.at(-1)!();
     words(2, "six");
-    talk.leave();
+    talk.leave(true);
     expect(said()).toEqual([]);
   });
 });

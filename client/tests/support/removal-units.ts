@@ -10,7 +10,8 @@ const KEPT: Readonly<Record<string, { owners: boolean; account: Record<string, n
   RECEIVER: { owners: false, account: { "private-rooms": 1, messages: 1250 }, unit: {} },
   ORG_BRAIN: { owners: false, account: { brains: 1, memories: 40 }, unit: { brains: 1, memories: 2 } },
   ARTIFACT: { owners: false, account: { documents: 3, "member-shares": 0 }, unit: { "unit-shares": 1 } },
-  MAIL: { owners: true, account: { accounts: 1, servers: 0 }, unit: { servers: 0, "servers-in-use": 0 } }
+  MAIL: { owners: true, account: { accounts: 1, servers: 0 }, unit: { servers: 0, "servers-in-use": 0 } },
+  POCKET: { owners: false, account: {}, unit: {} }
 };
 
 // The subjects already removed, by unit and path, so a removal again answers none.

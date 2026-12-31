@@ -377,7 +377,8 @@ The contract's text is bmo-app-sdk's `docs/attach.md`; this service keeps what i
   with the account's record identity as it makes an account ready
   (「Invitations and a person's machine」), and once each time it starts for every user the service holds, so an
   account that stood before the record road gained its identity then; both calls are idempotent, so the start
-  repeats nothing that stands.
+  repeats nothing that stands. An account that fails is tried again on a growing wait until it is linked, and one
+  already linked is not asked again in that start.
 - **`GET /senders/{sender}/user`** — the user a sender is linked to, or nothing found.
 - **`POST /senders/users`** — of the senders asked, those linked to a user, each with that user and whether they
   may sign in. A user made for a sender alone, an invitation not yet accepted and an account that has left

@@ -6,7 +6,7 @@ import { answer, standIn, standInSlot } from "../../support/units";
 
 import { userOf } from "../../../apps/web/server/utils/account-service";
 import { followPersonName, ownTitles, standAccount as standAccountUnder, standSupervisor } from "../../../apps/web/server/utils/account-standing";
-import { standRecordIdentities } from "../../../apps/web/server/utils/console-rooms";
+import { linkRecordIdentities, retryTimes, standRecordIdentities } from "../../../apps/web/server/utils/console-rooms";
 import { nodeRetry, nodeRetrying, nodeRound } from "../../../apps/web/server/utils/person-node";
 
 // An account made ready (docs/web.md, 「The join page」): it is given a supervisor of its own, named after the account
@@ -78,6 +78,8 @@ const agency = standIn("AGENCY", (call) => {
   return answer({ code: "no-route", error: "no route" }, 404);
 });
 
+// The accounts whose identity the receiver refuses for now.
+const refused = new Set<string>();
 // The rooms each supervisor answers, the first its private room.
 let rooms: Record<string, { id: number; title: string | null; named: boolean; alone: boolean }[]> = {};
 
@@ -85,6 +87,7 @@ const receiver = standIn("RECEIVER", (call) => {
   if (call.method === "GET" && call.path === "/default-answerer") return answer({ supervisor: "agent-a" });
   const identity = call.path.match(/^\/accounts\/(\d+)\/identity$/)?.[1];
 
+  if (call.method === "PUT" && identity !== undefined && refused.has(identity)) return answer({ code: "unavailable", error: "not ready" }, 503);
   if (call.method === "PUT" && identity !== undefined) return answer({ account: identity, sender: 9_000_000_000_000 + Number(identity) });
   if (call.method === "GET" && call.path.startsWith("/supervisors/") && call.path.endsWith("/rooms")) {
     return answer({ items: rooms[call.path.split("/")[2]!] ?? [], more: false });
@@ -370,6 +373,65 @@ describe("every account standing before the record road", () => {
     for (const user of [1, 9, 10, 11, 12, 13, 14]) {
       expect((await userOf(user))?.senders).toEqual([9_000_000_000_000 + user]);
     }
+  });
+
+  // Runs the repeating passes with no real wait: `before` readies the stand-ins ahead of the pass the nth wait
+  // precedes, and what the receiver was asked is kept apart for each pass.
+  const linking = async (before: (nth: number) => void) => {
+    const waits: number[] = [];
+    const passes: string[][] = [];
+    const takeAsked = () => receiver.asked.splice(0).map((call) => call.path.split("/")[2]!);
+    const logged = spyOn(console, "error").mockImplementation(() => {});
+    const warned = spyOn(console, "warn").mockImplementation(() => {});
+    const told = spyOn(console, "log").mockImplementation(() => {});
+
+    receiver.asked.length = 0;
+    try {
+      await linkRecordIdentities({
+        ...retryTimes(),
+        wait: async (ms) => {
+          if (waits.length > 0) passes.push(takeAsked());
+          waits.push(ms);
+          if (waits.length > 20) throw new Error("the passes do not end");
+          before(waits.length);
+        }
+      });
+      passes.push(takeAsked());
+
+      return { waits, passes, errors: logged.mock.calls.map((call) => String(call[0])) };
+    } finally {
+      refused.clear();
+      service.state.inForce = true;
+      logged.mockRestore();
+      warned.mockRestore();
+      told.mockRestore();
+    }
+  };
+  const all = ["1", "9", "10", "11", "12", "13", "14"];
+
+  test("accounts that fail are tried again until linked, and linked ones are not asked again", async () => {
+    const { passes } = await linking((nth) => {
+      if (nth === 1) ["9", "12"].forEach((account) => refused.add(account));
+      if (nth === 2) refused.delete("9");
+      if (nth === 3) refused.delete("12");
+    });
+
+    expect(passes).toEqual([all, ["9", "12"], ["12"]]);
+  });
+
+  test("an unread list and lasting failures are waited out on a growing, capped wait, each failure logged once", async () => {
+    const { waits, passes, errors } = await linking((nth) => {
+      if (nth === 1) service.state.inForce = false;
+      if (nth === 3) {
+        service.state.inForce = true;
+        refused.add("9");
+      }
+      if (nth === 9) refused.clear();
+    });
+
+    expect(waits).toEqual([5_000, 5_000, 10_000, 20_000, 40_000, 80_000, 160_000, 300_000, 300_000]);
+    expect(passes).toEqual([[], [], all, ["9"], ["9"], ["9"], ["9"], ["9"], ["9"]]);
+    expect(errors).toEqual([expect.stringContaining("account 9:")]);
   });
 });
 

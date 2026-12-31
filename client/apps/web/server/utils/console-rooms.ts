@@ -286,22 +286,79 @@ export interface IdentitiesStood {
  * Every account's identity on the record road, stood, named and linked (docs/accounts.md, 「Users and senders」): the
  * users the account service holds, read by the console's own call for nobody signed in, each given its identity where
  * it has none, named by the name it is shown by and linked as that account where it is not; every call is idempotent,
- * so a pass repeats nothing that stands. One account that fails is written to the log and the rest go on; a list that
- * cannot be read fails the pass whole.
+ * so a pass repeats nothing that stands. An account in `done` is skipped, and one linked here is added to it. An
+ * account that fails is written to the log unless `reasons` holds the same reason for it, and the rest go on; a list
+ * that cannot be read fails the pass whole.
  */
-export async function standRecordIdentities(): Promise<IdentitiesStood> {
+export async function standRecordIdentities(done: Set<string> = new Set(), reasons: Map<string, string> = new Map()): Promise<IdentitiesStood> {
   const users = await listUsers({ key: "" });
   const stood: IdentitiesStood = { linked: 0, failed: 0 };
 
   for (const user of users) {
+    const account = String(user.user);
+
+    if (done.has(account)) continue;
+
     try {
       await standRecordIdentity(Number(user.user), shownName(user));
+      done.add(account);
       stood.linked += 1;
     } catch (error) {
+      const reason = String(error);
+
       stood.failed += 1;
-      console.error(`account ${user.user}: its record identity could not be linked: ${String(error)}`);
+      if (reasons.get(account) !== reason) console.error(`account ${account}: its record identity could not be linked: ${reason}`);
+      reasons.set(account, reason);
     }
   }
 
   return stood;
+}
+
+/** How the passes are spaced: the first after `firstMs`, then after waits doubling from `firstMs` up to `capMs`,
+ * each waited out by `wait`. A test stands its own in. */
+export interface RetryTimes {
+  firstMs: number;
+  capMs: number;
+  wait: (ms: number) => Promise<void>;
+}
+
+/** The times the passes start with: five seconds, growing to five minutes. */
+export function retryTimes(): RetryTimes {
+  return {
+    firstMs: 5_000,
+    capMs: 300_000,
+    wait: async (ms: number): Promise<void> => await new Promise((resolve) => setTimeout(resolve, ms))
+  };
+}
+
+/** Passes of `standRecordIdentities` until one ends with no account failed, asking no account again once linked. */
+export async function linkRecordIdentities(times: RetryTimes = retryTimes()): Promise<void> {
+  const done = new Set<string>();
+  const reasons = new Map<string, string>();
+  let delay = times.firstMs;
+
+  await times.wait(times.firstMs);
+
+  for (;;) {
+    const again = `trying again in ${delay / 1000} s`;
+
+    try {
+      const stood = await standRecordIdentities(done, reasons);
+      const counts = `record identities: ${stood.linked} linked, ${stood.failed} failed`;
+
+      if (stood.failed === 0) {
+        console.log(counts);
+
+        return;
+      }
+
+      console.log(`${counts}, ${again}`);
+    } catch (error) {
+      console.warn(`record identities: the accounts could not be read, ${again}: ${String(error)}`);
+    }
+
+    await times.wait(delay);
+    delay = Math.min(delay * 2, times.capMs);
+  }
 }

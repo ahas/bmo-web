@@ -227,7 +227,7 @@ pub async fn home_of<C: ConnectionTrait>(db: &C, user: i32) -> Result<i32, Refus
       vec![user.into()],
     )
     .await?
-    .ok_or_else(|| Refusal::absent(format!("no user {user}")).coded("no-such-user"))?
+    .ok_or_else(|| Refusal::absent(format!("no user {user}")))?
     .try_get("", "unit")?,
   )
 }

@@ -10,6 +10,8 @@ name = "bmo-web"
 # 「How the suite runs the tests」).
 languages = ["cargo", "bun"]
 setup = ["cd client && bun install --frozen-lockfile"]
+# The session store the server's tests and the browser test console's account server reach on this loopback.
+packages = ["valkey-server"]
 
 # The server's tests make their own scratch databases on the server, so no template is named.
 [test.database]

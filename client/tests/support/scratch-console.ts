@@ -137,7 +137,7 @@ function messageOf(body: string): string | null {
   }
 }
 
-function tailOf(log: string): string {
+export function tailOf(log: string): string {
   if (!existsSync(log)) return "";
 
   return readFileSync(log, "utf8").trimEnd().split("\n").slice(-LOG_LINES).join("\n");

@@ -31,7 +31,7 @@ import { consoleKey } from "./client-build";
 import { inMemoryScope } from "./dev-scope";
 import { HARNESS_NAMED_UNIT, HARNESS_SCREEN_UNITS } from "./harness-screens";
 import { buildLine, keptOrBuilt } from "./kept-place";
-import { answering, prepareApp, scratchSettings } from "./scratch-console";
+import { answering, prepareApp, scratchSettings, tailOf } from "./scratch-console";
 import { addressOf, BROWSER_CONSOLE_PREFIX, dropScratchDatabase, ScratchDatabase, sweepScratchDatabases } from "./web-database";
 
 const started = performance.now();
@@ -107,7 +107,8 @@ function freePorts(count: number): number[] {
 // A process that ends before the harness stops leaves the console unable to answer, so the harness stops
 // everything with a failure naming it, keeping the scratch folder whose logs say why.
 const children = new WatchedChildren(({ name, code, signal }) => {
-  console.error(`the ${name} process ended (${signal ?? `exit ${code}`}); its log is in ${join(scratch, `${name}.log`)}`);
+  const log = join(scratch, `${name}.log`);
+  console.error(`the ${name} process ended (${signal ?? `exit ${code}`}); its log is in ${log}\n${tailOf(log)}`);
   void stop(true, 1);
 });
 

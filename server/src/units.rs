@@ -120,7 +120,7 @@ fn split(path: Vec<UnitRef>, unit: i32) -> Result<(UnitRef, UnitRef, Vec<UnitRef
 pub async fn user_unit<C: ConnectionTrait>(db: &C, user: i32) -> Result<UserUnit, Refusal> {
   let unit = unit_of_user(db, user)
     .await?
-    .ok_or_else(|| Refusal::absent(format!("no user {user}")))?;
+    .ok_or_else(|| Refusal::absent(format!("no user {user}")).coded("no-such-user"))?;
   let (own, company, path) = split(path_of(db, unit).await?, unit)?;
 
   Ok(UserUnit {

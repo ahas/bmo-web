@@ -12893,7 +12893,7 @@
                 }
               }
             },
-            "description": "A refusal or failure: bad-request, forbidden, unauthorized, not-found, not-in-force, database, failed"
+            "description": "A refusal or failure: bad-request, forbidden, unauthorized, not-found, no-such-user, no-such-unit, not-in-force, database, failed"
           }
         },
         "security": [
@@ -12910,6 +12910,8 @@
           "forbidden",
           "unauthorized",
           "not-found",
+          "no-such-user",
+          "no-such-unit",
           "not-in-force",
           "database",
           "failed"
@@ -20293,7 +20295,7 @@
                 }
               }
             },
-            "description": "A refusal or failure: bad-request, unauthorized, not-found, not-in-force, database, failed"
+            "description": "A refusal or failure: bad-request, unauthorized, not-found, no-such-user, not-in-force, database, failed"
           }
         },
         "security": [
@@ -20309,6 +20311,7 @@
           "bad-request",
           "unauthorized",
           "not-found",
+          "no-such-user",
           "not-in-force",
           "database",
           "failed"

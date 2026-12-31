@@ -5861,6 +5861,7 @@ removal:
       sign_ins: Sign-in records
       supply: Supply records
       usage_sources: "Usage items"
+      custom_providers: "Providers added by hand"
       memberships: Plans and credits
       chain_settings: Delegated settings
       departures: Departure records

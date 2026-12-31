@@ -5876,6 +5876,7 @@ removal:
       sign_ins: 로그인 기록
       supply: 공급 기록
       usage_sources: "사용량 항목"
+      custom_providers: "직접 추가한 공급자"
       memberships: 플랜·크레딧
       chain_settings: 위임 설정
       departures: 탈퇴 기록

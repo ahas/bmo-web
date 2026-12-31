@@ -5881,6 +5881,7 @@ removal:
       sign_ins: ログイン記録
       supply: 供給記録
       usage_sources: "使用量項目"
+      custom_providers: "手動で追加したプロバイダー"
       memberships: プラン・クレジット
       chain_settings: 委任設定
       departures: 退職記録

@@ -5881,6 +5881,7 @@ removal:
       sign_ins: 登录记录
       supply: 供给记录
       usage_sources: "用量条目"
+      custom_providers: "手动添加的提供方"
       memberships: 套餐与额度
       chain_settings: 委托设置
       departures: 离职记录

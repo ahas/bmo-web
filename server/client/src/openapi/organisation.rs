@@ -111,7 +111,7 @@ pub(super) fn add(document: &mut Document) {
     params: vec![],
     body: Some(json!(document.generator.subschema_for::<Relation>())),
     answers: vec![(204, no_answer())],
-    codes: vec!["bad-request", "forbidden", "unauthorized", "not-found", "not-in-force", "database", "failed"],
+    codes: vec!["bad-request", "forbidden", "unauthorized", "not-found", "no-such-user", "no-such-unit", "not-in-force", "database", "failed"],
     refusal: Refusal::Wire,
     security: bearer()
   );
@@ -335,7 +335,7 @@ pub(super) fn add(document: &mut Document) {
     params: vec![string_path("user")],
     body: None,
     answers: vec![(200, json_answer::<UserUnit>(&mut document.generator))],
-    codes: vec!["bad-request", "unauthorized", "not-found", "not-in-force", "database", "failed"],
+    codes: vec!["bad-request", "unauthorized", "not-found", "no-such-user", "not-in-force", "database", "failed"],
     refusal: Refusal::Wire,
     security: bearer()
   );

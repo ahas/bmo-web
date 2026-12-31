@@ -687,12 +687,12 @@ pub(crate) async fn subject_key<C: ConnectionTrait>(
     Subject::User(user) => {
       one(db, r#"SELECT 1 FROM "users" WHERE "id" = $1"#, vec![(*user).into()])
         .await?
-        .ok_or_else(|| Refusal::absent(format!("no user {user}")))?;
+        .ok_or_else(|| Refusal::absent(format!("no user {user}")).coded("no-such-user"))?;
     }
     Subject::Unit(unit) => {
       one(db, r#"SELECT 1 FROM "organizations" WHERE "id" = $1"#, vec![(*unit).into()])
         .await?
-        .ok_or_else(|| Refusal::absent(format!("no unit {unit}")))?;
+        .ok_or_else(|| Refusal::absent(format!("no unit {unit}")).coded("no-such-unit"))?;
     }
     _ => {}
   }

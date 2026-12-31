@@ -277,9 +277,13 @@ async fn a_relation_out_of_shape_or_without_the_token_is_refused() {
 
   // Nobody who does not stand holds anything, and nothing is written for them.
   assert!(!holds(&app, "user:999999", "owner", AGENT).await);
-  let (status, said) =
-    asked(&app, Method::PUT, "/relations", TOKEN, relation("unit:999999", "owner", AGENT)).await;
-  assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
+  for (subject, code) in [("user:999999", "no-such-user"), ("unit:999999", "no-such-unit")] {
+    let (status, said) =
+      asked(&app, Method::PUT, "/relations", TOKEN, relation(subject, "owner", AGENT)).await;
+    assert_eq!((status, said["code"].as_str()), (StatusCode::NOT_FOUND, Some(code)), "{said}");
+  }
+  let (status, said) = asked(&app, Method::GET, "/users/999999/unit", TOKEN, Value::Null).await;
+  assert_eq!((status, said["code"].as_str()), (StatusCode::NOT_FOUND, Some("no-such-user")), "{said}");
 }
 
 #[tokio::test]

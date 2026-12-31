@@ -8110,7 +8110,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A refusal or failure: bad-request, forbidden, unauthorized, not-found, not-in-force, database, failed */
+            /** @description A refusal or failure: bad-request, forbidden, unauthorized, not-found, no-such-user, no-such-unit, not-in-force, database, failed */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -12126,7 +12126,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserUnit"];
                 };
             };
-            /** @description A refusal or failure: bad-request, unauthorized, not-found, not-in-force, database, failed */
+            /** @description A refusal or failure: bad-request, unauthorized, not-found, no-such-user, not-in-force, database, failed */
             default: {
                 headers: {
                     [name: string]: unknown;

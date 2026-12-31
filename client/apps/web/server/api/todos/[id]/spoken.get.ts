@@ -3,7 +3,7 @@ import { readsRoom } from "../../../utils/room-reach";
 import type { TodoSpokenLine } from "#shared/types";
 
 // What was said aloud in an item's conversation, to a reader of the room each line stands in and to nobody else
-// (docs/web.md, the TODO modal's 「오간 대화」). `wait` has what was never heard or mended done first.
+// (docs/web.md, the TODO modal). `wait` has what was never heard or mended done first.
 export default defineEventHandler(async (event): Promise<TodoSpokenLine[]> => {
   await requireUserSession(event);
 

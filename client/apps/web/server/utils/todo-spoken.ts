@@ -9,6 +9,8 @@ import type { components as ReceiverComponents } from "@bmo/receiver-client/sche
 const ASKED_MESSAGES = "asked-messages";
 const ITEM_IDS: ReadonlySet<string> = new Set(["messageId"]);
 
+type Spoken = Awaited<ReturnType<typeof exactAnswer<ReceiverComponents["schemas"]["SpokenLines"]>>>["lines"];
+
 interface Entry {
   messageId: ExactMessageId | null;
   at: number;
@@ -44,7 +46,7 @@ export async function readTodoSpoken(id: number, wait: boolean): Promise<TodoSpo
   if (entries.length === 0) return [];
 
   const room = askedRoom(item);
-  let lines: ReceiverComponents["schemas"]["SpokenLine"][];
+  let lines: Spoken;
 
   try {
     const lineIds = entries.map((entry) => ({ messageId: entry.messageId, sentAt: entry.at }));
@@ -52,7 +54,7 @@ export async function readTodoSpoken(id: number, wait: boolean): Promise<TodoSpo
       receiver().POST("/spoken-lines", { body: { wait, lines: lineIds, ...(room === null ? {} : { room }) }, parseAs: "text" })
     );
 
-    lines = answer.lines as unknown as ReceiverComponents["schemas"]["SpokenLine"][];
+    lines = answer.lines;
   } catch (error) {
     console.warn(`item ${id}: what was said aloud could not be read:`, error);
 

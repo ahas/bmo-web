@@ -24,7 +24,7 @@
         <UFormField :label="$t('room.label.talk_name')" name="name" required>
           <UInput v-model="form.name" class="w-full" maxlength="40" autocomplete="name" />
         </UFormField>
-        <UButton type="submit" class="self-start" icon="i-material-symbols-graphic-eq" :label="$t('room.action.talk_join')" :loading="state.stage === 'joining'" :disabled="form.name.trim() === ''" />
+        <UButton type="submit" class="self-end" icon="i-material-symbols-graphic-eq" :label="$t('room.action.talk_join')" :loading="state.stage === 'joining'" :disabled="form.name.trim() === ''" />
       </UForm>
 
       <!-- One with a server of their own goes there and sits by their own account. -->

@@ -40,7 +40,9 @@ const WAITED: Readonly<Record<string, string>> = {
   "lease-released": "todo.label.reason_lease_released",
   "lease-expired": "todo.label.reason_lease_expired",
   queued: "todo.label.reason_queued",
-  "test-line-held": "todo.label.standing_test_line"
+  "test-line-held": "todo.label.standing_test_line",
+  "machine-room-held": "todo.label.standing_machine_room",
+  "same-files": "todo.label.standing_same_files"
 };
 
 /** One of the item's own waiting reasons in the console's own words, read off the code the agency answers beside

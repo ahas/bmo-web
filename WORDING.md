@@ -344,7 +344,7 @@
   says a run stands on the seat. The machine's
   own lack of room is `기기 여유 없음` (`machine-room-held`), which is where the machine is, never `서버`; a kept
   answer waiting for a checkout is `빈 체크아웃 대기` (`checkout-held`), new work held by the testbed's line
-  `테스트 대기열이 길어 대기 중` (`test-line-held`, also the waiting row's reason), a job waiting for an earlier one's
+  `테스트 대기열이 길어 대기 중` (`test-line-held`; it, `machine-room-held` and `same-files` are also a waiting row's reason), a job waiting for an earlier one's
   files `같은 파일을 수정하는 Job의 병합 대기 중` (`same-files`) and one being carried out now
   `실행 준비 중` (`start-kept`).
   Each stands for the agency's reason code, never for its sentence, which is English of the agency's and is never

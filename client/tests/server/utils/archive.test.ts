@@ -960,7 +960,7 @@ describe("a page of a room", () => {
     const [taken, reply, deleted, aloud] = read;
 
     expect(JSON.stringify(read.map(({ takenBackText, ...rest }) => rest))).not.toContain("unsaid");
-    expect(taken).toMatchObject({ takenBack: true, takenBackText: TAKEN, text: "", imagePath: null, attachments: [], replyQuote: null, deletedAt: 1_790_000_100 });
+    expect(taken).toMatchObject({ takenBack: true, talk: "talk-1", takenBackText: TAKEN, text: "", imagePath: null, attachments: [], replyQuote: null, deletedAt: 1_790_000_100 });
     expect(aloud).toMatchObject({ takenBackText: "dropped aloud", text: "" });
     expect(deleted!.takenBackText).toBeUndefined();
     expect(reply!.replyQuote).toBeNull();

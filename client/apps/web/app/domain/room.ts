@@ -432,6 +432,8 @@ export interface FeedItem {
   heardUnknown?: number;
   // A sound of a live talk that is no speech, whose row stands under what was heard in place of words.
   sounds?: HeardSound[];
+  // As `ArchivedMessage.talk`.
+  talk?: string;
   // The sounds heard between the sentences of this row's words, in the order of their places.
   innerSounds?: InnerSound[];
   // Whether the bot sent this message as the service rather than as the chat agent, as the server says: the row
@@ -1699,10 +1701,11 @@ function samePerson(one: FeedItem, other: FeedItem): boolean {
   return senderIdentity(one) === senderIdentity(other) || (one.look.role === "assistant" && one.senderName === other.senderName);
 }
 
-// The bubble of the aside's own sender and day that holds it, and at which end; none where that day has no bubble of
-// theirs.
+// The bubble that holds the aside, its own sender's words of its own day and live talk, and at which end; none where
+// no such words stand. A row of no known talk is never that bubble, so nothing heard goes to typed words.
 function hostOf(aside: FeedItem, earlier: readonly FeedItem[], later: readonly FeedItem[]): { host: FeedItem; end: "before" | "after" } | null {
-  const theirs = (row: FeedItem): boolean => samePerson(row, aside) && dayOf(row) === dayOf(aside);
+  const theirs = (row: FeedItem): boolean =>
+    aside.talk !== undefined && row.talk === aside.talk && samePerson(row, aside) && dayOf(row) === dayOf(aside);
   const previous = earlier.findLast(theirs);
   const next = later.find(theirs);
   const gapBefore = previous === undefined ? Infinity : aside.sentAt - previous.sentAt - (previous.voiceSeconds ?? 0);
@@ -1716,7 +1719,7 @@ function hostOf(aside: FeedItem, earlier: readonly FeedItem[], later: readonly F
   return previous === undefined ? null : { host: previous, end: "after" };
 }
 
-// The bubble standing for a sender who has none that day, where their first aside stood.
+// The bubble standing for a sender whose aside no words of its talk hold, where the first such aside stood.
 function carrierOf(first: FeedItem): FeedItem {
   return {
     key: `aside:${first.key}`,
@@ -1724,6 +1727,7 @@ function carrierOf(first: FeedItem): FeedItem {
     senderId: first.senderId,
     senderName: first.senderName,
     ...(first.personKey === undefined ? {} : { personKey: first.personKey }),
+    ...(first.talk === undefined ? {} : { talk: first.talk }),
     sentAt: first.sentAt,
     text: "",
     shownText: "",
@@ -1735,8 +1739,7 @@ function carrierOf(first: FeedItem): FeedItem {
     pending: null,
     notice: false,
     thinking: false,
-    carrier: true,
-    before: []
+    carrier: true
   };
 }
 
@@ -1745,7 +1748,6 @@ function withAsides(items: readonly FeedItem[]): FeedItem[] {
   const rows: FeedItem[] = [];
   const hosts = items.filter(canHost);
   const held = new Map<FeedItem, Pick<FeedItem, "before" | "after">>();
-  const carriers: FeedItem[] = [];
   let passed = 0;
 
   for (const item of items) {
@@ -1765,15 +1767,15 @@ function withAsides(items: readonly FeedItem[]): FeedItem[] {
       continue;
     }
 
-    let carrier = carriers.find((one) => samePerson(one, item) && dayOf(one) === dayOf(item));
+    // Only asides with no other row between them share a bubble, so each stands where it was heard.
+    const last = rows.at(-1);
 
-    if (carrier === undefined) {
-      carrier = carrierOf(item);
-      carriers.push(carrier);
-      rows.push(carrier);
+    if (last?.carrier === true && last.talk === item.talk && samePerson(last, item) && dayOf(last) === dayOf(item)) {
+      last.before!.push(item);
+      continue;
     }
 
-    carrier.before!.push(item);
+    rows.push({ ...carrierOf(item), before: [item] });
   }
 
   return rows.map((row) => {
@@ -1983,6 +1985,7 @@ function feedItemOf(
     ...(deleted || message.heardSpeaker == null ? {} : { heardSpeaker: message.heardSpeaker }),
     ...(deleted || message.heardUnknown == null ? {} : { heardUnknown: message.heardUnknown }),
     ...(deleted || message.sounds == null ? {} : { sounds: message.sounds }),
+    ...(message.talk === undefined ? {} : { talk: message.talk }),
     editedAt: message.editedAt ?? null,
     pinnedAt: deleted ? null : (message.pinnedAt ?? null),
     ...(deleted || message.undelivered === undefined ? {} : { undelivered: message.undelivered }),

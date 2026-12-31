@@ -302,6 +302,9 @@ export interface ArchivedMessage {
   // On a sound heard inside a part's words, the part's message and the place in its `transcript` in UTF-16 code
   // units; absent on any other message.
   within?: { messageId: ExactMessageId; at: number };
+  // The live talk a line was said or heard in, the same for every seat of a talk of several; absent on any other
+  // message and where none is known.
+  talk?: string;
   attachments?: MessageAttachment[];
   expressions?: MessageExpression[];
   // The formatting entities its words were sent with, on the same base as the expressions; absent where none

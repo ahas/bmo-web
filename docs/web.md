@@ -4547,8 +4547,9 @@ Four bounds keep it from growing forever.
 - **A sound that is no speech** (`sounds` on its message) takes no row: it is a chip of its name, the pack's
   `room.label.sound_<code>`, between the letters of a bubble of its sender's (`RoomSoundChips`). One with a place
   (`within`) stands there in that part's words; one without stands against the first or last letter of the nearest
-  bubble of its sender's that day, and where the sender has none that day, a bubble of its own holds them. A sound that
-  kept its recording is pressed to play it and again to stop; its own menu holds the delete. It joins and parts no
+  bubble of its sender's words of that day and of its own live talk (`talk`), never of typed words or another talk's,
+  and where none stands, a bubble of its own holds it where it was heard, shared only with those no row parts it from.
+  A sound that kept its recording is pressed to play it and again to stop; its own menu holds the delete. It joins and parts no
   run, counts as no unread message, is neither chosen, quoted, copied nor marked by the find, and leaves no chip once
   deleted.
 - **A device's speech** (the sound code `speech`) is folded under one chip of 기기에서 나온 말 with its count; opened,
@@ -4558,8 +4559,8 @@ Four bounds keep it from growing forever.
 - **A line taken back** (an agent's message of kind `live-taken-back`) reaches the screen as `takenBack` with its
   sender, its times and its words apart as `takenBackText`, never as its text, and none of its files; no reply quotes
   it, it counts as no unread message and it rings no notification, being checked once more as the gathered notification
-  goes. It is one small 취소된 메시지 button at the head or foot of a bubble placed as a sound is
-  (`RoomTakenBackLines`), lines taken back together sharing it with their count; a press opens their words right below
+  goes. It is one small 취소된 메시지 button at the head or foot of a bubble placed as a sound is, by its `talk`, so it
+  stands where it was spoken where no words of its talk hold it or its talk is not known (`RoomTakenBackLines`), lines taken back together sharing it with their count; a press opens their words right below
   it and another folds them. It is neither chosen, quoted nor read aloud.
 - **The talk's list of lines names each by its voice** (`lineName`): the name it is known by, else 분석 중 while it is
   still being told apart, else 알 수 없는 사람 with its number; a line with no voice stands under its sender, and a sound

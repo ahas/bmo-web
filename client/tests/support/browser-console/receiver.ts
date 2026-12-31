@@ -84,7 +84,7 @@ export const receiverUnit: UnitAnswer = async (path, request) => {
   // delete that cleared the words and kept the row.
   // A made-up live talk ahead of those lines: two parts and the sounds inside, between and around their words, a
   // device's speech, a sound of somebody who said nothing, and two lines taken back.
-  const talked = (id: number, ago: number, over: Record<string, unknown>) => kept(id, LINE_AT - ago * 1000, { senderId: 7, senderName: "person-b", ...over });
+  const talked = (id: number, ago: number, over: Record<string, unknown>) => kept(id, LINE_AT - ago * 1000, { senderId: 7, senderName: "person-b", talk: "record-talk", ...over });
   const heardFile = { kind: "audio", source: CHIME_NAME, storedPath: "kept", collectedAt: LINE_AT };
   const part = (id: number, ago: number, transcript: string, over: Record<string, unknown> = {}) =>
     talked(id, ago, { kind: "live", text: "[Voice]", transcript, voiceSeconds: 8, voiceState: "heard", files: [heardFile], ...over });

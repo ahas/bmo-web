@@ -82,7 +82,7 @@ const numberedHigh = ["3973025898369060353", "3973025898369060354"];
 // A part of a live talk numbered past 2^53, a sound heard inside it, and a reply to that sound.
 const soundRoom = [
   message(1, { room: -41, id: rawNumber(numberedHigh[0]!), kind: "live" }),
-  message(2, { room: -41, kind: "live-sound", sounds: [{ name: "Knock", code: "knock", score: 0.5 }], within: { messageId: rawNumber(numberedHigh[0]!), at: 4 } }),
+  message(2, { room: -41, kind: "live-sound", talk: "talk-1", sounds: [{ name: "Knock", code: "knock", score: 0.5 }], within: { messageId: rawNumber(numberedHigh[0]!), at: 4 } }),
   message(3, { room: -41, replyToMessageId: 2 })
 ];
 
@@ -238,6 +238,7 @@ const takenRoom = [
     senderName: "agent-a",
     agentName: "agent-a",
     kind: "live-taken-back",
+    talk: "talk-1",
     text: TAKEN,
     deletedAt: 1_790_000_100_000,
     imagePath: "/kept/unsaid.jpg",
@@ -990,6 +991,7 @@ describe("a page of a room", () => {
     const [, sound, reply] = (await readMessagePage(-41, null, 100)).messages;
 
     expect(sound?.within).toEqual({ messageId: numberedHigh[0]!, at: 4 });
+    expect(sound?.talk).toBe("talk-1");
     expect(reply?.replyQuote?.sounds?.map((heard) => heard.code)).toEqual(["knock"]);
   });
 

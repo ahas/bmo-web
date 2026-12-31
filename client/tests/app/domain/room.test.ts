@@ -1451,13 +1451,14 @@ describe("one account's person in the room's line", () => {
 // A sound of a live talk that is no speech stands in no bubble: beside the rows said, or inside one where it was
 // heard between that part's sentences.
 describe("a sound heard in a live talk", () => {
-  const sound = (id: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => ({ ...archived(id, "sound: Knock"), sounds: [{ code: "knock" }], ...over });
-  const part = (id: number): ArchivedMessage => ({ ...archived(id, "One. Two."), transcript: "One. Two." });
+  const spoken = (id: number, text: string): ArchivedMessage => ({ ...archived(id, text), talk: "talk-1" });
+  const sound = (id: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => ({ ...spoken(id, "sound: Knock"), sounds: [{ code: "knock" }], ...over });
+  const part = (id: number): ArchivedMessage => ({ ...spoken(id, "One. Two."), transcript: "One. Two." });
   const rows = (messages: ArchivedMessage[]) => archivedRows(messages, new Map(), imageUrl, avatars, [owner]);
   const ids = (items: readonly { messageId: string | null }[]) => items.map((item) => item.messageId);
 
   test("takes no row and parts no run", () => {
-    const said = rows([sound(1), archived(2, "a"), sound(3), sound(4), archived(5, "b")]);
+    const said = rows([sound(1), spoken(2, "a"), sound(3), sound(4), spoken(5, "b")]);
 
     expect(senderRuns(said, "day:1").map((run) => ids(run.rows))).toEqual([["2", "5"]]);
     expect(said.flatMap((row) => ids(soundsIn(row)))).toEqual(["1", "3", "4"]);
@@ -1497,12 +1498,13 @@ describe("a sound heard in a live talk", () => {
 });
 
 describe("a line taken back in a live talk", () => {
-  const taken = (id: number): ArchivedMessage => ({ ...archived(id, ""), takenBack: true, deletedAt: 1 });
+  const spoken = (id: number, text: string): ArchivedMessage => ({ ...archived(id, text), talk: "talk-1" });
+  const taken = (id: number): ArchivedMessage => ({ ...spoken(id, ""), takenBack: true, deletedAt: 1 });
   const said = (messages: ArchivedMessage[]) =>
     senderRuns(archivedRows(messages, new Map(), imageUrl, avatars, [owner]), "day:1").map((run) => run.rows.map((row) => row.messageId));
 
   test("takes no row and parts no run", () => {
-    expect(said([archived(1, "a"), taken(2), taken(3), archived(4, "b"), taken(5), archived(6, "c")])).toEqual([["1", "4", "6"]]);
+    expect(said([spoken(1, "a"), taken(2), taken(3), spoken(4, "b"), taken(5), spoken(6, "c")])).toEqual([["1", "4", "6"]]);
   });
 
   test("leaves a message somebody deleted its own row", () => {
@@ -1513,7 +1515,7 @@ describe("a line taken back in a live talk", () => {
 describe("sounds and lines taken back held inside bubbles", () => {
   const START = 1_788_000_000;
   const DAY = 86_400;
-  const said = (id: number, at: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => ({ ...archived(id, "words", "agent-a"), sentAt: START + at, ...over });
+  const said = (id: number, at: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => ({ ...archived(id, "words", "agent-a"), talk: "talk-1", sentAt: START + at, ...over });
   const sound = (id: number, at: number, over: Partial<ArchivedMessage> = {}): ArchivedMessage => said(id, at, { text: "sound: Knock", sounds: [{ code: "knock" }], ...over });
   const taken = (id: number, at: number): ArchivedMessage => said(id, at, { text: "", takenBack: true, takenBackText: "dropped", deletedAt: START });
   const placed = (messages: ArchivedMessage[]) => archivedRows(messages, new Map(), imageUrl, avatars, [owner]);
@@ -1572,6 +1574,40 @@ describe("sounds and lines taken back held inside bubbles", () => {
 
     expect(row!.innerSounds?.map((inner) => inner.item.messageId)).toEqual(["3"]);
     expect(row!.after).toBeUndefined();
+  });
+
+  describe.each([
+    ["a sound", sound],
+    ["a line taken back", taken]
+  ] as const)("%s and words of no talk or of another", (_, aside) => {
+    const typed = (id: number, at: number): ArchivedMessage => ({ ...archived(id, "typed", "agent-a"), sentAt: START + at });
+
+    test("stands where it was heard when only typed words follow it", () => {
+      expect(shape([aside(2, 5), typed(3, 54_000)])).toEqual([[null, ["2"], []], ["3", [], []]]);
+    });
+
+    test("goes to the words of its talk once they are read", () => {
+      expect(shape([said(1, 0), aside(2, 5), typed(3, 6)])).toEqual([["1", [], ["2"]], ["3", [], []]]);
+    });
+
+    test("never goes to the next talk's words, however near", () => {
+      const next = said(3, 901, { talk: "talk-2" });
+
+      expect(shape([said(1, 0), aside(2, 900), next])).toEqual([["1", [], ["2"]], ["3", [], []]]);
+      expect(shape([aside(2, 900), next])).toEqual([[null, ["2"], []], ["3", [], []]]);
+    });
+
+    test("stands apart where its talk is not known", () => {
+      const unknown = aside(2, 5);
+
+      delete unknown.talk;
+
+      expect(shape([said(1, 0), unknown])).toEqual([["1", [], []], [null, ["2"], []]]);
+    });
+
+    test("shares no bubble with one a row away", () => {
+      expect(shape([aside(2, 5), typed(3, 6), aside(4, 7)])).toEqual([[null, ["2"], []], ["3", [], []], [null, ["4"], []]]);
+    });
   });
 
   const heard = placed([sound(1, 0), taken(2, 0), sound(3, 0), said(4, 0), sound(5, 0), taken(6, 0)]);

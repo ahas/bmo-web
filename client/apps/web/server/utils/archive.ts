@@ -114,6 +114,8 @@ interface ReceivedMessage {
   sounds: HeardSound[] | null;
   // The part a sound was heard inside, and where in its words.
   within: ArchivedMessage["within"] | null;
+  // The live talk a line was said or heard in; null on any other message and where none is known.
+  talk: string | null;
   takenBackText?: string;
   // What the record keeps done to it, in unix seconds, and its reactions as the record keeps them, unnamed.
   editedAt: number | null;
@@ -139,7 +141,7 @@ export interface PagePeople {
 // A message as the receiver's own document answers it, read into the names the room screen stands on: its
 // every message id in it is exact, and the room it stands in is its own.
 function receivedOf(message: ExactMessage): ReceivedMessage {
-  const sent = message as ExactMessage & { voice?: SentVoice | null; readerAccount?: number | null; undelivered?: NotCarried[]; readCount?: number | null; quotedPassage?: string | null; place?: MessagePlace | null; heardSpeaker?: string | null; heardUnknown?: number | null; sounds?: HeardSound[] | null; within?: ArchivedMessage["within"] | null };
+  const sent = message as ExactMessage & { voice?: SentVoice | null; readerAccount?: number | null; undelivered?: NotCarried[]; readCount?: number | null; quotedPassage?: string | null; place?: MessagePlace | null; heardSpeaker?: string | null; heardUnknown?: number | null; sounds?: HeardSound[] | null; within?: ArchivedMessage["within"] | null; talk?: string | null };
   const moment = (ms: number | null | undefined): number | null => (ms == null ? null : seconds(ms));
   const read: ReceivedMessage = {
     chatId: message.room,
@@ -173,6 +175,7 @@ function receivedOf(message: ExactMessage): ReceivedMessage {
     heardUnknown: sent.heardUnknown ?? null,
     sounds: sent.sounds ?? null,
     within: sent.within ?? null,
+    talk: sent.talk ?? null,
     editedAt: moment(message.editedAt),
     deletedAt: moment(message.deletedAt),
     pinnedAt: moment(message.pinnedAt),
@@ -580,6 +583,7 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
         ...(message.kind === TAKEN_BACK_KIND ? { takenBack: true } : {}),
         ...(message.takenBackText ? { takenBackText: message.takenBackText } : {}),
         ...(message.within === null ? {} : { within: message.within }),
+        ...(message.talk === null ? {} : { talk: message.talk }),
         editedAt: message.editedAt,
         deletedAt: message.deletedAt,
         pinnedAt: message.pinnedAt,

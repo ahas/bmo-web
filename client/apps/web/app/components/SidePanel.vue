@@ -116,10 +116,6 @@
         <TodoPanel v-else-if="tab === 'todo'" key="todo" :place="props.place" in-tab @close="emit('close')" />
         <ArtifactPanel v-else key="artifacts" v-model:reloads="reloads" :seen="seen" />
       </KeepAlive>
-      <!-- Lent tabs with no panel built leave nothing to read the address, so one standing no board opens its item window. -->
-      <div v-if="itemUnread" class="hidden">
-        <TodoPanel :place="props.place" item-only />
-      </div>
     </AfterFirstFrame>
   </aside>
 </template>
@@ -127,12 +123,10 @@
 <script setup lang="ts">
 import { useNarrow } from "bmo-ui/app/domain/screen";
 import { TAB_ROW_UI } from "bmo-ui/app/domain/tabs";
-import { todoOfQuery } from "#shared/paths";
 import { COUNT_BADGE } from "~/domain/numbers";
 import { useDocumentBack } from "~/domain/side-back";
 import { SIDE_PLACE, sideStandsWide, useLentActions, useLentTab, useLentTabs } from "~/domain/side-lend";
 import { useOwnerNotices, useSideShare, useSideTab, type SideTab } from "~/domain/side-panel";
-import { lentPanelMounted } from "~/domain/todo-lend";
 import { ARTIFACT_PANEL_MIN_WIDTH, useArtifactPanelWidth, useTodoPanelLayout } from "~/domain/todo-settings";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "~/domain/todos";
 
@@ -153,9 +147,6 @@ const lent = useLentTabs();
 const lentTab = useLentTab();
 const acts = useLentActions();
 const lentShown = computed(() => lent.value?.find((one) => one.value === lentTab.value) ?? null);
-const route = useRoute();
-// Whether the address asks for an item no panel built in this copy of the panel would open.
-const itemUnread = computed(() => lent.value !== null && lentPanelMounted[props.place] === 0 && todoOfQuery(route.query.todo) !== null);
 
 // The tab shown, a lent one while tabs are lent.
 const shownTab = computed<string>({

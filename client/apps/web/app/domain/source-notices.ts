@@ -26,7 +26,6 @@ export interface NoticeSource {
   questions: LentQuestion[];
   checks: OwnerCheck[];
   done?: (ids: number[]) => Promise<number>;
-  onItem?: (id: number) => void;
 }
 
 // The question in the shape the panel words it from. Nothing here reads who asked it or when.

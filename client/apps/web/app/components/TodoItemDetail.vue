@@ -41,7 +41,7 @@
                 <TranslatedText :text="openedItem?.title ?? ''">
                   <template #default="{ text }">
                     <div class="min-w-0">
-                      <span class="me-2 text-sm tabular-nums text-muted">#{{ openedItem?.id }}</span>
+                      <span class="me-2 text-sm tabular-nums text-muted">#{{ openedItem?.id ?? opened }}</span>
                       <h2 class="inline text-xl font-semibold break-words text-highlighted">{{ text }}</h2>
                     </div>
                   </template>
@@ -457,7 +457,7 @@
                       variant="link"
                       class="shrink-0 p-0 tabular-nums"
                       :label="`#${openedItem.mergedInto}`"
-                      @click="openLinked(openedItem.mergedInto)"
+                      @click="showItem(openedItem.mergedInto)"
                     />
                     <span class="min-w-0 flex-1 break-words text-highlighted">{{ titleRead(openedItem.mergedIntoTitle) }}</span>
                   </p>
@@ -467,7 +467,7 @@
                   <!-- Each merged item's number and title on a line of their own, and how it stands on a row under it. -->
                   <li v-for="one in openedItem.mergedFrom" :key="one.id" class="flex min-w-0 flex-col gap-1 text-sm">
                     <p class="flex min-w-0 items-start gap-2">
-                      <UButton size="sm" variant="link" class="shrink-0 p-0 tabular-nums" :label="`#${one.id}`" @click="openLinked(one.id)" />
+                      <UButton size="sm" variant="link" class="shrink-0 p-0 tabular-nums" :label="`#${one.id}`" @click="showItem(one.id)" />
                       <span class="min-w-0 flex-1 break-words text-highlighted">{{ titleRead(one.title) }}</span>
                     </p>
                     <div class="flex">
@@ -830,6 +830,9 @@
             </section>
           </div>
         </div>
+        <ContentSkeleton v-else :rows="3" listClass="flex flex-col gap-4 px-4 py-4" :label="$t('todo.status.loading')">
+          <SkeletonBar class="h-16 w-full rounded-lg" />
+        </ContentSkeleton>
       </div>
     </template>
   </component>
@@ -932,7 +935,7 @@ interface Props {
     now: Ref<number>;
     act: (id: number, action: TodoAction, fields?: TodoActFields, failureKey?: string, refused?: (said: string) => void) => Promise<boolean>;
     reload: () => Promise<void>;
-    fetchStray: (id: number) => Promise<void>;
+    showItem: (id: number) => Promise<void>;
   };
 }
 
@@ -953,7 +956,7 @@ const emit = defineEmits<{
   "job-log": [job: ItemJob, stage?: number];
 }>();
 
-const { opened, busy, board, questions, now, act, reload, fetchStray } = props.panel;
+const { opened, busy, board, questions, now, act, reload, showItem } = props.panel;
 
 // The repositories an item may go to, out of the one catalogue read every screen shares: the list is the agency's, so
 // this dialog holds none of its own and a repository the owner adds stands here without a change.
@@ -1196,7 +1199,8 @@ function askedClose(): void {
 }
 
 const detailShell = computed(() => {
-  const shared = { title: openedItem.value === null ? "TODO" : `#${openedItem.value.id} ${openedItem.value.title}`, description: t("todo.label.detail_description") };
+  const unread = opened.value === null ? "TODO" : `#${opened.value}`;
+  const shared = { title: openedItem.value === null ? unread : `#${openedItem.value.id} ${openedItem.value.title}`, description: t("todo.label.detail_description") };
 
   return narrow.value
     ? { ...shared, direction: "bottom" as const, handleOnly: true, ui: { content: "h-[92dvh]" } }
@@ -1532,11 +1536,9 @@ function toggled(id: number, closed: boolean, word: string): void {
   }
 }
 
-// The panel has opened the row the address names. What is typed into the other boxes stands; the
-// row's own word is brought up and the item is read as a press on its row reads it.
-async function asked(id: number, word: string): Promise<void> {
+// The row's own word, once an item opened ahead of its read has arrived.
+function worded(word: string): void {
   note.value = word;
-  await readOpened(id);
 }
 
 // Everything the dialog reads of an item it has just opened, however it came to be opened: the item's own long
@@ -1783,17 +1785,10 @@ useLiveRefresh(
   }
 );
 
-// A merge link goes to the item it names, in the same dialog: the address is written over rather
-// than stepped, since the dialog is the one thing standing and Back closes it.
-async function openLinked(id: number): Promise<void> {
-  await fetchStray(id);
-  await router.replace({ query: { ...route.query, todo: id } });
-}
-
 // A wait's line names an item or names nothing of the kind: pressed where it names one, which opens that item in
-// this same dialog, the address written over as every link from the dialog has it written.
+// this same dialog.
 async function openWaited(id: number | null): Promise<void> {
-  if (id !== null) await openLinked(id);
+  if (id !== null) await showItem(id);
 }
 
 // Which worker is to do it. Nothing else about the row moves: an assignment says where the work
@@ -2015,5 +2010,5 @@ async function drop(id: number): Promise<void> {
   if (dropped) opened.value = null;
 }
 
-defineExpose({ toggled, asked, reread, showQuestion });
+defineExpose({ toggled, worded, reread, showQuestion });
 </script>

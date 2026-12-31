@@ -415,8 +415,6 @@
 <script setup lang="ts">
 import { useChoiceLooks } from "~/domain/room-choices";
 import { APPEND_LIMIT, DONE_PAGE_SIZE, HOLD_REASON_LIMIT, WORKSPACE_OVERLAP_POLL_MS } from "#shared/config";
-import { todoOfQuery } from "#shared/paths";
-import { todoClosed, useAskedTodo } from "~/domain/todo-address";
 import { useAdministrator, useSignedUser } from "~/domain/access";
 import { useAgentCatalogue } from "~/domain/catalogue";
 import { failureText } from "bmo-ui/app/domain/errors";
@@ -519,8 +517,10 @@ interface Props {
   reveal?: string | null;
   onRevealed?: () => void;
   onChanged?: () => void;
-  // Draws the item window the address asks for and nothing else: no board is read.
+  // Draws the item window and nothing else: no board is read.
   itemOnly?: boolean;
+  // The item an address asked the window to show, a new object for each asking.
+  ask?: { id: number };
 }
 
 const props = defineProps<Props>();
@@ -670,9 +670,6 @@ const boardFailure = ref("");
 // Which item is open, and which buttons are waiting on the bot. A press waits under its own
 // button's name — the item, the verb and the direction — so the one that was pressed is the one
 // that spins, and two that are allowed to run at once each spin on their own.
-const route = useRoute();
-const router = useRouter();
-
 const opened = ref<number | null>(null);
 
 // The width the aside itself appears at. The dialog is drawn by one panel at a time and this is
@@ -681,7 +678,7 @@ const opened = ref<number | null>(null);
 // the aside's own class uses, said here because a media query is what a script can ask.
 const PANEL_QUERY = "(min-width: 1280px)";
 const wideEnoughForAside = useNarrow(PANEL_QUERY);
-const showsDetail = computed(() => (props.place === "aside" ? wideEnoughForAside.value : !wideEnoughForAside.value));
+const showsDetail = computed(() => props.itemOnly === true || (props.place === "aside") === wideEnoughForAside.value);
 
 // A panel coming into view reads its lines against the present at once, not a second later.
 watch(showsDetail, (shown) => {
@@ -1154,7 +1151,7 @@ const readAtLine = computed(() => (loaded.value && readAt.value !== null ? t("to
 const boardFailureLine = computed(() => [boardFailure.value, readAtLine.value].filter(Boolean).join(" · "));
 
 async function reload(): Promise<void> {
-  // With no board, the item opened from the address is what there is to read again.
+  // With no board, the item its window shows is what there is to read again.
   if (props.itemOnly) {
     if (stray.value !== null) await readStray(stray.value.id);
 
@@ -1305,15 +1302,6 @@ function toggle(id: number): void {
 
   opened.value = open ? null : id;
 
-  // A row the reader closed is not opened again by going back onto an address that names it.
-  if (open) todoClosed(id);
-
-  // Closing the row it was sent to takes the address back to the room, so a reload does not open
-  // it again after he has done with it.
-  if (open && todoOfQuery(route.query.todo) === id) {
-    void router.replace({ query: { ...route.query, todo: undefined } });
-  }
-
   detail.value?.toggled(id, open, itemOf(id)?.note ?? "");
 }
 
@@ -1352,19 +1340,43 @@ function boardItem(id: number): TodoItem | undefined {
 // than the page — read on its own, so the link opens it all the same.
 const stray = ref<TodoItem | null>(null);
 
-async function fetchStray(id: number): Promise<void> {
-  if (itemOf(id) !== undefined) {
-    return;
-  }
+// Reads one item the board does not carry; the answer is put in only while `wanted` still holds, so a late one neither
+// opens a closed window nor takes the place of a newer item.
+async function readStray(id: number, wanted: () => boolean = () => stray.value?.id === id): Promise<void> {
+  try {
+    const answer = await $fetch<TodoItem>(`/api/todos/${id}`);
 
-  await readStray(id);
+    if (wanted()) stray.value = answer;
+  } catch (error) {
+    if (wanted()) island.fail(error, t("todo.error.item_read_failed", { id }));
+  }
 }
 
-async function readStray(id: number): Promise<void> {
-  try {
-    stray.value = await $fetch<TodoItem>(`/api/todos/${id}`);
-  } catch (error) {
-    island.fail(error, t("todo.error.item_read_failed", { id }));
+let shown = 0;
+
+// Opens the window on an item asked for by number, ahead of its read, so it stands as a layer of the back gesture from
+// the press on. A window already showing an item keeps it until the next one is read.
+async function showItem(id: number): Promise<void> {
+  const mine = ++shown;
+
+  if (opened.value === id) return;
+
+  const over = opened.value !== null && itemOf(opened.value) !== undefined;
+
+  if (!over) toggle(id);
+
+  const standing = opened.value;
+  const wanted = (): boolean => mine === shown && opened.value === standing;
+
+  if (itemOf(id) === undefined) await readStray(id, wanted);
+  if (!wanted()) return;
+
+  if (itemOf(id) === undefined) {
+    if (!over) dismiss();
+  } else if (over) {
+    toggle(id);
+  } else {
+    detail.value?.worded(itemOf(id)?.note ?? "");
   }
 }
 
@@ -1373,11 +1385,11 @@ async function readStray(id: number): Promise<void> {
 // to the bot, so a change made in the dialog is the one the row beside it shows.
 const detail = useTemplateRef<{
   toggled: (id: number, closed: boolean, word: string) => void;
-  asked: (id: number, word: string) => Promise<void>;
+  worded: (word: string) => void;
   reread: (id: number) => void;
   showQuestion: () => void;
 }>("detail");
-const shared = { opened, busy, board, questions, now, act, reload, fetchStray };
+const shared = { opened, busy, board, questions, now, act, reload, showItem };
 
 // What the open item shows that the board does not bring back: the words added to it, and the
 // item itself where a link opened one further back than the page. Either can be what the bot's
@@ -1821,39 +1833,6 @@ watch(() => carrying.value || saving.value, (held) => {
   void reload();
 });
 
-// A notification about one item opens that item. The number rides in the address, so the press
-// lands on the row itself rather than on a list to search through, and it stays there for as
-// long as the row is open: the panel stands twice on this page — beside the room on a wide
-// screen and in a drawer on a narrow one — and both read the same address, so taking it off
-// would leave whichever of them read it second with nothing to open.
-const askedTodo = useAskedTodo();
-
-async function openAsked(): Promise<void> {
-  const asked = askedTodo();
-
-  if (asked === null || opened.value === asked) {
-    return;
-  }
-
-  await fetchStray(asked);
-
-  // An item that cannot be read opens no dialog, and the address lets go of it.
-  if (itemOf(asked) === undefined) {
-    if (todoOfQuery(route.query.todo) === asked) void router.replace({ query: { ...route.query, todo: undefined } });
-
-    return;
-  }
-
-  opened.value = asked;
-  await detail.value?.asked(asked, itemOf(asked)?.note ?? "");
-}
-
-// The address is read again whenever it moves, not only when the page is first drawn. A press on
-// a notification lands here while the console is already open, and so does a press on the line
-// that says which row was just raised: both change the address and nothing else, and this is
-// what turns that into the row opening.
-watch(() => route.query.todo, () => void openAsked());
-
 // The headings count their goals' progress from their own read, so they are read again when a line changes where it
 // stands, and the lender is told.
 watch(
@@ -1930,12 +1909,12 @@ function watchFoot(): void {
 
 onMounted(() => {
   if (props.itemOnly) {
-    void reload().then(openAsked);
+    watch(() => props.ask, (ask) => { if (ask !== undefined) void showItem(ask.id); }, { immediate: true });
   } else {
     const restored = ref(false);
 
     watch(() => restored.value && !goalsAwaited.value, (due) => {
-      if (due) void reload().then(openAsked);
+      if (due) void reload();
     });
     loadGoals();
     void restore().finally(() => { restored.value = true; });

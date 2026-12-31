@@ -65,6 +65,7 @@ import { useConsoleScreens, usePanelNote } from "~/domain/console-screens";
 import { consolePanels } from "~/domain/panel-lend";
 import { organizationTabs, settingsMovedAway } from "~/domain/organization";
 import { useAttached } from "~/domain/attached";
+import { useWindowAsk, type WindowAsk } from "~/domain/asked-window";
 import { SETTINGS_GROUPS, openSettings, sectionOf, sectionsFor, settingsAsked, settingsSections, useSettings } from "~/domain/settings-dialog";
 import { useNarrow } from "bmo-ui/app/domain/screen";
 
@@ -76,7 +77,6 @@ import type { Component } from "vue";
 const SIZE = "sm:max-w-4xl h-[min(44rem,calc(var(--bmo-screen)-var(--bmo-safe-top)-var(--bmo-safe-bottom)-4rem))]";
 
 const { t } = useI18n();
-const route = useRoute();
 const router = useRouter();
 const administrator = useAdministrator();
 const signedUser = useSignedUser();
@@ -168,34 +168,23 @@ const listItems = computed<NavigationMenuItem[][]>(() =>
   ])
 );
 
-// An address carrying `?settings=<section>` opens the dialog there, and is given back without it as
-// the dialog opens: what is open over a screen is not a place, so the back gesture closes it rather
-// than walking back through an address (docs/web.md, 「Settings」).
-async function answerAddress(): Promise<void> {
-  const asked = settingsAsked(route.query);
-
-  if (asked === null) {
-    return;
-  }
+// An address naming a section, `?settings=<section>`, opens the dialog there (docs/web.md, 「Settings」).
+async function answerAsk(ask: WindowAsk): Promise<void> {
+  const asked = settingsAsked(ask.query)!;
 
   // A key the dialog holds no section for was made before its section moved away: one a page or tab of the
   // organisation screen holds leads there, and one that moved on from there to where it stands now — the administrator's
   // screen among them — the dialog staying shut (docs/web.md, 「Settings」).
-  const moved = settingsMovedAway(asked.key, settingsSections(screens.value), asked.rest, organizationTabs(screens.value));
+  const moved = settingsMovedAway(asked.key, settingsSections(screens.value), ask.rest, organizationTabs(screens.value));
 
   if (moved !== null) {
-    await router.replace(moved);
+    await (ask.cancelled ? router.push(moved) : router.replace(moved));
 
     return;
   }
 
-  await router.replace({ path: route.path, query: asked.rest, hash: route.hash });
-
   openSettings(state, sectionOf(asked.key, sections.value).key);
 }
 
-onMounted(() => {
-  void answerAddress();
-  watch(() => route.query, () => void answerAddress());
-});
+useWindowAsk("settings", (ask) => void answerAsk(ask));
 </script>

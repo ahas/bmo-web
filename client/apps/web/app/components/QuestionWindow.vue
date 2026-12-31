@@ -35,6 +35,7 @@
 
 <script setup lang="ts">
 import { questionOfQuery } from "#shared/paths";
+import { useWindowAsk } from "~/domain/asked-window";
 import { foldedPill, QuestionLanding, writtenIn } from "~/domain/question-landing";
 import { useOpenQuestions, useQuestionsStayFolded, useQuestionsUnfolded } from "~/domain/questions";
 
@@ -56,7 +57,6 @@ const { t } = useI18n();
 // stands on the same two, so the window stands up in the same turn as the band and is placed under it.
 const { open, where, reload } = useOpenQuestions(t);
 const route = useRoute();
-const router = useRouter();
 const ask = useTemplateRef<{ cardOf: (id: number) => HTMLElement | null }>("ask");
 
 const waiting = computed(() => open.value.length);
@@ -144,18 +144,14 @@ async function say(saying: LandingNotice | null): Promise<void> {
 }
 
 // An address naming a question, as its notification carries, opens its card or says how it ended (docs/web.md, 「The
-// questions window」). The part comes off the address once acted on, so the same notification pressed again acts again.
-async function reach(id: number): Promise<void> {
-  await landing.reach(id);
+// questions window」).
+useWindowAsk(
+  "question",
+  (ask) => {
+    const id = questionOfQuery(ask.query.question);
 
-  if (questionOfQuery(route.query.question) === id) await router.replace({ query: { ...route.query, question: undefined } });
-}
-
-watch(
-  () => questionOfQuery(route.query.question),
-  (id) => {
-    if (import.meta.client && id !== null) void reach(id);
+    if (id !== null) void landing.reach(id);
   },
-  { immediate: true }
+  (ask) => ask.path === route.path
 );
 </script>

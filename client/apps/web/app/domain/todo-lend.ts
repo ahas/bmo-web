@@ -1,4 +1,4 @@
-import { markRaw, provide, reactive } from "vue";
+import { markRaw, provide } from "vue";
 
 import LentTodoPanel from "~/components/LentTodoPanel.vue";
 
@@ -37,9 +37,6 @@ export interface LentTodoPanelProps {
 export interface ConsoleTodoPanelOffer {
   component: Component;
 }
-
-/** The lent panels mounted where each copy of the side panel stands. */
-export const lentPanelMounted = reactive({ aside: 0, drawer: 0 });
 
 /** Offers the panel to every screen under the layout. */
 export function provideConsoleTodoPanel(): void {

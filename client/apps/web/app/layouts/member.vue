@@ -59,6 +59,7 @@
     </div>
 
     <SidePanelDrawer v-model:open="todoOpen" />
+    <AskedItemWindow @close="todoOpen = false" />
 
     <RoomOpenDialog v-model:open="roomOpening" @added="roomOpened" />
     <SharedRoomDialog v-model:way="sharing" @added="roomOpened" />
@@ -76,7 +77,7 @@ import { provideConsoleAgentFaces } from "~/domain/agent-face-offer";
 import { provideConsolePeople } from "~/domain/people-offer";
 import { provideConsoleRoomUnread } from "~/domain/room-unread-offer";
 import { provideConsoleTitleBar, useTitleBarTarget } from "~/domain/title-bar";
-import { useSideOpener, useSideTab } from "~/domain/side-panel";
+import { useSideOpener } from "~/domain/side-panel";
 import { useKeptDrawer } from "~/domain/kept-drawer";
 import { endArrangingWith } from "~/domain/sidebar-arranging";
 import { provideConsoleSidePanel } from "~/domain/side-lend";
@@ -86,7 +87,7 @@ import { loadBundle } from "~/domain/bundle-loader";
 import { provideConsoleNotices } from "~/domain/notice-lend";
 import { provideConsoleTodoPanel } from "~/domain/todo-lend";
 import { useTodoPanelLayout } from "~/domain/todo-settings";
-import { useAskedTodo, useFramedTodos } from "~/domain/todo-address";
+import { useFramedTodos } from "~/domain/todo-address";
 import { MEMBER_HOME } from "~/domain/access";
 import { useInitialRead } from "bmo-ui/app/domain/loading";
 import { SCREEN_FRAME, useNarrow } from "bmo-ui/app/domain/screen";
@@ -152,20 +153,7 @@ const shell = SCREEN_FRAME;
 
 useVisibleShell();
 
-// An address naming a TODO item opens that item here as in the administrator's shell, in the drawer on a narrow screen.
-const askedTodo = useAskedTodo();
-const sideTab = useSideTab();
-
-function openAskedTodo(): void {
-  if (askedTodo() === null) return;
-
-  sideTab.value = "todo";
-  if (!asideShown.value) todoOpen.value = true;
-}
-
 useFramedTodos();
-watch(() => route.query.todo, openAskedTodo);
-onMounted(() => nextTick(openAskedTodo));
 
 // The console's bar, offered to every screen a unit brings.
 provideConsoleTitleBar();

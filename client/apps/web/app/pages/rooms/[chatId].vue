@@ -552,6 +552,7 @@ import { countText } from "~/domain/numbers";
 import { roomMayWrite, useAdministrator, useSignedUser } from "~/domain/access";
 import { keepDialogFocus } from "~/domain/menu-focus";
 import { roomSessionItems } from "~/domain/agent-session";
+import { useWindowAsk } from "~/domain/asked-window";
 import { useRoomClear } from "~/domain/room-clear";
 import { useRoomReaderActs } from "~/domain/room-reader-acts";
 import { useRoomFollowMove } from "~/domain/room-follow-move";
@@ -1106,17 +1107,8 @@ function openInfo(tab: RoomInfoTab): void {
 }
 
 // A room list's menu opens the room information on this screen by `?info` (docs/web.md, 「A room's menu in a room
-// list」): the sheet opens on its members tab, and the address drops the word so a reload opens the room alone.
-watch(
-  () => (Number(route.params.chatId) === chatId ? route.query.info : undefined),
-  (asked) => {
-    if (asked === undefined) return;
-
-    openInfo("members");
-    void router.replace({ query: { ...route.query, info: undefined } });
-  },
-  { immediate: true }
-);
+// list」): the sheet opens on its members tab.
+useWindowAsk("info", () => openInfo("members"), (ask) => ask.path === `/rooms/${chatId}`);
 
 // What the reader may do to the room's members, read as the screen opens; the members tab reads it again with them.
 const { data: entry } = useFetch<RoomEntry>(`/api/rooms/${chatId}/entry`, { key: `room-entry:${chatId}`, lazy: true, server: false, default: () => ({ letIn: false, takeOut: false, messenger: false, leaves: false }) });

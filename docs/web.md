@@ -58,9 +58,8 @@ console runs, from the manifest that unit answers (「Screens a unit brings」).
     address. Named by the address it would be a different screen for every conversation, torn down and built again on
     each one.
   - A screen keyed by place is named by its path and by the parts of the query it reads itself, each screen naming
-    its own, and never by its whole address. The rest of the query is written by what stands around the screen — an
-    item opened on the TODO panel writes `?todo=` into whatever address is open — and a change there leaves the
-    screen standing as it was.
+    its own, and never by its whole address. The rest of the query belongs to what stands around the screen, and a
+    change there leaves the screen standing as it was.
   - Where the list is a screen of its own that the detail leaves — the search list, agent management — the router is
     told to keep the screen where what it has read is worth keeping, and the scroll is written down as it is made and
     put back on the return. It is written down as it is made because a kept screen is set aside before it is told it
@@ -456,7 +455,8 @@ console page. No answer says which framework drew it. Strict transport is the re
 - **A live talk asked for in an embedded page is the top window's:** the page asks that window's talk desk, whose
   engines hold the microphone and the sound, so the talk goes on as the frame goes (「Live talk」).
 - **An item link pressed in an embedded page is handed to the framing window** as `{ kind: "bmo-todo-open", item }`,
-  and the console there opens the item through `?todo=`. A press with a modifier key stays the browser's.
+  and the console there opens the item as a link to it does (「A window an address opens」). A press with a modifier key
+  stays the browser's.
 
 **Once the multi-user model is in force, the sign-in is the account service's**
 (`docs/accounts.md`).
@@ -5289,9 +5289,8 @@ console by these roads.
     and the message reading are in the browser before the rows are first laid out, so no answer is laid out as its plain text
     first and again under the reader once the conversation stands.
 - **The room is one screen for as long as its room stays the same.** Only the room in the address
-  makes it another screen. The rest of the address belongs to what stands around the room: an item
-  opened or closed on the TODO panel (`?todo=`), whether from the panel, the deploy mark, a job's
-  line or a notification, leaves the room standing as it was. Its rows, its scroll, its input box
+  makes it another screen. An item's window, whether opened from the panel, the deploy mark, a job's
+  line or a notification, stands over the room and leaves it as it was. Its rows, its scroll, its input box
   and what is typed there stay, and it is neither read again nor opened anew at its first unread
   message.
 - **A message the address names is gone to once, then let go of.** A room opened at such a message
@@ -6925,8 +6924,8 @@ console by these roads.
   own screen makes. Once they are back they fill the standing menu in place of the loading entry, unless it was closed
   or asked over another room since. A read that fails offers nothing of what it would have opened.
 - **Its groups, in order:**
-  - 대화방 정보, always: the room's screen opens with its room information on the members tab (`?info`, which the
-    screen drops from the address once the sheet stands).
+  - 대화방 정보, always: the room's screen opens with its room information on the members tab (`?info`,
+    「A window an address opens」).
   - 모두에게 고정 or 모두에게서 고정 해제 beside it, for the administrator where he may change the room, as on the
     room's own menu (「고정」).
   - 내 고정 or 내 고정 해제 after it, for every reader, setting the reader's own order alone (「Sidebar」): a room pinned
@@ -7259,8 +7258,8 @@ console by these roads.
   head, there while a check waits, marks every check shown done at once through `POST /api/todos/checks`, which takes
   off those of the items named that wait for the reader now; questions, held items and system notices stay.
   **Every notice shows its own number** (a
-  question's, or the check's item's), **its item as a link** that turns the panel to TODO and opens the item's job
-  window through `?todo=`, **and a reply button:** it opens the reader's own room with a line naming the notice at
+  question's, or the check's item's), **its item as a link** that opens the item's window over the panel, which stays as it was
+  (「A window an address opens」), **and a reply button:** it opens the reader's own room with a line naming the notice at
   the head of the box (a pack sentence, `side.message.reply_*`), the keyboard after it, so the words the reader adds go out
   under the notice they answer. **The held items follow,** under their own heading, 대기 중인 항목, each with its number and title
   as the same link, a chip of the kind of its hold (보류 for the owner's own, 후속 대기 for one waiting on an item not ended, 확인 대기 for any other), its hold's reason and the moments the hold waits for as the job service records them, each a
@@ -7307,8 +7306,7 @@ console by these roads.
   shows the place's open document over its own list, in place of the artifacts tab; a place standing on its document shows that tab. The lent
   tab each screen last chose is kept per screen in the browser, so a reload or a move to another screen and back opens
   it on that tab, and on its first tab where that one is no longer lent. The screen may choose a tab, which unfolds
-  the panel or opens the drawer, and in the administrator's shell open the place the questions are answered in. An
-  item the address asks for (`?todo=`) opens its item window while these tabs stand, also where they show no panel.
+  the panel or opens the drawer, and in the administrator's shell open the place the questions are answered in.
 - **A screen a unit brings may borrow the TODO panel** under the key `bmo-console-todo-panel` (bmo-ui's
   `docs/console-bundles.md`), drawn in a tab it lends: the panel over one queue's items, with its search, state tabs,
   conditions, row menu, drag, item window, added words and job log. It has no title, collapse, pause or deployment
@@ -7360,13 +7358,10 @@ that arrives or changes later is followed by a screen that asks as it draws.
 
 #### TODO 패널
 
-- **An address naming an item opens it, and an item the reader closed is not opened again by going back.** The
-  address carries the item (`?todo=`) for as long as its row stands open, and closing the row takes it off the
-  entry the reader stands on. Where something floats under the row — the drawer the panel stands in on a narrow
-  screen — that entry is the floating thing's own, and the page's entry under it still names the item. So an item
-  the reader closed is remembered for the page's life: arriving at an address naming it by going back opens
-  nothing and takes the item off that address, and the back gesture goes on to close the drawer and then to leave
-  the page. A link or a notification naming the same item again opens it again.
+- **An address naming an item opens its window alone** (`?todo=`, 「A window an address opens」): one window the shell
+  holds, over whatever stands, with no board, opening no drawer and turning no tab. It stands from the press on, its
+  number at its head and a skeleton below until the item is read; a read that fails closes it and says so. Another
+  item asked for while it stands is shown in the same window.
 - **A panel opens on the board as it was last read.** Each board is kept in the tab and in the browser, the newest
   20, by login, build, queue and conditions, never what a search found, with its goals, the headings and depth it was
   read with and the row at the top of the view; all of another login's go as the login changes. The read then puts its
@@ -8176,8 +8171,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
     again where it was folded, since a job has just stopped on the other side.
   - **An address can name one question.** The room opened with `?question=` and a question's number, as a question's
     notification opens it, unfolds the window, brings that question's card into view and gives it the focus. A reader
-    whose focus is in a box they write in or choose from keeps it there, the card only coming into view. The part leaves
-    the address once acted on, so the same notification pressed again acts again.
+    whose focus is in a box they write in or choose from keeps it there, the card only coming into view. The address never keeps
+    the part (「A window an address opens」), so the same notification pressed again acts again.
   - **A question with no card says how it ended.** The window reads it by its number (`GET /api/questions/{id}`) and
     says at its head, until dismissed or another notification is pressed, one of these:
     - settled: its item, the question and what it was settled on, by an answer or by its recommendation;
@@ -8759,6 +8754,18 @@ the screen, the screen's whole width on a phone, opened to every signed-in perso
   and the join page's way to the login leads a new account here. Otherwise it opens from 설정's 계정, 시작 안내 다시
   보기, at the step kept, or from its start once finished. `/agent-login` leads here.
 
+### A window an address opens
+
+- **What is open over a screen is not a place** (「Floating things」), so an address asking for a window is never a
+  history entry: `?todo=` for an item's window, `?settings=` for the settings dialog, `?secret=` with its keys for the
+  secret form, and, on a room's address, `?question=` and `?info`. The keys are taken off and handed to the window,
+  which is the one layer of the back gesture.
+  - Asked over the screen standing, the navigation is cancelled and the history does not grow.
+  - Asked with another screen, that screen is reached at its address without the keys, then the window opens.
+  - A page loaded at such an address takes the keys off once the app stands, then opens the window.
+  - A step back or forward onto an older address that carries them drops them and opens nothing.
+- A reload does not bring a window back; a link or a notification naming it opens it again.
+
 ### Settings
 
 The settings are one large dialog over whatever screen is open, opened by 설정 in the user menu at the
@@ -8890,9 +8897,8 @@ itself stands on that screen at the platform node (「공급자」, 「비밀 �
   and `apps` among its own keys, and `organization`, `invites`, `permissions`, `providers`, `secret-kinds` and `mail` —
   takes the reader to that tab instead, a platform tab choosing the platform node as 「System and organisation」 says, as
   do `agent` and `own-agents`, which lead to the agents tab keeping the node the address named, so a link made before a
-  section moved still lands where it stands now. The key is
-  taken off the address as the dialog opens: what
-  is open over a screen is not a place (「Floating things」), so the back gesture closes the dialog, or leaves
+  section moved still lands where it stands now. The address never keeps
+  the key (「A window an address opens」), so the back gesture closes the dialog, or leaves
   the section on a narrow screen, and the page stays where it was. Opened from the user menu it starts at 계정,
   and on a narrow screen at the list.
 
@@ -9113,9 +9119,8 @@ person sees their own space and nobody else's, the administrator included.
 - **An agent's request is an address.** `?secret=<name>` on any address of the console opens the secret form over that
   screen, filled in: the name; the kind `kind=<key>` names, or, where `fields=<KEY>,<KEY>*` stands instead, those
   fields under 직접 구성, each one line, a key ending in `*` hidden; and `for=<purpose>`, which stands as a line at the
-  form's head saying what the secret is for. A kind the console holds none of leaves 종류 unchosen. The keys are taken
-  off the address as the form opens, as `?settings=` is (「Settings」), so the back gesture closes the form and the
-  page stays where it was.
+  form's head saying what the secret is for. A kind the console holds none of leaves 종류 unchosen. The address never keeps
+  the keys (「A window an address opens」), so the back gesture closes the form and the page stays where it was.
   - **`user=<user>` names whose space the request is for:** the user an agent of a person's account runs for, its id
     as a decimal number. A request naming none is the platform administrator's, as every request written by an agent
     of no account is, so a link written before people held spaces still fills the space its reader's units read.

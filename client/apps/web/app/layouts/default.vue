@@ -143,6 +143,7 @@
       </template>
     </UContentSearch>
     <SidePanelDrawer v-model:open="todoOpen" />
+    <AskedItemWindow @close="todoOpen = false" />
 
     <RoomAddDialog v-model:open="roomAdding" @added="roomAdded" />
     <RoomOpenDialog v-model:open="roomOpening" @added="roomAdded" />
@@ -176,7 +177,7 @@ import { PERSON_NODE, organizationLinkAddress, organizationTabNamed, useOrganiza
 import { peopleGroup, rosterGroup } from "~/domain/people";
 import { ROSTER_TAB } from "~/domain/roster";
 import { useModelNames } from "~/domain/model-names";
-import { useSideOpener, useSideTab } from "~/domain/side-panel";
+import { useSideOpener } from "~/domain/side-panel";
 import { useKeptDrawer } from "~/domain/kept-drawer";
 import { endArrangingWith, useSidebarArranging } from "~/domain/sidebar-arranging";
 import { provideConsoleSidePanel } from "~/domain/side-lend";
@@ -202,7 +203,7 @@ import { useLiveSidebarLayout, useSidebarLayout } from "~/domain/sidebar-layout"
 import { useLiveConsoleScreens } from "~/domain/live-screens";
 import { useSidebarUnread } from "~/domain/sidebar-unread";
 import { sameKept, sameRowsKept } from "~/domain/same-kept";
-import { useAskedTodo, useFramedTodos } from "~/domain/todo-address";
+import { useFramedTodos } from "~/domain/todo-address";
 
 import type { AppMenus } from "~/domain/screens";
 import type { LiveRun, RoomAdded, StatusView } from "#shared/types";
@@ -243,20 +244,7 @@ const { t } = useI18n();
 useModelNames();
 const todoOpen = useState<boolean>("todo-open", () => false);
 
-// An address naming a TODO item opens that item wherever the panel stands. Below the width the
-// panel stands beside the page at, the panel is the drawer, so the drawer opens to show it.
 const asideShown = useNarrow("(min-width: 1280px)");
-
-const askedTodo = useAskedTodo();
-
-const sideTab = useSideTab();
-
-function openAskedTodo(): void {
-  if (askedTodo() === null) return;
-
-  sideTab.value = "todo";
-  if (!asideShown.value) todoOpen.value = true;
-}
 
 // The side panel lent to a screen a unit brings: a tab it chooses is shown unfolded beside the page or in the drawer,
 // and the questions it lists are answered where the panel's own are, in the owner's room.
@@ -295,8 +283,6 @@ provideConsoleSidePanel(
 );
 
 useFramedTodos();
-watch(() => route.query.todo, openAskedTodo);
-onMounted(() => nextTick(openAskedTodo));
 
 // Whether the sidebar stands folded. The menu's rows are built from it: a folded row is its icon
 // alone, and a mark it carries is drawn over that icon rather than given a cell of its own.

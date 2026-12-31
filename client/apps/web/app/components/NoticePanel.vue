@@ -90,7 +90,6 @@
               v-if="card.hasItem"
               :to="itemLink(card.todoId)"
               class="self-start text-sm text-primary tabular-nums hover:text-primary/75 active:text-primary/60"
-              @click="openItem(card.todoId)"
             >#{{ card.todoId }}</ULink>
             <span class="text-sm text-muted tabular-nums">{{ card.status }}</span>
           </div>
@@ -120,7 +119,7 @@
               <span>{{ $t("side.label.check_number", { id: check.id }) }}</span>
             </span>
             <span class="text-sm text-highlighted"><MarkdownText :text="check.check" kind="line" /></span>
-            <ULink :to="itemLink(check.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60" @click="openItem(check.id)">
+            <ULink :to="itemLink(check.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60">
               <span class="tabular-nums">#{{ check.id }}</span> {{ check.title }}
             </ULink>
           </div>
@@ -158,7 +157,7 @@
           <div class="flex min-w-0 flex-1 flex-col gap-1">
             <span class="flex items-center gap-1.5">
               <span v-if="waitEnded(item) && notices.unread(`h:${item.id}`)" class="size-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />
-              <ULink :to="itemLink(item.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60" @click="openItem(item.id)">
+              <ULink :to="itemLink(item.id)" class="self-start text-sm text-primary hover:text-primary/75 active:text-primary/60">
                 <span class="tabular-nums">#{{ item.id }}</span> {{ item.title }}
               </ULink>
             </span>
@@ -172,7 +171,6 @@
                 :key="wait.item"
                 :to="itemLink(wait.item)"
                 class="inline-flex items-center gap-1 text-primary tabular-nums hover:text-primary/75 active:text-primary/60"
-                @click="openItem(wait.item)"
               >
                 <UIcon :name="WAIT_ICONS[wait.outcome ?? 'waiting']" class="size-4 shrink-0" aria-hidden="true" />
                 <span>{{ waitWords(wait) }}</span>
@@ -194,7 +192,7 @@ import { copyText } from "~/domain/copy";
 import { useComposerCall, useDraftSeed } from "~/domain/drafts";
 import { waitEnded } from "~/domain/held-items";
 import { useOpenQuestions, useQuestionsUnfolded } from "~/domain/questions";
-import { useOwnerNotices, useSideTab } from "~/domain/side-panel";
+import { useOwnerNotices } from "~/domain/side-panel";
 import { systemNoticeText } from "~/domain/system-notices";
 import { heldChip } from "~/domain/todos";
 
@@ -215,7 +213,6 @@ const { ownerRoom } = useOpenQuestions(t);
 const unfolded = useQuestionsUnfolded();
 const route = useRoute();
 const island = useIsland(t);
-const tab = useSideTab();
 const seed = useDraftSeed("room");
 const composerCall = useComposerCall();
 // The checks being marked done, each spinning on its own button until the change lands.
@@ -244,15 +241,9 @@ async function copyCommand(command: string): Promise<void> {
   else island.say({ tone: "error", title: t("common.error.copy_failed") });
 }
 
-// An item's job window opens where the address names the item: the TODO panel reads it, so the panel's tab turns to
-// TODO for the press, in the aside or in the drawer the press was made in.
+// An item's window opens where the address names the item (docs/web.md, 「A window an address opens」).
 function itemLink(id: number): RouteLocationRaw {
   return { query: { ...route.query, todo: String(id) } };
-}
-
-function openItem(id: number): void {
-  if (props.source === undefined) tab.value = "todo";
-  else props.source.onItem?.(id);
 }
 
 // How each moment stands, at a glance: still to come, come, or never to come.

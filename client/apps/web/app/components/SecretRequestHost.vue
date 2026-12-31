@@ -17,8 +17,9 @@ import { failureText } from "bmo-ui/app/domain/errors";
 import { useIsland } from "bmo-ui/app/domain/island";
 
 import { useAdministrator, useSignedUser } from "~/domain/access";
+import { useWindowAsk, type WindowAsk } from "~/domain/asked-window";
 import { askSecret, useSecretForm, useSecretLists, useSecretSaved } from "~/domain/secret-form";
-import { requestRefusalOf, secretRequestOf, withoutRequest } from "#shared/secret-kinds";
+import { requestRefusalOf, secretRequestOf } from "#shared/secret-kinds";
 
 import type { SecretKind } from "#shared/secret-kinds";
 import type { KeptSecret } from "#shared/types";
@@ -26,7 +27,6 @@ import type { KeptSecret } from "#shared/types";
 const { t } = useI18n();
 const island = useIsland(t);
 const route = useRoute();
-const router = useRouter();
 const administrator = useAdministrator();
 const reader = useSignedUser();
 const state = useSecretForm();
@@ -70,15 +70,12 @@ function roomOfRoute(): string | null {
   return typeof room === "string" && room !== "" ? room : null;
 }
 
-// An address carrying `?secret=` opens the form over the screen it names, and is given back without the request's
-// keys as the form opens: what is open over a screen is not a place, so the back gesture closes it rather than
-// walking back through an address. A reader the request is not for is told so, and no form opens.
-async function answerAddress(): Promise<void> {
-  const request = secretRequestOf(route.query);
+// An address carrying `?secret=` opens the form over the screen it names (docs/web.md, 「A window an address opens」).
+// A reader the request is not for is told so, and no form opens.
+function answerAsk(ask: WindowAsk): void {
+  const request = secretRequestOf(ask.query);
 
   if (request === null) return;
-
-  await router.replace({ path: route.path, query: withoutRequest(route.query), hash: route.hash });
 
   const refusal = requestRefusalOf(request, reader.value, administrator.value);
 
@@ -91,8 +88,5 @@ async function answerAddress(): Promise<void> {
   askSecret(state, { name: request.name, kind: request.kind, fields: request.fields, purpose: request.purpose, replace: false }, { kind: "request", room: roomOfRoute() });
 }
 
-onMounted(() => {
-  void answerAddress();
-  watch(() => route.query, () => void answerAddress());
-});
+useWindowAsk("secret", answerAsk);
 </script>

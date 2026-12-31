@@ -858,7 +858,7 @@ import { jobGoingOn, jobLogStands } from "#shared/item-place";
 import { useAdministrator } from "~/domain/access";
 import { useAgentCatalogue } from "~/domain/catalogue";
 import { useHeldWhileClosing } from "bmo-ui/app/domain/closing";
-import { useCloseGuard } from "bmo-ui/app/domain/form-save";
+import { askDiscard, useCloseGuard } from "bmo-ui/app/domain/form-save";
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useLiveRefresh } from "~/domain/events";
 import { useIsland } from "bmo-ui/app/domain/island";
@@ -1536,6 +1536,12 @@ function toggled(id: number, closed: boolean, word: string): void {
   }
 }
 
+// Whether the item standing may give its place to another: what was typed for it is let go of only by discarding it,
+// as when the dialog closes.
+async function mayLeave(): Promise<boolean> {
+  return !(raiseHolds() || draftHolds()) || (await askDiscard(t));
+}
+
 // The row's own word, once an item opened ahead of its read has arrived.
 function worded(word: string): void {
   note.value = word;
@@ -2010,5 +2016,5 @@ async function drop(id: number): Promise<void> {
   if (dropped) opened.value = null;
 }
 
-defineExpose({ toggled, worded, reread, showQuestion });
+defineExpose({ toggled, worded, mayLeave, reread, showQuestion });
 </script>

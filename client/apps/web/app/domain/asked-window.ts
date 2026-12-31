@@ -71,8 +71,7 @@ function asksOverScreen(to: RouteLocationNormalized, from: RouteLocationNormaliz
 export function createWindowAsks(router: Router) {
   const held = shallowRef<Asks>({});
   // Asks of a navigation on its way to another screen, handed over once it has arrived.
-  let owed: [WindowKind, LocationQuery][] = [];
-  let owedRest: LocationQuery = {};
+  let owed: (Split & { path: string }) | null = null;
   // Where the last step through the history landed, until that navigation is judged.
   let stepped: string | null = null;
 
@@ -94,8 +93,9 @@ export function createWindowAsks(router: Router) {
     // An ask not yet taken is let go of as the reader leaves its screen.
     held.value = Object.fromEntries(Object.entries(held.value).filter(([, ask]) => ask.path === to.path));
 
-    if (owed.length > 0) hand(owed, owedRest, to.path, false);
-    owed = [];
+    // A navigation that took this one's place arrives elsewhere, and the ask goes with the one it replaced.
+    if (owed !== null && owed.path === to.path) hand(owed.asks, owed.rest, to.path, false);
+    owed = null;
   });
 
   return {
@@ -125,8 +125,7 @@ export function createWindowAsks(router: Router) {
         return false;
       }
 
-      owed = asked.asks;
-      owedRest = asked.rest;
+      owed = { ...asked, path: to.path };
 
       return bare;
     },
@@ -142,7 +141,8 @@ export function createWindowAsks(router: Router) {
       if (asked === null) return;
 
       await router.replace({ path, query: asked.rest, hash });
-      hand(asked.asks, asked.rest, router.currentRoute.value.path, false);
+
+      if (router.currentRoute.value.path === path) hand(asked.asks, asked.rest, path, false);
     },
 
     /** The ask for a window, handed out once. */

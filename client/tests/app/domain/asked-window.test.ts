@@ -93,4 +93,20 @@ describe("a window an address asks for", () => {
     expect(at()).toBe("/next?info=1");
     expect(asks.take("todo")).toBeNull();
   });
+
+  test("is let go of where another navigation takes its place before it arrives", async () => {
+    const { router, asks, at } = await console("/before");
+    let release = (): void => {};
+
+    router.beforeEach((to) => (to.path === "/screen" ? new Promise<void>((resolve) => (release = resolve)) : undefined));
+
+    const first = router.push("/screen?todo=7");
+    await new Promise((resolve) => setTimeout(resolve));
+    await router.push("/other");
+    release();
+    await first;
+
+    expect(at()).toBe("/other");
+    expect(asks.take("todo")).toBeNull();
+  });
 });

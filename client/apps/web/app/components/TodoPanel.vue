@@ -1374,6 +1374,8 @@ async function showItem(id: number): Promise<void> {
   if (itemOf(id) === undefined) {
     if (!over) dismiss();
   } else if (over) {
+    if ((await detail.value?.mayLeave()) === false || !wanted()) return;
+
     toggle(id);
   } else {
     detail.value?.worded(itemOf(id)?.note ?? "");
@@ -1386,6 +1388,7 @@ async function showItem(id: number): Promise<void> {
 const detail = useTemplateRef<{
   toggled: (id: number, closed: boolean, word: string) => void;
   worded: (word: string) => void;
+  mayLeave: () => Promise<boolean>;
   reread: (id: number) => void;
   showQuestion: () => void;
 }>("detail");

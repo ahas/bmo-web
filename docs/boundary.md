@@ -1285,7 +1285,7 @@ for it, and no file or table of that unit is read meanwhile.
 - **A room removal's counts.** The receiver answers a removal's preview and what it took in its own shape; the
   console's rows, settings and artifact copies are no part of that answer, so they stand empty.
 - **The marketplace's plugins, skills and attachments.** The catalogue routes are asked of the tool host's console face
-  first and of the agency only where the tool host does not serve them (`docs/web.md`, 「App catalogue」). They and the
+  (`docs/web.md`, 「App catalogue」). They and the
   agency's personal-apps, personal-skills and attachments routes are asked on the unit's address as every unit call is made, outside its published client, and their answers
   are read field by field (`docs/web.md`, 「App catalogue」, 「내 개인 앱」, 「내 스킬」 and 「내 에이전트」): a shared item's
   `kind` (`app` where it names none, `plugin` where it holds several), `parts`, `leftOut` and `listing` (one part of the

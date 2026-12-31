@@ -1,5 +1,4 @@
-import { agencyRoute } from "../../../utils/agency";
-import { pocketFirst } from "../../../utils/catalogue-road";
+import { pocketAsk } from "../../../utils/catalogue-road";
 
 import type { PluginIndexes } from "#shared/plugin-indexes";
 
@@ -8,7 +7,5 @@ import type { PluginIndexes } from "#shared/plugin-indexes";
 export default defineEventHandler(async (event): Promise<PluginIndexes> => {
   const signed = await requireAdministrator(event);
 
-  return await pocketFirst<PluginIndexes>(signed, { method: "GET", path: "/catalogue-lists" }, async () =>
-    (await agencyRoute<{ catalogueIndexes: PluginIndexes }>("GET", "/settings")).catalogueIndexes
-  );
+  return await pocketAsk<PluginIndexes>(signed, { method: "GET", path: "/catalogue-lists" });
 });

@@ -470,7 +470,6 @@ export const FIGURE_SETTINGS: Record<string, { byDefault: number | null; least: 
 };
 export const agencySettings: Record<string, unknown> = {
   researchSupervisor: null,
-  catalogueIndexes: { lists: [{ address: "https://github.com/owner/plugin-list", on: true }], blocked: [] },
   downgradeReturn: null,
   deepseekCardSecret: null,
   deepseekLoginSecret: null,

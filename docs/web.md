@@ -10550,7 +10550,7 @@ through routes of the same set naming the platform in the unit's place, the admi
   that use it, its panels elsewhere, the console's translation and its share links.
 - **플러그인 목록** is the tab after it (`plugin-indexes`), the administrator's: the public plugin lists the deployment
   reads, each added, switched on and off and removed, and the repositories and owners left out of them. Each change
-  writes the agency's `catalogueIndexes` whole through `/api/organization/platform/plugin-indexes`, and what the agency
+  writes the tool host's list setting whole through `/api/organization/platform/plugin-indexes`, and what the tool host
   refuses is said under the list changed.
 - **The apps, tools and skills of a node are one read:** `GET /api/account/platform-items` for 나, `GET
   /api/organization/units/{unit}/platform-items` for a unit, its heads' and the administrator's, and `GET
@@ -11171,15 +11171,13 @@ The section of the 인증 page, its one section.
 
 ### App catalogue
 
-The 마켓플레이스 holds the plugins the reader's company shares (the agency's `docs/person-nodes.md`, 「Shared apps」),
+The 마켓플레이스 holds the plugins the reader's company shares (bmo-pocket's `docs/catalogue.md`),
 what the reader installed from a GitHub repository or a skill registry, and the platform's own services as 빌트인. A
 plugin holds any mix of personal apps, skills, MCP servers, personas, system prompts and memory packs. It stands at
 `/marketplace` for every person with a user of the account service; `/store` and `/app-catalogue` forward there with
 the query they carry. The console reads and changes it through its routes under `/api/account/app-catalogue`, which
 ask the tool host (bmo-pocket's `docs/api.md`, 「The catalogue」) for the reader's own account, naming the reader in
-`Owner-Key`, so its word (`may`) is what every control shows. Where the tool host answers that it does not serve the
-catalogue yet (404 `no-route`, 503 `no-receiver`), the console asks the agency the same as before and logs the route;
-any other answer stands. The public plugin lists' setting follows the same road. The
+`Owner-Key`, so its word (`may`) is what every control shows. The
 administrator reads their home company's marketplace like any member and shares into it; a company they name by the
 address is read with no share offered.
 
@@ -11189,7 +11187,7 @@ address is read with no share offered.
 - **A plugin's page,** `/marketplace/<id>`, has its mark, name, description and acts, then three tabs: 세부 정보
   (properties, links, the introduction pictures, the detailed description, what it holds with what each item asks for, what is left out of an
   install, its requirements and related plugins), 검토·버전 and 원본. Its menu holds 새 버전 공유 for the reader's own
-  plugin, 소개 수정 where `may.text` allows, and the other acts the agency allows: approve, clone, platform request,
+  plugin, 소개 수정 where `may.text` allows, and the other acts the tool host allows: approve, clone, platform request,
   translate, delete and end sharing. A 빌트인 is switched off and on for the reader instead of installed.
 - **Install and update ask first,** in one dialog opened by the page and by the installs from outside: every item the
   plugin holds with what it asks for, the lessons it carries, what is left out (a hook warned of), and for an update

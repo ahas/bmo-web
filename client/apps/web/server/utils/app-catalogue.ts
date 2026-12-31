@@ -2,9 +2,8 @@ import { CATALOGUE_CATEGORIES, CATALOGUE_KINDS, PICTURE_TYPES, REGISTRY_VERDICTS
 import { wording } from "#shared/wording";
 
 import { companyMembers, homeUnit, listUnits, listUsers, unitView } from "./account-service";
-import { agencyRoute } from "./agency";
 import { platformAppNames } from "./app-names";
-import { catalogueBytes, catalogueRoute, pocketFirst } from "./catalogue-road";
+import { catalogueBytes, catalogueRoute, pocketAsk } from "./catalogue-road";
 import { serviceOff } from "./console-manifests";
 import { readerReach } from "./app-permissions";
 import { fail } from "./fail";
@@ -52,7 +51,7 @@ import type {
   ShareScope
 } from "#shared/app-catalogue";
 
-// The reader's company's catalogue of shared personal apps, read and changed on the tool host, else on the agency
+// The reader's company's catalogue of shared personal apps, read and changed on the tool host
 // (`catalogue-road.ts`; docs/web.md, 「App catalogue」; bmo-pocket's `docs/api.md`, 「The catalogue」): asked as
 // `service:web` for the account the signed-in login is, so a reader sees and changes what their own account may alone. The names of the people and the units the
 // screen shows are read from the account service in the reader's name.
@@ -475,7 +474,7 @@ export function catalogueAppOf(value: CatalogueApp): CatalogueApp {
   };
 }
 
-interface AgencyCatalogue {
+interface PocketCatalogue {
   company: string;
   ceiling: ShareScope[];
   apps: CatalogueApp[];
@@ -484,7 +483,7 @@ interface AgencyCatalogue {
 }
 
 // The names of the makers among the reader's company's members, and of the units the reader's controls name.
-async function namesOf(read: AgencyCatalogue, signed: SignedIn): Promise<{ people: Record<string, string>; units: Record<string, string> }> {
+async function namesOf(read: PocketCatalogue, signed: SignedIn): Promise<{ people: Record<string, string>; units: Record<string, string> }> {
   const caller = callerOf(signed);
   const members = await companyMembers(null, caller);
   const people = Object.fromEntries(members.map((member) => [String(member.user), member.name]));
@@ -502,7 +501,7 @@ async function namesOf(read: AgencyCatalogue, signed: SignedIn): Promise<{ peopl
  * `asked` names, else their home company. */
 export async function readCatalogue(signed: SignedIn, asked?: unknown): Promise<Catalogue> {
   const path = withQuery(`/catalogue/${accountOf(signed)}`, await companyQuery(signed, asked));
-  const [read, reach] = await Promise.all([catalogueRoute<AgencyCatalogue>(signed, "GET", path, undefined, CALL), readerReach(signed)]);
+  const [read, reach] = await Promise.all([catalogueRoute<PocketCatalogue>(signed, "GET", path, undefined, CALL), readerReach(signed)]);
 
   return {
     company: read.company,
@@ -649,9 +648,7 @@ export async function installGithub(
   const call = { ...CALL, long: true };
   // The tool host takes a named person's review road from a platform administrator alone, and this one is the
   // console's choice, so it goes as the console's own.
-  const read = await pocketFirst<CatalogueApp>(signed, { method: "POST", path, body, call, unnamed: pick.reviewRoad !== undefined }, () =>
-    agencyRoute<CatalogueApp>("POST", path, body, call)
-  );
+  const read = await pocketAsk<CatalogueApp>(signed, { method: "POST", path, body, call, unnamed: pick.reviewRoad !== undefined });
 
   return catalogueAppOf(read);
 }
@@ -782,7 +779,7 @@ export async function cataloguePromotions(signed: SignedIn): Promise<CataloguePr
 // The id the company's catalogue keeps a shared app under, as the reader reads it there.
 async function catalogueIdOf(signed: SignedIn, key: string, company: number): Promise<string> {
   const path = withQuery(`/catalogue/${accountOf(signed)}`, await companyQuery(signed, String(company)));
-  const read = await catalogueRoute<AgencyCatalogue>(signed, "GET", path, undefined, CALL);
+  const read = await catalogueRoute<PocketCatalogue>(signed, "GET", path, undefined, CALL);
   const id = read.apps.find((app) => app.key === key)?.id;
 
   if (id === undefined) throw fail(404, wording("app_catalogue.error.not_found"));
@@ -796,7 +793,7 @@ export async function companyPlugins(signed: SignedIn, company: number): Promise
   if (signed.id === null) return new Map();
 
   const path = withQuery(`/catalogue/${accountOf(signed)}`, await companyQuery(signed, String(company)));
-  const read = await catalogueRoute<AgencyCatalogue>(signed, "GET", path, undefined, CALL);
+  const read = await catalogueRoute<PocketCatalogue>(signed, "GET", path, undefined, CALL);
 
   return new Map(read.apps.map(catalogueAppOf).map((app) => [app.key, app]));
 }

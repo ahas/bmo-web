@@ -490,6 +490,8 @@ export class LiveTalk {
     this.stalled = false;
     this.unreached = false;
     this.tellUneven();
+    // The speaker just closed tells of no road, and the next one starts on the websocket without saying so.
+    if (on !== null) this.deps.road("websocket");
     this.missed = false;
     this.overTold = false;
     this.voicedAt = -Infinity;

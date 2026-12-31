@@ -8,7 +8,7 @@ import { linesOf, microphoneAsked, openTalkDevice, talkPlayer, talkRoad } from "
 
 import type { TalkSocket } from "../../../apps/web/app/domain/live-link";
 import type { Captions, EarHandlers, LiveState, LiveTimes, SoundEvents, TalkFailure, TalkVoices } from "../../../apps/web/app/domain/live-talk";
-import type { LiveSocketEvent, LiveTalkLine, LiveVoice } from "../../../apps/web/shared/live-talk";
+import type { LiveSocketEvent, LiveTalkLine, LiveVoice, SoundRoad } from "../../../apps/web/shared/live-talk";
 import type { BotEvent, VoiceBriefing } from "../../../apps/web/shared/types";
 
 // A live talk in the browser (docs/web.md, 「Live talk」): all the microphone's sound sent as it comes and the agent's lines played as
@@ -113,6 +113,8 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
   const speaker: string[] = [];
   const own: number[] = [];
   const uneven: boolean[] = [];
+  const roads: SoundRoad[] = [];
+  let udpRoad = (_: SoundRoad): void => {};
   const beating: { run: () => void; off: boolean }[] = [];
   // The waiting sounds made, by their places, and the stops.
   const waitings: (number | "stop")[] = [];
@@ -140,6 +142,7 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
           madeSeconds: () => 2,
           close: () => {}
         },
+        udp: { start: (_stun, _say, road) => (udpRoad = road), told: () => {}, broke: () => {} },
         waiting: {
           count: () => 4,
           play: (index, ended) => {
@@ -182,7 +185,7 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
     },
     page: () => ({ hidden: false, offline: false }),
     uneven: (on) => uneven.push(on),
-    road: () => {},
+    road: (road) => roads.push(road),
     changed: (state) => states.push(state),
     timed: (next) => times.push(next),
     caption: (next) => captions.push(next),
@@ -224,6 +227,8 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
     own,
     lines,
     uneven,
+    roads,
+    udpStands: () => udpRoad("udp"),
     stalls: (on: boolean) => ears.stalled(on),
     // A step of the beat's timer, `ms` after the one before.
     beats(ms = 1_000): void {
@@ -537,6 +542,16 @@ describe("what is said", () => {
 });
 
 describe("what the agent speaks", () => {
+  test("an ended talk is off the UDP road", async () => {
+    const t = await talk();
+
+    t.socket().says({ type: "ready", stun: [], betweenLinesMs: 0 });
+    t.udpStands();
+    t.one.stop();
+
+    expect(t.roads).toEqual(["udp", "websocket"]);
+  });
+
   test("is played in the order it is told, each once, and nothing else of the room is read", async () => {
     const t = await talk();
 

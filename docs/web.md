@@ -8569,16 +8569,18 @@ that arrives or changes later is followed by a screen that asks as it draws.
 - **An item's workspace** stands last on the dialog's page, read off the agency's
   `GET /items/{itemId}/workspace`: the item's job branch in each repository, how far it stands ahead of and behind
   main, the files it changes with their counts, its diff in a closed section coloured as a diff, the dev server of
-  the checkout on it with its addresses and last log lines, and the other items at work changing the same files.
+  the checkout on it with its addresses and last log lines, and above them what the branches clash on: a clash with
+  main as one line with its files, and each other live item changing the same files, with the clashing files where
+  there are any and, where a merge order is set, which of the two merges later.
   The part built again shows the item's last read at once, and reads it afresh only once that read is thirty seconds
-  old or the item has moved. Once read, a workspace with no branch, no file shared with another item and no job to
-  merge is not drawn, title and all.
+  old or the item has moved. Once read, a workspace with no branch, no clash, no file shared with another item and
+  no job to merge is not drawn, title and all.
   Its 병합 button stands while a job of the item waits under review at its plan's last stage and passes that stage
   as the owner, so the job's close lands the branch on main; its 정리 button takes the item's checkouts and dev
   servers down and deletes a branch already on main, refused while a job of the item is at work. Each asks first.
-  The board reads `GET /workspace-overlaps` on a slow clock of its own, and a row whose files another item at work
-  changes too wears a 파일 충돌 badge, in error where git could not merge the two branches, the other items named on
-  hover.
+  The board reads `GET /workspace-overlaps` on a slow clock of its own, and a row whose branch clashes with main or
+  whose files another live item changes too wears a 파일 충돌 badge, main or the other items named on hover. It is in
+  error where the branch clashes with main, or with another item no merge order is set with.
 - **A new item is not made here.** An item's worth is in the instruction original, and that original comes only from the conversation the owner had with the chat agent in their private chat. Putting an input box in the panel would make a line with no such conversation. New work is spoken in the owner's private chat's input box, and the chat agent files it as the
   original.
 - The panel is updated by the events the bot flows. On a word naming the items it moved — an item changed, a lease, a

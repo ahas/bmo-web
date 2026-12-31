@@ -96,9 +96,9 @@
       <!-- A job standing still behind a question put to the owner, pressed for the card it is answered on. -->
       <TodoQuestionBadge v-if="questions !== null" :questions="questions" @press="emit('question', item.id)" />
 
-      <!-- Another item at work changing the same files: in error where git could not merge the branches, the items
-           named on hover (docs/web.md, 「An item's workspace」). -->
-      <HintTip v-if="overlap !== null" :text="$t('todo.label.workspace_overlap_tip', { items: overlap.items.map((other) => `#${other}`).join(', ') })" press>
+      <!-- A clash with main, or another live item changing the same files: in error where there is a clash to settle,
+           main or the items named on hover (docs/web.md, 「An item's workspace」). -->
+      <HintTip v-if="overlap !== null" :text="overlapTip" press>
         <UBadge :color="overlap.clash ? 'error' : 'warning'" variant="subtle" size="sm" icon="i-material-symbols-warning-outline">{{ $t("todo.label.workspace_overlap_badge") }}</UBadge>
       </HintTip>
 
@@ -204,9 +204,19 @@ const props = defineProps<{
   questions: JobQuestion[] | null;
   // Where the search found it, when it is in nothing the row shows.
   match: SearchMatch | null;
-  // The other items at work changing the same files, and whether git could not merge them; none where none does.
+  // What the item's branches clash on; none where they share nothing and merge onto main.
   overlap: RowOverlap | null;
 }>();
+
+const { t } = useI18n();
+const overlapTip = computed(() => {
+  const { main, items } = props.overlap ?? { main: false, items: [] };
+  const words = main ? [t("todo.label.workspace_main_clash_tip")] : [];
+
+  if (items.length > 0) words.push(t("todo.label.workspace_overlap_tip", { items: items.map((other) => `#${other}`).join(", ") }));
+
+  return words.join(" · ");
+});
 
 // The handle reads the line's place in a draw of its own, so a line that moves draws its handle again and not the rest
 // of the row.

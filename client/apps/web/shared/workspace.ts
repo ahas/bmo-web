@@ -1,5 +1,6 @@
 // An item's workspace as the agency answers it (its `docs/worker-slots.md`, 「An item's workspace」): the item's job
-// branch in every repository it stands in, the item's jobs, and the files it changes alike with another item at work.
+// branch in every repository it stands in, the item's jobs, its clashes with main and the files it changes alike with another
+// live item.
 // The console vendors a published client older than these routes, so the shapes are written here as the agency's
 // `docs/openapi.json` states them.
 
@@ -38,12 +39,21 @@ export interface WorkspaceBranch {
   devServer: WorkspaceDevServer | null;
 }
 
-/** Files two items at work change alike in one repository, `clash` those git cannot merge. */
+/** Files two live items both change in one repository, `clash` those git cannot merge and `later` the item of the two
+ * that merges after the other, where that is set; an older agency states no `later`. */
 export interface WorkspaceOverlap {
   repository: string;
   items: number[];
   files: string[];
   clash: string[];
+  later?: number | null;
+}
+
+/** The files a live item's branch clashes with main on in one repository. */
+export interface WorkspaceMainClash {
+  repository: string;
+  item: number;
+  files: string[];
 }
 
 /** One job of the item, newest first; `lastStage` where it is under review at the last stage of its plan, which the
@@ -62,19 +72,23 @@ export interface Workspace {
   jobs: WorkspaceJob[];
   branches: WorkspaceBranch[];
   overlaps: WorkspaceOverlap[];
+  // Absent from an older agency.
+  mainClashes?: WorkspaceMainClash[];
 }
 
 export interface WorkspaceOverlaps {
   overlaps: WorkspaceOverlap[];
+  mainClashes?: WorkspaceMainClash[];
 }
 
 export interface WorkspaceCleaned {
   lines: string[];
 }
 
-// What one board row is told of the overlaps: the other items at work changing its files, and whether git could not
-// merge the branches.
+// What one board row is told of its clashes: the other live items changing its files, whether its branch clashes with
+// main, and whether there is a clash to settle, with main or with an item no merge order is set with.
 export interface RowOverlap {
   items: number[];
+  main: boolean;
   clash: boolean;
 }

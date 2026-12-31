@@ -51,13 +51,14 @@
     </div>
 
     <template v-else>
-      <!-- Another item at work changing the same files, first, since it bears on whether to merge now. -->
-      <ul v-if="workspace.overlaps.length > 0" class="mt-2 flex flex-col gap-1">
-        <li v-for="overlap in workspace.overlaps" :key="`${overlap.repository}:${overlap.items.join(':')}`" class="flex items-start gap-2 text-sm">
-          <UIcon name="i-material-symbols-warning-outline" class="mt-0.5 size-5 shrink-0" :class="overlap.clash.length > 0 ? 'text-error' : 'text-warning'" />
+      <!-- Clashes with main and other live items changing the same files, first, since they bear on whether to merge
+           now. -->
+      <ul v-if="clashLines.length > 0" class="mt-2 flex flex-col gap-1">
+        <li v-for="line in clashLines" :key="line.id" class="flex items-start gap-2 text-sm">
+          <UIcon name="i-material-symbols-warning-outline" class="mt-0.5 size-5 shrink-0" :class="line.unsettled ? 'text-error' : 'text-warning'" />
           <span class="min-w-0 break-words">
-            {{ overlapLine(overlap) }}
-            <span class="break-all font-mono text-muted">{{ overlap.files.join(", ") }}</span>
+            {{ line.words }}
+            <span class="font-mono text-muted">{{ line.files.join(", ") }}</span>
           </span>
         </li>
       </ul>
@@ -152,11 +153,34 @@ const acting = ref<"merge" | "clean" | null>(null);
 // The job a merge passes: the newest under review at the last stage of its plan.
 const mergeable = computed<WorkspaceJob | null>(() => workspace.value?.jobs.find((job) => job.lastStage) ?? null);
 
-// Nothing stands where the item, once read, has no branch, no file shared with another and no job to merge.
+// One line of what stands between the item's branches and their merge; `unsettled` where there is a clash to settle.
+interface ClashLine {
+  id: string;
+  words: string;
+  files: string[];
+  unsettled: boolean;
+}
+
+const clashLines = computed<ClashLine[]>(() => {
+  const read = workspace.value;
+
+  if (!read) return [];
+
+  const withMain = (read.mainClashes ?? []).map((clash) => ({
+    id: `${clash.repository}:main`,
+    words: t("todo.status.workspace_main_clash", { repository: clash.repository }),
+    files: clash.files,
+    unsettled: true
+  }));
+
+  return [...withMain, ...read.overlaps.map(overlapLine)];
+});
+
+// Nothing stands where the item, once read, has no branch, no clash, no file shared with another and no job to merge.
 const standsWorkspace = computed(() => {
   const read = workspace.value;
 
-  return read === undefined || read === null || read.branches.length > 0 || read.overlaps.length > 0 || mergeable.value !== null;
+  return read === undefined || read === null || read.branches.length > 0 || clashLines.value.length > 0 || mergeable.value !== null;
 });
 
 async function read(): Promise<void> {
@@ -191,12 +215,22 @@ function fenced(text: string, language: string): string {
   return `${fence}${language}\n${text}\n${fence}`;
 }
 
-function overlapLine(overlap: WorkspaceOverlap): string {
+function overlapLine(overlap: WorkspaceOverlap): ClashLine {
   const other = overlap.items.find((item) => item !== props.itemId) ?? overlap.items[0];
+  const later = overlap.later ?? null;
+  const unsettled = later === null && overlap.clash.length > 0;
+  const named = { item: other, repository: overlap.repository };
+  const words =
+    later !== null
+      ? t("todo.status.workspace_ordered", { ...named, later })
+      : t(unsettled ? "todo.status.workspace_clash" : "todo.status.workspace_overlap", named);
 
-  return overlap.clash.length > 0
-    ? t("todo.status.workspace_clash", { item: other, repository: overlap.repository })
-    : t("todo.status.workspace_overlap", { item: other, repository: overlap.repository });
+  return {
+    id: `${overlap.repository}:${overlap.items.join(":")}`,
+    words,
+    files: overlap.clash.length > 0 ? overlap.clash : overlap.files,
+    unsettled
+  };
 }
 
 async function merge(job: WorkspaceJob): Promise<void> {

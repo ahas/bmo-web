@@ -1525,6 +1525,7 @@ todo:
     workspace_dev_server: "Dev server"
     workspace_overlap_badge: "File conflict"
     workspace_overlap_tip: "Changes the same files as {items}"
+    workspace_main_clash_tip: "Conflicts with main"
     approval_given: Approval
     approval_no_caller: Caller unknown
     approval_recommended: Recommended
@@ -1812,6 +1813,8 @@ todo:
     workspace_diff_cut: "The changes are long, so only the first part is shown."
     workspace_overlap: "Item #{item} changes the same files in {repository}:"
     workspace_clash: "Merging with item #{item} conflicts in {repository}:"
+    workspace_main_clash: "Merging with main conflicts in {repository}:"
+    workspace_ordered: "Item #{item} changes the same files in {repository}; #{later} merges later:"
     deploy_hold_after: "Goes out after {items} end"
     deploy_hold_jobs: "Goes out after {n} Jobs end"
     deploy_hold_jobs_unread: "Couldn't read the Job list"

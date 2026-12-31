@@ -1525,6 +1525,7 @@ todo:
     workspace_dev_server: "开发服务器"
     workspace_overlap_badge: "文件冲突"
     workspace_overlap_tip: "与 {items} 修改相同的文件"
+    workspace_main_clash_tip: "与 main 合并会冲突"
     approval_given: 审批
     approval_no_caller: 调用者不明
     approval_recommended: 推荐
@@ -1816,6 +1817,8 @@ todo:
     workspace_diff_cut: "更改内容较长，仅显示前面部分。"
     workspace_overlap: "条目 #{item} 也在 {repository} 中修改相同的文件："
     workspace_clash: "在 {repository} 中与条目 #{item} 合并会冲突："
+    workspace_main_clash: "在 {repository} 中与 main 合并会冲突："
+    workspace_ordered: "条目 #{item} 也在 {repository} 中修改相同的文件，#{later} 后合并："
     deploy_hold_after: "{items} 结束后部署"
     deploy_hold_jobs: "{n} 个 Job 结束后部署"
     deploy_hold_jobs_unread: 无法读取 Job 列表

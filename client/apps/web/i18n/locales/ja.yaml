@@ -1525,6 +1525,7 @@ todo:
     workspace_dev_server: "開発サーバー"
     workspace_overlap_badge: "ファイル競合"
     workspace_overlap_tip: "{items} と同じファイルを変更"
+    workspace_main_clash_tip: "main とマージの競合があります"
     approval_given: 承認
     approval_no_caller: 呼び出し元不明
     approval_recommended: 推奨
@@ -1816,6 +1817,8 @@ todo:
     workspace_diff_cut: "変更内容が長いため、最初の部分だけを表示します。"
     workspace_overlap: "{repository} で項目 #{item} も同じファイルを変更しています:"
     workspace_clash: "{repository} で項目 #{item} とマージの競合があります:"
+    workspace_main_clash: "{repository} で main とマージの競合があります:"
+    workspace_ordered: "{repository} で項目 #{item} も同じファイルを変更しています。#{later} が後でマージされます:"
     deploy_hold_after: "{items} が終わるとデプロイ"
     deploy_hold_jobs: "Job {n} 個が終わるとデプロイ"
     deploy_hold_jobs_unread: Job 一覧を読み込めません

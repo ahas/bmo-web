@@ -44,7 +44,8 @@ function workspace(): Workspace {
     branch: `work/${ITEM}`,
     atWork: false,
     jobs: [{ id: JOB, state: "reviewing", workerName: "repo-a", lastStage: true }],
-    overlaps: [{ repository: "repo-a", items: [ITEM, OTHER], files: ["src/main.rs"], clash: ["src/main.rs"] }],
+    overlaps: [{ repository: "repo-a", items: [ITEM, OTHER], files: ["src/main.rs"], clash: ["src/main.rs"], later: null }],
+    mainClashes: [{ repository: "repo-a", item: ITEM, files: ["src/lib.rs"] }],
     branches: [
       {
         repository: "repo-a",
@@ -67,7 +68,7 @@ function workspace(): Workspace {
   };
 }
 
-const OVERLAPS: WorkspaceOverlaps = { overlaps: workspace().overlaps };
+const OVERLAPS: WorkspaceOverlaps = { overlaps: workspace().overlaps, mainClashes: workspace().mainClashes };
 
 let browser: Browser | null = null;
 let cookie = "";

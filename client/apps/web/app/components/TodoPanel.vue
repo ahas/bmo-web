@@ -582,9 +582,8 @@ useTestbedEvents(() => {
 
 const testbedTurns = computed(() => new Map((testbedRead.value?.items ?? []).map((turn) => [turn.itemId, turn])));
 
-// Which items at work change the same files as another, read off the agency for the whole board on a slow clock of its
-// own (docs/web.md, 「An item's workspace」): each row is handed the items it shares files with and whether git could
-// not merge them.
+// Which live items clash with main or change the same files as another, read off the agency for the whole board on a
+// slow clock of its own (docs/web.md, 「An item's workspace」): each row is handed what it clashes on.
 const { data: overlapRead, refresh: readOverlaps } = useFetch<WorkspaceOverlaps>("/api/workspace-overlaps", { key: "todo-workspace-overlaps", lazy: true, server: false });
 
 usePolling(() => {
@@ -594,13 +593,21 @@ usePolling(() => {
 const overlapsOf = computed(() => {
   const found = new Map<number, RowOverlap>();
 
+  const rowOf = (item: number): RowOverlap => found.get(item) ?? { items: [], main: false, clash: false };
+
   for (const overlap of overlapRead.value?.overlaps ?? []) {
+    const unsettled = overlap.clash.length > 0 && (overlap.later ?? null) === null;
+
     for (const item of overlap.items) {
-      const known = found.get(item) ?? { items: [], clash: false };
+      const known = rowOf(item);
       const others = overlap.items.filter((other) => other !== item && !known.items.includes(other));
 
-      found.set(item, { items: [...known.items, ...others], clash: known.clash || overlap.clash.length > 0 });
+      found.set(item, { ...known, items: [...known.items, ...others], clash: known.clash || unsettled });
     }
+  }
+
+  for (const { item } of overlapRead.value?.mainClashes ?? []) {
+    found.set(item, { ...rowOf(item), main: true, clash: true });
   }
 
   return found;

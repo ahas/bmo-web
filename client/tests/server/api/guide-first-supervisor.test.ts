@@ -42,7 +42,6 @@ const agency = standIn("AGENCY", (one) => {
   const supervisors = [...registered].map(([name, ownerAccount]) => ({ name, ownerAccount, label: name, roads: [{ provider: "claude-code", model: "model-a" }], roadInUse: 0 }));
 
   if (path === "/supervisors") return answer({ items: supervisors, more: false });
-  if (path === "/catalogue/1/github/install") return answer({ id: "1", name: "voices", kind: "persona", versions: [], parts: [{ kind: "persona", name: "calm", piece: "voices-1" }] });
   if (path === "/greeting-runs" && one.body?.personaItem === "gone") return answer({ code: "not-found", error: "none" }, 404);
   if (path === "/greeting-runs") return answer({ text: "Hello.", provider: "claude-code", model: "model-a" });
   if (path.startsWith("/supervisors/")) {
@@ -56,6 +55,12 @@ const agency = standIn("AGENCY", (one) => {
 
   return answer({});
 });
+
+const pocket = standIn("POCKET", (one) => {
+  if (one.path.startsWith("/catalogue/1/github/install")) return answer({ id: "1", name: "voices", kind: "persona", versions: [], parts: [{ kind: "persona", name: "calm", piece: "voices-1" }] });
+
+  return answer({ code: "not-found", error: "none" }, 404);
+}, { headers: true });
 
 standIn("WEB_SERVER", (one) => {
   if (one.path === "/users/1/unit") return answer({ company: { id: 5, name: "bmo" }, unit: { id: 5, name: "bmo" } });
@@ -81,7 +86,7 @@ const route = await routeOf<GuideView>(import("../../../apps/web/server/api/me/g
 const greet = await routeOf<{ text: string }>(import("../../../apps/web/server/api/me/guide/greeting.post"));
 const install = await routeOf<CatalogueApp>(import("../../../apps/web/server/api/me/guide/persona.post"));
 const keepDraft = (draft: object) => useWebSql().run("UPDATE web_guides SET draft = $1::jsonb WHERE user_id = 1", JSON.stringify(draft));
-const installs = () => agency.asked.filter((one) => one.path.startsWith("/catalogue/1/github/install"));
+const installs = () => pocket.asked.filter((one) => one.path.startsWith("/catalogue/1/github/install"));
 const added = () => receiver.asked.filter((one) => one.method === "POST" && one.path === "/supervisors").map((one) => one.body);
 
 describe("the start guide's making of the first supervisor", () => {
@@ -116,6 +121,8 @@ describe("the start guide's making of the first supervisor", () => {
     expect(installs().map((one) => [one.path, one.body])).toEqual([
       ["/catalogue/1/github/install?company=5", { url: body.url, commit: "c1", reviewRoad: { provider: "claude-code", model: "model-a" } }]
     ]);
+    // The tool host takes a named person's review road from the platform's administrator alone.
+    expect(installs().map((one) => one.headers?.["owner-key"])).toEqual([undefined]);
   });
 
   test("greets with the chosen item and, where it is refused at the making, keeps the choices for another", async () => {

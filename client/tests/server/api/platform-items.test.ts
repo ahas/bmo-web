@@ -118,10 +118,10 @@ const BUILT_IN = {
 };
 const personal = (name: string, kindOf = "app") => ({ name, kind: kindOf, version: "1", putAt: 1, entries: [{ name: `${name}_run`, title: null, description: "Runs." }], permissions: {}, kept: null });
 
+standIn("POCKET", () => answer({ company: "3", ceiling: [], apps: [PLUGIN, BUILT_IN], notices: [] }));
 const agency = standIn(
   "AGENCY",
   (call) => {
-    if (call.path.startsWith("/catalogue/")) return answer({ company: "3", ceiling: [], apps: [PLUGIN, BUILT_IN], notices: [] });
     if (call.path.startsWith("/personal-apps/")) return answer({ items: [personal("weekly"), personal("kit_app"), personal("server", "mcp")], reached: false });
     if (unread) return answer({ code: "tool-host-unread", error: "unread" }, 503);
 

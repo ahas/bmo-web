@@ -11123,7 +11123,10 @@ what the reader installed from a GitHub repository or a skill registry, and the 
 plugin holds any mix of personal apps, skills, MCP servers, personas, system prompts and memory packs. It stands at
 `/marketplace` for every person with a user of the account service; `/store` and `/app-catalogue` forward there with
 the query they carry. The console reads and changes it through its routes under `/api/account/app-catalogue`, which
-ask the agency for the reader's own account, so the agency's word (`may`) is what every control shows. The
+ask the tool host (bmo-pocket's `docs/api.md`, 「The catalogue」) for the reader's own account, naming the reader in
+`Owner-Key`, so its word (`may`) is what every control shows. Where the tool host answers that it does not serve the
+catalogue yet (404 `no-route`, 503 `no-receiver`), the console asks the agency the same as before and logs the route;
+any other answer stands. The public plugin lists' setting follows the same road. The
 administrator reads their home company's marketplace like any member and shares into it; a company they name by the
 address is read with no share offered.
 

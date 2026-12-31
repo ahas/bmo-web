@@ -1,5 +1,6 @@
-// The public persona lists, the reader's catalogue and a supervisor's choices as the agency answers them: a plugin of
-// one persona, one of two, one already installed and one the review refuses; the words `fail` searched fail the list.
+// The public persona lists and the reader's catalogue as the tool host answers them, and a supervisor's choices as the
+// agency does: a plugin of one persona, one of two, one already installed and one the review refuses; the words `fail`
+// searched fail the list.
 
 import type { UnitAnswer } from "./state";
 

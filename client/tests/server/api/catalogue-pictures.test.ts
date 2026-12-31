@@ -14,7 +14,7 @@ globalsRestoredAfter(["signedInUser"]);
 const calls: string[] = [];
 const sha256 = "a".repeat(64);
 
-standIn("AGENCY", (call) => {
+standIn("POCKET", (call) => {
   calls.push(call.path);
 
   return new Response("<svg/>", { headers: { "content-type": "image/svg+xml" } });

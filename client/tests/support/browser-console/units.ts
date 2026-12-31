@@ -6,6 +6,7 @@ import { orgBrainAnswer } from "../org-brain";
 import { agencyUnit } from "./agency";
 import { OWN_ITEM_BASE, ownItem } from "./agency-answers";
 import { receiverUnit } from "./receiver";
+import { pocketUnit } from "./pocket";
 import { releasedUnit, screenUnit } from "./screen-units";
 import { silentStream, type UnitAnswer } from "./state";
 
@@ -13,6 +14,8 @@ import { silentStream, type UnitAnswer } from "./state";
 // not-found. The tests serve the rest of what they measure through the page's routes themselves.
 export const UNITS: Record<string, UnitAnswer> = {
   AGENCY: agencyUnit,
+  // The tool host's console face, which serves the marketplace (./pocket.ts).
+  POCKET: pocketUnit,
   JOB: (path, request) => {
     if (path === "/events") return silentStream();
     // A member's own item, one for each account a board asks after by its `account` label, read whole by its number

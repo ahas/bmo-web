@@ -228,7 +228,7 @@ export async function changeUnitApp(unit: number, app: string, change: UnitAppCh
     await setChainRules(offerKey, "platform", change.offer === null ? kept : [...kept, { who: link, value: change.offer }], caller);
   }
 
-  // The company's own shared app turned on goes through the agency, which has every PC under the unit install a copy;
+  // The company's own shared app turned on goes through the catalogue, which has every PC under the unit install a copy;
   // the lock it keeps is the one asked, else the one standing.
   if (company !== null && change.on === true) {
     const locks = change.locks ?? (await entryOrNone(onKey, link, caller))?.delegation === "lock";
@@ -242,7 +242,7 @@ export async function changeUnitApp(unit: number, app: string, change: UnitAppCh
   if (change.locks !== undefined) await setChainDelegation(onKey, link, change.locks ? "lock" : "inherit", caller);
 }
 
-/** The company's own shared app recalled at a unit through the agency (docs/web.md, 「System and organisation」, the apps tab). */
+/** The company's own shared app recalled at a unit through the catalogue (docs/web.md, 「System and organisation」, the apps tab). */
 export async function recallUnitApp(unit: number, app: string, signed: SignedIn): Promise<void> {
   const shared = sharedAppCompany(app);
 

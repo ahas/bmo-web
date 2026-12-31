@@ -17,7 +17,7 @@ import type { PersonalSkills, SkillForm } from "../../../apps/web/shared/persona
 
 const SKILL_FILE = ["---", "name: notes", "description: Keep notes of a meeting.", "title:", "  en: Notes", "language: en", "---", "", "Write the notes as a list.", ""].join("\n");
 
-// The agency's skills, attachments and catalogue as a test of these routes needs them; the reader is account 1.
+// The agency's skills and attachments and the tool host's catalogue as a test of these routes needs them; the reader is account 1.
 const skills: Record<string, { origin: string; files: Record<string, string> }> = {
   notes: { origin: "own", files: { "SKILL.md": SKILL_FILE, "references/format.md": "One line a point." } },
   "review-steps": { origin: "installed", files: { "SKILL.md": "---\nname: review-steps\ndescription: Steps.\n---\nRead.\n" } }
@@ -71,6 +71,12 @@ const agency = standIn("AGENCY", (call) => {
 
     return answer({ ...holder, skills: call.body?.skills });
   }
+
+  return answer({ code: "not-found", error: "no route" }, 404);
+});
+
+const pocket = standIn("POCKET", (call) => {
+  const path = call.path.replace(/\?.*$/, "");
 
   const mcp = /^\/catalogue\/1\/apps\/([^/]+)\/translate$/.exec(path)?.[1];
 
@@ -239,7 +245,7 @@ describe("what the reader's agents are given", () => {
 });
 
 describe("a shared item of the store", () => {
-  test("an MCP item's server is read as the agency answers it, remote or local, and none where it does not read", async () => {
+  test("an MCP item's server is read as the catalogue answers it, remote or local, and none where it does not read", async () => {
     const server = async (id: string) => (await asked(translate, { params: { id }, body: {} })).answer?.server;
 
     expect(await server("1-tickets")).toEqual({ transport: "remote", url: "https://tickets.example.org/mcp", auth: "header", header: "X-Api-Key", secret: "tickets-key" });
@@ -251,7 +257,7 @@ describe("a shared item of the store", () => {
   test("a skill is shared by its kind and the reader's language, the answer read with what it lacks filled", async () => {
     const got = (await asked(share, { body: { name: "notes", targets: [{ team: true }], kind: "skill", language: "ko" } })).answer!;
 
-    expect(agency.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps", body: { name: "notes", targets: [{ team: true }], kind: "skill", language: "ko" } });
+    expect(pocket.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps", body: { name: "notes", targets: [{ team: true }], kind: "skill", language: "ko" } });
     expect(got.kind).toBe("skill");
     expect(got.descriptions).toEqual({});
     expect(got.language).toBeNull();
@@ -261,42 +267,42 @@ describe("a shared item of the store", () => {
     // A personal app's name is held to its own alphabet, a language outside the console's left out.
     expect((await asked(share, { body: { name: "fresh-one", targets: [] } })).status).toBe(400);
     await asked(share, { body: { name: "weekly", targets: [], language: "xx" } });
-    expect(agency.asked.at(-1)?.body).toEqual({ name: "weekly", targets: [], kind: "app" });
+    expect(pocket.asked.at(-1)?.body).toEqual({ name: "weekly", targets: [], kind: "app" });
   });
 
   test("several items are shared as one plugin with its listing, then installed and relisted, a part of no kind refused", async () => {
     const body = { name: "meeting-kit", targets: [{ team: true }], parts: [{ kind: "skill", name: "notes" }, { kind: "app", name: "weekly" }], listing: { category: "work" } };
 
     expect((await asked(share, { body })).status).toBe(200);
-    expect(agency.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps", body });
+    expect(pocket.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps", body });
 
     await asked(install, { params: { id: "1-notes" }, body: {} });
-    expect(agency.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps/1-notes/install" });
+    expect(pocket.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps/1-notes/install" });
     await asked(relist, { params: { id: "1-notes" }, body: { category: "tools" } });
-    expect(agency.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps/1-notes/listing", body: { category: "tools" } });
+    expect(pocket.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps/1-notes/listing", body: { category: "tools" } });
 
-    const before = agency.asked.length;
+    const before = pocket.asked.length;
 
     expect((await asked(share, { body: { ...body, parts: [{ kind: "room", name: "notes" }] } })).status).toBe(400);
-    expect(agency.asked.length).toBe(before);
+    expect(pocket.asked.length).toBe(before);
   });
 
   test("a persona is shared with its words and a voice by its name, a persona with none refused", async () => {
     const parts = [{ kind: "persona", name: "guide", text: "Speak plainly.", title: "Guide" }, { kind: "voice", name: "narrator", description: "" }];
 
     expect((await asked(share, { body: { name: "voice-kit", targets: [], parts } })).status).toBe(200);
-    expect(agency.asked.at(-1)?.body).toMatchObject({ parts: [parts[0], { kind: "voice", name: "narrator" }] });
+    expect(pocket.asked.at(-1)?.body).toMatchObject({ parts: [parts[0], { kind: "voice", name: "narrator" }] });
 
-    const before = agency.asked.length;
+    const before = pocket.asked.length;
 
     expect((await asked(share, { body: { name: "voice-kit", targets: [], parts: [{ kind: "persona", name: "guide", text: " " }] } })).status).toBe(400);
-    expect(agency.asked.length).toBe(before);
+    expect(pocket.asked.length).toBe(before);
   });
 
-  test("the fill of its other languages asks the agency's translate, answered as the item then stands", async () => {
+  test("the fill of its other languages asks the catalogue's translate, answered as the item then stands", async () => {
     const got = (await asked(translate, { params: { id: "1-notes" }, body: {} })).answer!;
 
-    expect(agency.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps/1-notes/translate" });
+    expect(pocket.asked.at(-1)).toMatchObject({ method: "POST", path: "/catalogue/1/apps/1-notes/translate" });
     expect(got.titles).toEqual({ ja: "Notes in ja" });
     expect(got.machine).toEqual(["ja"]);
   });

@@ -4,11 +4,11 @@ import { wording } from "#shared/wording";
 import { companyMembers, homeUnit, listUnits, listUsers, unitView } from "./account-service";
 import { agencyRoute } from "./agency";
 import { platformAppNames } from "./app-names";
+import { catalogueBytes, catalogueRoute, pocketFirst } from "./catalogue-road";
 import { serviceOff } from "./console-manifests";
 import { readerReach } from "./app-permissions";
 import { fail } from "./fail";
 import { callerOf } from "./organization";
-import { unitBytes } from "./units";
 import { nonEmptyText, nonEmptyTexts, recordOrEmpty } from "#shared/answer-values";
 
 import type { PictureBytes } from "./account-service";
@@ -52,12 +52,12 @@ import type {
   ShareScope
 } from "#shared/app-catalogue";
 
-// The reader's company's catalogue of shared personal apps, read and changed through the agency (docs/web.md, 「App
-// catalogue」; the agency's `docs/api.md`, 「catalogue」): asked as `service:web` for the account the signed-in
-// login is, so a reader sees and changes what their own account may alone. The names of the people and the units the
+// The reader's company's catalogue of shared personal apps, read and changed on the tool host, else on the agency
+// (`catalogue-road.ts`; docs/web.md, 「App catalogue」; bmo-pocket's `docs/api.md`, 「The catalogue」): asked as
+// `service:web` for the account the signed-in login is, so a reader sees and changes what their own account may alone. The names of the people and the units the
 // screen shows are read from the account service in the reader's name.
 
-// The agency's refusals of these routes, each with the pack's key for its sentence.
+// The refusals of these routes, each with the pack's key for its sentence.
 const CALL: AgencyCall = {
   codes: {
     "no-runner": "app_catalogue.error.no_runner",
@@ -128,8 +128,8 @@ function accountOf(signed: SignedIn): string {
   return String(signed.id);
 }
 
-// The query naming the company an administrator reads and acts in (the agency's `docs/api.md`, 「catalogue」): the
-// one their screen asked for, else their home company; empty for anyone else, whom the agency reads in their own.
+// The query naming the company an administrator reads and acts in (bmo-pocket's `docs/api.md`, 「The catalogue」): the
+// one their screen asked for, else their home company; empty for anyone else, who is read in their own.
 async function companyQuery(signed: SignedIn, asked: unknown): Promise<string> {
   if (!signed.administrator) return "";
 
@@ -153,7 +153,7 @@ export function catalogueParam(id: string | undefined): string {
   return id;
 }
 
-// How an MCP item is reached, as the agency answers it (its `docs/api.md`, 「catalogue」): `transport` with, for a
+// How an MCP item is reached, as the catalogue answers it (its `docs/api.md`, 「catalogue」): `transport` with, for a
 // remote server, its `url`, `auth`, `header` and `secret` and, for a local one, its `command`, each null where the
 // manifest names none; null where it answers none or one that does not read.
 function catalogueServerOf(value: unknown): CatalogueServer | null {
@@ -176,7 +176,7 @@ function catalogueServerOf(value: unknown): CatalogueServer | null {
   return { transport: "remote", url, auth, header: auth === "header" ? nonEmptyText(raw.header) : null, secret: auth === "none" ? null : nonEmptyText(raw.secret) };
 }
 
-// A memory pack as the agency answers it, each lesson that reads whole; none where an agency answering before packs
+// A memory pack as the catalogue answers it, each lesson that reads whole; none where a catalogue answering before packs
 // were shown names none.
 function lessonsOf(value: unknown): CatalogueLesson[] {
   if (!Array.isArray(value)) return [];
@@ -193,7 +193,7 @@ function lessonsOf(value: unknown): CatalogueLesson[] {
   });
 }
 
-// An extension manifest as the agency answers it: what a screen shows the item by and what it says it contributes.
+// An extension manifest as the catalogue answers it: what a screen shows the item by and what it says it contributes.
 // None where the item carries no manifest, as every item shared before the store opened did.
 function extensionOf(value: unknown): CatalogueExtension | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
@@ -228,7 +228,7 @@ function extensionOf(value: unknown): CatalogueExtension | null {
   };
 }
 
-// Where an item was installed from a repository, as the agency answers it; null for an item a person shared.
+// Where an item was installed from a repository, as the catalogue answers it; null for an item a person shared.
 function originOf(value: unknown): CatalogueOrigin | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
 
@@ -237,10 +237,10 @@ function originOf(value: unknown): CatalogueOrigin | null {
 
   if (repository === null) return null;
 
-  // The agency pins every install to a commit; an origin that names none is refused.
+  // Every install is pinned to a commit; an origin that names none is refused.
   const commit = nonEmptyText(raw.commit);
 
-  if (commit === null) throw new Error(`the agency answered no \`commit\` for the origin ${repository}`);
+  if (commit === null) throw new Error(`the catalogue answered no \`commit\` for the origin ${repository}`);
 
   return {
     repository,
@@ -256,7 +256,7 @@ function verdictState(value: unknown): RegistryVerdictState {
   return (REGISTRY_VERDICTS as readonly unknown[]).includes(value) ? (value as RegistryVerdictState) : "unscanned";
 }
 
-// Where an item was installed from a registry, as the agency answers it; null for any other item.
+// Where an item was installed from a registry, as the catalogue answers it; null for any other item.
 function registryOriginOf(value: unknown): CatalogueRegistryOrigin | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
 
@@ -268,7 +268,7 @@ function registryOriginOf(value: unknown): CatalogueRegistryOrigin | null {
   const version = nonEmptyText(raw.version);
   const sourceHash = nonEmptyText(raw.sourceHash);
 
-  if (version === null || sourceHash === null) throw new Error(`the agency answered no pin for an origin of ${registry}`);
+  if (version === null || sourceHash === null) throw new Error(`the catalogue answered no pin for an origin of ${registry}`);
 
   return {
     registry,
@@ -390,7 +390,7 @@ function pictureTypeOf(value: unknown): PictureType | null {
   return PICTURE_TYPES.find((type) => type === value) ?? null;
 }
 
-// A picture as the agency names one; none where its hash or type does not read.
+// A picture as the catalogue names one; none where its hash or type does not read.
 function pictureOf(value: unknown): CataloguePicture | null {
   const raw = recordOrEmpty(value);
   const type = pictureTypeOf(raw.type);
@@ -422,7 +422,7 @@ function listingOf(value: unknown, extension: CatalogueExtension | null): Catalo
   };
 }
 
-// When a plugin was first shared: what the agency records, else its earliest version's time.
+// When a plugin was first shared: what the catalogue records, else its earliest version's time.
 function sharedAtOf(value: unknown, versions: CatalogueVersion[]): number | null {
   if (typeof value === "number" && value > 0) return value;
 
@@ -431,7 +431,7 @@ function sharedAtOf(value: unknown, versions: CatalogueVersion[]): number | null
   return times.length > 0 ? Math.min(...times) : null;
 }
 
-/** A shared item as the agency answers it, read with what a record written before the catalogue held kinds,
+/** A shared item as the catalogue answers it, read with what a record written before the catalogue held kinds,
  * languages and memory packs lacks: an app, its maker's text alone, nothing the reader may translate, no server and
  * no lessons. */
 export function catalogueAppOf(value: CatalogueApp): CatalogueApp {
@@ -502,7 +502,7 @@ async function namesOf(read: AgencyCatalogue, signed: SignedIn): Promise<{ peopl
  * `asked` names, else their home company. */
 export async function readCatalogue(signed: SignedIn, asked?: unknown): Promise<Catalogue> {
   const path = withQuery(`/catalogue/${accountOf(signed)}`, await companyQuery(signed, asked));
-  const [read, reach] = await Promise.all([agencyRoute<AgencyCatalogue>("GET", path, undefined, CALL), readerReach(signed)]);
+  const [read, reach] = await Promise.all([catalogueRoute<AgencyCatalogue>(signed, "GET", path, undefined, CALL), readerReach(signed)]);
 
   return {
     company: read.company,
@@ -522,7 +522,7 @@ export async function catalogueSource(signed: SignedIn, id: string, version: str
   const named = version === null ? "" : `version=${encodeURIComponent(version)}`;
   const path = withQuery(`/catalogue/${accountOf(signed)}/apps/${id}/source`, named, await companyQuery(signed, asked));
 
-  return await agencyRoute<CatalogueSource>("GET", path, undefined, CALL);
+  return await catalogueRoute<CatalogueSource>(signed, "GET", path, undefined, CALL);
 }
 
 /** What a share names: the plugin, or with no `parts` the one item of that name and `kind` (`app` covering a personal
@@ -538,7 +538,7 @@ export interface CatalogueShare {
 
 /** A plugin of the reader's own items shared with the targets named. */
 export async function shareApp(signed: SignedIn, body: CatalogueShare): Promise<CatalogueApp> {
-  return catalogueAppOf(await agencyRoute<CatalogueApp>("POST", `/catalogue/${accountOf(signed)}/apps`, body, SHARE_CALL));
+  return catalogueAppOf(await catalogueRoute<CatalogueApp>(signed, "POST", `/catalogue/${accountOf(signed)}/apps`, body, SHARE_CALL));
 }
 
 /** The acts on one app, each answered with the app as it then stands. */
@@ -556,20 +556,20 @@ export async function actOnApp(
   const base = `/catalogue/${accountOf(signed)}/apps/${id}`;
   const company = await companyQuery(signed, asked);
 
-  if (act === "uninstall") return catalogueAppOf(await agencyRoute<CatalogueApp>("DELETE", withQuery(`${base}/install`, company), undefined, CALL));
+  if (act === "uninstall") return catalogueAppOf(await catalogueRoute<CatalogueApp>(signed, "DELETE", withQuery(`${base}/install`, company), undefined, CALL));
 
   if (act === "unit") {
     const unit = Number(body.unit);
 
     if (!Number.isInteger(unit)) throw fail(400, wording("app_catalogue.error.not_found"));
 
-    return catalogueAppOf(await agencyRoute<CatalogueApp>("POST", withQuery(`${base}/units/${unit}`, company), { on: body.on === true, lock: body.lock === true }, CALL));
+    return catalogueAppOf(await catalogueRoute<CatalogueApp>(signed, "POST", withQuery(`${base}/units/${unit}`, company), { on: body.on === true, lock: body.lock === true }, CALL));
   }
 
   // An update of a plugin a public list names waits for its review.
   const call = act === "listing" ? LISTING_CALL : { ...CALL, long: act === "update" };
 
-  return catalogueAppOf(await agencyRoute<CatalogueApp>("POST", withQuery(`${base}/${act}`, company), body, call));
+  return catalogueAppOf(await catalogueRoute<CatalogueApp>(signed, "POST", withQuery(`${base}/${act}`, company), body, call));
 }
 
 /** The handler of one act a route's path names on a shared app, its body handed on and the company its query names. */
@@ -602,11 +602,12 @@ function previewedOf(read: CataloguePreview | CatalogueRegistryPreview) {
 }
 
 /** What an item of a GitHub repository is, read and shown with nothing kept: the store's own reading of its manifest,
- * its contributions and its README, which the person confirms before anything is installed (agency's `docs/api.md`,
- * 「catalogue」). */
+ * its contributions and its README, which the person confirms before anything is installed (bmo-pocket's `docs/api.md`,
+ * 「The catalogue」). */
 export async function previewGithub(signed: SignedIn, url: string, asked?: unknown): Promise<CataloguePreview> {
   const body = { url };
-  const read = await agencyRoute<CataloguePreview>(
+  const read = await catalogueRoute<CataloguePreview>(
+    signed,
     "POST",
     withQuery(`/catalogue/${accountOf(signed)}/github/preview`, await companyQuery(signed, asked)),
     body,
@@ -644,21 +645,22 @@ export async function installGithub(
   asked?: unknown
 ): Promise<CatalogueApp> {
   const body = { url, commit: pick.commit ?? undefined, language: pick.language ?? undefined, reviewRoad: pick.reviewRoad };
-  const read = await agencyRoute<CatalogueApp>(
-    "POST",
-    withQuery(`/catalogue/${accountOf(signed)}/github/install`, await companyQuery(signed, asked)),
-    body,
-    { ...CALL, long: true }
+  const path = withQuery(`/catalogue/${accountOf(signed)}/github/install`, await companyQuery(signed, asked));
+  const call = { ...CALL, long: true };
+  // The tool host takes a named person's review road from a platform administrator alone, and this one is the
+  // console's choice, so it goes as the console's own.
+  const read = await pocketFirst<CatalogueApp>(signed, { method: "POST", path, body, call, unnamed: pick.reviewRoad !== undefined }, () =>
+    agencyRoute<CatalogueApp>("POST", path, body, call)
   );
 
   return catalogueAppOf(read);
 }
 
-// What the public search may be asked, as the screen's address and the agency name each.
+// What the public search may be asked, as the screen's address and the catalogue name each.
 const PUBLIC_QUERY = ["q", "category", "contents", "sort", "adult", "cursor"] as const;
 
-/** A page of the plugins the public lists name, searched and sorted by what `asked` names (agency's `docs/api.md`,
- * 「The public plugin lists」). */
+/** A page of the plugins the public lists name, searched and sorted by what `asked` names (bmo-pocket's `docs/api.md`,
+ * 「The public lists」). */
 export async function searchPublicPlugins(signed: SignedIn, asked: Record<string, unknown>): Promise<CataloguePublicPage> {
   const named = PUBLIC_QUERY.flatMap((name) => {
     const value = asked[name];
@@ -667,7 +669,7 @@ export async function searchPublicPlugins(signed: SignedIn, asked: Record<string
   });
   const path = withQuery(`/catalogue/${accountOf(signed)}/public`, new URLSearchParams(named).toString(), await companyQuery(signed, asked.company));
 
-  const page = await agencyRoute<CataloguePublicPage>("GET", path, undefined, CALL);
+  const page = await catalogueRoute<CataloguePublicPage>(signed, "GET", path, undefined, CALL);
 
   return { ...page, items: page.items.map((item) => ({ ...item, icon: publicIconOf(item.icon) })) };
 }
@@ -681,10 +683,10 @@ function publicIconOf(value: unknown): CataloguePublicPlugin["icon"] {
 }
 
 /** One picture of a shared app, for a reader who sees it, or with no app one a preview or a public list named: its type
- * and bytes as the agency keeps them (agency's `docs/api.md`, 「catalogue」). */
+ * and bytes as the catalogue keeps them (bmo-pocket's `docs/api.md`, 「The catalogue」). */
 export async function cataloguePicture(signed: SignedIn, app: string | null, sha256: string, asked?: unknown): Promise<PictureBytes> {
   const base = `/catalogue/${accountOf(signed)}/${app === null ? "public" : `apps/${app}`}`;
-  const answer = await unitBytes("AGENCY", withQuery(`${base}/pictures/${sha256}`, await companyQuery(signed, asked)));
+  const answer = await catalogueBytes(signed, withQuery(`${base}/pictures/${sha256}`, await companyQuery(signed, asked)));
   const type = pictureTypeOf(answer.headers.get("content-type"));
 
   if (!answer.ok || type === null) throw fail(answer.status === 404 ? 404 : 502, wording("app_catalogue.error.picture_unread"));
@@ -704,9 +706,9 @@ export function registryParam(id: string | undefined): string {
   return id;
 }
 
-/** The outside registries attached to the store for the reader (agency's `docs/api.md`, 「catalogue」). */
+/** The outside registries attached to the store for the reader (bmo-pocket's `docs/api.md`, 「The catalogue」). */
 export async function listRegistries(signed: SignedIn, asked?: unknown): Promise<CatalogueRegistry[]> {
-  const read = await agencyRoute<{ items?: CatalogueRegistry[] }>("GET", await registryPath(signed, "", asked), undefined, REGISTRY_CALL);
+  const read = await catalogueRoute<{ items?: CatalogueRegistry[] }>(signed, "GET", await registryPath(signed, "", asked), undefined, REGISTRY_CALL);
 
   return read.items ?? [];
 }
@@ -715,7 +717,7 @@ export async function listRegistries(signed: SignedIn, asked?: unknown): Promise
 export async function searchRegistry(signed: SignedIn, registry: string, q: string, cursor: string | null, asked?: unknown): Promise<CatalogueRegistryHits> {
   const query = new URLSearchParams({ q, ...(cursor === null ? {} : { cursor }) }).toString();
   const path = await registryPath(signed, `/${registry}/search`, asked, query);
-  const read = await agencyRoute<{ items?: CatalogueRegistryHit[]; nextCursor?: string | null }>("GET", path, undefined, REGISTRY_CALL);
+  const read = await catalogueRoute<{ items?: CatalogueRegistryHit[]; nextCursor?: string | null }>(signed, "GET", path, undefined, REGISTRY_CALL);
 
   return { items: (read.items ?? []).map((hit) => ({ ...hit, version: nonEmptyText(hit.version) })), nextCursor: nonEmptyText(read.nextCursor) };
 }
@@ -728,7 +730,7 @@ export async function previewRegistry(
   asked?: unknown
 ): Promise<CatalogueRegistryPreview> {
   const path = await registryPath(signed, `/${registry}/preview`, asked);
-  const read = await agencyRoute<CatalogueRegistryPreview>("POST", path, pick, REGISTRY_PREVIEW_CALL);
+  const read = await catalogueRoute<CatalogueRegistryPreview>(signed, "POST", path, pick, REGISTRY_PREVIEW_CALL);
 
   return { ...read, ...previewedOf(read), reach: await readerReach(signed), verdict: { ...read.verdict, state: verdictState(read.verdict.state) } };
 }
@@ -742,12 +744,13 @@ export async function installRegistry(
 ): Promise<CatalogueApp> {
   const path = await registryPath(signed, `/${registry}/install`, asked);
 
-  return catalogueAppOf(await agencyRoute<CatalogueApp>("POST", path, pick, { ...REGISTRY_INSTALL_CALL, long: true }));
+  return catalogueAppOf(await catalogueRoute<CatalogueApp>(signed, "POST", path, pick, { ...REGISTRY_INSTALL_CALL, long: true }));
 }
 
 /** A built-in extension switched off or on for the reader, or for a unit they head. */
 export async function switchBuiltin(signed: SignedIn, name: string, on: boolean, unit: number | null, asked?: unknown): Promise<CatalogueApp> {
-  const read = await agencyRoute<CatalogueApp>(
+  const read = await catalogueRoute<CatalogueApp>(
+    signed,
     "POST",
     withQuery(`/catalogue/${accountOf(signed)}/builtins/${encodeURIComponent(name)}`, await companyQuery(signed, asked)),
     { on, unit: unit ?? undefined },
@@ -759,13 +762,13 @@ export async function switchBuiltin(signed: SignedIn, name: string, on: boolean,
 
 /** The reader's looking at what was shared with them kept. */
 export async function catalogueSeen(signed: SignedIn, asked?: unknown): Promise<{ at: number }> {
-  return await agencyRoute<{ at: number }>("POST", withQuery(`/catalogue/${accountOf(signed)}/seen`, await companyQuery(signed, asked)), {}, CALL);
+  return await catalogueRoute<{ at: number }>(signed, "POST", withQuery(`/catalogue/${accountOf(signed)}/seen`, await companyQuery(signed, asked)), {}, CALL);
 }
 
 /** Every company's requests to make a shared app a platform app, for the administrator, the company and the asker
  * named as the account service names them. */
 export async function cataloguePromotions(signed: SignedIn): Promise<CataloguePromotion[]> {
-  const items = (await agencyRoute<{ items?: Omit<CataloguePromotion, "companyName" | "byName">[] }>("GET", "/catalogue-promotions", undefined, CALL)).items ?? [];
+  const items = (await catalogueRoute<{ items?: Omit<CataloguePromotion, "companyName" | "byName">[] }>(signed, "GET", "/catalogue-promotions", undefined, CALL)).items ?? [];
   const caller = callerOf(signed);
   const [users, units] = await Promise.all([listUsers(caller).catch(() => []), listUnits(caller).catch(() => [])]);
   const userNames = new Map(users.map((user) => [user.user, user.fullName || user.name]));
@@ -776,10 +779,10 @@ export async function cataloguePromotions(signed: SignedIn): Promise<CataloguePr
 
 // --- A company's shared app on a unit's row of the organisation screen's apps tab ---
 
-// The id the agency's catalogue of the company keeps a shared app under, as the reader reads it there.
+// The id the company's catalogue keeps a shared app under, as the reader reads it there.
 async function catalogueIdOf(signed: SignedIn, key: string, company: number): Promise<string> {
   const path = withQuery(`/catalogue/${accountOf(signed)}`, await companyQuery(signed, String(company)));
-  const read = await agencyRoute<AgencyCatalogue>("GET", path, undefined, CALL);
+  const read = await catalogueRoute<AgencyCatalogue>(signed, "GET", path, undefined, CALL);
   const id = read.apps.find((app) => app.key === key)?.id;
 
   if (id === undefined) throw fail(404, wording("app_catalogue.error.not_found"));
@@ -793,7 +796,7 @@ export async function companyPlugins(signed: SignedIn, company: number): Promise
   if (signed.id === null) return new Map();
 
   const path = withQuery(`/catalogue/${accountOf(signed)}`, await companyQuery(signed, String(company)));
-  const read = await agencyRoute<AgencyCatalogue>("GET", path, undefined, CALL);
+  const read = await catalogueRoute<AgencyCatalogue>(signed, "GET", path, undefined, CALL);
 
   return new Map(read.apps.map(catalogueAppOf).map((app) => [app.key, app]));
 }
@@ -807,13 +810,13 @@ export async function sharedItems(signed: SignedIn, company: number): Promise<Ma
   }
 }
 
-/** A company's shared app turned on for a unit through the agency, locked below where `lock` says, so every PC under the
+/** A company's shared app turned on for a unit, locked below where `lock` says, so every PC under the
  * unit installs a copy (docs/web.md, 「System and organisation」, the apps tab). */
 export async function turnOnSharedApp(signed: SignedIn, unit: number, company: number, key: string, lock: boolean): Promise<void> {
   await actOnApp(signed, await catalogueIdOf(signed, key, company), "unit", { unit, on: true, lock }, String(company));
 }
 
-/** A company's shared app recalled at a unit through the agency: its offer off and locked there, and every copy under it
+/** A company's shared app recalled at a unit: its offer off and locked there, and every copy under it
  * taken off its PC. */
 export async function recallSharedApp(signed: SignedIn, unit: number, company: number, key: string): Promise<void> {
   await actOnApp(signed, await catalogueIdOf(signed, key, company), "recall", { unit }, String(company));

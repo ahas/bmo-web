@@ -11,7 +11,7 @@
       :state="state"
       :avatars="avatars"
       :faces="faces"
-      :lines="lines"
+      :lines="[]"
       :invitable="false"
       :link="null"
       @look="choose"
@@ -21,7 +21,7 @@
       @deafen="deafen"
       @reopen="reopen"
     />
-    <EmptyState v-if="on && look === 'strip' && lines.length === 0" class="m-auto p-4" :text="$t('room.status.talk_no_lines')" />
+    <EmptyState v-if="on && look === 'strip' && state.words.size === 0" class="m-auto p-4" :text="$t('room.status.talk_no_lines')" />
 
     <UCard v-if="!on" class="m-auto w-[calc(100%-2rem)] max-w-md">
       <template #header>
@@ -36,7 +36,7 @@
 </template>
 
 <script setup lang="ts">
-import { sayingLines, useTalkLook } from "~/domain/group-talk-view";
+import { useTalkLook } from "~/domain/group-talk-view";
 import { useTalkAsk } from "~/domain/talk-ask";
 import { useTalkScreen } from "~/domain/talk-desk";
 
@@ -66,7 +66,6 @@ const state = computed<GroupTalkState>(() => {
 const { look, choose } = useTalkLook(() => user.value?.id ?? null);
 
 // A guest is told its own words alone.
-const lines = computed(() => sayingLines(state.value));
 const on = computed(() => state.value.stage !== "off" && state.value.stage !== "joining");
 // The talk is the page: there is nowhere to shrink it to.
 const standing = computed({ get: () => on.value, set: () => {} });

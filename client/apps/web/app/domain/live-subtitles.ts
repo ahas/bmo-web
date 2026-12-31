@@ -11,6 +11,12 @@ export interface SpokenPlace {
   state: "saying" | "cut" | "whole";
 }
 
+/** A line's sound as a window follows it, its voice saying `pace` bytes a second. */
+export interface SpokenSound {
+  place: () => SpokenPlace;
+  pace: number;
+}
+
 // UTF-8 bytes said in a second, before a voice has said a line whole.
 const FIRST_PACE = 12;
 // The shortest a line of the window stands before the next one.

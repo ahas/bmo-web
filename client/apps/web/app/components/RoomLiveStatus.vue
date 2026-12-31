@@ -5,8 +5,7 @@
     <button type="button" class="flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-sm text-start text-sm hover:bg-elevated active:bg-accented" @click="emit('enlarge')">
       <UIcon :name="face.icon" class="size-4 shrink-0 text-primary" :class="face.moves" aria-hidden="true" />
       <span role="status" :class="props.who ? 'min-w-0 truncate' : 'shrink-0'" class="text-muted">{{ props.who || $t(face.words) }}</span>
-      <!-- Words still being said show their end. -->
-      <span v-if="words !== ''" class="min-w-0" :class="props.tail ? 'flex justify-end overflow-hidden whitespace-nowrap' : 'truncate'"><span v-if="props.tail" class="shrink-0">{{ words }}</span><template v-else>{{ words }}</template></span>
+      <LiveSubtitle v-if="subtitled" :key="words.key" class="min-w-0 flex-1" :text="words.text" :sound="words.sound" :lines="1" />
     </button>
     <UTooltip :text="$t('room.action.live_enlarge')">
       <UButton icon="i-material-symbols-open-in-full" color="neutral" variant="ghost" size="sm" :aria-label="$t('room.action.live_enlarge')" @click="emit('enlarge')" />
@@ -34,5 +33,14 @@ const props = defineProps<{
 const emit = defineEmits<{ enlarge: []; stop: [] }>();
 
 const face = computed(() => stateFace(props.state, props.uneven, props.unable));
-const words = computed(() => props.captions.agent || props.captions.person);
+// The person's words while they are being said, else the agent's last, else the person's.
+const words = computed(() => {
+  const { person, agent, agentLine, messageId } = props.captions;
+
+  if (agent === "" || (person !== "" && messageId === undefined)) return { key: "person", text: person, sound: undefined };
+
+  return { key: `agent:${agentLine?.key}`, text: agent, sound: agentLine };
+});
+// Words that a talk cannot answer stand in place of the subtitle.
+const subtitled = computed(() => words.value.text !== "" && face.value.words !== "room.status.live_unable");
 </script>

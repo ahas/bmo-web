@@ -4754,8 +4754,14 @@ Four bounds keep it from growing forever.
   height stands on a smooth hill over the peaks around it, whose flanks run down towards the next, and its own pitch
   only ripples the hill's top. High pitches are raised for how a voice falls off towards them, and the person's voice
   lights only above a room's steady noise. The words are the person's last, shown as they are heard, and the agent's
-  line that sounds, each under their name, or, at the head's button, every line of this talk; either is kept at its end
-  unless the reader scrolled up.
+  line that sounds, each under their name in a subtitle window, or, at the head's button, every line of this talk; either
+  is kept at its end unless the reader scrolled up.
+- **A subtitle window** (`app/components/LiveSubtitle.vue`) holds a few lines of a text, three unless said otherwise,
+  and the whole text stands in the document. Words being received show their end. A sounding line follows its sound, the
+  line said in the window's middle, at most one line in 0.7 seconds and never back (`app/domain/live-subtitles.ts`): the
+  place is the seconds heard over the line's length, spread evenly over its characters. A length not yet known is taken
+  from the pace of the lines the voice said whole in this talk. A line cut off stays where it was cut, one said whole
+  runs on to its end, and where less movement is asked for the lines change without sliding.
 - **The times** are the receiver's stages of the last answer, from the end of what was said to the first sound heard
   of it: silence, transcription, saving, delivery, memory, lookups, thinking, sending, voice, playback, the rest and their total, a stage
   it does not know left out. A press on them shrinks the view and goes to the words they were measured on.
@@ -4764,8 +4770,8 @@ Four bounds keep it from growing forever.
 - **A line whose sound fails is told once** (`voice-fault`): `broken` where it could not be played, `dry` where it
   ran out while playing, which only a line decoded as it comes can tell.
 - **The small bar over the input box** is the full view shrunk by its button, Esc or Back, the talk going on: the
-  state, the last words on one line, an enlarge button and the end button. A press on the state or the words
-  enlarges it again.
+  state, the last words in a subtitle window of one line, the person's while they are being said, an enlarge button and
+  the end button. A press on the state or the words enlarges it again.
 - **A talk's lines in the room** stand as any message, a spoken one with its play chip (「소리 듣기」).
 - **A briefing that comes by itself** while a talk is on plays without a sound and the tab shows no player, and
   moving to another page leaves the talk going.
@@ -4868,8 +4874,7 @@ console by these roads.
 - **Words in progress** go from the console's server to the receiver's seat socket as `{"words"}`, in place of
   the browser's own `partial`, and every seat hears them from the receiver as `seat-words`, its own among them; an
   empty text clears them. The server clears a seat's once what was said is kept, or left nothing, unless newer words
-  came meanwhile. The screen shows a line for each seat saying something, showing the end of a long one; cleared
-  words stand until the seat's kept line is among the room's messages, two seconds at the longest. A guest is shown
+  came meanwhile. The screen shows a subtitle for each seat saying something; cleared words stand until the seat's kept line is among the room's messages, two seconds at the longest. A guest is shown
   its own words alone.
 - **The talk's acts** stand under `/api/rooms/{chatId}/group-talks`; the receiver judges whose seat may be changed.
 - **A talk link** stands under `/api/talk-links/{token}` with no sign-in. A guest's seat is held by an HttpOnly
@@ -4878,7 +4883,10 @@ console by these roads.
 - **Another server's connection,** `/api/federation/v1/talks/{talk}/stream/{ticket}`, is relayed to the receiver
   frame by frame with no credential of the console's.
 - **In the browser** `group-talk-room` holds one seat: who sits, who is muted and who cannot answer, as the receiver tells them, and the
-  socket, opened again for the same seat where it breaks. `group-talk-sound` gathers each other seat's frames a
+  socket, opened again for the same seat where it breaks. It also holds where each supervisor's line has sounded to
+  (`group-talk-line`): the place the receiver tells, run on by the clock for at most 1.5 seconds past its last word of
+  it, or by the clock from the line's start where a server tells none, and held while the socket is broken.
+  `group-talk-sound` gathers each other seat's frames a
   little and plays them in order, through a gain of that seat's own into one output, with echo cancellation on.
 - **Who is speaking** is judged in the speaker's browser: `voice-mark` reads the voice detector, the seat's own mark
   follows it at once, and `voiced {on}` has the console's server set the top bit of the frame's number. Another
@@ -4897,7 +4905,12 @@ console by these roads.
 - **The screen** has three looks, switched during the talk: large tiles, a people row over a supervisor row, and a
   photo row above the room. One set of seat parts serves all three; only the arrangement differs. The look chosen
   is kept in the browser under the account. A supervisor who cannot answer wears a mark on the photo in every look and says
-  so in the line under its name; the small window and the bar the talk shrinks to name it while nobody speaks.
+  so in the line under its name; the small window and the bar the talk shrinks to name it while nobody speaks, and in that
+  bar those words stand in place of the subtitle.
+- **The subtitles** of the large looks are subtitle windows under their speakers' names, two of them in the tiles and
+  three in the two rows, more where more are saying something: the words being said, the line now sounding and the latest
+  others. A supervisor's line waiting for its turn is left out until it sounds. The photo row shows the words being said
+  alone, over the room that holds the rest, and a link's page shows a guest no line of the room.
 - **Every seat opens a menu,** by a press or a right click, with no browser menu in its place. The reader's own
   holds mute, deafen and leave; any other holds its volume, mute-for-me and its photo whole; the reader's own
   supervisor's also holds mute, take out or put back and participation level.

@@ -26,7 +26,7 @@ test("a talk's subtitles keep the sounding line and the latest others, and leave
   const shown = talkSubtitles(lines, { talk, words, spoken }, 4);
 
   expect(shown.map((one) => one.key)).toEqual(["1", "3", "5", "saying:1"]);
-  expect(shown[0]!.place!().state).toBe("saying");
+  expect(shown[0]!.sound!.place().state).toBe("saying");
   expect(talkSubtitles(lines, { talk, words, spoken }, 1).map((one) => one.key)).toEqual(["1", "saying:1"]);
 });
 

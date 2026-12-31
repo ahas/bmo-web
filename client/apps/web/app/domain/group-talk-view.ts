@@ -7,7 +7,7 @@ import { agentAvatar } from "./room";
 import type { AvatarProps } from "@nuxt/ui";
 import type { AvatarIndex } from "./avatars";
 import type { GroupTalkState } from "./group-talk-room";
-import type { SpokenPlace } from "./live-subtitles";
+import type { SpokenSound } from "./live-subtitles";
 import type { FeedItem } from "./room";
 import type { LiveForwardness } from "#shared/axes";
 import type { GroupSeat } from "#shared/live-talk";
@@ -92,10 +92,9 @@ export interface RoomTalkLine extends TalkLine {
   waiting?: boolean;
 }
 
-/** A subtitle of the talk: `place` and the voice's `pace` stand on a line whose sound was told of. */
+/** A subtitle of the talk: `sound` stands on a line whose sound was told of. */
 export interface Subtitle extends TalkLine {
-  place?: () => SpokenPlace;
-  pace?: number;
+  sound?: SpokenSound;
 }
 
 /** Whether a row is a supervisor's line said to the talk whose sound has not begun, as far as the record tells. */
@@ -129,7 +128,7 @@ export function talkSubtitles(lines: readonly RoomTalkLine[], state: Pick<GroupT
   const chosen = shown.filter((one) => one.sound?.sounding || kept.has(one));
 
   return [
-    ...chosen.map(({ line: { key, name, words }, sound }) => ({ key, name, words, ...(sound && { place: () => sound.place(), pace: (paces.get(sound.seat) ?? new Pace()).rate }) })),
+    ...chosen.map(({ line: { key, name, words }, sound }) => ({ key, name, words, ...(sound && { sound: { place: () => sound.place(), pace: (paces.get(sound.seat) ?? new Pace()).rate } }) })),
     ...saying
   ];
 }

@@ -7,7 +7,7 @@ import { WaitingSounds } from "./live-waiting";
 
 import type { LinkDeps, TalkSocket } from "./live-link";
 import type { TalkWaits } from "./live-sound";
-import type { SpokenPlace } from "./live-subtitles";
+import type { SpokenPlace, SpokenSound } from "./live-subtitles";
 import type { WaitingPlayer } from "./live-waiting";
 import type { LivePlace, LiveSocketEvent, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase, VoiceFault } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
@@ -208,7 +208,7 @@ export interface Captions {
   person: string;
   agent: string;
   // The line `agent` is said in, and where its sound has come to.
-  agentLine?: { key: string; pace: number; place: () => SpokenPlace };
+  agentLine?: SpokenSound & { key: string };
   // The number of the voice the person's words are said in.
   voice?: number;
   // The message the person's words are kept as; none while they are being said.

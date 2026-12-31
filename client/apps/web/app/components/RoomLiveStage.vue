@@ -35,7 +35,7 @@
               <template v-else>
                 <div v-for="line in latest" :key="line.who" class="flex min-w-0 flex-col">
                   <span class="truncate text-sm text-muted">{{ line.name }}</span>
-                  <p class="text-xl break-words">{{ line.words }}</p>
+                  <LiveSubtitle :key="line.key" class="text-xl" :text="line.words" :sound="line.sound" />
                 </div>
               </template>
             </div>
@@ -112,8 +112,8 @@ const { t } = useI18n();
 const face = computed(() => stateFace(props.state, props.uneven, props.unable));
 const latest = computed(() =>
   [
-    { who: "person", name: props.person, words: props.captions.person },
-    { who: "agent", name: props.agent, words: props.captions.agent }
+    { who: "person", key: "person", name: props.person, words: props.captions.person, sound: undefined },
+    { who: "agent", key: `agent:${props.captions.agentLine?.key}`, name: props.agent, words: props.captions.agent, sound: props.captions.agentLine }
   ].filter((line) => line.words !== "")
 );
 

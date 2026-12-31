@@ -4945,6 +4945,8 @@ standing within 2 s, or broken later, is given up and tried again after 30 s and
 - **A seat of a talk of several** asks as the console's server asks the receiver (`udp ready {stun}`, once the seat's
   socket there opens). It sends a copy of the microphone's track, silenced while the seat is muted, and takes the
   others' sound on further lines into the same output as the socket's. The microphone goes over the socket as well.
+  `udp seat {line, seat}` names whose sound a line carries, by which that line is played at the volume and mute set
+  for the seat.
 - **A talk of one** has the agent's lines alone over it, `ready {stun}` saying the road stands; its connection sends
   silence and the microphone stays on the socket. A line is asked with `line {briefingId, from, n}`, which the
   console's server posts to the receiver's `live-talks/line` for the socket's own room and talk, telling

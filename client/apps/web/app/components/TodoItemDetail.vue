@@ -13,6 +13,7 @@
   <component
     :is="narrow ? UDrawer : UModal"
     v-if="shows"
+    :key="openings"
     v-bind="detailShell"
     :open="detailOpen"
     :dismissible="narrow ? closeGuard.dismissible.value : true"
@@ -858,6 +859,7 @@ import { jobGoingOn, jobLogStands } from "#shared/item-place";
 import { useAdministrator } from "~/domain/access";
 import { useAgentCatalogue } from "~/domain/catalogue";
 import { useHeldWhileClosing } from "bmo-ui/app/domain/closing";
+import { useOpenings } from "bmo-ui/app/domain/openings";
 import { askDiscard, useCloseGuard } from "bmo-ui/app/domain/form-save";
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useLiveRefresh } from "~/domain/events";
@@ -1188,6 +1190,8 @@ const draftHolds = (): boolean =>
   [why, noteText, talkText, stopWhy, holdWhy, noticesWhy].some((box) => box.value.trim() !== "") ||
   (openedItem.value !== null && note.value.trim() !== (openedItem.value.note ?? "").trim());
 const closeGuard = useCloseGuard(detailOpen, () => raiseHolds() || draftHolds(), t);
+// Mounted afresh at each opening, so it stands over whatever it is asked over (docs/web.md, 「Floating things」).
+const openings = useOpenings(() => detailOpen.value);
 
 // A sheet still closing reads a tap on the drawer under it as a press outside it, and asks to close as that tap ends,
 // in the very event whose tap has just opened a row again. A close asked in the event that opened the dialog is that

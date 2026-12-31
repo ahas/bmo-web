@@ -32,6 +32,8 @@ interface Line {
   n: number;
   began?: number;
   ended?: number;
+  // The line's whole length, once an end of it is told.
+  length?: number;
   // How far past `began` the newest sound played is, and when it last moved on.
   heard: number;
   movedAt: number;
@@ -157,6 +159,8 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
     },
     stop,
     heardSeconds: () => (line === null ? pieces.heardSeconds() : secondOf(line)),
+    lineSeconds: () => (line === null ? pieces.lineSeconds() : (line.length ?? null)),
+    madeSeconds: () => (line === null ? pieces.madeSeconds() : (line.length ?? secondOf(line))),
     close() {
       stop();
       sound?.close();
@@ -191,6 +195,7 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
       if (event.ended === undefined) return;
 
       line.ended = event.ended;
+      line.length = line.began === undefined ? line.from : line.from + ((event.ended - line.began) | 0) / CLOCK_RATE;
       // With nothing left to send, no beginning is told.
       if (line.began === undefined) finish(line);
     },

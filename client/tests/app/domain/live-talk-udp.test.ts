@@ -27,6 +27,8 @@ function talk() {
     resume: () => {},
     stop: () => {},
     heardSeconds: () => 0,
+    lineSeconds: () => null,
+    madeSeconds: () => 0,
     close: () => {},
     dry: 0
   };
@@ -112,10 +114,13 @@ test("a line ends as the start of its last frame is played", () => {
   line.play();
   line.begins();
   line.speaker.told({ type: "line", n: line.asked().n, ended: (BEGAN + 2 * TICKS) >>> 0 });
+  expect(line.speaker.lineSeconds()).toBe(2);
   line.hears(1.98);
   expect(line.told).toEqual(["sounding"]);
   line.hears(1.99);
   expect(line.told).toEqual(["sounding", "ended"]);
+  // Its length holds for the subtitles read as it is let go.
+  expect(line.speaker.lineSeconds()).toBe(2);
 });
 
 test("a line whose connection drops, or whose sound stops coming, goes on in pieces from the same place", () => {

@@ -71,9 +71,36 @@ export type LiveTalkLine =
   // `reason` is why it was not heard or said: the voice engine's code, or `unreachable` where no engine answered.
   | { type: "failed"; code: string; handed: boolean; answerId: ExactMessageId | null; reason?: string };
 
+/** What the browser says of its sound over UDP: its offer of a connection, or that the one it had is gone. */
+/** Which way a talk's sound now travels. */
+export type SoundRoad = "udp" | "websocket";
+
+export type UdpWord = { udp: "offer"; sdp: string } | { udp: "off" };
+
+/** What the browser is told of its sound over UDP: that the road stands and whom to ask for its own address, the answer
+ * to its offer, or that no connection stands. */
+export type UdpSaid = { udp: "ready"; stun: string[] } | { udp: "answer"; sdp: string } | { udp: "none" }
+  // A line of the connection coming to carry a seat of a talk of several.
+  | { udp: "seat"; line: number; seat: number };
+
+/** How a line asked over UDP goes, `n` the request's number: the RTP times of its first sample and of the one past its
+ * last, or that it cannot be heard out that way. */
+export interface UdpLine {
+  n: number;
+  began?: number;
+  ended?: number;
+  lost?: boolean;
+}
+
 /** What the browser says on a talk's socket beside its sound, one JSON object to a text frame; its sound goes as
  * binary frames of 16 kHz mono 16-bit little-endian samples (docs/web.md, 「The live talk's socket」). */
 export type LiveSocketWord =
+  | ({ type: "udp" } & UdpWord)
+  // The road the browser now hears by, told as it changes.
+  | { type: "road"; road: SoundRoad }
+  // A line of a talk of one sent over its UDP connection from its `from`th second, and the one now sent stopped.
+  | { type: "line"; briefingId: number; from: number; n: number }
+  | { type: "line-stop" }
   // Speech began over the agent's voice, and how far into which of its messages.
   | { type: "over" }
   | { type: "cut"; messageId: ExactMessageId; seconds: number }
@@ -149,7 +176,12 @@ export type LiveStages = Partial<Record<LiveStage, number>> & { totalMs: number 
 /** What the console's server says on a talk's socket, one JSON object to a text frame. */
 export type LiveSocketEvent =
   // `betweenLinesMs` is the pause the browser leaves between two lines of the agent's that would touch.
-  | { type: "ready"; betweenLinesMs: number }
+  // `stun` stands where a talk of one can have its lines over UDP.
+  | { type: "ready"; betweenLinesMs: number; stun?: string[] }
+  | ({ type: "udp" } & UdpSaid)
+  | ({ type: "line" } & UdpLine)
+  // A talk of several: the voice mark of a seat heard over UDP, as it changes.
+  | { type: "seat-voiced"; seat: number; on: boolean }
   // Whether a part is being said; false only after every part it opened was told.
   | { type: "speaking"; on: boolean }
   // Whether a device's voice is being heard, which no part is made of.

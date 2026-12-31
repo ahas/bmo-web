@@ -1,7 +1,7 @@
 // A talk of several as the receiver's and the speech service's stand-ins answer it (`../../browser/group-talk.test.ts`):
 // behind one link, which lets one guest in until it is cancelled, and opened in one room by a signed-in person. A seat's
 // sound comes back as another seat's with its voice bit set, so a page sees that its microphone reached here and that
-// the sound arrived.
+// the sound arrived. No connection over UDP comes about.
 
 import { VOICED_FRAME } from "../../../apps/web/shared/live-talk";
 
@@ -117,7 +117,14 @@ let sent = 0;
 /** The sockets of a talk: the speech service's hearing, which only takes what it is sent, and a seat's sound. */
 export const talkSockets: WebSocketHandler<{ seat: boolean; heard: boolean }> = {
   message(socket: ServerWebSocket<{ seat: boolean; heard: boolean }>, message) {
-    if (!socket.data.seat || typeof message === "string") return;
+    if (!socket.data.seat) return;
+
+    // A road over UDP is offered and its offer never answered, as where the network carries none.
+    if (typeof message === "string") {
+      if ((JSON.parse(message) as { udp?: string }).udp === "ask") socket.send(JSON.stringify({ udp: "ready", stun: [] }));
+
+      return;
+    }
 
     if (!socket.data.heard) {
       socket.data.heard = true;

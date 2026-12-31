@@ -45,6 +45,22 @@ async function lookAt(page: Page, look: string, words: string): Promise<void> {
 }
 
 describe.skipIf(!origin || !touchReady())("a talk of several by its link", () => {
+  test("opens and plays the other seat over the websocket where UDP does not connect", async () => {
+    const context = await browser!.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce", permissions: ["microphone"] });
+    const page = await context.newPage();
+    let offered = false;
+
+    page.on("websocket", (socket) => socket.on("framesent", ({ payload }) => (offered ||= typeof payload === "string" && payload.includes('"offer"'))));
+    await page.goto(`${origin}/talk/${TALK_TOKEN}`, { waitUntil: "load" });
+    await sit(page);
+    // Past the time the browser waits for the connection, the other seat is still heard.
+    await page.waitForTimeout(3000);
+    await page.locator("[data-talk-seat][data-speaking]", { hasText: "tester" }).waitFor();
+    expect(offered).toBe(true);
+    expect(await page.locator("[data-talk-road]").innerText()).toBe(wording("room.label.talk_road_websocket"));
+    await context.close();
+  }, TEST_MS);
+
   test("is joined signed out, keeps the chosen look and closes with its link", async () => {
     const context = await browser!.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce", permissions: ["microphone"] });
     const page = await context.newPage();

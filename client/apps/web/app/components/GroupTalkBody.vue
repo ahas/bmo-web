@@ -8,6 +8,7 @@
     >
       <span class="min-w-0 truncate" :class="strip ? 'text-sm text-muted' : 'text-lg'">{{ props.title }}</span>
       <span class="shrink-0 text-sm text-muted tabular-nums">{{ $t("room.label.talk_count", { n: countText(sitting) }) }}</span>
+      <span v-if="props.state.stage === 'on'" class="shrink-0 text-sm text-muted" data-talk-road>{{ $t(ROAD_WORDS[props.state.road]) }}</span>
       <span role="status" class="min-w-0 flex-1 truncate text-sm text-muted">{{ standing }}</span>
       <UDropdownMenu :items="lookItems">
         <UTooltip :text="$t('room.label.talk_look')">
@@ -107,6 +108,7 @@ import { useIsland } from "bmo-ui/app/domain/island";
 import { FORWARDNESS_WORDS, isSupervisor, sayingLines, seatFace, seatNote, shownSeats, TALK_LOOKS, talkSubtitles } from "~/domain/group-talk-view";
 import { agentRowName } from "~/domain/agents";
 import { AS_SENT } from "~/domain/talk-hearing";
+import { ROAD_WORDS } from "~/domain/live-stage";
 
 import { countText } from "~/domain/numbers";
 

@@ -14,7 +14,7 @@ import { SPEECH_SLOT } from "./slots";
 import { guestSeatOf, SEAT_SECRET_HEADER } from "./talk-links";
 import { unitAt, unitHeaders } from "./units";
 
-import type { GroupTalk, LiveSocketEvent } from "#shared/live-talk";
+import type { GroupTalk, LiveSocketEvent, UdpSaid, UdpWord, SoundRoad } from "#shared/live-talk";
 import type { Ears, LivePeer, LiveUpgrade, Opened, Talk } from "./live-socket";
 
 // The browser's socket of one person's seat in a talk of several (docs/web.md, 「The talk of several」): heard and
@@ -154,16 +154,21 @@ export abstract class GroupSocket extends LiveSocket {
     if (!this.over) this.listen();
   }
 
+  protected override roadTold(road: SoundRoad): void {
+    if (this.seated !== null) console.info(`group talk in room ${this.seated.chatId}, seat ${this.seat}: sound road ${road}`);
+  }
+
   /** Muted, a seat is heard by nobody: neither the others nor the hearing get its sound. */
   override message(data: string | Uint8Array): void {
     if (this.over) return;
 
     if (typeof data === "string") {
-      // The receiver plays the supervisors' lines itself, so of the browser's words only its beat is carried.
+      // The receiver plays the supervisors' lines itself, so of the browser's words only its beat, its leaving, what it
+      // says of its connection and its road are heeded.
       const { type, on } = wordOf(data);
 
       if (type === "voiced") this.voiced = on === true;
-      else if (type === "beat" || type === "leaving") super.message(data);
+      else if (type === "beat" || type === "leaving" || type === "udp" || type === "road") super.message(data);
 
       return;
     }
@@ -199,6 +204,14 @@ export abstract class GroupSocket extends LiveSocket {
 
   protected override resumed(): boolean {
     return this.at > 0;
+  }
+
+  /** A seat's connection is the receiver's to answer, over the seat's own socket there. */
+  protected override connecting(word: UdpWord): void {
+    if (this.listening?.readyState !== WebSocket.OPEN) return;
+
+    if (word.udp === "off") this.listening.send(JSON.stringify({ udp: "off" }));
+    else if (word.udp === "offer" && typeof word.sdp === "string") this.listening.send(JSON.stringify({ udp: "offer", sdp: word.sdp }));
   }
 
   /** One switching on of the talk: a person who left and joins again talks anew. */
@@ -288,7 +301,8 @@ export abstract class GroupSocket extends LiveSocket {
         this.listening = socket;
         if (this.over) socket.close();
       },
-      open: () => {},
+      // Asked rather than told unbidden, so that a console that knows no UDP is sent no word of it.
+      open: (socket) => socket.send(JSON.stringify({ udp: "ask" })),
       message: (message) => this.fromSeats(message.data as ArrayBuffer | string),
       // A talk that ended closes its seats' sockets; any other close is a lost connection.
       close: () => {
@@ -307,8 +321,11 @@ export abstract class GroupSocket extends LiveSocket {
       return;
     }
 
-    const said = exactJson(data, EXACT) as SeatNote;
+    const said = exactJson(data, EXACT) as SeatNote | UdpSaid;
 
+    if ("udp" in said) return this.tell({ type: "udp", ...said });
+
+    if ("voiced" in said) return this.tell({ type: "seat-voiced", ...(said.voiced as { seat: number; on: boolean }) });
     if ("messageId" in said) return this.tell({ ...said, type: "line-sound" });
     if ("words" in said) return this.tell({ type: "seat-words", seat: said.seat, text: said.words });
     if (!("seats" in said)) return;

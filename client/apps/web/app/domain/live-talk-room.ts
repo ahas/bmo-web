@@ -19,6 +19,7 @@ import type { TalkTaps } from "./live-talk-device";
 import type { TalkWaits } from "./live-sound";
 import type { TalkHold } from "./live-talk-hold";
 import type { TalkEngine, TalkReport, TalkStart } from "./talk-desk";
+import type { SoundRoad } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
 import type { BotEvent, ExactMessageId, LiveSnapshot, MessagePage } from "#shared/types";
 import type { Ref, ShallowRef } from "vue";
@@ -39,6 +40,7 @@ interface TalkScreen {
   island: ReturnType<typeof useIsland>;
   state: Ref<LiveState>;
   uneven: Ref<boolean>;
+  soundRoad: Ref<SoundRoad>;
   times: ShallowRef<LiveTimes | null>;
   captions: ShallowRef<Captions>;
   voices: ShallowRef<TalkVoices>;
@@ -62,7 +64,7 @@ function unheardBy(t: Translate, fault: MicrophoneFault): string {
 }
 
 function roomOf(asked: TalkStart<"solo">, chatId: number, screen: TalkScreen): Room {
-  const { t, island, state, uneven, times, captions, voices, taps, cannotListen } = screen;
+  const { t, island, state, uneven, soundRoad, times, captions, voices, taps, cannotListen } = screen;
   const road = talkRoad(chatId);
   let serverAheadMs = 0;
   const talk = new LiveTalk({
@@ -102,6 +104,7 @@ function roomOf(asked: TalkStart<"solo">, chatId: number, screen: TalkScreen): R
     },
     page: () => ({ hidden: document.hidden, offline: !navigator.onLine }),
     uneven: (on) => (uneven.value = on),
+    road: (next) => (soundRoad.value = next),
     changed: (next) => {
       state.value = next;
 
@@ -145,6 +148,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
   const opening = ref(false);
   const uneven = ref(false);
   const unable = ref(false);
+  const soundRoad = ref<SoundRoad>("websocket");
   // Shallow: what is reported may be read in a framed page, which cannot read this window's proxies as its own.
   const times = shallowRef<LiveTimes | null>(null);
   const captions = shallowRef<Captions>({ person: "", agent: "" });
@@ -163,7 +167,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
 
   const talking = (): boolean => opening.value || state.value !== "off";
 
-  const screen: TalkScreen = { t, island, state, uneven, times, captions, voices, taps, cannotListen };
+  const screen: TalkScreen = { t, island, state, uneven, soundRoad, times, captions, voices, taps, cannotListen };
 
   function cannotListen(mine: Room, fault: MicrophoneFault): void {
     // The speaker switch stands only while talking, so a mode that could not listen would have no way off.
@@ -252,6 +256,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
     opening: opening.value,
     uneven: uneven.value,
     unable: unable.value,
+    road: soundRoad.value,
     times: times.value,
     captions: captions.value,
     voices: voices.value,

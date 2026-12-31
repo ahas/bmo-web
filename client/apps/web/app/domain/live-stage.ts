@@ -1,7 +1,10 @@
 import type { LiveState } from "./live-talk";
-import type { LiveVoice } from "#shared/live-talk";
+import type { LiveVoice, SoundRoad } from "#shared/live-talk";
 import type { HeardSound } from "#shared/room-shapes";
 import type { Translate } from "#shared/wording";
+
+/** The word key each road of a talk's sound is shown with. */
+export const ROAD_WORDS: Record<SoundRoad, string> = { udp: "room.label.talk_road_udp", websocket: "room.label.talk_road_websocket" };
 
 /** The icon, movement and word key a talk's state is shown with; a talk not yet on is opening its microphone, and one
  * on whose words are not getting through says so in place of its state, and one that cannot answer says that in place

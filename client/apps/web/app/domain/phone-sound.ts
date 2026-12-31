@@ -271,9 +271,9 @@ export function givingWay(speaker: TalkSpeaker, phoneOf: (events: Omit<PhoneEven
   });
 
   return {
-    play(url, events, place) {
+    play(url, events, place, briefingId) {
       talkHushed = false;
-      speaker.play(url, eventsOf(events), place);
+      speaker.play(url, eventsOf(events), place, briefingId);
 
       if (phonePaused) speaker.hush();
     },

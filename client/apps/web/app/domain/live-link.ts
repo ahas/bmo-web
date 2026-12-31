@@ -114,6 +114,11 @@ export class LiveLink {
     else this.unsent.push(word);
   }
 
+  // A word that means nothing to a later socket, so it is not kept for one.
+  wordNow(word: LiveSocketWord): void {
+    if (this.standing) this.socket!.send(JSON.stringify(word));
+  }
+
   /** The talk is ended and this socket kept for its last words alone, which counts as no talk of the account. */
   leave(): void {
     this.leaving = true;

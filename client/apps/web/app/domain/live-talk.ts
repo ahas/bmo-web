@@ -9,7 +9,7 @@ import type { LinkDeps, TalkSocket } from "./live-link";
 import type { TalkWaits } from "./live-sound";
 import type { SpokenPlace, SpokenSound } from "./live-subtitles";
 import type { WaitingPlayer } from "./live-waiting";
-import type { LivePlace, LiveSocketEvent, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase, VoiceFault } from "#shared/live-talk";
+import type { LivePlace, LiveSocketEvent, LiveSocketWord, SoundRoad, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase, VoiceFault } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
 import type { BotEvent, ExactMessageId, VoiceBriefing } from "#shared/types";
 
@@ -107,7 +107,8 @@ export interface SoundEvents {
 /** Plays one spoken line at a time, from the first of its sound that stands. */
 export interface TalkSpeaker {
   // `place` answers the second of the line to be heard now, for one that follows another's sounding.
-  play: (url: string, events: SoundEvents, place?: () => number) => void;
+  // `briefingId` names the line where it may be had by another road than `url`.
+  play: (url: string, events: SoundEvents, place?: () => number, briefingId?: number) => void;
   // Holds the line where it stands, and lets it go on from there.
   hush: () => void;
   resume: () => void;
@@ -119,6 +120,15 @@ export interface TalkSpeaker {
   // How much of the line's sound has come.
   madeSeconds: () => number;
   close: () => void;
+}
+
+/** The part of a talk's speaker that has its lines over UDP (docs/web.md, 「Sound over UDP」). */
+export interface TalkUdp {
+  // The talk's socket stands and the road does: `say` is the socket's, for as long as it stands.
+  start: (stun: readonly string[], say: (word: LiveSocketWord) => void, road: (road: SoundRoad) => void) => void;
+  told: (event: Extract<LiveSocketEvent, { type: "udp" | "line" }>) => void;
+  // The socket broke, and with it what was asked over it.
+  broke: () => void;
 }
 
 export interface LineFollower {
@@ -227,7 +237,7 @@ export type SpeechPhase = Extract<BotEvent, { type: "voice-briefing" }>["phase"]
 
 export interface TalkDeps {
   // Called as the button is pressed, so that the microphone and the sound are asked for in that press.
-  open: (handlers: EarHandlers) => Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer }>;
+  open: (handlers: EarHandlers) => Promise<{ ears: TalkEars; speaker: TalkSpeaker; udp?: TalkUdp; waiting?: WaitingPlayer }>;
   // A new socket of the talk switched on at `since`.
   socket: (since: number, at: number, leaving: boolean) => TalkSocket;
   soundUrl: (briefingId: number) => string;
@@ -243,6 +253,8 @@ export interface TalkDeps {
   page: LinkDeps["page"];
   // Whether what is said is not getting through, from the microphone or on the way to the server.
   uneven: (on: boolean) => void;
+  // Which way the agent's voice now comes.
+  road: (road: SoundRoad) => void;
   // A number from 0 up to 1, by which the waiting sounds are picked and spaced.
   random: () => number;
   changed: (state: LiveState) => void;
@@ -280,6 +292,7 @@ interface Sounding {
 interface Open {
   ears: TalkEars;
   speaker: TalkSpeaker;
+  udp?: TalkUdp;
   link: LiveLink;
   feed: MicFeed;
   waiting: WaitingSounds;
@@ -412,6 +425,7 @@ export class LiveTalk {
           if (run !== this.run) return;
 
           this.missed = true;
+          this.on?.udp?.broke();
           this.deafened();
         },
         lost: (code) => {
@@ -425,7 +439,7 @@ export class LiveTalk {
 
       const waiting = new WaitingSounds({ player: opened.waiting, feed, ears: opened.ears, after: this.deps.after, random: this.deps.random });
 
-      this.on = { ears: opened.ears, speaker: opened.speaker, link, feed, waiting, since };
+      this.on = { ears: opened.ears, speaker: opened.speaker, udp: opened.udp, link, feed, waiting, since };
 
       for (const told of this.early.splice(0)) told();
 
@@ -760,6 +774,13 @@ export class LiveTalk {
     if (messageId !== undefined) link.word({ type: "cut", messageId, seconds: Math.round(speaker.heardSeconds() * 10) / 10 });
   }
 
+  private roadIs(link: LiveLink, road: SoundRoad): void {
+    if (this.on?.link !== link) return;
+
+    link.wordNow({ type: "road", road });
+    this.deps.road(road);
+  }
+
   private event(link: LiveLink, event: LiveSocketEvent): void {
     const on = this.on;
 
@@ -767,6 +788,7 @@ export class LiveTalk {
 
     if (event.type === "ready") {
       this.betweenLinesMs = event.betweenLinesMs;
+      if (event.stun) on.udp?.start(event.stun, (word) => link.wordNow(word), (road) => this.roadIs(link, road));
 
       if (this.missed) {
         const run = this.run;
@@ -775,6 +797,8 @@ export class LiveTalk {
         void this.takeUp(run);
         this.deps.after(LIVE_MISSED_AGAIN_MS, () => void this.takeUp(run));
       }
+    } else if (event.type === "udp" || event.type === "line") {
+      on.udp?.told(event);
     } else if (event.type === "speaking") {
       this.hearing = event.on;
 
@@ -1002,7 +1026,7 @@ export class LiveTalk {
 
         done("cut");
       }
-    });
+    }, undefined, line.id);
   }
 
   private fault(line: Line, code: VoiceFault): void {

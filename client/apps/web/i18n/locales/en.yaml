@@ -837,6 +837,8 @@ room:
     talk_links_register: "Register"
   label:
     talk_count: "{n} in the talk"
+    talk_road_udp: "UDP"
+    talk_road_websocket: "WebSocket"
     talk_look: "Layout"
     talk_look_tiles: "Large tiles"
     talk_look_rows: "People and supervisor rows"

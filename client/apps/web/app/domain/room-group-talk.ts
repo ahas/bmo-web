@@ -17,7 +17,7 @@ import type { Translate } from "#shared/wording";
 // The room screen's side of a talk of several (docs/web.md, 「The talk of several」): sitting in it from the room, its
 // invitation and participation link, and what its screen is drawn from. The desk holds the talk itself.
 
-const NO_SEAT: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map(), spoken: new Map(), hearing: new Map() };
+const NO_SEAT: GroupTalkState = { stage: "off", uneven: false, road: "websocket", seat: null, talk: null, speaking: new Set(), words: new Map(), spoken: new Map(), hearing: new Map() };
 
 export interface RoomTalkDeps {
   chatId: number;

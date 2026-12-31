@@ -837,6 +837,8 @@ room:
     talk_links_register: "登録"
   label:
     talk_count: "{n}人"
+    talk_road_udp: "UDP"
+    talk_road_websocket: "WebSocket"
     talk_look: "画面レイアウト"
     talk_look_tiles: "大きなタイル"
     talk_look_rows: "人の列とスーパーバイザーの列"

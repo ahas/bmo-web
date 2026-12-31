@@ -3,6 +3,8 @@ import { DeviceTurns, MicrophoneWatch, SilentMicrophone, SoundShut, SupersededOp
 import { LIVE_WAITS } from "./live-sound";
 import { heardTime, SPECTRUM_FFT } from "./live-spectrum";
 import { PIECE_RATE, pieceSpeaker, wavDecoder } from "./live-talk-pieces";
+import { udpSpeaker } from "./live-talk-udp";
+import { udpBrowser, udpSound } from "./udp-sound";
 import { waitingPlayer } from "./live-waiting";
 import { givingWay, onAndroid, phoneDeps, phoneSound } from "./phone-sound";
 import { MICROPHONE_SETTINGS } from "#shared/live-talk";
@@ -11,9 +13,10 @@ import type { Silence } from "./live-microphone";
 import type { TalkWaits } from "./live-sound";
 import type { SoundTap } from "./live-spectrum";
 import type { PieceDecoder, PieceSpeaker } from "./live-talk-pieces";
-import type { EarHandlers, TalkEars, TalkPlayer, TalkRoad, TalkSpeaker } from "./live-talk";
+import type { EarHandlers, TalkEars, TalkPlayer, TalkRoad, TalkSpeaker, TalkUdp } from "./live-talk";
+import type { PlayedTrack, UdpSound } from "./udp-sound";
 import type { WaitingPlayer } from "./live-waiting";
-import type { LiveMicrophone, LiveTalkLine } from "#shared/live-talk";
+import type { LiveMicrophone, LiveTalkLine, UdpWord } from "#shared/live-talk";
 import type { OggOpusDecoder } from "ogg-opus-decoder";
 
 // The browser's side of a live talk (docs/web.md, 「Live talk」): the microphone with its voice detector, the player
@@ -32,6 +35,8 @@ const REPORT_AFTER_MS = 5_000;
 // How often the console's server is asked its clock, and how long each answer is waited for.
 const CLOCK_ASKS = 3;
 const CLOCK_ASK_MS = 2_000;
+// The audio lines a seat of a talk of several offers: its microphone's, and one for each further seat heard.
+const SEAT_LINES = 8;
 
 // Shared by every room's screen, since leaving one for another hands the microphone over too.
 const turns = new DeviceTurns((ms) => new Promise((done) => setTimeout(done, ms)));
@@ -66,7 +71,7 @@ function tapOf(context: AudioContext): TalkTaps["mic"] {
   return { analyser, context };
 }
 
-export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string, options: { echoCancelled?: boolean } = {}): Promise<{ ears: TalkEars; speaker: TalkSpeaker; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker; seatOutput: (level: number) => SeatOutput; wakeSound: () => void }> {
+export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string, options: { echoCancelled?: boolean } = {}): Promise<{ ears: TalkEars; speaker: TalkSpeaker; udp: TalkUdp; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker; seatOutput: (level: number) => SeatOutput; wakeSound: () => void; seatSound: (say: (word: UdpWord) => void, stood: (up: boolean) => void) => UdpSound }> {
   const turn = turns.take();
   const contexts: AudioContext[] = [];
   const watching = new AbortController();
@@ -179,15 +184,10 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     const { signal } = watching;
 
     followMicrophone(given, context, sounding, watch, lookStalled, fail, signal);
-    const fetched = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { signal });
-    const decoderOf = (type: string): Promise<PieceDecoder> | null => {
-      if (type.startsWith("audio/wav")) return Promise.resolve(wavDecoder());
+    const players = linePlayers(OggOpusDecoder, sounding, out, taps.agent.analyser);
 
-      return type.startsWith("audio/ogg") ? pieceDecoder(new OggOpusDecoder()) : null;
-    };
-
-    pieces = pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(sounding, PIECE_RATE, out) });
-    follower = pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(sounding, PIECE_RATE, taps.agent.analyser) });
+    pieces = players.pieces;
+    follower = players.follower;
     // On a loudspeaker a voice over such a sound is not told apart from it, so none is made there.
     const waiting = waitingList === undefined || chosen.speaker ? undefined : waitingPlayer(sounding, waitingOut, waitingList, signal);
     watch.start();
@@ -209,7 +209,8 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     const followPhone = (level: number): void => {
       for (const { gain } of [out, waitingOut]) gain.setTargetAtTime(level, sounding.currentTime, 0.05);
     };
-    const spoken = onAndroid() ? givingWay(pieces, (events) => phoneSound({ ...events, level: followPhone }, phoneDeps(sounding))) : pieces;
+    const lines = udpLines(pieces, sounding, out);
+    const spoken = onAndroid() ? givingWay(lines, (events) => phoneSound({ ...events, level: followPhone }, phoneDeps(sounding))) : lines;
 
     return {
       ears: {
@@ -224,6 +225,8 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
         }
       },
       speaker: spoken,
+      udp: lines,
+      seatSound: seatSoundOf(given, sounding, out),
       waiting,
       follower,
       taps,
@@ -318,6 +321,80 @@ function followMicrophone(
   context.addEventListener("error", () => fail(new SilentMicrophone("the microphone's context broke")), { signal });
   sounding.addEventListener("error", () => fail(new SoundShut("the sound's context broke")), { signal });
 }
+
+// What plays the talk's lines from their pieces: heard into `out`, and unheard into `tap` for the spectrum of a line
+// another device sounds.
+function linePlayers(Ogg: typeof OggOpusDecoder, context: AudioContext, out: AudioNode, tap: AudioNode): { pieces: PieceSpeaker; follower: PieceSpeaker } {
+  const fetched = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { signal });
+  const decoderOf = (type: string): Promise<PieceDecoder> | null => {
+    if (type.startsWith("audio/wav")) return Promise.resolve(wavDecoder());
+
+    return type.startsWith("audio/ogg") ? pieceDecoder(new Ogg()) : null;
+  };
+  const playerInto = (into: AudioNode): PieceSpeaker => pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(context, PIECE_RATE, into) });
+
+  return { pieces: playerInto(out), follower: playerInto(tap) };
+}
+
+// The talk's lines over UDP, with `pieces` where they cannot be had so.
+function udpLines(pieces: PieceSpeaker, context: AudioContext, out: AudioNode): TalkSpeaker & TalkUdp {
+  // Apart from `out`'s own level, so that a line over UDP is shut off at once.
+  const own = context.createGain();
+
+  own.connect(out);
+
+  return udpSpeaker(pieces, {
+    connect: (say, stood) => udpSound({ ...udpBrowser, track: silentTrack(context), lines: 1, play: playedInto(context, own), say, stood }),
+    quiet: (on) => void (own.gain.value = on ? 0 : 1),
+    every: (ms, run) => {
+      const timer = setInterval(run, ms);
+
+      return () => clearInterval(timer);
+    },
+    now: () => performance.now()
+  });
+}
+
+// A seat's connection, sending a copy of the microphone's track so that muting it leaves the detector hearing.
+const seatSoundOf = (microphone: MediaStream, context: AudioContext, out: AudioNode) => (say: (word: UdpWord) => void, stood: (up: boolean) => void): UdpSound =>
+  udpSound({ ...udpBrowser, track: microphone.getAudioTracks()[0]!.clone(), lines: SEAT_LINES, play: playedInto(context, out), say, stood });
+
+// A track that sends silence, by which a connection that only listens shows it is there.
+function silentTrack(context: AudioContext): MediaStreamTrack {
+  const sink = context.createMediaStreamDestination();
+  const silence = context.createConstantSource();
+
+  silence.offset.value = 0;
+  silence.connect(sink);
+  silence.start();
+
+  return sink.stream.getAudioTracks()[0]!;
+}
+
+// A connection's track played into `into`.
+const playedInto = (context: AudioContext, into: AudioNode) => (track: MediaStreamTrack): PlayedTrack => {
+  const stream = new MediaStream([track]);
+  // Chrome hands a sound context nothing of a remote track that no media element plays.
+  const kept = new Audio();
+
+  kept.muted = true;
+  kept.srcObject = stream;
+  void kept.play().catch(() => {});
+
+  const source = context.createMediaStreamSource(stream);
+
+  const heard = context.createGain();
+
+  source.connect(heard).connect(into);
+
+  const stop = (): void => {
+    source.disconnect();
+    heard.disconnect();
+    kept.srcObject = null;
+  };
+
+  return { stop, level: (gain) => void (heard.gain.value = gain) };
+};
 
 // A closed context refuses both, which is nothing to tell.
 const wake = (context: AudioContext): void => void context.resume().catch(() => {});

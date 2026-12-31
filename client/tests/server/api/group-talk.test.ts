@@ -53,11 +53,12 @@ interface Call {
 
 const calls: Call[] = [];
 const parts: FormData[] = [];
-// What each seat's sound socket was sent.
+// What each seat's sound socket was sent, and the words each said of its connection over UDP.
 const shared: Buffer[] = [];
 const notes: string[] = [];
 // Holds the posting of a part until called.
 let holding: Promise<void> | null = null;
+const offered: { path: string; word: string }[] = [];
 const seatSockets = new Set<{ send(data: string): void }>();
 const sockets: { path: string; authorization: string | null }[] = [];
 let muted = false;
@@ -75,7 +76,7 @@ const groupTalk = () => ({
 });
 const seated = () => ({ talk: "group-1", seat: 1, names: ["Agent A"], kept, betweenLinesMs: 800, silenceMs: 300, patienceMs: 1200, groupTalk: groupTalk() });
 
-const receiver = Bun.serve({
+const receiver = Bun.serve<string>({
   hostname: "127.0.0.1",
   port: 0,
   async fetch(request, server) {
@@ -86,7 +87,7 @@ const receiver = Bun.serve({
       // A ticket the receiver did not give opens nothing.
       if (path.endsWith("/stream/spent")) return answer({ code: "no-ticket" }, 404);
 
-      return server.upgrade(request, { data: undefined }) ? undefined : new Response("no upgrade", { status: 400 });
+      return server.upgrade(request, { data: path }) ? undefined : new Response("no upgrade", { status: 400 });
     }
 
     if (path === `/rooms/${ROOM}`) return answer({ id: ROOM, title: null, privateOf: null, sealed: false, senders: [] });
@@ -128,9 +129,15 @@ const receiver = Bun.serve({
     close(socket) {
       seatSockets.delete(socket);
     },
-    message(_socket, message) {
-      if (typeof message === "string") notes.push(message);
-      else shared.push(Buffer.from(message));
+    message(socket, message) {
+      if (typeof message !== "string") return void shared.push(Buffer.from(message));
+      if (!message.includes('"udp"')) return void notes.push(message);
+
+      const path = String(socket.data);
+
+      offered.push({ path, word: message });
+      // The receiver's answer to an ask, and to an offer by the seat that made it.
+      socket.send(JSON.stringify(message.includes("ask") ? { udp: "ready", stun: [] } : { udp: "answer", sdp: `for ${path}` }));
     }
   }
 });
@@ -435,6 +442,28 @@ describe("a talk link", () => {
     using _warn = spyOn(console, "warn").mockImplementation(() => {});
 
     expect(await opened(`/api/talk-links/${TOKEN}/sound?since=1000`, null).closed).toBe(1008);
+  });
+
+  test("has its offer of a connection over UDP, a member's alike, carried to its own seat and answered there alone", async () => {
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+
+    await sit(TOKEN);
+
+    const seats = [
+      // Later than every talk above, which an account's newest one closes.
+      { socket: opened(`/api/rooms/${ROOM}/group-talk?since=9000&talk=${TALK}`, tester), path: `/rooms/${ROOM}/group-talks/${TALK}/seats/1/sound` },
+      { socket: opened(`/api/talk-links/${TOKEN}/sound?since=9000`, `talk-seat=${encodeURIComponent(cookies.at(-1)!.value)}`), path: `/talk-links/${TOKEN}/seats/3/sound` }
+    ];
+
+    for (const { socket, path } of seats) {
+      await until(() => socket.heard.some((event) => event.type === "udp" && event.udp === "ready"));
+      socket.socket.send(JSON.stringify({ type: "udp", udp: "offer", sdp: `from ${path}` }));
+      await until(() => socket.heard.some((event) => event.udp === "answer"));
+      expect(socket.heard.filter((event) => event.udp === "answer")).toEqual([{ type: "udp", udp: "answer", sdp: `for ${path}` }]);
+      expect(offered.filter((one) => one.word.includes("offer")).at(-1)).toEqual({ path, word: JSON.stringify({ udp: "offer", sdp: `from ${path}` }) });
+    }
+
+    for (const { socket } of seats) socket.socket.close(1000);
   });
 });
 

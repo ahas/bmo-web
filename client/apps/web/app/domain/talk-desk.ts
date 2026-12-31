@@ -3,6 +3,7 @@ import type { Hearing } from "./talk-hearing";
 import type { TalkWaits } from "./live-sound";
 import type { Captions, LiveState, LiveTimes, SaidMessage, TalkVoices } from "./live-talk";
 import type { TalkTaps } from "./live-talk-device";
+import type { SoundRoad } from "#shared/live-talk";
 import type { TalkLink as ForeignTalkLink } from "#shared/talk-link";
 import type { ExactMessageId } from "#shared/types";
 
@@ -16,6 +17,7 @@ export interface SoloTalkState {
   uneven: boolean;
   // Whether the receiver says the talk cannot answer now.
   unable: boolean;
+  road: SoundRoad;
   times: LiveTimes | null;
   captions: Captions;
   voices: TalkVoices;

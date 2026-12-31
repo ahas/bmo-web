@@ -6,6 +6,7 @@
       <div class="flex min-h-0 flex-1 flex-col">
         <header class="bmo-window-inset flex shrink-0 items-center gap-2 px-4 pt-[calc(var(--bmo-safe-top)+0.75rem)] pb-2">
           <span class="min-w-0 flex-1 truncate text-lg">{{ props.agent }}</span>
+          <span class="shrink-0 text-sm text-muted" data-talk-road>{{ $t(ROAD_WORDS[props.road]) }}</span>
           <UButton
             icon="i-material-symbols-forum-outline"
             :color="listed ? 'primary' : 'neutral'"
@@ -89,13 +90,15 @@ import { stateFace } from "~/domain/live-stage";
 
 import type { Captions, LiveState, LiveTimes } from "~/domain/live-talk";
 import type { TalkTaps } from "~/domain/live-talk-device";
-import type { LiveStage } from "#shared/live-talk";
+import type { LiveStage, SoundRoad } from "#shared/live-talk";
+import { ROAD_WORDS } from "~/domain/live-stage";
 import type { ExactMessageId } from "#shared/types";
 
 const props = defineProps<{
   state: LiveState;
   uneven: boolean;
   unable: boolean;
+  road: SoundRoad;
   taps: TalkTaps | null;
   captions: Captions;
   person: string;

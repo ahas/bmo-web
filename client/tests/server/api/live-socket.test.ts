@@ -58,6 +58,8 @@ const emptyParts = new Set<number>();
 // What the receiver was told, in the order it arrived.
 const told: string[][] = [];
 let slow = false;
+// The lines asked over UDP, as the receiver was asked for them.
+const asked: { path: string; body: unknown }[] = [];
 // The lines the receiver answers its talk's writes with; none is answered while undefined.
 let lines: string[] | undefined;
 
@@ -97,6 +99,13 @@ const receiver = Bun.serve({
       told.push([request.method, beside, await request.text()]);
 
       return answer(beside.endsWith("sounded") ? { stages: { totalMs: 900 }, lines } : {});
+    }
+
+    if (path.endsWith("/live-talks/line")) {
+      asked.push({ path, body: await request.json() });
+
+      // A line that stops short, with nothing said of how it ended.
+      return new Response(`${JSON.stringify({ began: 960 })}\n`);
     }
 
     if (path === `/rooms/${ROOM}/live-sounds`) {
@@ -620,6 +629,19 @@ describe("a live talk's socket", () => {
     expect(rests()).toEqual([idOf("part 31"), idOf("part 33"), idOf("part 35")]);
     emptyParts.clear();
     socket.close();
+  });
+
+  test("asks a line over UDP of its own room and talk alone, and tells one cut short as lost", async () => {
+    using _info = spyOn(console, "info").mockImplementation(() => {});
+
+    const { socket, heard } = opened(tester, "since=9000");
+
+    await until(() => heard.some((event) => event.type === "ready"));
+    socket.send(JSON.stringify({ type: "line", briefingId: 7, from: 1.5, n: 3, chatId: 9, account: 9, since: 9 }));
+    await until(() => heard.filter((event) => event.type === "line").length === 2);
+    expect(asked).toEqual([{ path: `/rooms/${ROOM}/live-talks/line`, body: { account: 1, since: 9000, briefingId: 7, from: 1.5 } }]);
+    expect(heard.filter((event) => event.type === "line")).toEqual([{ type: "line", n: 3, began: 960 }, { type: "line", n: 3, lost: true }] as never);
+    socket.close(1000);
   });
 
   test("answers each beat by its number, and logs the gap the sound is back from", async () => {

@@ -90,6 +90,18 @@ function talk({ type = "audio/ogg", place }: { type?: string; place?: (now: numb
   };
 }
 
+test("a line taken up from a second sounds from there, and says nothing again after running out", async () => {
+  const line = talk();
+
+  line.speaker.playFrom("/line", { sounding: () => {}, ended: () => {}, failed: () => {} }, 0.2);
+  await line.come(5);
+  line.pass(1);
+  await line.come(3);
+  await line.close();
+  line.pass(1);
+  expect(line.heard()).toEqual(line.all().slice(2 * PAGE));
+});
+
 test("a line sounds from its first 0.2 s, long before it has wholly come", async () => {
   const line = talk();
 

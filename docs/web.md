@@ -4821,7 +4821,7 @@ five seconds.
   `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`); and
   `beat {n, sleptMs, unmadeMs, hidden, offline, broke}`, answered at once with `beat {n}`; and `leaving` as the talk is
   ended and the socket kept for its last words. A seat of a talk of several says `voiced {on}` (「The talk of
-  several」).
+  several」), and the words of 「Sound over UDP」.
 - **`over` and `cut` belong to the first part whose sound ends past where they were said,** and said while words are
   heard they stand where the last part told ended, as the words they were said of may have ended meanwhile. No words
   of agreement are sent: the receiver judges them by its own settings.
@@ -4834,7 +4834,7 @@ five seconds.
   alone and never reach the browser.
 - **The server sends** `ready`, `speaking {on}`, `background {on}`, `partial {text, voice}`,
   `part {messageId, text, voice, held, to}`, `stages {messageId, stages}`, `quiet {to}`, `beat {n}` and
-  `failed {code, reason?, to?}`
+  `failed {code, reason?, to?}` and the events of 「Sound over UDP」
   (`LiveSocketEvent`); a seat of a talk of several is sent `seat-words {seat, text}` and no `partial`. `voice` is `{number, speaker, unknown, settled}`. `speaking`, `background` and `quiet` follow
   the parts told before them. A `failed` ends the talk only where the socket then closes.
 - **A part** is cut from the socket's sound at the stream's `from` and `to` and posted to the receiver's `live-parts`,
@@ -4934,6 +4934,27 @@ console by these roads.
 - **Own-server memory is the browser's.** The address is kept only where the person chooses, and the `web+bmotalk`
   scheme, registered by the browser or the installed app, opens a link on one's own server; the installed app also
   takes a shared link. Both lead to `talk/move?link=`.
+
+### Sound over UDP
+
+A talk's sound goes over a WebRTC connection that ends at the receiver (`udp-sound`), made beside the talk's socket,
+which stays and carries the sound whenever the connection does not stand. The words of the connection travel the
+socket, `udp offer {sdp}` and `udp off` from the browser and `udp answer {sdp}` or `udp none` back. A connection not
+standing within 2 s, or broken later, is given up and tried again after 30 s and as the device's network changes.
+
+- **A seat of a talk of several** asks as the console's server asks the receiver (`udp ready {stun}`, once the seat's
+  socket there opens). It sends a copy of the microphone's track, silenced while the seat is muted, and takes the
+  others' sound on further lines into the same output as the socket's. The microphone goes over the socket as well.
+- **A talk of one** has the agent's lines alone over it, `ready {stun}` saying the road stands; its connection sends
+  silence and the microphone stays on the socket. A line is asked with `line {briefingId, from, n}`, which the
+  console's server posts to the receiver's `live-talks/line` for the socket's own room and talk, telling
+  `line {n, began?, ended?, lost?}` as it goes; `line-stop` closes it. What was heard is the RTP time now played past
+  `began`. Where the connection does not stand, the socket breaks, or the line is lost or stops coming, the piece
+  player sounds the line from that second (`live-talk-udp`).
+
+Both talk screens show which way the sound now travels: the browser tells it from the connection standing or
+breaking and from a line falling back to pieces, and the console logs each change with the talk or seat and the
+road alone.
 
 ### Room screen
 

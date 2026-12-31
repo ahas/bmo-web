@@ -844,6 +844,8 @@ room:
     talk_links_register: "등록"
   label:
     talk_count: "{n}명"
+    talk_road_udp: "UDP"
+    talk_road_websocket: "웹소켓"
     talk_look: "화면 모양"
     talk_look_tiles: "큰 타일"
     talk_look_rows: "사람 줄과 슈퍼바이저 줄"

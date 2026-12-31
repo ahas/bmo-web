@@ -36,6 +36,8 @@ export interface PieceDeps {
 }
 
 export interface PieceSpeaker extends TalkSpeaker {
+  // A line played from the second its listener heard it to elsewhere.
+  playFrom: (url: string, events: SoundEvents, seconds: number) => void;
   // How many times a line's sound ran out before more of it came.
   readonly dry: number;
 }
@@ -133,8 +135,12 @@ class PieceLine {
     private readonly events: SoundEvents,
     private readonly ranDry: () => void,
     // The second of the line to be heard now, where it is placed by another's sounding.
-    private readonly place?: () => number
-  ) {}
+    private readonly place?: () => number,
+    // The second of the line its listener has heard already.
+    since = 0
+  ) {
+    this.from = Math.round(since * PIECE_RATE);
+  }
 
   async read(url: string): Promise<void> {
     const pause = this.deps.pause ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
@@ -363,17 +369,20 @@ export function pieceSpeaker(deps: PieceDeps): PieceSpeaker {
   let dry = 0;
   const stop = (): void => line?.stop();
 
-  return {
-    play(url, events, place) {
-      stop();
-      const ranDry = (): void => {
-        dry++;
-        events.dry?.();
-      };
+  const start = (url: string, events: SoundEvents, place?: () => number, since?: number): void => {
+    stop();
+    const ranDry = (): void => {
+      dry++;
+      events.dry?.();
+    };
 
-      line = new PieceLine(deps, events, ranDry, place);
-      void line.read(url);
-    },
+    line = new PieceLine(deps, events, ranDry, place, since);
+    void line.read(url);
+  };
+
+  return {
+    play: (url, events, place) => start(url, events, place),
+    playFrom: (url, events, seconds) => start(url, events, undefined, seconds),
     hush: () => line?.hush(),
     resume: () => line?.resume(),
     stop,

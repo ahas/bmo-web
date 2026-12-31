@@ -19,10 +19,11 @@ import type { GroupMixer } from "./group-talk-sound";
 import type { LinkDeps, TalkSocket } from "./live-link";
 import type { TalkHold } from "./live-talk-hold";
 import type { TalkEngine, TalkReport, TalkStart } from "./talk-desk";
+import type { UdpSound } from "./udp-sound";
 import { LIVE_CLOSING_MS } from "./live-talk";
 import type { Hearing, HearingStore } from "./talk-hearing";
 import type { EarHandlers, TalkEars } from "./live-talk";
-import type { GroupSeat, GroupTalk, LiveSocketEvent } from "#shared/live-talk";
+import type { GroupSeat, GroupTalk, LiveSocketEvent, SoundRoad, UdpWord } from "#shared/live-talk";
 import type { TalkLink } from "#shared/talk-link";
 import type { Translate } from "#shared/wording";
 import type { ExactMessageId } from "#shared/types";
@@ -36,6 +37,8 @@ export interface GroupTalkState {
   uneven: boolean;
   seat: number | null;
   talk: GroupTalk | null;
+  // Which way this seat's sound travels.
+  road: SoundRoad;
   // The seats marked as speaking: this one as its microphone is judged here, others as their voice is heard here, and
   // supervisors while a line of theirs sounds.
   speaking: ReadonlySet<number>;
@@ -93,6 +96,8 @@ export interface Seating {
 export interface GroupDevice {
   ears: Pick<TalkEars, "close" | "speaking">;
   mixer: GroupMixer;
+  // The seat's connection over UDP, which says its words by `say`.
+  udp?: (say: (word: UdpWord) => void, stood: (up: boolean) => void) => UdpSound;
 }
 
 export interface GroupDeps extends Pick<LinkDeps, "after" | "every" | "now" | "page"> {
@@ -104,7 +109,7 @@ export interface GroupDeps extends Pick<LinkDeps, "after" | "every" | "now" | "p
   failed: (what: "seat" | "mic" | "lost" | "turn", error: unknown) => void;
 }
 
-const OFF: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map(), spoken: new Map(), hearing: new Map() };
+const OFF: GroupTalkState = { stage: "off", uneven: false, road: "websocket", seat: null, talk: null, speaking: new Set(), words: new Map(), spoken: new Map(), hearing: new Map() };
 // The longest cleared words stand while their line has not come.
 const WORDS_LINGER_MS = 2_000;
 
@@ -135,6 +140,7 @@ interface Closing {
 export class GroupTalkSession {
   private state = OFF;
   private sitting: Sitting | null = null;
+  private udp: UdpSound | null = null;
   private closing: Closing | null = null;
   // Counts the joins and ends, so that what an earlier one still awaits is dropped.
   private run = 0;
@@ -202,7 +208,16 @@ export class GroupTalkSession {
 
     const road = asked.road ?? this.deps.road;
 
-    this.sitting = { talkId: asked.talkId, seat: asked.seat, road, device, link: this.linked(run, road, asked.talkId), calledOff: this.deps.every(MARK_LOOK_MS, () => this.look()) };
+    const link = this.linked(run, road, asked.talkId);
+
+    this.sitting = { talkId: asked.talkId, seat: asked.seat, road, device, link, calledOff: this.deps.every(MARK_LOOK_MS, () => this.look()) };
+    this.udp = device.udp?.((word) => link.wordNow({ type: "udp", ...word }), (up) => this.roadIs(link, up ? "udp" : "websocket")) ?? null;
+    this.level();
+  }
+
+  private roadIs(link: LiveLink, road: SoundRoad): void {
+    link.wordNow({ type: "road", road });
+    this.show({ road });
   }
 
   /** Gives the seat up, once what was just said is kept. */
@@ -508,6 +523,7 @@ export class GroupTalkSession {
         const standing = new Map(event.seats.map((one) => [one.seat, one]));
 
         for (const { seat } of this.state.talk?.seats ?? []) if (!standing.has(seat)) this.sitting?.device?.mixer.drop(seat);
+        for (const [seat, { muted }] of standing) if (muted) this.sitting?.device?.mixer.voiced(seat, false);
         // A server that dropped mid-line never says its line stopped.
         for (const seat of this.lines) if (!standing.has(seat)) this.lines.delete(seat);
         for (const line of this.spoken.values()) if (!standing.has(line.seat)) line.cut();
@@ -520,13 +536,19 @@ export class GroupTalkSession {
       }
       case "seat-words":
         return this.wordsSaid(event.seat, event.text);
+      case "seat-voiced":
+        return this.sitting?.device?.mixer.voiced(event.seat, event.on);
       case "line-sound":
-        if (event.on) this.lines.add(event.seat);
-        else this.lines.delete(event.seat);
+        if (event.on) {
+          this.lines.add(event.seat);
+          this.sitting?.device?.mixer.wake();
+        } else this.lines.delete(event.seat);
 
         return this.lineTold(event);
       case "ended":
         return this.drop();
+      case "udp":
+        return event.udp === "ready" ? this.udp?.start(event.stun) : this.udp?.told(event);
       case "failed":
         // With no `to` the socket closes next, which the link sees to.
         if (event.to !== undefined) this.deps.failed("turn", event.code);
@@ -588,6 +610,8 @@ export class GroupTalkSession {
 
     this.run++;
     this.sitting = null;
+    this.udp?.close();
+    this.udp = null;
     this.saying = false;
     this.mutedBefore = null;
     this.voicedAt = -Infinity;
@@ -608,6 +632,7 @@ export class GroupTalkSession {
     this.state = { ...this.state, ...part };
     if (part.talk) this.state = { ...this.state, hearing: this.hearingOf(part.talk) };
     if (part.talk || part.hearing) this.level();
+    this.udp?.mute(this.state.talk?.seats.find((one) => one.seat === this.state.seat)?.muted === true);
 
     this.deps.changed(this.state);
   }
@@ -627,6 +652,8 @@ export class GroupTalkSession {
     // Silenced whole too, so that a seat not listed yet is not heard either.
     this.sitting?.device?.mixer.silence(deafened);
     for (const [seat, hearing] of this.state.hearing) this.sitting?.device?.mixer.level(seat, gainOf(hearing, deafened));
+    // What comes over UDP is played past the mixer, so it is set the same.
+    this.udp?.levels((seat) => gainOf((seat === undefined ? undefined : this.state.hearing.get(seat)) ?? AS_SENT, deafened));
   }
 }
 
@@ -762,7 +789,7 @@ export function useGroupTalk(t: Translate): TalkEngine<"group"> {
         // The lines' player of a talk with one is not used here: every seat's sound goes through the mixer.
         opened.speaker.close();
 
-        return { ears: opened.ears, mixer: groupMixer(opened.seatOutput, opened.wakeSound) };
+        return { ears: opened.ears, mixer: groupMixer(opened.seatOutput, opened.wakeSound), udp: opened.seatSound };
       },
       road,
       kept,

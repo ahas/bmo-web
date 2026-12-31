@@ -5,6 +5,8 @@ import { failureWords, GroupTalkSession, linkMovedTalk, MARK_LOOK_MS } from "../
 import { AS_SENT } from "../../../apps/web/app/domain/talk-hearing";
 import { SEAT_REPLACED } from "../../../apps/web/shared/live-talk";
 import { talkLinkIn } from "../../../apps/web/shared/talk-link";
+import { udpSound } from "../../../apps/web/app/domain/udp-sound";
+import { track, udpStandIn } from "../udp-peer";
 
 import type { GroupDeps, GroupTalkState } from "../../../apps/web/app/domain/group-talk-room";
 import type { TalkSocket } from "../../../apps/web/app/domain/live-link";
@@ -37,6 +39,9 @@ function session(kept = new Map<string, Hearing>()) {
   const opens: (() => void)[] = [];
   const gate = { holding: false };
   const clock = { now: 1_000 };
+  const marks: [number, boolean][] = [];
+  const udp = udpStandIn();
+  const microphone = track();
 
   const deps: GroupDeps = {
     open: async (handlers) => {
@@ -46,7 +51,7 @@ function session(kept = new Map<string, Hearing>()) {
       devices.push(device);
       if (gate.holding) await new Promise<void>((done) => opens.push(done));
 
-      return { ears: { close: () => void (device.closed = true), speaking: (on) => void asked.push(on) }, mixer: { frame: (data) => void frames.push(data), level: (seat, gain) => void levels.set(seat, gain), silence: (on) => void silenced.push(on), drop: () => {}, close: () => {}, speaking: () => others.speaking, loud: () => others.loud } };
+      return { ears: { close: () => void (device.closed = true), speaking: (on) => void asked.push(on) }, mixer: { frame: (data) => void frames.push(data), level: (seat, gain) => void levels.set(seat, gain), silence: (on) => void silenced.push(on), drop: () => {}, voiced: (seat, on) => void marks.push([seat, on]), wake: () => {}, close: () => {}, speaking: () => others.speaking, loud: () => others.loud }, udp: (say, stood) => udpSound({ ...udp.browser, track: microphone, lines: 8, play: () => ({ stop: () => {}, level: () => {} }), say, stood }) };
     },
     road: {
       socket: (_talkId, since, at) => {
@@ -86,7 +91,7 @@ function session(kept = new Map<string, Hearing>()) {
   const say = (samples: Int16Array, voiced = false, sure = false): void => ears.frame(samples, voiced, sure);
   const look = (): void => looks.at(-1)!();
 
-  return { talk, clock, sockets, told, waits, failures, left, micFails: () => ears.failed(new Error("gone")), others, asked, look, changes, levels, frames, silenced, devices, opens, gate, state: () => states.at(-1)!, say };
+  return { talk, clock, marks, udp, microphone, sockets, told, waits, failures, left, micFails: () => ears.failed(new Error("gone")), others, asked, look, changes, levels, frames, silenced, devices, opens, gate, state: () => states.at(-1)!, say };
 }
 
 const seats: GroupSeat[] = [
@@ -542,5 +547,29 @@ describe("where a supervisor's line has sounded to, in the browser", () => {
     expect(place("9").state).toBe("cut");
     told({ type: "standing", seats: [{ seat: 1, muted: false }] });
     expect(place("10").state).toBe("cut");
+  });
+});
+
+describe("a talk of several over UDP", () => {
+  test("silences the line of its connection over UDP while muted, and closes it as the seat is left", async () => {
+    const { talk, sockets, told, udp, microphone, marks, state } = session();
+
+    await talk.join(seating);
+    sockets[0]!.onopen!();
+    told(sat);
+    told({ type: "udp", udp: "ready", stun: [] });
+    expect(udp.peers.length).toBe(1);
+    udp.peers[0]!.becomes("connected");
+    expect(state().road).toBe("udp");
+    udp.peers[0]!.becomes("failed");
+    expect(state().road).toBe("websocket");
+    told({ type: "standing", seats: [{ seat: 1, muted: true }, { seat: 2, muted: false }], speaking: [] });
+    expect(microphone.enabled).toBe(false);
+    told({ type: "standing", seats: [{ seat: 1, muted: false }, { seat: 2, muted: true }], speaking: [] });
+    expect(microphone.enabled).toBe(true);
+    told({ type: "seat-voiced", seat: 2, on: true });
+    expect(marks.slice(-1)).toEqual([[2, true]]);
+    talk.leave(false);
+    expect([udp.peers[0]!.closed, microphone.stopped]).toEqual([true, true]);
   });
 });

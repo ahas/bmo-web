@@ -37,8 +37,12 @@ export interface GroupMixer {
   level: (seat: number, gain: number) => void;
   /** Plays nothing of any seat while on, one not heard yet included; the marks go on. */
   silence: (on: boolean) => void;
+  /** Whether the voice of a seat heard past these frames is marked. */
+  voiced: (seat: number, on: boolean) => void;
   /** Stops what a seat still had to say, as it left. */
   drop: (seat: number) => void;
+  // Starts the output again, where sound is to come that is no frame of this mixer's.
+  wake: () => void;
   close: () => void;
 }
 
@@ -66,6 +70,8 @@ export function groupMixer(outputOf: (level: number) => SeatOutput, wake: () => 
   const levels = new Map<number, number>();
   let silenced = false;
   const gainAt = (seat: number): number => (silenced ? 0 : (levels.get(seat) ?? 1));
+  // The seats whose sound reaches the ear over UDP, marked as the receiver tells.
+  const told = new Set<number>();
 
   function drop(seat: number): void {
     const voice = voices.get(seat);
@@ -76,6 +82,7 @@ export function groupMixer(outputOf: (level: number) => SeatOutput, wake: () => 
 
     voice.sound.close();
     voices.delete(seat);
+    told.delete(seat);
   }
 
   // The seats holding a mark that `covers` the time now heard, those past every tail forgotten.
@@ -127,8 +134,8 @@ export function groupMixer(outputOf: (level: number) => SeatOutput, wake: () => 
       voice.until = at + piece.duration;
       if (word >= VOICED_FRAME) voice.marks.push({ from: at, to: voice.until, loud: !silent });
     },
-    speaking: () => seatsMarked((mark, heard) => heard >= mark.from - MARK_LEAD_SECONDS && heard < mark.to + MARK_TAIL_SECONDS),
-    loud: () => seatsMarked((mark, heard) => mark.loud && heard >= mark.from && heard < mark.to + LOUD_TAIL_SECONDS).size > 0,
+    speaking: () => new Set([...seatsMarked((mark, heard) => heard >= mark.from - MARK_LEAD_SECONDS && heard < mark.to + MARK_TAIL_SECONDS), ...told]),
+    loud: () => told.size > 0 || seatsMarked((mark, heard) => mark.loud && heard >= mark.from && heard < mark.to + LOUD_TAIL_SECONDS).size > 0,
     level(seat, gain) {
       levels.set(seat, gain);
       voices.get(seat)?.sound.level(gainAt(seat));
@@ -137,9 +144,17 @@ export function groupMixer(outputOf: (level: number) => SeatOutput, wake: () => 
       silenced = on;
       for (const [seat, voice] of voices) voice.sound.level(gainAt(seat));
     },
+    voiced(seat, on) {
+      if (!on) return void told.delete(seat);
+
+      told.add(seat);
+      wake();
+    },
     drop,
+    wake,
     close() {
       for (const seat of [...voices.keys()]) drop(seat);
+      told.clear();
     }
   };
 }

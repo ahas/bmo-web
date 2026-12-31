@@ -143,6 +143,7 @@
                 :state="liveState"
                 :uneven="liveUneven"
                 :unable="liveUnable"
+                :road="liveRoad"
                 :taps="liveTaps"
                 :captions="liveCaptions"
                 :person="livePerson"
@@ -695,7 +696,7 @@ const roomFeed = useRoomFeed(t, chatId, () => {
 const quoteOrigins = useQuoteOrigins(chatId, roomFeed.messages);
 // The talk is the console's, outliving this screen, which draws it while it is this room's.
 const talkScreen = useRoomTalkScreen({ chatId, t, name: () => title.value, since: () => items.value.findLast((item) => item.messageId !== null)?.sentAt ?? null });
-const { state: liveState, opening: liveOpening, uneven: liveUneven, unable: liveUnable, times: liveTimes, captions: liveCaptions, voices: liveVoices, taps: liveTaps, speaker: liveSpeaker, volumeHint: liveVolumeHint, full: liveFull, toggleSpeaker: toggleLiveSpeaker, toggle: toggleLive, stop: stopTalk } = useRoomLiveTalk(talkScreen, () => sessionActs.value?.liveWaits);
+const { state: liveState, opening: liveOpening, uneven: liveUneven, road: liveRoad, unable: liveUnable, times: liveTimes, captions: liveCaptions, voices: liveVoices, taps: liveTaps, speaker: liveSpeaker, volumeHint: liveVolumeHint, full: liveFull, toggleSpeaker: toggleLiveSpeaker, toggle: toggleLive, stop: stopTalk } = useRoomLiveTalk(talkScreen, () => sessionActs.value?.liveWaits);
 
 const liveOn = computed<boolean>(() => liveOpening.value || liveState.value !== "off");
 const talkUnable = computed(() => unableWords(t, talkState.value.talk?.seats ?? []));

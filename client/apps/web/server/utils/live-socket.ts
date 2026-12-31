@@ -18,7 +18,7 @@ import { sectionAccessOf } from "./section-access";
 import { SPEECH_SLOT } from "./slots";
 import { unitAt, unitHeaders } from "./units";
 
-import type { LiveBeat, LiveHeard, LiveSocketEvent, LiveSocketWord, LiveStages, LiveVoice } from "#shared/live-talk";
+import type { LiveBeat, LiveHeard, LiveSocketEvent, LiveSocketWord, LiveStages, LiveVoice, UdpLine, UdpWord, SoundRoad } from "#shared/live-talk";
 import type { ExactMessageId } from "#shared/types";
 import type { SignedIn } from "./accounts";
 import type { LiveAgent } from "./live-talk";
@@ -202,6 +202,8 @@ export interface Talk {
   // The words the hearing stream is told of, the most wanted first.
   heard: string[];
   betweenLinesMs: number;
+  // The servers the browser asks its address of, where the talk's lines can go over UDP.
+  stun?: string[];
 }
 
 // Silences the part of a frame, `before` bytes into the socket's sound, that lies before byte `kept`.
@@ -260,6 +262,7 @@ export interface Opened {
   voices?: KnownVoice[];
   names: string[];
   betweenLinesMs: number;
+  stun?: string[];
   lines?: string[];
   // The sample of all the talk's sound its kept parts reach.
   kept?: number;
@@ -277,7 +280,7 @@ function voiceOf(speaker: Speaker | undefined, name: string | null, unknown: num
   return typeof speaker?.number !== "number" ? null : { number: speaker.number, speaker: name, unknown, settled: speaker.settled === true };
 }
 
-export function receiverAt(path: string, method: string, body?: FormData | string, headers: Record<string, string> = {}): Promise<Response> {
+export function receiverAt(path: string, method: string, body?: FormData | string, headers: Record<string, string> = {}, signal?: AbortSignal): Promise<Response> {
   const unit = unitAt("RECEIVER");
 
   if (unit === null) throw new Error("no receiver is named");
@@ -285,7 +288,8 @@ export function receiverAt(path: string, method: string, body?: FormData | strin
   return roadFetch(`${unit.address}${path}`, {
     method,
     headers: { ...unitHeaders(unit), ...(typeof body === "string" ? { "content-type": "application/json" } : {}), ...headers },
-    body
+    body,
+    signal
   }).catch((error: unknown) => {
     throw new ReceiverFailure(null, `the receiver was not reached: ${String(error)}`);
   });
@@ -321,6 +325,20 @@ export async function mayTalk(signed: SignedIn, chatId: number): Promise<boolean
   }
 
   return await accountReads(signed.id, chatId);
+}
+
+async function* jsonLines(body: ReadableStream<Uint8Array>): AsyncGenerator<unknown> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let held = "";
+
+  for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    const lines = (held + decoder.decode(next.value, { stream: true })).split("\n");
+
+    held = lines.pop()!;
+
+    for (const line of lines) yield JSON.parse(line);
+  }
 }
 
 export class LiveSocket {
@@ -370,6 +388,8 @@ export class LiveSocket {
   private saidSoFar = 0;
   // What was told of the hearing, in the order it changed.
   private toldHearing: Promise<unknown> = Promise.resolve();
+  // What stops the line now sent over UDP.
+  private sendingLine: AbortController | null = null;
 
   constructor(protected readonly peer: LivePeer) {}
 
@@ -429,7 +449,7 @@ export class LiveSocket {
 
     if (opened === null) return this.fail("unavailable", UNAUTHORIZED);
 
-    await this.carry(key, { chatId, agent, account: speaker.account, name: speaker.name, since: Number(since), talk: opened.talk, heard: opened.names, betweenLinesMs: opened.betweenLinesMs }, opened);
+    await this.carry(key, { chatId, agent, account: speaker.account, name: speaker.name, since: Number(since), talk: opened.talk, heard: opened.names, betweenLinesMs: opened.betweenLinesMs, stun: opened.stun }, opened);
   }
 
   /** The talk opened for this socket, counted under `key`, heard from here on. */
@@ -536,7 +556,7 @@ export class LiveSocket {
     }
   }
 
-  private hear({ agent, talk, heard, betweenLinesMs }: Talk): void {
+  private hear({ agent, talk, heard, betweenLinesMs, stun }: Talk): void {
     const unit = unitAt(SPEECH_SLOT);
 
     if (unit === null) return this.fail("unreachable", FAILED);
@@ -561,7 +581,7 @@ export class LiveSocket {
       open: (socket) => {
         if (this.saidBefore !== null) socket.send(this.saidBefore);
         for (const frame of this.waiting.splice(0)) socket.send(frame);
-        this.tell({ type: "ready", betweenLinesMs });
+        this.tell({ type: "ready", betweenLinesMs, ...(stun && { stun }) });
       },
       message: (message) => this.heard(String(message.data)),
       close: () => this.fail("hearing-lost", FAILED)
@@ -637,7 +657,75 @@ export class LiveSocket {
         if (beat !== null) this.beat(beat);
         break;
       }
+      case "udp":
+        this.connecting(word);
+        break;
+      case "road":
+        if (word.road === "udp" || word.road === "websocket") this.roadTold(word.road);
+        break;
+      case "line": {
+        const { briefingId, from, n } = word;
+
+        if (this.talk !== null && Number.isSafeInteger(briefingId) && Number.isFinite(from) && from >= 0 && Number.isSafeInteger(n)) void this.sendLine(this.talk, briefingId, from, n);
+        break;
+      }
+      case "line-stop":
+        this.stopLine();
+        break;
     }
+  }
+
+  protected roadTold(road: SoundRoad): void {
+    console.info(`live talk ${this.key ?? "not opened"}: sound road ${road}`);
+  }
+
+  /** What the browser says of its connection over UDP; a talk of one's is its listener's alone. */
+  protected connecting(word: UdpWord): void {
+    if (word.udp === "off") this.stopLine();
+    else if (word.udp === "offer" && typeof word.sdp === "string" && this.talk !== null) void this.offered(this.talk, word.sdp);
+  }
+
+  private async offered(talk: Talk, sdp: string): Promise<void> {
+    const answer = await this.say(talk, "live-talks/udp", "PUT", { since: talk.since, sdp });
+    const said = (await answer?.json().catch(() => null)) as { udp?: unknown; sdp?: unknown } | null | undefined;
+
+    this.tell(said?.udp === "answer" && typeof said.sdp === "string" ? { type: "udp", udp: "answer", sdp: said.sdp } : { type: "udp", udp: "none" });
+  }
+
+  // A line asked over the talk's connection, told of as the receiver sends it; lost where it says neither how it ended
+  // nor that it was lost, unless it was stopped from here.
+  private async sendLine(talk: Talk, briefingId: number, from: number, n: number): Promise<void> {
+    this.stopLine();
+
+    const stopped = new AbortController();
+    let settled = false;
+
+    this.sendingLine = stopped;
+
+    try {
+      const body = JSON.stringify({ account: Number(talk.account), since: talk.since, briefingId, from });
+      const answer = await receiverAt(`/rooms/${talk.chatId}/live-talks/line`, "POST", body, {}, stopped.signal);
+
+      if (!answer.ok || answer.body === null) throw new ReceiverFailure(answer.status, `the receiver answered ${answer.status}`);
+
+      for await (const said of jsonLines(answer.body)) {
+        if (stopped.signal.aborted) return;
+
+        const { began, ended, lost } = said as Omit<UdpLine, "n">;
+
+        settled ||= ended !== undefined || lost === true;
+        this.tell({ type: "line", n, began, ended, lost });
+      }
+    } catch (error) {
+      if (!stopped.signal.aborted) console.warn(`room ${talk.chatId}: a line was not sent over UDP: ${String(error)}`);
+    }
+
+    if (!settled && !stopped.signal.aborted) this.tell({ type: "line", n, lost: true });
+  }
+
+  private stopLine(): void {
+    this.sendingLine?.abort();
+    this.sendingLine = null;
   }
 
   holdAsPerson(talk: string, voice: number): void {
@@ -1012,6 +1100,7 @@ export class LiveSocket {
     this.unlist();
     if (this.talk !== null) unholdTalk(this.talk.account, this);
     this.upstream?.close();
+    this.stopLine();
     await this.release();
   }
 

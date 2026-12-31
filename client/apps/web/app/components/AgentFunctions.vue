@@ -85,6 +85,7 @@ const FEATURES: Readonly<Record<string, string>> = {
   "picture-reader": "agents.label.function_of.picture_reader",
   "challenge-reader": "agents.label.function_of.challenge_reader",
   "screen-watcher": "agents.label.function_of.screen_watcher",
+  "speech-mender": "agents.label.function_of.speech_mender",
   research: "agents.label.function_of.research",
   "research-review": "agents.label.function_of.research_review"
 };

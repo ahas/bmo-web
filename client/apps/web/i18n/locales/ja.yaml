@@ -3483,6 +3483,7 @@ agents:
       picture_reader: "写真の読み取り"
       challenge_reader: "確認画像の読み取り"
       screen_watcher: "PC画面の見守り"
+      speech_mender: "聞き取りの訂正"
       research: "リサーチ"
       research_review: "リサーチ文書のレビュー"
     output_message_language: "テキストメッセージ"

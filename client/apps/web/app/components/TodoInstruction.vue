@@ -41,7 +41,16 @@
           <span class="text-muted tabular-nums">{{ formatStamp(word.at) }}</span>
         </p>
 
-        <TranslatedText :text="word.text" class="text-sm text-highlighted" />
+        <TranslatedText :text="said.get(at)?.words ?? word.text" class="text-sm text-highlighted" />
+
+        <TodoVoiceChip
+          v-if="said.get(at)?.recording != null"
+          class="mt-1"
+          :chat-id="said.get(at)!.roomId"
+          :message-id="said.get(at)!.messageId"
+          :place="said.get(at)!.recording!"
+          :seconds="said.get(at)!.seconds"
+        />
       </div>
     </div>
 
@@ -62,7 +71,7 @@
 import { formatStamp } from "bmo-ui/app/domain/time";
 import { askedOf, hasAsked, instructionParts, readableSource } from "~/domain/todos";
 
-import type { TodoItem } from "#shared/types";
+import type { TodoItem, TodoSpokenLine } from "#shared/types";
 
 const props = defineProps<{ item: TodoItem; show: "goal" | "asked" }>();
 
@@ -73,4 +82,35 @@ const goal = computed(() => (props.item.goal?.trim() === "" ? "" : (props.item.g
 const parts = computed(() => (props.item.goal === null ? instructionParts(t, props.item.instruction) : []));
 const words = computed(() => askedOf(props.item).words);
 const background = computed(() => askedOf(props.item).background);
+
+const spoken = ref<TodoSpokenLine[]>([]);
+// What was said aloud by the place of its piece in the conversation, one rewritten since it was read left out.
+const said = computed(() => new Map(spoken.value.filter((line) => words.value[line.index]?.at === line.at).map((line) => [line.index, line])));
+
+// Read as it stands at once, and once more, waited for, where something is still to be heard or mended.
+async function readSpoken(): Promise<void> {
+  const id = props.item.id;
+
+  spoken.value = [];
+
+  if (props.show !== "asked" || words.value.length === 0) return;
+
+  const read = (wait: boolean): Promise<TodoSpokenLine[] | null> =>
+    $fetch<TodoSpokenLine[]>(`/api/todos/${id}/spoken`, wait ? { query: { wait: 1 } } : {}).catch(() => null);
+  const first = await read(false);
+
+  if (first === null || props.item.id !== id) return;
+
+  spoken.value = first;
+
+  if (first.every((line) => line.settled)) return;
+
+  const second = await read(true);
+
+  if (second !== null && props.item.id === id) spoken.value = second;
+}
+
+onMounted(() => {
+  watch(() => [props.item.id, props.show, words.value.length], readSpoken, { immediate: true });
+});
 </script>

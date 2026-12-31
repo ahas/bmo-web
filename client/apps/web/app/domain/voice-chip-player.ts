@@ -62,6 +62,9 @@ interface Sounding {
   said: SaidAgain | null;
 }
 
+/** What of a row a chip plays. */
+export type ChipRow = Pick<FeedItem, "key" | "messageId" | "sounds"> & { voiceNote?: Pick<NonNullable<FeedItem["voiceNote"]>, "id"> };
+
 /** The chip a row stands: turning while its recording is made, ready to be pressed, or none. */
 export function chipStanding(row: FeedItem, speaks: boolean): "making" | "ready" | null {
   if (row.voiceUnkept?.making === true) return "making";
@@ -92,7 +95,7 @@ export class VoiceChipPlayer {
 
   // The line pressed again is held where it is or carries on, and another takes over. A line said again with no sound
   // yet is let go, and what was asked for it with it.
-  toggle(row: FeedItem): void {
+  toggle(row: ChipRow): void {
     if (this.sounding !== null && row.key === this.current) {
       // A heard sound's line has no held state: its next press ends it.
       if (row.sounds !== undefined || (this.sounding.said !== null && this.sounding.said.from === null)) this.stop();
@@ -168,7 +171,7 @@ export class VoiceChipPlayer {
     this.deps.changed(current, state);
   }
 
-  private async run(row: FeedItem, messageId: ExactMessageId, sounding: Sounding): Promise<void> {
+  private async run(row: ChipRow, messageId: ExactMessageId, sounding: Sounding): Promise<void> {
     const { device, step: { signal } } = sounding;
     const playing = (on: boolean): void => {
       if (signal.aborted) return;
@@ -364,5 +367,5 @@ export function useVoiceChipPlayer(chatId: number, failed: (reason?: string) => 
     chip.stop();
   });
 
-  return { current, state, toggle: (row: FeedItem) => chip.toggle(row), place: () => chip.place(), stop: () => chip.stop() };
+  return { current, state, toggle: (row: ChipRow) => chip.toggle(row), place: () => chip.place(), stop: () => chip.stop() };
 }

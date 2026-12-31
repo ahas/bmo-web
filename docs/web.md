@@ -7641,6 +7641,11 @@ that arrives or changes later is followed by a screen that asks as it draws.
     stands apart, unboxed (bmo-job's `docs/api.md`, 「Its three texts」):
       - **오간 대화** — the words the item was asked in, copied as they were said, one line each with who wrote it and
         when. That time reads as Seoul time like the console's other times.
+        - **A piece said in a voice message** reads as what was said, asked of the receiver as the tab opens
+          (`GET /api/todos/{id}/spoken`): at once as it stands, then once more, waited for, where something is still to
+          be heard or mended. Its recording stands under it as a play chip with its length, none where the sound is not
+          kept, and the chip is off while a live talk runs. Nothing is kept with the item, and a piece is read by those
+          who read the room its message stands in; to anyone else it reads as the item holds it.
       - **배경** — what stands around the work, where the item has any.
       - **목표** — what the work is to reach, under its own title.
       Nothing that belongs to the plan stands in the three: which repository a step changes, and where the work is

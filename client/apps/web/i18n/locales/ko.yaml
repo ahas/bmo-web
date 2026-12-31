@@ -3479,6 +3479,7 @@ agents:
       picture_reader: "사진 읽기"
       challenge_reader: "확인 그림 읽기"
       screen_watcher: "PC 화면 지켜보기"
+      speech_mender: "받아쓰기 바로잡기"
       research: "리서치"
       research_review: "리서치 문서 검토"
     output_message_language: "텍스트 메시지"

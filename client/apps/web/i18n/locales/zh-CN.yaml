@@ -3483,6 +3483,7 @@ agents:
       picture_reader: "图片读取"
       challenge_reader: "验证图片读取"
       screen_watcher: "PC 屏幕监看"
+      speech_mender: "语音转写订正"
       research: "调研"
       research_review: "调研文档审阅"
     output_message_language: "文字消息"

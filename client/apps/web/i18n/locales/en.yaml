@@ -3471,6 +3471,7 @@ agents:
       picture_reader: "Picture reading"
       challenge_reader: "Check picture reading"
       screen_watcher: "PC screen watching"
+      speech_mender: "Spoken words mending"
       research: "Research"
       research_review: "Research document review"
     output_message_language: "Text messages"

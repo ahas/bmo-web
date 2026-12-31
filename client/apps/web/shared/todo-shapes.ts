@@ -2,6 +2,7 @@
 
 import type { JobLine, JobStageSeat } from "./agent-shapes";
 import type { NoteStrand } from "./raised-from";
+import type { ExactMessageId } from "./types";
 import type { TokenSplit } from "./usage-shapes";
 
 // bmo-job's shapes (bmo-job's `docs/api.md`).
@@ -371,6 +372,20 @@ export interface TodoWord {
   who: string;
   at: number;
   text: string;
+}
+
+/** A voice message of an item's conversation as the receiver reads it, for a reader of its room: `index` and `at`
+ * name the piece of the conversation it is, `recording` the place of its sound among the message's files, none where
+ * it is not kept, and `settled` false while it may still be heard or mended. */
+export interface TodoSpokenLine {
+  index: number;
+  at: number;
+  roomId: number;
+  messageId: ExactMessageId;
+  words: string | null;
+  seconds: number | null;
+  recording: number | null;
+  settled: boolean;
 }
 
 // One piece of work the owner is owed, as bmo-job keeps it. An item says three things of itself — the words it was

@@ -72,8 +72,8 @@ export type ExactMessage = Exact<ReceiverMessage>;
 // that page by a message. The client writes a path's and a query's values as the text they hold, and a body through
 // `exactJsonText`, so each id reaches the wire as the digits it is.
 type PathIdKey = "messageId";
-type BodyIdKey = "replyTo";
-const BODY_IDS: ReadonlySet<BodyIdKey> = new Set(["replyTo"]);
+type BodyIdKey = "replyTo" | "messageId";
+const BODY_IDS: ReadonlySet<BodyIdKey> = new Set(["replyTo", "messageId"]);
 type CursorsOf<Route> = Route extends "/rooms/{roomId}/messages"
   ? "after" | "before"
   : Route extends "/rooms/{roomId}/pictures"

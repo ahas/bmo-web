@@ -136,6 +136,8 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
           resume: () => speaker.push("resume"),
           stop: () => speaker.push("stop"),
           heardSeconds: () => 1.25,
+          lineSeconds: () => 2,
+          madeSeconds: () => 2,
           close: () => {}
         },
         waiting: {
@@ -552,6 +554,38 @@ describe("what the agent speaks", () => {
     expect(t.played).toEqual(["/sound/1", "/sound/2"]);
     expect(t.own).toEqual([1, 2]);
     expect(t.one.state).toBe("listening");
+  });
+
+  test("keeps the place it was let go at, whole or cut, while the person's words and the next line come", async () => {
+    const t = await talk();
+    const line = () => t.captions.at(-1)!.agentLine!;
+
+    t.one.heard([{ messageId: "20", text: "[Voice] again" }, { messageId: "21", text: "[Voice] again" }]);
+    t.one.speech("sounding", speech(1, "20"));
+    t.one.speech("sounding", speech(2, "21"));
+    t.sounds();
+
+    const first = line();
+
+    expect(first.place()).toEqual({ seconds: 1.25, of: 2, made: 2, state: "saying" });
+    t.socket().says({ type: "partial", text: "well", voice: null });
+    expect(line()).toBe(first);
+    t.ends();
+    t.sounds();
+
+    // The same words said again are a line of their own.
+    expect([first.place().state, line().key === first.key, line().place().state]).toEqual(["whole", false, "saying"]);
+    const second = line();
+
+    t.one.stopped([2]);
+    t.one.speech("sounding", speech(3, "20"));
+    expect(second.place().state).toBe("saying");
+    t.one.heard([{ messageId: "21", text: "[Voice] again", deletedAt: 1 }]);
+    expect(second.place().state).toBe("cut");
+
+    // A line that fails before it sounds leaves the last one as it was.
+    t.breaks();
+    expect([line(), second.place().state]).toEqual([second, "cut"]);
   });
 
   test("is heard by the engine as blank sound of the same length while no voice speaks over it", async () => {

@@ -104,6 +104,15 @@ test("a line sounds from its first 0.2 s, long before it has wholly come", async
   expect(line.heard()).toEqual(line.all());
 });
 
+test("a line's length is told once all of it has come", async () => {
+  const line = talk();
+
+  await line.come(3);
+  expect([line.speaker.madeSeconds(), line.speaker.lineSeconds()]).toEqual([0.3, null]);
+  await line.close();
+  expect([line.speaker.madeSeconds(), line.speaker.lineSeconds()]).toEqual([0.3, 0.3]);
+});
+
 test("a held line goes on from where it stood, with nothing left out or said twice", async () => {
   const line = talk();
 

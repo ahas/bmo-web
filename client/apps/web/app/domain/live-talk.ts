@@ -2,10 +2,12 @@ import { withoutMark } from "#shared/text-marks";
 
 import { LiveLink } from "./live-link";
 import { LIVE_WAITS, MicFeed, PER_MS } from "./live-sound";
+import { Pace } from "./live-subtitles";
 import { WaitingSounds } from "./live-waiting";
 
 import type { LinkDeps, TalkSocket } from "./live-link";
 import type { TalkWaits } from "./live-sound";
+import type { SpokenPlace } from "./live-subtitles";
 import type { WaitingPlayer } from "./live-waiting";
 import type { LivePlace, LiveSocketEvent, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase, VoiceFault } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
@@ -112,6 +114,10 @@ export interface TalkSpeaker {
   stop: () => void;
   // How much of the line has been heard.
   heardSeconds: () => number;
+  // The line's whole length; null until all of its sound has come, and where it broke off.
+  lineSeconds: () => number | null;
+  // How much of the line's sound has come.
+  madeSeconds: () => number;
   close: () => void;
 }
 
@@ -201,6 +207,8 @@ export interface SaidMessage {
 export interface Captions {
   person: string;
   agent: string;
+  // The line `agent` is said in, and where its sound has come to.
+  agentLine?: { key: string; pace: number; place: () => SpokenPlace };
   // The number of the voice the person's words are said in.
   voice?: number;
   // The message the person's words are kept as; none while they are being said.
@@ -257,6 +265,8 @@ interface Line {
   readonly faults: Set<VoiceFault>;
   // The words last kept when it was told of.
   answers: ExactMessageId | null;
+  // Where its sound stood as it was let go.
+  left?: SpokenPlace;
 }
 
 // A line that began to sound at `at`, its first sound held `playMs` before it, which the server is yet to be told.
@@ -300,6 +310,7 @@ export class LiveTalk {
   private overTold = false;
   private voicedAt = -Infinity;
   private line: Line | null = null;
+  private pace = new Pace();
   // The pause left between two lines of the agent's that would touch, as the talk's socket tells it.
   private betweenLinesMs = 0;
   // When the agent's last line stopped sounding, with nothing kept of the other side since.
@@ -474,6 +485,7 @@ export class LiveTalk {
     this.lineEndedAt = null;
     this.calledOffPause?.();
     this.calledOffPause = null;
+    this.pace = new Pace();
     this.queued = [];
     this.forget(() => true);
     this.named.clear();
@@ -672,6 +684,7 @@ export class LiveTalk {
     if (this.line === null || !goes(this.line)) return;
     if (this.line.sounded) this.lineEndedAt = this.deps.now();
 
+    this.letGo(on, this.line, "cut");
     on.speaker.stop();
     this.line = null;
     this.hushed = false;
@@ -784,7 +797,7 @@ export class LiveTalk {
     } else if (event.type === "partial") {
       this.meet(event.voice);
 
-      if (event.text !== "") this.caption({ agent: this.captions.agent, person: event.text, voice: event.voice?.number });
+      if (event.text !== "") this.captionPerson({ person: event.text, voice: event.voice?.number });
     } else if (event.type === "part") {
       this.meetPart(event.voice, event.messageId);
       this.hold(() => (this.heldMessages = new Set(event.held)));
@@ -872,7 +885,7 @@ export class LiveTalk {
       this.part = event.messageId;
     }
 
-    this.caption({ agent: this.captions.agent, ...this.kept });
+    this.captionPerson(this.kept);
     this.overTold = false;
 
     // What answers these words follows them, not the agent's last line.
@@ -882,6 +895,7 @@ export class LiveTalk {
     if (kept && this.hushed && this.line?.sounded === true) {
       // Spoken over in words: the rest of that line is let go.
       this.hushed = false;
+      this.letGo(on, this.line, "cut");
       this.line = null;
       on.speaker.stop();
     } else if (this.hushed && this.holding) {
@@ -904,7 +918,7 @@ export class LiveTalk {
     if (this.overTold) on.link.word({ type: "uncut" });
 
     this.overTold = false;
-    this.caption({ agent: this.captions.agent, ...this.kept });
+    this.captionPerson(this.kept);
     this.goOn(on);
   }
 
@@ -945,10 +959,11 @@ export class LiveTalk {
     const line = this.queued.splice(turn, 1)[0]!;
 
     const run = this.run;
-    const done = (): void => {
+    const done = (ending: "whole" | "cut"): void => {
       if (run !== this.run || this.line !== line) return;
       if (line.sounded) this.lineEndedAt = this.deps.now();
 
+      this.letGo(on, line, ending);
       this.line = null;
       this.next();
       this.show();
@@ -973,7 +988,7 @@ export class LiveTalk {
 
         this.show();
       },
-      ended: done,
+      ended: () => done("whole"),
       dry: () => {
         if (run === this.run && this.line === line && !this.hushed) this.fault(line, "dry");
       },
@@ -985,7 +1000,7 @@ export class LiveTalk {
           this.fault(line, "broken");
         }
 
-        done();
+        done("cut");
       }
     });
   }
@@ -1018,13 +1033,41 @@ export class LiveTalk {
   }
 
   private showSpoken(): void {
-    if (this.line === null || !this.line.sounded) return;
+    const { on, line } = this;
 
-    const messageId = this.named.get(this.line.id);
+    if (on === null || line === null || !line.sounded) return;
+
+    const words = this.wordsOf(line);
+    const key = String(line.id);
+
+    if (words === this.captions.agent && this.captions.agentLine?.key === key) return;
+
+    const place = (): SpokenPlace => line.left ?? placeOn(on.speaker, "saying");
+
+    this.caption({ ...this.captions, agent: words, agentLine: { key, pace: this.pace.rate, place } });
+  }
+
+  private wordsOf(line: Line): string {
+    const messageId = this.named.get(line.id);
     const said = messageId === undefined ? undefined : this.said.find((one) => one.messageId === messageId);
-    const words = said === undefined ? "" : withoutMark(said).words;
 
-    if (words !== this.captions.agent) this.caption({ ...this.captions, agent: words });
+    return said === undefined ? "" : withoutMark(said).words;
+  }
+
+  // Read while the speaker still holds the line.
+  private letGo({ speaker }: Open, line: Line, ending: "whole" | "cut"): void {
+    if (!line.sounded) return;
+
+    line.left = placeOn(speaker, ending);
+
+    if (ending === "whole" && line.left.of !== null) this.pace.heard(this.wordsOf(line), line.left.of);
+  }
+
+  // The person's side changes; the agent's line stands as it was.
+  private captionPerson(person: Pick<Captions, "person" | "voice" | "messageId">): void {
+    const { agent, agentLine } = this.captions;
+
+    this.caption({ agent, ...(agentLine && { agentLine }), ...person });
   }
 
   private closed(link: LiveLink | undefined): void {
@@ -1080,6 +1123,8 @@ export class LiveTalk {
     this.deps.changed(state);
   }
 }
+
+const placeOn = (speaker: TalkSpeaker, state: SpokenPlace["state"]): SpokenPlace => ({ seconds: speaker.heardSeconds(), of: speaker.lineSeconds(), made: speaker.madeSeconds(), state });
 
 export function bytesOf(base64: string): Uint8Array {
   return Uint8Array.from(atob(base64), (one) => one.charCodeAt(0));

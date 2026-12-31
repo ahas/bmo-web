@@ -62,6 +62,8 @@ const inviteOf = (message: Pick<ReceivedMessage, "kind" | "line">): TalkInvite |
 };
 
 const LIVE_KINDS: readonly string[] = ["live", "live-handed"];
+// An agent's line of a live talk once it has begun to sound.
+const SAID = "live-said";
 
 interface ReceivedMessage {
   chatId: number;
@@ -558,6 +560,7 @@ async function messagesOf(chatId: number, received: readonly ReceivedMessage[]):
         ...(agent && message.kind === THINKING ? { thinking: true } : {}),
         ...(message.kind === STICKER ? { sticker: true } : {}),
         ...(LIVE_KINDS.includes(message.kind ?? "") ? { live: true } : {}),
+        ...(message.kind === SAID ? { said: true } : {}),
         ...(inviteOf(message) === undefined ? {} : { invite: inviteOf(message) }),
         ...(files.stickerEmoji === null ? {} : { stickerEmoji: files.stickerEmoji }),
         attachments: files.attachments,

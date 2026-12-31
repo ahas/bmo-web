@@ -1,11 +1,17 @@
+import { mediaMark } from "#shared/text-marks";
+
 import { avatarFor } from "./avatars";
+import { Pace } from "./live-subtitles";
 import { agentAvatar } from "./room";
 
 import type { AvatarProps } from "@nuxt/ui";
 import type { AvatarIndex } from "./avatars";
 import type { GroupTalkState } from "./group-talk-room";
+import type { SpokenPlace } from "./live-subtitles";
+import type { FeedItem } from "./room";
 import type { LiveForwardness } from "#shared/axes";
 import type { GroupSeat } from "#shared/live-talk";
+import type { ExactMessageId } from "#shared/types";
 import type { Translate } from "#shared/wording";
 
 // How the seats of a talk of several are drawn (docs/web.md, 「The talk of several」): one set of seat parts, which the
@@ -78,6 +84,54 @@ export function sayingLines({ talk, words }: Pick<GroupTalkState, "talk" | "word
 
     return name === undefined ? [] : [{ key: `saying:${seat}`, name, words: text, saying: true }];
   });
+}
+
+/** A line of the room's as a talk's subtitles choose among them; `waiting` marks one that may not have sounded yet. */
+export interface RoomTalkLine extends TalkLine {
+  messageId: ExactMessageId | null;
+  waiting?: boolean;
+}
+
+/** A subtitle of the talk: `place` and the voice's `pace` stand on a line whose sound was told of. */
+export interface Subtitle extends TalkLine {
+  place?: () => SpokenPlace;
+  pace?: number;
+}
+
+/** Whether a row is a supervisor's line said to the talk whose sound has not begun, as far as the record tells. */
+export const awaitsTurn = (item: Pick<FeedItem, "text" | "literal" | "live" | "said"> & { look: Pick<FeedItem["look"], "role"> }): boolean =>
+  item.look.role === "assistant" && item.live !== true && item.said !== true && mediaMark(item)?.kind === "voice";
+
+/**
+ * The subtitles of a talk of several, `room` of them where no more are being said: the words being said last, the
+ * line now sounding always among the room's, and none still waiting for its turn.
+ */
+export function talkSubtitles(lines: readonly RoomTalkLine[], state: Pick<GroupTalkState, "talk" | "words" | "spoken">, room: number): Subtitle[] {
+  const heard = lines.map((line) => ({ line, sound: line.messageId === null ? undefined : state.spoken.get(line.messageId) }));
+  const paces = new Map<number, Pace>();
+
+  for (const { line, sound } of heard) {
+    const place = sound?.place();
+
+    if (sound === undefined || place?.state !== "whole" || place.of === null) continue;
+
+    const pace = paces.get(sound.seat) ?? new Pace();
+
+    pace.heard(line.words, place.of);
+    paces.set(sound.seat, pace);
+  }
+
+  const shown = heard.filter(({ line, sound }) => !line.waiting || sound !== undefined);
+  const saying = sayingLines(state);
+  const left = room - saying.length - shown.filter(({ sound }) => sound?.sounding).length;
+  const others = shown.filter(({ sound }) => !sound?.sounding);
+  const kept = new Set(left > 0 ? others.slice(-left) : []);
+  const chosen = shown.filter((one) => one.sound?.sounding || kept.has(one));
+
+  return [
+    ...chosen.map(({ line: { key, name, words }, sound }) => ({ key, name, words, ...(sound && { place: () => sound.place(), pace: (paces.get(sound.seat) ?? new Pace()).rate }) })),
+    ...saying
+  ];
 }
 
 /** The person's seat a room's line was said from: by their account for one of this server's, else by name. */

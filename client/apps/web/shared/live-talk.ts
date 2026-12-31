@@ -170,8 +170,9 @@ export type LiveSocketEvent =
   | { type: "standing"; seats: { seat: number; muted: boolean; deafened?: boolean; unable?: boolean }[] }
   // A seat's words so far, this socket's own seat's among them; empty clears them.
   | { type: "seat-words"; seat: number; text: string }
-  // A supervisor's line starting or stopping to sound on its seat.
-  | { type: "line-sound"; seat: number; messageId: ExactMessageId | null; on: boolean }
+  // A supervisor's line starting, going on or stopping to sound on its seat: `atMs` of `ofMs` of its sound gone out,
+  // and as it stops whether it was said to its end. A server that tells no place sends neither.
+  | { type: "line-sound"; seat: number; messageId: ExactMessageId | null; on: boolean; atMs?: number; ofMs?: number | null; whole?: boolean }
   // The talk is over for this seat.
   | { type: "ended" }
   // `to` as a part's, where a part was not kept.

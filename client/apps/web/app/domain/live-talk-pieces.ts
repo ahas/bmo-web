@@ -215,6 +215,14 @@ class PieceLine {
     return this.heardSamples() / PIECE_RATE;
   }
 
+  lineSeconds(): number | null {
+    return this.complete && this.broken === null ? this.total / PIECE_RATE : null;
+  }
+
+  madeSeconds(): number {
+    return this.total / PIECE_RATE;
+  }
+
   private async decode(body: ReadableStream<Uint8Array>, decoder: PieceDecoder): Promise<void> {
     const reader = body.getReader();
     // What an earlier reading already decoded is not said again.
@@ -370,6 +378,8 @@ export function pieceSpeaker(deps: PieceDeps): PieceSpeaker {
     resume: () => line?.resume(),
     stop,
     heardSeconds: () => line?.heardSeconds() ?? 0,
+    lineSeconds: () => line?.lineSeconds() ?? null,
+    madeSeconds: () => line?.madeSeconds() ?? 0,
     close: stop,
     get dry() {
       return dry;

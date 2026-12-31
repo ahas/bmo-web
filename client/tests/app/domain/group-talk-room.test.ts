@@ -36,6 +36,7 @@ function session(kept = new Map<string, Hearing>()) {
   const devices: { closed: boolean; handlers: EarHandlers }[] = [];
   const opens: (() => void)[] = [];
   const gate = { holding: false };
+  const clock = { now: 1_000 };
 
   const deps: GroupDeps = {
     open: async (handlers) => {
@@ -66,7 +67,7 @@ function session(kept = new Map<string, Hearing>()) {
     kept: { read: (person) => kept.get(person) ?? AS_SENT, keep: (person, hearing) => void kept.set(person, hearing) },
     changed: (state) => states.push(state),
     failed: (what) => failures.push(what),
-    now: () => 1_000,
+    now: () => clock.now,
     after: (_ms, run) => {
       waits.push(run);
 
@@ -85,7 +86,7 @@ function session(kept = new Map<string, Hearing>()) {
   const say = (samples: Int16Array, voiced = false, sure = false): void => ears.frame(samples, voiced, sure);
   const look = (): void => looks.at(-1)!();
 
-  return { talk, sockets, told, waits, failures, left, micFails: () => ears.failed(new Error("gone")), others, asked, look, changes, levels, frames, silenced, devices, opens, gate, state: () => states.at(-1)!, say };
+  return { talk, clock, sockets, told, waits, failures, left, micFails: () => ears.failed(new Error("gone")), others, asked, look, changes, levels, frames, silenced, devices, opens, gate, state: () => states.at(-1)!, say };
 }
 
 const seats: GroupSeat[] = [
@@ -471,5 +472,75 @@ describe("why a seat was not had", () => {
   test("stays the refusal's sentence below 500, and from inside a room", () => {
     for (const error of [refusal(409), refusal(undefined)]) expect(said(error, true)).toBe("refused-a");
     expect(said(refusal(503), false)).toBe("refused-a");
+  });
+});
+
+describe("where a supervisor's line has sounded to, in the browser", () => {
+  async function seated() {
+    const t = session();
+
+    await t.talk.join(seating);
+    t.sockets[0]!.onopen!();
+    t.told(sat);
+    t.told({ type: "ready", betweenLinesMs: 800 });
+
+    return {
+      ...t,
+      note: (messageId: string, on: boolean, more: object = {}) => t.told({ type: "line-sound", seat: 2, messageId, on, ...more }),
+      place: (messageId: string) => t.state().spoken.get(messageId)!.place(),
+      pass: (ms: number) => (t.clock.now += ms)
+    };
+  }
+
+  test("goes on by the clock a little past what was told, and stops whole or cut as told", async () => {
+    const { note, place, pass } = await seated();
+
+    note("9", true, { atMs: 1_000, ofMs: null });
+    pass(5_000);
+    expect(place("9")).toEqual({ seconds: 2.5, of: null, made: 1, state: "saying" });
+    note("9", true, { atMs: 3_000, ofMs: 3_500 });
+    pass(1_000);
+    expect(place("9").seconds).toBe(3.5);
+    note("9", false, { atMs: 3_500, ofMs: 3_500, whole: true });
+    expect(place("9").state).toBe("whole");
+
+    note("10", true, { atMs: 0, ofMs: null });
+    note("10", false, { atMs: 800, ofMs: null, whole: false });
+    pass(1_000);
+    expect(place("10")).toMatchObject({ seconds: 0.8, state: "cut" });
+  });
+
+  test("goes by the clock from its start where no place is told, and stands where its stop came", async () => {
+    const { note, place, pass } = await seated();
+
+    note("9", true);
+    pass(4_000);
+    expect(place("9")).toEqual({ seconds: 4, of: null, made: null, state: "saying" });
+    note("9", false, { whole: false });
+    pass(1_000);
+    expect(place("9")).toMatchObject({ seconds: 4, state: "cut" });
+  });
+
+  test("stands while the connection is broken and goes on as it is told of again, cut once its seat is gone or says another", async () => {
+    const { note, place, pass, sockets, told, waits, state } = await seated();
+
+    note("9", true);
+    pass(2_000);
+    sockets[0]!.onclose!({ code: 1011 });
+    pass(9_000);
+    expect([place("9").seconds, state().spoken.get("9")!.sounding]).toEqual([2, false]);
+
+    waits.at(-1)!();
+    sockets[1]!.onopen!();
+    told(sat);
+    told({ type: "ready", betweenLinesMs: 800 });
+    note("9", true);
+    pass(1_000);
+    expect(place("9").seconds).toBe(3);
+
+    note("10", true, { atMs: 0, ofMs: null });
+    expect(place("9").state).toBe("cut");
+    told({ type: "standing", seats: [{ seat: 1, muted: false }] });
+    expect(place("10").state).toBe("cut");
   });
 });

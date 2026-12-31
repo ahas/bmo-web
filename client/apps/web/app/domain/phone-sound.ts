@@ -293,6 +293,8 @@ export function givingWay(speaker: TalkSpeaker, phoneOf: (events: Omit<PhoneEven
       rest();
     },
     heardSeconds: () => speaker.heardSeconds(),
+    lineSeconds: () => speaker.lineSeconds(),
+    madeSeconds: () => speaker.madeSeconds(),
     close() {
       stay();
       waited();

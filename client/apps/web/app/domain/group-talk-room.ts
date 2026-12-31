@@ -3,6 +3,7 @@ import { useIsland } from "bmo-ui/app/domain/island";
 
 import { SEAT_REPLACED } from "#shared/live-talk";
 
+import { SoundedLine } from "./group-talk-line";
 import { groupMixer } from "./group-talk-sound";
 import { leftWord, LiveLink, talkSocket } from "./live-link";
 import { useLiveTalks } from "./live-talk-hold";
@@ -40,6 +41,8 @@ export interface GroupTalkState {
   speaking: ReadonlySet<number>;
   // What each seat is now saying, by seat, in the order they began.
   words: ReadonlyMap<number, SeatWords>;
+  // Every supervisor's line told of as sounding, by its message.
+  spoken: ReadonlyMap<ExactMessageId, SoundedLine>;
   // How the reader hears each seat shown so far, by its number.
   hearing: ReadonlyMap<number, Hearing>;
 }
@@ -101,7 +104,7 @@ export interface GroupDeps extends Pick<LinkDeps, "after" | "every" | "now" | "p
   failed: (what: "seat" | "mic" | "lost" | "turn", error: unknown) => void;
 }
 
-const OFF: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map(), hearing: new Map() };
+const OFF: GroupTalkState = { stage: "off", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map(), spoken: new Map(), hearing: new Map() };
 // The longest cleared words stand while their line has not come.
 const WORDS_LINGER_MS = 2_000;
 
@@ -153,6 +156,7 @@ export class GroupTalkSession {
   // Whether others sound here, which asks more of a voice beginning.
   private loud = false;
   private readonly lines = new Set<number>();
+  private readonly spoken = new Map<ExactMessageId, SoundedLine>();
 
   constructor(private readonly deps: GroupDeps) {}
 
@@ -454,7 +458,8 @@ export class GroupTalkSession {
         // The next socket knows of no voice.
         this.told = false;
         this.lines.clear();
-        this.show({ stage: "reconnecting", speaking: new Set(), words: new Map() });
+        for (const line of this.spoken.values()) line.hold();
+        this.show({ stage: "reconnecting", speaking: new Set(), words: new Map(), spoken: new Map(this.spoken) });
       },
       lost: (code) => {
         if (run !== this.run) return this.closed(link);
@@ -505,8 +510,10 @@ export class GroupTalkSession {
         for (const { seat } of this.state.talk?.seats ?? []) if (!standing.has(seat)) this.sitting?.device?.mixer.drop(seat);
         // A server that dropped mid-line never says its line stopped.
         for (const seat of this.lines) if (!standing.has(seat)) this.lines.delete(seat);
+        for (const line of this.spoken.values()) if (!standing.has(line.seat)) line.cut();
 
         return this.show({
+          spoken: new Map(this.spoken),
           talk: this.state.talk && { ...this.state.talk, seats: this.state.talk.seats.map((one) => standingAs(one, standing.get(one.seat))) },
           words: new Map([...this.state.words].filter(([seat]) => standing.has(seat)))
         });
@@ -517,13 +524,30 @@ export class GroupTalkSession {
         if (event.on) this.lines.add(event.seat);
         else this.lines.delete(event.seat);
 
-        return;
+        return this.lineTold(event);
       case "ended":
         return this.drop();
       case "failed":
         // With no `to` the socket closes next, which the link sees to.
         if (event.to !== undefined) this.deps.failed("turn", event.code);
     }
+  }
+
+  // A place told again changes nothing published: the line itself is read for it.
+  private lineTold(event: Extract<LiveSocketEvent, { type: "line-sound" }>): void {
+    if (event.messageId === null) return;
+
+    const held = this.spoken.get(event.messageId);
+    const line = held ?? new SoundedLine(event.seat, this.deps.now);
+    const sounded = line.sounding;
+
+    // A seat says one line at a time.
+    if (event.on) for (const other of this.spoken.values()) if (other !== line && other.seat === event.seat && other.unended) other.cut();
+
+    line.told(event);
+    this.spoken.set(event.messageId, line);
+
+    if (held === undefined || sounded !== line.sounding || !event.on) this.show({ spoken: new Map(this.spoken) });
   }
 
   // Brings what the console's server is told, what the detector asks and the marks up to what holds now.
@@ -573,6 +597,7 @@ export class GroupTalkSession {
     this.background = false;
     this.loud = false;
     this.lines.clear();
+    this.spoken.clear();
     sitting?.calledOff();
     if (sitting?.device) shut(sitting.device);
 

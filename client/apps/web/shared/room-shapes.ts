@@ -263,6 +263,8 @@ export interface ArchivedMessage {
   literal?: boolean;
   // Whether the message was said aloud in a live talk.
   live?: boolean;
+  // Whether the message is an agent's line that began to sound in a live talk.
+  said?: boolean;
   // The talk of several the message invites to; `server` names another server's invitation.
   invite?: TalkInvite;
   imagePath: string | null;

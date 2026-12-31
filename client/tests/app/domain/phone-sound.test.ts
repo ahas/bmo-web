@@ -228,6 +228,8 @@ function talk() {
     resume: () => done.push("resume"),
     stop: () => done.push("stop"),
     heardSeconds: () => 0,
+    lineSeconds: () => null,
+    madeSeconds: () => 0,
     close: () => {}
   };
   const way = givingWay(

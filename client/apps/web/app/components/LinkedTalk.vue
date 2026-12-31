@@ -61,7 +61,7 @@ const { desk, here, standing: atDesk } = useTalkScreen((talk) => talk.kind === "
 const state = computed<GroupTalkState>(() => {
   const talk = here.value?.kind === "group" ? here.value : null;
 
-  return talk?.engine ?? { stage: talk === null ? "off" : "joining", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map(), hearing: new Map() };
+  return talk?.engine ?? { stage: talk === null ? "off" : "joining", uneven: false, seat: null, talk: null, speaking: new Set(), words: new Map(), spoken: new Map(), hearing: new Map() };
 });
 const { look, choose } = useTalkLook(() => user.value?.id ?? null);
 

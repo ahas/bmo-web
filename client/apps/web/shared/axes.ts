@@ -503,18 +503,36 @@ export interface MemoryReviewerChoicesView extends MemoryReviewerView {
   agents: ChoosableAgentView[];
 }
 
+// A model the agency did not use, and the code of why.
+export interface UnusedModelView {
+  provider: string;
+  model: string;
+  code: string;
+}
+
 // One feature an agent is picked for, as the agency holds it: the agent's name, `off` or null for the default, the
-// provider and model that would take it now where the agency names them, and the code of why it rests where it does.
+// provider and model that would take it now where the agency names them, the models passed over ahead of it, and the
+// code of why it rests where it does.
 export interface AgentFunctionView {
   name: string;
+  role: string;
   agent: string | null;
   provider: string | null;
   model: string | null;
   code: string | null;
+  passed: UnusedModelView[];
+}
+
+// A role no model can take yet, with the models the agency looked at for it.
+export interface WantingRoleView {
+  role: string;
+  label: string;
+  models: UnusedModelView[];
 }
 
 export interface AgentFunctionChoicesView {
   functions: AgentFunctionView[];
+  wanting: WantingRoleView[];
   agents: ChoosableAgentView[];
 }
 

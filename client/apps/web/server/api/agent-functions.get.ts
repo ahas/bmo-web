@@ -1,5 +1,5 @@
 import { choosableAgents } from "../utils/agent-choices";
-import { agentFunctionView } from "../utils/agent-functions";
+import { agentFunctionView, wantingRoleViews } from "../utils/agent-functions";
 
 import type { AgentFunctionChoicesView } from "#shared/axes";
 
@@ -10,5 +10,5 @@ export default defineEventHandler(async (event): Promise<AgentFunctionChoicesVie
 
   const [listed, agents] = await Promise.all([agencyCall(agency().GET("/agent-functions")), choosableAgents()]);
 
-  return { functions: listed.functions.map(agentFunctionView), agents };
+  return { functions: listed.functions.map(agentFunctionView), wanting: wantingRoleViews(listed.wanting), agents };
 });

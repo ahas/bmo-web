@@ -36,13 +36,27 @@
             <SearchText class="ps-2 font-medium whitespace-normal wrap-anywhere text-highlighted" :text="row.original.chosen" :query="props.query" />
             <span v-if="row.original.detail !== ''" class="ps-2 whitespace-normal wrap-anywhere text-muted">{{ row.original.detail }}</span>
           </SettingsChoiceCell>
+          <p v-for="line in row.original.passed" :key="line" class="ps-4 pe-4 pb-2 text-sm whitespace-normal wrap-anywhere text-warning">{{ line }}</p>
           <p v-if="row.original.resting !== null" class="flex items-start gap-2 ps-4 pe-4 pb-2 text-sm whitespace-normal text-warning" role="status">
             <UIcon name="i-material-symbols-pause-circle-outline" class="mt-0.5 size-4 shrink-0" />
             <span class="min-w-0">{{ row.original.resting }}</span>
           </p>
+          <ul v-if="row.original.wanting.length > 0" class="ps-10 pe-4 pb-2 text-sm whitespace-normal wrap-anywhere text-muted">
+            <li v-for="line in row.original.wanting" :key="line">{{ line }}</li>
+          </ul>
         </div>
       </template>
     </DataTable>
+
+    <div v-if="waiting.length > 0" class="border-t border-default px-4 py-3">
+      <h3 class="text-sm font-semibold text-highlighted">{{ $t("agents.label.wanting_roles") }}</h3>
+      <dl class="mt-2 flex flex-col gap-2 text-sm">
+        <div v-for="one in waiting" :key="one.role" class="min-w-0">
+          <dt class="font-medium text-highlighted">{{ one.label }}</dt>
+          <dd v-for="line in wantingLines(one)" :key="line" class="wrap-anywhere text-muted">{{ line }}</dd>
+        </div>
+      </dl>
+    </div>
   </section>
 </template>
 
@@ -54,7 +68,7 @@ import { tableHeaders } from "bmo-ui/app/domain/column-widths";
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useReadFailure } from "~/domain/events";
 
-import type { AgentFunctionChoicesView, AgentFunctionView, ChoosableAgentView, MemoryReviewerChoicesView, MemoryReviewerView } from "#shared/axes";
+import type { AgentFunctionChoicesView, AgentFunctionView, ChoosableAgentView, MemoryReviewerChoicesView, MemoryReviewerView, UnusedModelView, WantingRoleView } from "#shared/axes";
 import type { CellChoice } from "bmo-ui/app/domain/settings-cells";
 import type { TableColumn } from "@nuxt/ui";
 
@@ -88,7 +102,24 @@ const RESTING: Readonly<Record<string, string>> = {
   refused: "agents.status.function_refused"
 };
 
+// The codes of why a model was passed over or not given to a role, each with its sentence.
+const UNUSED: Readonly<Record<string, string>> = {
+  "not-owner": "agents.status.model_not_owner",
+  closed: "agents.status.model_closed",
+  refused: "agents.status.model_refused",
+  failed: "agents.status.model_failed",
+  "wrong-answer": "agents.status.model_wrong_answer",
+  "no-pictures": "agents.status.model_no_pictures",
+  "no-answer": "agents.status.model_no_answer"
+};
+
+// The role the brain's memory review is asked of where no agent is picked for it.
+const REVIEW_ROLE = "reviewer";
+
 interface FunctionRow {
+  role: string;
+  passed: string[];
+  wanting: string[];
   key: string;
   feature: string;
   value: string;
@@ -129,14 +160,29 @@ function itemsOf(agents: ChoosableAgentView[]): CellChoice[] {
   ];
 }
 
-// What a cell shows: an agent the agency no longer lists by its name alone, and the default with the road it takes.
-function shownOf(value: string, agents: ChoosableAgentView[], road: string[]): { chosen: string; detail: string } {
+// What a cell shows: an agent the agency no longer lists by its name alone, and the default with the road it takes. A
+// feature's road is the one that answers it; with none told, the picked agent's own stands.
+function shownOf(value: string, agents: ChoosableAgentView[], road: string[] | null): { chosen: string; detail: string } {
   if (value === OFF) return { chosen: t("agents.label.function_off"), detail: "" };
-  if (value === DEFAULT) return { chosen: t("agents.label.function_default"), detail: road.join(" · ") };
+  if (value === DEFAULT) return { chosen: t("agents.label.function_default"), detail: (road ?? []).join(" · ") };
 
   const listed = agents.find((one) => one.name === value);
 
-  return listed === undefined ? { chosen: value, detail: "" } : { chosen: listed.label ?? listed.name, detail: detailOf(listed) };
+  if (listed === undefined) return { chosen: value, detail: (road ?? []).join(" · ") };
+
+  const name = listed.label === null || listed.label === listed.name ? "" : listed.name;
+
+  return { chosen: listed.label ?? listed.name, detail: road === null ? detailOf(listed) : [name, ...road].filter((part) => part !== "").join(" · ") };
+}
+
+function unusedLine(one: UnusedModelView): string {
+  const key = UNUSED[one.code];
+
+  return `${roadOf(one.provider, one.model).join(" · ")}: ${key === undefined ? one.code : t(key)}`;
+}
+
+function wantingLines(one: WantingRoleView): string[] {
+  return one.models.length === 0 ? [t("agents.status.no_model_registered")] : one.models.map(unusedLine);
 }
 
 // A feature switched off by choice says nothing; with no agent picked, an unknown one means none can take it.
@@ -159,6 +205,12 @@ async function saved(write: () => Promise<void>): Promise<string | null> {
   }
 }
 
+function wantingOf(role: string): string[] {
+  const found = features.data.value?.wanting.find((one) => one.role === role);
+
+  return found === undefined ? [] : wantingLines(found);
+}
+
 function reviewRow(held: MemoryReviewerChoicesView): FunctionRow {
   const value = held.on ? held.agent ?? DEFAULT : OFF;
 
@@ -167,7 +219,10 @@ function reviewRow(held: MemoryReviewerChoicesView): FunctionRow {
     feature: t("agents.label.memory_reviewer"),
     value,
     items: itemsOf(held.agents),
-    ...shownOf(value, held.agents, []),
+    ...shownOf(value, held.agents, null),
+    role: REVIEW_ROLE,
+    passed: [],
+    wanting: value === DEFAULT ? wantingOf(REVIEW_ROLE) : [],
     resting: restingOf(held.resting, held.agent),
     save: (picked) =>
       saved(async () => {
@@ -189,6 +244,9 @@ function featureRow(one: AgentFunctionView, agents: ChoosableAgentView[]): Funct
     value,
     items: itemsOf(agents),
     ...shownOf(value, agents, roadOf(one.provider, one.model)),
+    role: one.role,
+    passed: one.passed.map((each) => t("agents.status.model_passed", { model: unusedLine(each) })),
+    wanting: value === DEFAULT && one.code === "no-road" ? wantingOf(one.role) : [],
     resting: restingOf(one.code, one.agent),
     save: (picked) =>
       saved(async () => {
@@ -205,6 +263,13 @@ const rows = computed<FunctionRow[]>(() => [
   ...(review.data.value ? [reviewRow(review.data.value)] : []),
   ...(features.data.value?.functions.map((one) => featureRow(one, features.data.value!.agents)) ?? [])
 ]);
+
+// The waiting roles no row above tells of.
+const waiting = computed<WantingRoleView[]>(() => {
+  const told = new Set(rows.value.filter((row) => row.wanting.length > 0).map((row) => row.role));
+
+  return (features.data.value?.wanting ?? []).filter((one) => !told.has(one.role));
+});
 
 const columns = computed<TableColumn<FunctionRow>[]>(() => [
   { accessorKey: "feature", header: t("agents.label.function") },

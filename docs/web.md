@@ -9312,7 +9312,9 @@ page of agent policies, for the administrator at the platform node. Beside it st
 administrator's alone too: one row each for the memory review, read and written through the brain's `GET` and
 `PUT /reviewer`, and for every feature the agency names, read and written through its `GET /agent-functions` and
 `PUT /agent-functions/{name}`. A row's agent is the default, off, or any of the agency's agents but its declarations,
-each with its name, provider and model, with why the feature rests under it.
+each with its name, provider and model. A feature's cell names the provider and model that answer it now, the models
+passed over ahead of them under it with why, and why the feature rests. A role no model can take stands with the
+models looked at for it: under the row that rests for it, else in a list below the table.
 
 - **It stands at `/organization`: a scope bar at its head, the node chosen under it.**
   - **The scope bar** stands under the title bar across the screen, one row of the link nodes and the organisation:

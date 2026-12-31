@@ -11,10 +11,13 @@ import type { AgentFunctionChoicesView, AgentFunctionView } from "../../../apps/
 // organisation」; the agency's docs/api.md, 「agent-functions」).
 
 const held = { name: "picture-reader", role: "picture-reader", agent: null as string | null, provider: null, model: null, code: "unknown-agent", why: "no agent" };
+const passed = [{ provider: "registered", model: "model-a", code: "failed", why: "the engine fell over", at: 1 }];
+const wanting = [{ role: "translator", label: "Translator", models: [{ provider: "registered", model: "model-b", code: "not-owner" }] }];
+let older = false;
 
 const agency = standIn("AGENCY", (call) => {
   if (call.path === "/role-agents") return answer({ items: [{ name: "agent-a", declared: false }, { name: "declaration-a", declared: true }] });
-  if (call.method !== "PUT") return answer({ functions: [held] });
+  if (call.method !== "PUT") return answer(older ? { functions: [held] } : { functions: [{ ...held, passed }], wanting });
   if (call.body?.agent === "agent-gone") return answer({ code: "unknown-agent", error: "no agent is named agent-gone" }, 422);
 
   return answer({ ...held, ...call.body, code: null, why: null });
@@ -27,9 +30,20 @@ const params = { name: "picture-reader" };
 describe("the agents by feature", () => {
   test("are read with every agent they may be given to, declarations and the agency's sentences left out", async () => {
     expect((await asked(read, {})).answer).toEqual({
-      functions: [{ name: "picture-reader", agent: null, provider: null, model: null, code: "unknown-agent" }],
+      functions: [{ name: "picture-reader", role: "picture-reader", agent: null, provider: null, model: null, code: "unknown-agent", passed: [{ provider: "registered", model: "model-a", code: "failed" }] }],
+      wanting,
       agents: [{ name: "agent-a", label: null, provider: null, model: null }]
     });
+  });
+
+  test("are read from an agency that tells of no passed or wanting model", async () => {
+    older = true;
+
+    try {
+      expect((await asked(read, {})).answer).toMatchObject({ functions: [{ passed: [] }], wanting: [] });
+    } finally {
+      older = false;
+    }
   });
 
   test("give a feature the default, a named agent or none", async () => {

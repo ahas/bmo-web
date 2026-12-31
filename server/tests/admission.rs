@@ -159,6 +159,8 @@ async fn the_service_writes_its_own_relations_as_a_declaration_does_and_again_ch
 
   assert!(holds(&world.app, "service:agency", "member", "web/account-service:root").await);
   assert!(holds(&world.app, "service:agency", "act_for", "web/user:7").await);
+  assert!(holds(&world.app, "service:pocket", "viewer", "web/account-model:root").await);
+  assert!(holds(&world.app, "service:pocket", "act_for", "web/user:7").await);
   for (service, offers) in [("agency", true), ("pocket", true), ("web", false)] {
     let subject = format!("service:{service}");
 

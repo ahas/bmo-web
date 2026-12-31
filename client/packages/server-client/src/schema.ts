@@ -154,7 +154,7 @@ export interface paths {
         };
         /** One setting kind as its unit declared it. */
         get: operations["chainKind"];
-        /** Declares a setting kind, or declares it again by the unit that declared it; a shape or mode changed while an entry stands is refused. */
+        /** Declares a setting kind, or declares it again by the unit that declared it, which hands it to another unit by naming itself in Declared-By, its entries and rules standing; a shape or mode changed while an entry stands is refused. */
         put: operations["declareChainKind"];
         post?: never;
         /** A setting kind taken away by the unit that declared it, named in Declared-By, with every link's entry and rule of it. */
@@ -5773,7 +5773,10 @@ export interface operations {
     declareChainKind: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The unit that declared the kind: the one that judged the json value it writes, the one handing the kind to another unit, or the one taking it away. */
+                "Declared-By"?: string;
+            };
             path: {
                 key: string;
             };
@@ -5809,7 +5812,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The unit that declared the kind: the one that judged the json value it writes, or the one taking the kind away. */
+                /** @description The unit that declared the kind: the one that judged the json value it writes, the one handing the kind to another unit, or the one taking it away. */
                 "Declared-By"?: string;
             };
             path: {
@@ -5989,7 +5992,7 @@ export interface operations {
             header: {
                 /** @description The user of the login the call is made for, its id written as a decimal number. Whether that user is a platform administrator is sumida's word on them; no header the caller sets grants it. */
                 "Owner-Key": string;
-                /** @description The unit that declared the kind: the one that judged the json value it writes, or the one taking the kind away. */
+                /** @description The unit that declared the kind: the one that judged the json value it writes, the one handing the kind to another unit, or the one taking it away. */
                 "Declared-By"?: string;
             };
             path: {

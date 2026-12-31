@@ -557,6 +557,56 @@ async fn a_kind_is_declared_by_its_unit_and_held_to_its_shape() {
   assert_eq!((status, said["code"].clone()), (StatusCode::CONFLICT, json!("kind-in-use")));
 }
 
+#[tokio::test]
+async fn a_kind_passes_to_another_unit_on_its_declarer_s_word_with_its_values_and_rules() {
+  let tree = tree().await;
+  let declaration = json!({
+    "key": "test.handed", "declaredBy": "unit-a", "shape": "flag", "mode": "nearest",
+    "default": false, "rules": true, "levels": ["platform", "unit"],
+  });
+
+  assert_eq!(tree.declare(declaration.clone()).await.0, StatusCode::OK);
+
+  let link = format!("/chain/kinds/test.handed/links/unit:{}", tree.centre);
+  let rules = json!({ "rules": [{ "who": format!("person:{}", tree.person.0), "value": false }] });
+
+  for (write, body) in [("value", json!({ "value": true })), ("rules", rules)] {
+    let (status, said) =
+      tree.ask(Method::PUT, &format!("{link}/{write}"), Some(body), tree.centre_head).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+  }
+
+  let (_, before) = tree.ask(Method::GET, &link, None, tree.centre_head).await;
+  let declare = async |unit: &str, asking: &str| {
+    let mut handed = declaration.clone();
+    handed["declaredBy"] = json!(unit);
+
+    let request = Request::builder()
+      .method(Method::PUT)
+      .uri("/chain/kinds/test.handed")
+      .header("x-real-ip", "127.0.0.1")
+      .header(header::AUTHORIZATION, format!("Bearer {TOKEN}"))
+      .header(header::CONTENT_TYPE, "application/json")
+      .header("declared-by", asking)
+      .body(Body::from(handed.to_string()))
+      .unwrap();
+
+    tree.app.clone().oneshot(request).await.unwrap().status()
+  };
+
+  assert_eq!(declare("unit-b", "unit-c").await, StatusCode::CONFLICT);
+  assert_eq!(declare("unit-b", "unit-a").await, StatusCode::OK);
+  // The same call again stands, and the unit that handed it over holds it no longer.
+  assert_eq!(declare("unit-b", "unit-a").await, StatusCode::OK);
+  assert_eq!(declare("unit-a", "unit-a").await, StatusCode::CONFLICT);
+
+  let (_, kind) = tree.ask(Method::GET, "/chain/kinds/test.handed", None, tree.person).await;
+  let (_, after) = tree.ask(Method::GET, &link, None, tree.centre_head).await;
+
+  assert_eq!(kind["declaredBy"], json!("unit-b"));
+  assert_eq!(after, before);
+}
+
 // "A json kind's value is written by its consumer alone": the chain's own write refuses it, but for the unit that
 // declared the kind naming itself, which judged the value; and a resolution names every link of the subject's chain,
 // whether or not it says anything.

@@ -49,6 +49,7 @@ async fn kind_route(State(service): State<Service>, Segment(key): Segment<String
 async fn declare_route(
   State(service): State<Service>,
   Segment(key): Segment<String>,
+  headers: HeaderMap,
   Body(declared): Body<ChainKind>,
 ) -> Answer<ChainKind> {
   if declared.key != key {
@@ -58,7 +59,16 @@ async fn declare_route(
     );
   }
 
-  Ok(Json(super::declare(&service.db, &declared).await?))
+  Ok(Json(super::declare_as(&service.db, &declared, declarer(&headers)).await?))
+}
+
+/// The unit a call says it is, in `Declared-By`.
+fn declarer(headers: &HeaderMap) -> Option<&str> {
+  headers
+    .get("declared-by")
+    .and_then(|value| value.to_str().ok())
+    .map(str::trim)
+    .filter(|value| !value.is_empty())
 }
 
 /// `DELETE /chain/kinds/{key}`: the kind taken away by the unit `Declared-By` names, which must be the one that
@@ -68,14 +78,9 @@ async fn withdraw_route(
   Segment(key): Segment<String>,
   headers: HeaderMap,
 ) -> Result<StatusCode, Refusal> {
-  let declared_by = headers
-    .get("declared-by")
-    .and_then(|value| value.to_str().ok())
-    .map(str::trim)
-    .filter(|value| !value.is_empty())
-    .ok_or_else(|| {
-      Refusal::bad("a kind is taken away by the unit that declared it, named in `Declared-By`")
-    })?;
+  let declared_by = declarer(&headers).ok_or_else(|| {
+    Refusal::bad("a kind is taken away by the unit that declared it, named in `Declared-By`")
+  })?;
 
   super::withdraw(&service.db, &key, declared_by).await?;
 
@@ -184,10 +189,8 @@ async fn value_route(
   Body(ask): Body<ChainValueAsk>,
 ) -> Answer<ChainEntry> {
   let (who, kind, link) = writer(&service, &headers, &key, &link).await?;
-  let declarer = headers.get("declared-by").and_then(|value| value.to_str().ok()).map(str::trim);
-
   // A `json` value is judged by its consumer, which writes it naming itself as the unit that declared the kind.
-  if kind.shape == ChainShape::Json && declarer != Some(kind.declared_by.as_str()) {
+  if kind.shape == ChainShape::Json && declarer(&headers) != Some(kind.declared_by.as_str()) {
     return Err(
       Refusal::new(StatusCode::CONFLICT, format!("`{key}` is judged and written by its consumer alone"))
         .coded("consumer-written"),

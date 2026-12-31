@@ -8595,7 +8595,7 @@
             }
           },
           {
-            "description": "The unit that declared the kind: the one that judged the json value it writes, or the one taking the kind away.",
+            "description": "The unit that declared the kind: the one that judged the json value it writes, the one handing the kind to another unit, or the one taking it away.",
             "in": "header",
             "name": "Declared-By",
             "required": false,
@@ -8699,6 +8699,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "The unit that declared the kind: the one that judged the json value it writes, the one handing the kind to another unit, or the one taking it away.",
+            "in": "header",
+            "name": "Declared-By",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -8738,7 +8747,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Declares a setting kind, or declares it again by the unit that declared it; a shape or mode changed while an entry stands is refused.",
+        "summary": "Declares a setting kind, or declares it again by the unit that declared it, which hands it to another unit by naming itself in Declared-By, its entries and rules standing; a shape or mode changed while an entry stands is refused.",
         "tags": [
           "The delegation chain"
         ],
@@ -9096,7 +9105,7 @@
             }
           },
           {
-            "description": "The unit that declared the kind: the one that judged the json value it writes, or the one taking the kind away.",
+            "description": "The unit that declared the kind: the one that judged the json value it writes, the one handing the kind to another unit, or the one taking it away.",
             "in": "header",
             "name": "Declared-By",
             "required": false,

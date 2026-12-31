@@ -1659,7 +1659,9 @@ The contract's text is bmo-app-sdk's `docs/attach.md`; this service keeps what i
   - `key`: 1 to 64 characters of lowercase letters, digits, hyphens and dots, beginning with a letter, kept as long
     as the kind stands;
   - `declaredBy`: the unit declaring it, 1 to 40 characters of lowercase letters, digits and hyphens. A kind is
-    declared again by the same unit alone; any other is refused 409 `kind-declared-elsewhere`;
+    declared again by the same unit alone, or handed to another by a declaration naming it in `declaredBy` and the
+    standing unit in `Declared-By`, every link's value, delegation and rule standing; any other is refused 409
+    `kind-declared-elsewhere`;
   - `description`: what the setting is, for a screen to show;
   - `shape`: `flag` (true or false), `text` (at most 100,000 characters), `amount` (`"unlimited"` or a whole number
     of zero or more), `keys` (distinct keys out of the declaration's `choices`, in an order) or `json` (an object or

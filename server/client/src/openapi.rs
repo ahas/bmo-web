@@ -118,13 +118,13 @@ fn owner_key() -> Value {
   })
 }
 
-/// The unit that declared a kind, as it names itself writing a `json` value it judged.
+/// The unit that declared a kind, as it names itself on the calls that are its alone.
 fn declared_by() -> Value {
   json!({
     "name": "Declared-By",
     "in": "header",
     "required": false,
-    "description": "The unit that declared the kind: the one that judged the json value it writes, or the one taking the kind away.",
+    "description": "The unit that declared the kind: the one that judged the json value it writes, the one handing the kind to another unit, or the one taking it away.",
     "schema": { "type": "string" },
   })
 }

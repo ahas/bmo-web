@@ -105,6 +105,12 @@ object = "web/account-model:root"
 why = "gate reads the account model on a call that names no person"
 
 [[relation]]
+subject = "service:pocket"
+relation = "viewer"
+object = "web/account-model:root"
+why = "pocket reads the account model on a call that names no person"
+
+[[relation]]
 subject = "service:agency"
 relation = "act_for"
 object = "web/user:*"
@@ -139,6 +145,12 @@ subject = "service:gate"
 relation = "act_for"
 object = "web/user:*"
 why = "gate acts for the people it names in Owner-Key"
+
+[[relation]]
+subject = "service:pocket"
+relation = "act_for"
+object = "web/user:*"
+why = "pocket acts for the people it names in Owner-Key"
 
 # The routes that answer a call apart from the door.
 

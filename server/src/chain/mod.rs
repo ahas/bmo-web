@@ -798,6 +798,16 @@ pub async fn kinds<C: ConnectionTrait>(db: &C) -> Result<Vec<ChainKind>, Refusal
 
 /// A kind declared, or declared again by the unit that declared it (docs/accounts.md, 「A setting kind」).
 pub async fn declare<C: ConnectionTrait>(db: &C, kind: &ChainKind) -> Result<ChainKind, Refusal> {
+  declare_as(db, kind, None).await
+}
+
+/// As `declare`, `asking` being the unit that asks: where it declared the standing kind, the kind passes to the
+/// unit the new declaration names, every link's entry and rule standing.
+async fn declare_as<C: ConnectionTrait>(
+  db: &C,
+  kind: &ChainKind,
+  asking: Option<&str>,
+) -> Result<ChainKind, Refusal> {
   judged(kind)?;
 
   let standing = one(
@@ -810,7 +820,7 @@ pub async fn declare<C: ConnectionTrait>(db: &C, kind: &ChainKind) -> Result<Cha
   .transpose()?;
 
   if let Some(standing) = &standing {
-    if standing.declared_by != kind.declared_by {
+    if standing.declared_by != kind.declared_by && asking != Some(standing.declared_by.as_str()) {
       return Err(
         Refusal::new(
           StatusCode::CONFLICT,
@@ -853,7 +863,7 @@ pub async fn declare<C: ConnectionTrait>(db: &C, kind: &ChainKind) -> Result<Cha
     db,
     r#"INSERT INTO "chain_kinds" ("key", "declared_by", "declaration", "declared_at")
        VALUES ($1, $2, $3::text::jsonb, $4)
-       ON CONFLICT ("key") DO UPDATE SET "declaration" = $3::text::jsonb, "declared_at" = $4"#,
+       ON CONFLICT ("key") DO UPDATE SET "declared_by" = $2, "declaration" = $3::text::jsonb, "declared_at" = $4"#,
     vec![
       kind.key.clone().into(),
       kind.declared_by.clone().into(),

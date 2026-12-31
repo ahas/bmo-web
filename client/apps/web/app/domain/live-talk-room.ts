@@ -131,6 +131,13 @@ function roomOf(asked: TalkStart<"solo">, chatId: number, screen: TalkScreen): R
   return mine;
 }
 
+// What the receiver's picture says of the room's talk, told to the talk and to its screens.
+function pictured(mine: Room, picture: LiveSnapshot | null, unable: Ref<boolean>): void {
+  unable.value = picture?.unable?.some((one) => one.chatId === mine.chatId) === true;
+  mine.talk.cannotAnswer(unable.value);
+  mine.talk.thinks(picture?.rounds.some((round) => round.chatId === mine.chatId && round.thinking === true) === true);
+}
+
 // The console's engine of the talk with one, its room handed in as each talk starts (docs/web.md, 「Live talk」).
 // `restart` asks the desk for a talk again, where none stands.
 export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => void): TalkEngine<"solo"> {
@@ -219,13 +226,6 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
 
   const readEnd = (mine: Room): void => read(mine, { limit: PAGING.defaultSize });
 
-  // What the receiver's picture says of the room's talk, told to the talk and to its screens.
-  function pictured(mine: Room): void {
-    unable.value = picture?.unable?.some((one) => one.chatId === mine.chatId) === true;
-    mine.talk.cannotAnswer(unable.value);
-    mine.talk.thinks(picture?.rounds.some((round) => round.chatId === mine.chatId && round.thinking === true) === true);
-  }
-
   // Held from the press that opens the talk, so it is asked for here and not by a watcher.
   function start(asked: TalkStart<"solo">, next: TalkReport<"solo">): void {
     const chatId = asked.chatId!;
@@ -241,7 +241,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
     }
 
     hold.handle.on();
-    pictured(mine);
+    pictured(mine, picture, unable);
     void open(mine);
     readEnd(mine);
     next.state(snapshot());
@@ -311,7 +311,7 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
 
   useLivePicture((next) => {
     picture = next;
-    if (room !== null) pictured(room);
+    if (room !== null) pictured(room, picture, unable);
   });
   watch(connected, (on) => {
     if (on) return;

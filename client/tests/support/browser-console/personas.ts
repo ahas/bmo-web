@@ -34,7 +34,7 @@ function appOf(repository: string): Record<string, unknown> {
   const { title } = PLUGINS[repository]!;
 
   return {
-    id: `1-${keyOf(repository)}`, key: keyOf(repository), kind: "persona", name: keyOf(repository), title: title.ko, description: "", language: "ko", titles: title, descriptions: {}, machine: [], names: {}, server: null,
+    id: `1-${keyOf(repository)}`, key: keyOf(repository), kind: "persona", name: keyOf(repository), title: title.en, description: "", language: "ko", titles: title, descriptions: {}, machine: [], names: {}, server: null,
     parts: partsOf(repository, true), leftOut: [], listing: {}, sharedAt: null, extension: null, builtIn: false, on: null,
     origin: { repository: `https://github.com/${repository}`, commit: "c".repeat(40), gitRef: null }, maker: "1", owner: "1", targets: [], version: "1",
     versions: [{ version: "1", sharedAt: 0, sourceHash: "h", permissions: {}, memories: [], review: {}, parts: partsOf(repository, true), leftOut: [] }],

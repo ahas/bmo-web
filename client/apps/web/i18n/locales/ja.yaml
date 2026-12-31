@@ -1564,6 +1564,8 @@ todo:
     standing_agents_unusable: エージェントを使えない
     standing_could_start: 今開始できます
     standing_machine_room: 機器に余裕がありません
+    standing_test_line: テストの待ち行列が長いため待機
+    standing_same_files: 同じファイルを変更するJobのマージ待ち
     standing_checkout_wait: 指定したチェックアウト待ち
     standing_start_kept: 実行を進めています
     reason_raised: 新たに作成した

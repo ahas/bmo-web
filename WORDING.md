@@ -332,6 +332,7 @@
   for it. Never 소속 큐, 담당 or 영역. The word for the seat itself stays 자리.
 - an agency reason code, read off what holds a room's or an agent's run back → one fixed phrase of the console's
   own per reason: `감독관 답 대기`, `실행 실패로 대기`, `기기 여유 없음`, `빈 체크아웃 대기`,
+  `테스트 대기열이 길어 대기 중`, `같은 파일을 수정하는 Job의 병합 대기 중`,
   `실행 준비 중`, `지정한 조건 대기 중`, `서버 동접 한계 도달`, `담당할 에이전트 없음`, `대기열 일시정지됨`,
   `실행할 수 없는 저장소`, `일을 받을 저장소 없음`, `알 수 없는 역할`,
   `지정한 에이전트가 실행을 거부함`, `빈 체크아웃 없음`, `모든 에이전트 사용 중`, `모든 에이전트 휴식 중`,
@@ -342,7 +343,9 @@
   `모든 에이전트 휴식 중` (`agents_resting`), in the owner's own word for the switch (above), never `사용 중`, which
   says a run stands on the seat. The machine's
   own lack of room is `기기 여유 없음` (`machine-room-held`), which is where the machine is, never `서버`; a kept
-  answer waiting for a checkout is `빈 체크아웃 대기` (`checkout-held`) and one being carried out now
+  answer waiting for a checkout is `빈 체크아웃 대기` (`checkout-held`), new work held by the testbed's line
+  `테스트 대기열이 길어 대기 중` (`test-line-held`, also the waiting row's reason), a job waiting for an earlier one's
+  files `같은 파일을 수정하는 Job의 병합 대기 중` (`same-files`) and one being carried out now
   `실행 준비 중` (`start-kept`).
   Each stands for the agency's reason code, never for its sentence, which is English of the agency's and is never
   shown; a code the console has no phrase for yet is left unsaid. Never 이유, 사유 followed by the agency's words.

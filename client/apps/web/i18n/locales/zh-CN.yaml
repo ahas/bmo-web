@@ -1564,6 +1564,8 @@ todo:
     standing_agents_unusable: 智能体现在不能用
     standing_could_start: 现在可以开始
     standing_machine_room: 设备没有空间
+    standing_test_line: 测试队列过长，等待中
+    standing_same_files: 等待修改相同文件的 Job 合并
     standing_checkout_wait: 等待指定的检出
     standing_start_kept: 正在执行答复
     reason_raised: 新创建

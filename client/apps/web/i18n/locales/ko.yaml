@@ -1574,6 +1574,8 @@ todo:
     standing_agents_unusable: 에이전트 사용 불가
     standing_could_start: 지금 시작 가능
     standing_machine_room: 기기 여유 없음
+    standing_test_line: 테스트 대기열이 길어 대기 중
+    standing_same_files: 같은 파일을 수정하는 Job의 병합 대기 중
     standing_checkout_wait: 지정된 체크아웃 대기
     standing_start_kept: 실행 준비 중
     reason_raised: 새로 등록됨

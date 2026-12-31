@@ -1564,6 +1564,8 @@ todo:
     standing_agents_unusable: No agent can be used now
     standing_could_start: Could start now
     standing_machine_room: The machine has no room
+    standing_test_line: Waiting for the test line to shorten
+    standing_same_files: Waiting for a job changing the same files to merge
     standing_checkout_wait: Waiting for the named checkout
     standing_start_kept: Carrying out the answer
     reason_raised: Newly raised

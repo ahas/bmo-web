@@ -7797,8 +7797,8 @@ that arrives or changes later is followed by a screen that asks as it draws.
     code the agency answers as a `waiting` item's `waitReason`: `새로 등록됨` where the raise opened it,
     `결재 완료, 대기 중` where an approval opened it, `마지막 Job이 중지됨` where a job ended any other way and the item went back to the queue
     for a rerun, `보류 해제됨` where this console took the item off its hold and back to the queue, `작업 배정 해제됨`
-    or `작업 배정 만료됨` where its lease was given back or ran out, and `순서 대기 중` where the item stood in
-    the queue before its reason was kept. The reason is kept on the item at the moment the event that put it in the
+    or `작업 배정 만료됨` where its lease was given back or ran out, `순서 대기 중` where the item stood in
+    the queue before its reason was kept, and `테스트 대기열이 길어 대기 중` while the testbed's line holds its start. The reason is kept on the item at the moment the event that put it in the
     queue happened, so the line stands as soon as the board reads the item again and no clock's look is waited on;
     the agency's own sentence is never shown, and a code the console has no words for yet is left unsaid. The board's
     search reaches the note as it reaches every text the row shows, so a word read on the row is a way to the row,

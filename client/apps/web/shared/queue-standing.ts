@@ -9,6 +9,8 @@ const CODED: Readonly<Record<string, string>> = {
   "supervisor-answer": "todo.label.standing_answer",
   "launch-refused": "todo.label.standing_refused",
   "machine-room-held": "todo.label.standing_machine_room",
+  "test-line-held": "todo.label.standing_test_line",
+  "same-files": "todo.label.standing_same_files",
   "checkout-held": "todo.label.standing_checkout_wait",
   "start-kept": "todo.label.standing_start_kept",
   "seat-wait": "todo.label.standing_wait",
@@ -37,7 +39,8 @@ const WAITED: Readonly<Record<string, string>> = {
   "hold-released": "todo.label.reason_hold_released",
   "lease-released": "todo.label.reason_lease_released",
   "lease-expired": "todo.label.reason_lease_expired",
-  queued: "todo.label.reason_queued"
+  queued: "todo.label.reason_queued",
+  "test-line-held": "todo.label.standing_test_line"
 };
 
 /** One of the item's own waiting reasons in the console's own words, read off the code the agency answers beside

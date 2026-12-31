@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { LINE_MS, nextLine, Pace, spokenTo } from "../../../apps/web/app/domain/live-subtitles";
+import { LINE_MS, nextLine, Pace, spokenFill } from "../../../apps/web/app/domain/live-subtitles";
 
 import type { ShownLine, SpokenPlace } from "../../../apps/web/app/domain/live-subtitles";
 
@@ -17,7 +17,7 @@ function shownLines(words: string, placeAt: (seconds: number) => SpokenPlace, un
   let shown: ShownLine | null = null;
 
   for (let now = 0; now <= until * 1000; now += 100) {
-    shown = nextLine(shown, lineAt(spokenTo(words, placeAt(now / 1000), 12), words), lineAt(words.length, words), now);
+    shown = nextLine(shown, lineAt(spokenFill(words, 12)(placeAt(now / 1000)), words), lineAt(words.length, words), now);
     if (shown.line !== lines.at(-1)) lines.push(shown.line);
   }
 
@@ -60,9 +60,9 @@ describe("a subtitle window following a spoken line", () => {
     const pace = new Pace();
     const words = "a".repeat(100);
 
-    expect(spokenTo(words, { seconds: 1, of: null, made: null, state: "saying" }, pace.rate)).toBe(12);
+    expect(spokenFill(words, pace.rate)({ seconds: 1, of: null, made: null, state: "saying" })).toBe(12);
     pace.heard(words, 4);
-    expect(spokenTo(words, { seconds: 1, of: null, made: null, state: "saying" }, pace.rate)).toBe(25);
-    expect(spokenTo(words, { seconds: 1, of: null, made: 10, state: "saying" }, pace.rate)).toBe(10);
+    expect(spokenFill(words, pace.rate)({ seconds: 1, of: null, made: null, state: "saying" })).toBe(25);
+    expect(spokenFill(words, pace.rate)({ seconds: 1, of: null, made: 10, state: "saying" })).toBe(10);
   });
 });

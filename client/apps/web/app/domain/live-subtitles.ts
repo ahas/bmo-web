@@ -35,13 +35,17 @@ export class Pace {
   }
 }
 
-/** The offset in `words` the line has been said to, a length not yet known taken from the voice's pace. */
-export function spokenTo(words: string, { seconds, of, made, state }: SpokenPlace, pace: number): number {
-  if (state === "whole") return words.length;
+/** The offset in `words` a line has been said to at each place it stands at, a length not yet known taken from the
+ * voice's pace. */
+export function spokenFill(words: string, pace: number): (place: SpokenPlace) => number {
+  const fill = wordFill(words, null);
+  const guessed = encoder.encode(words).length / pace;
 
-  const length = of ?? Math.max(encoder.encode(words).length / pace, made ?? 0, seconds);
+  return ({ seconds, of, made, state }) => {
+    if (state === "whole") return words.length;
 
-  return wordFill(words, null)({ position: seconds, length, sentences: null });
+    return fill({ position: seconds, length: of ?? Math.max(guessed, made ?? 0, seconds), sentences: null });
+  };
 }
 
 /** A window's line and when it came to it. */

@@ -71,14 +71,20 @@ file = "env/web-session.key"
 
 [[input]]
 name = "web.owner-name"
-what = "The name the owner signs in to the console with: 2 to 64 letters, digits, dots, underscores and hyphens, chosen by the person installing."
+what = "The name the owner signs in to the console with, an email address among them, chosen by the person installing."
 file = "install/inputs/web.owner-name"
+# The console's own rule for a login (client/apps/web/shared/logins.ts), the spaces around it trimmed.
+pattern = '\s*[^\s\p{Cc}](?:[^\p{Cc}]{0,252}[^\s\p{Cc}])?\s*'
+rule = "1 to 254 characters on one line, with no control character."
 
 [[input]]
 name = "web.owner-password"
 what = "The password the owner signs in to the console with, 8 characters or more, chosen by the person installing."
 file = "env/web-owner-password"
 secret = true
+# The lengths the console's sign-in takes (client/apps/web/shared/config.ts).
+pattern = '(?s).{8,200}'
+rule = "8 to 200 characters."
 
 [[input]]
 name = "web.public-address"
@@ -246,7 +252,7 @@ header="$(mktemp)"
 trap 'rm -f "$header"' EXIT
 printf 'Authorization: Bearer %s\n' "$(field WEB_SERVER_TOKEN)" > "$header"
 printf '%s' '{}' |
-  curl -sf -o /dev/null -H @"$header" -H 'Content-Type: application/json' --data-binary @- "$(field WEB_SERVER_ADDRESS)/accounts/move"
+  curl -fsS -o /dev/null -H @"$header" -H 'Content-Type: application/json' --data-binary @- "$(field WEB_SERVER_ADDRESS)/accounts/move"
 '''
 done = '''
 set -eu

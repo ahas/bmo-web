@@ -100,4 +100,6 @@ onMounted(() => {
 });
 
 watch(() => props.text, look, { flush: "post" });
+// A line shown at its end before its sound was told of is stood at again where that sound is.
+watch(() => props.sound === undefined, stand, { flush: "post" });
 </script>

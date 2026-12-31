@@ -1,3 +1,5 @@
+import { readsRoom } from "../../../utils/room-reach";
+
 import type { TodoSpokenLine } from "#shared/types";
 
 // What was said aloud in an item's conversation, to a reader of the room each line stands in and to nobody else

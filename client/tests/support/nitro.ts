@@ -177,6 +177,7 @@ for (const module of [
   await import("../../apps/web/server/utils/job"),
   await import("../../apps/web/server/utils/job-runs"),
   await import("../../apps/web/server/utils/todos"),
+  await import("../../apps/web/server/utils/todo-spoken"),
   await import("../../apps/web/server/utils/todo-reach"),
   await import("../../apps/web/server/utils/owner-checks"),
   await import("../../apps/web/server/utils/held-items"),

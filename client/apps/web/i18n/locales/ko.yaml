@@ -3951,7 +3951,7 @@ agents:
     model_no_pictures: "사진을 읽지 못합니다."
     model_no_answer: "시험에 답이 없어 다시 확인합니다."
     model_passed: "건너뜀 — {model}"
-    no_model_registered: "등록된 모델이 없습니다."
+    no_model_registered: "이 역할을 맡을 수 있는 등록 모델이 없습니다."
     output_language_loading: "출력 언어 설정을 읽는 중"
     peak_korean: "한국 시간 {time}"
     peak_every_except: "전체 공급자 · {names} 제외"

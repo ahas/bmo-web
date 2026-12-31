@@ -3943,7 +3943,7 @@ agents:
     model_no_pictures: "Can't read pictures."
     model_no_answer: "No answer to the trial; it will be asked again."
     model_passed: "Passed over — {model}"
-    no_model_registered: "No model is registered."
+    no_model_registered: "No registered model can take this role."
     output_language_loading: "Loading the output language settings"
     peak_korean: "Korea time {time}"
     peak_every_except: "All providers but {names}"

@@ -3957,7 +3957,7 @@ agents:
     model_no_pictures: "无法读取图片。"
     model_no_answer: "测试没有回应，将再次确认。"
     model_passed: "已跳过 — {model}"
-    no_model_registered: "没有已注册的模型。"
+    no_model_registered: "没有可担任此角色的已注册模型。"
     output_language_loading: "正在读取输出语言设置"
     peak_korean: "韩国时间 {time}"
     peak_every_except: "全部供应商（{names} 除外）"

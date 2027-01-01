@@ -461,6 +461,14 @@ describe("a talk link", () => {
       await until(() => socket.heard.some((event) => event.udp === "answer"));
       expect(socket.heard.filter((event) => event.udp === "answer")).toEqual([{ type: "udp", udp: "answer", sdp: `for ${path}` }]);
       expect(offered.filter((one) => one.word.includes("offer")).at(-1)).toEqual({ path, word: JSON.stringify({ udp: "offer", sdp: `from ${path}` }) });
+
+      // A failure is the console's to log: the receiver is told the connection is off and nothing else.
+      const words = offered.length;
+
+      socket.socket.send(JSON.stringify({ type: "udp", udp: "failed", stage: "broke" }));
+      socket.socket.send(JSON.stringify({ type: "udp", udp: "off" }));
+      await until(() => offered.length > words);
+      expect(offered.slice(words)).toEqual([{ path, word: JSON.stringify({ udp: "off" }) }]);
     }
 
     const from = calls.length;

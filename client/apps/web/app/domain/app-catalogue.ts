@@ -1,3 +1,5 @@
+import { failureText } from "bmo-ui/app/domain/errors";
+
 import { CATALOGUE_CATEGORIES, CATALOGUE_KINDS, sharedWith } from "#shared/app-catalogue";
 import { heldIcon } from "#shared/held-icons";
 
@@ -470,4 +472,16 @@ export function lessonsText(lessons: readonly CatalogueLesson[]): string {
       return said === "" ? `- ${line(lesson.text)}` : `- ${line(lesson.text)}  \n  _${said}_`;
     })
     .join("\n");
+}
+
+/** A refused act as a screen says it: its sentence, and the tool host's own reason where the route hands it on. */
+export interface CatalogueRefused {
+  text: string;
+  detail: string;
+}
+
+export function catalogueRefused(error: unknown, fallback: string): CatalogueRefused {
+  const detail = (error as { data?: { data?: { detail?: unknown } } } | null)?.data?.data?.detail;
+
+  return { text: failureText(error, fallback), detail: typeof detail === "string" ? detail : "" };
 }

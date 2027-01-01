@@ -5107,6 +5107,7 @@ app_catalogue:
     github_url: "github.com/owner/repo or owner/repo{'@'}ref"
     registry_search: "Find skills"
   action:
+    refusal_reason: "Reason"
     choose_icon: "Choose icon"
     add_pictures: "Add pictures"
     share_plugin: "Share a plugin"
@@ -5212,7 +5213,7 @@ app_catalogue:
     share_failed: "The plugin could not be shared."
     no_runner: "There is no PC to install the plugin on."
     unreached: "The PC can't be reached.\nCheck that it's on."
-    refused: "The plugin was not accepted."
+    refused: "The plugin's contents cannot be accepted."
     not_found: "The plugin can't be found."
     scope_withheld: Your organisation does not let you share that widely.
     other_company: Apps can't be shared outside the company.
@@ -5223,7 +5224,7 @@ app_catalogue:
     withdrawn: "Sharing of this plugin has stopped."
     awaiting_approval: "This plugin awaits a head's approval."
     not_offered: "This plugin is turned off by your organisation's settings."
-    name_taken: You already have a personal app of that name.
+    name_taken: "An item of this name already exists."
     locked: Your organisation locked it.
     forbidden: You may not do this.
     no_user: "There is no user account, so the marketplace can't be used."
@@ -5233,9 +5234,8 @@ app_catalogue:
     share_refused: "Something here cannot be shared. Write out any {'{{…}}'} placeholder in a persona, and leave out installed items."
     registry_failed: "The registry could not be read."
     registry_unread: "The skill could not be read, or its files did not pass the check."
-    registry_refused: "The skill did not pass the file check or the review. Read it again."
+    registry_refused: "The file check failed. Read it again."
     registry_detached: "Your organisation's settings do not allow this registry."
-    registry_gate: "The install was refused: the skill did not pass the check, or you may not install it."
     registry_missing: "It was not found in the registry."
     registry_busy: "The registry has had too many requests. Try again shortly."
     listing_refused: "The listing could not be saved. A link must be an https address."
@@ -5248,6 +5248,13 @@ app_catalogue:
     repository_blocked: "This repository is blocked."
     review_refused: "It did not pass the review."
     review_unavailable: "The review could not be completed. Please try again shortly."
+    not_installed: "It is not installed."
+    dependency_missing: "A plugin it needs is missing."
+    dependency_cycle: "The plugins it needs require each other."
+    dependency_withheld: "A plugin it needs cannot be installed."
+    secret_missing: "A secret it needs is missing."
+    upstream_failed: "The installing service could not be reached."
+    no_receiver: "Installs cannot be handled right now."
     public_read_failed: "The public plugins could not be read."
 
 personal_voices:

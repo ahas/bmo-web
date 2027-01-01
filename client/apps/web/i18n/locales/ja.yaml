@@ -5125,6 +5125,7 @@ app_catalogue:
     github_url: "github.com/ユーザー/リポジトリ または ユーザー/リポジトリ{'@'}タグ"
     registry_search: "スキルを検索"
   action:
+    refusal_reason: "拒否の理由"
     choose_icon: "アイコンを選択"
     add_pictures: "画像を追加"
     share_plugin: "プラグインを共有"
@@ -5230,7 +5231,7 @@ app_catalogue:
     share_failed: "共有できませんでした。"
     no_runner: "プラグインをインストールする PC がありません。"
     unreached: "PC に接続できません。\nPC の電源が入っているか確認してください。"
-    refused: "プラグインは受け付けられませんでした。"
+    refused: "プラグインの内容を受け付けられません。"
     not_found: "プラグインが見つかりません。"
     scope_withheld: 組織の設定により、この範囲には共有できません。
     other_company: 会社の外には共有できません。
@@ -5241,7 +5242,7 @@ app_catalogue:
     withdrawn: "共有が停止されたプラグインです。"
     awaiting_approval: "組織長の承認を待っているプラグインです。"
     not_offered: "組織の設定でオフになっているプラグインです。"
-    name_taken: 同じ名前の個人アプリがすでにあります。
+    name_taken: "同じ名前の項目がすでにあります。"
     locked: 組織がロックしているため変更できません。
     forbidden: この操作を行う権限がありません。
     no_user: "ユーザーアカウントがないため、マーケットプレイスを使えません。"
@@ -5251,9 +5252,8 @@ app_catalogue:
     share_refused: "共有できない項目があります。ペルソナの{'{{…}}'}プレースホルダーは実際の文に置き換え、インストールした項目は外してください。"
     registry_failed: "レジストリを読み込めませんでした。"
     registry_unread: "スキルを読み込めなかったか、ファイルの確認を通過できませんでした。"
-    registry_refused: "ファイルの確認またはレビューを通過できませんでした。もう一度読み込んでください。"
+    registry_refused: "ファイルの確認に失敗しました。もう一度読み込んでください。"
     registry_detached: "組織の設定により、このレジストリは使えません。"
-    registry_gate: "インストールが拒否されました。検査を通過していないか、インストールの権限がありません。"
     registry_missing: "レジストリに見つかりません。"
     registry_busy: "レジストリへのリクエストが多すぎます。しばらくしてからもう一度お試しください。"
     listing_refused: "紹介情報を保存できませんでした。リンクは https のアドレスにしてください。"
@@ -5266,6 +5266,13 @@ app_catalogue:
     repository_blocked: "ブロックされたリポジトリです。"
     review_refused: "レビューを通過できませんでした。"
     review_unavailable: "レビューを完了できませんでした。しばらくしてからもう一度お試しください。"
+    not_installed: "インストールされていません。"
+    dependency_missing: "必要なプラグインがありません。"
+    dependency_cycle: "必要なプラグインが互いを要求しています。"
+    dependency_withheld: "必要なプラグインをインストールできません。"
+    secret_missing: "必要なシークレットがありません。"
+    upstream_failed: "インストールを担当するサービスに接続できませんでした。"
+    no_receiver: "現在はインストールを処理できません。"
     public_read_failed: "公開プラグインを読み込めませんでした。"
 
 personal_voices:

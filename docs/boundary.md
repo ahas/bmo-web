@@ -864,7 +864,8 @@ items whose work is done, read by their `owner-check` label and marked done by t
   read; the console holds, beside each call, the table from that unit's codes to the pack's keys, and a refusal
   whose code stands there is said in the pack's words. The agency's codes are its statuses' own names, so a
   person is told which kind of refusal it was; a refusal about one field is said under that field as a value
-  refused.
+  refused. A call may name codes whose unit's sentence travels beside the pack's as `data.detail`, for a screen to
+  show when asked for: the marketplace does for a review's report and what else says why an item was turned down.
 - **A call that does not reach its unit,** or an answer that does not read as its shape, is that screen's
   failure: the region shows the failure and a way to ask again (`docs/skeleton-loading.md`), and every other
   region stands.

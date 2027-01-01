@@ -26,6 +26,7 @@ standIn("WEB_SERVER", (call) => answer(call.path === "/users/1/unit" ? { company
 process.env.WEB_SERVER_TOKEN = "token";
 
 const search = await routeOf(import("../../../apps/web/server/api/account/app-catalogue/public.get"));
+const install = await routeOf(import("../../../apps/web/server/api/account/app-catalogue/registries/[registry]/install.post"));
 const picture = await routeOf<Response>(import("../../../apps/web/server/api/account/app-catalogue/public/pictures/[sha256].get"));
 
 function ready(said: [number, string] | null): void {
@@ -64,4 +65,18 @@ test("a tool host that cannot be reached is said as such", async () => {
   } finally {
     process.env.POCKET_ADDRESS = address;
   }
+});
+
+test("a registry install says each refusal apart, and hands on the reason of a review alone", async () => {
+  const said: Array<{ message: string; detail: unknown }> = [];
+
+  for (const refused of [[403, "review-refused"], [403, "forbidden"], [409, "name-taken"]] as Array<[number, string]>) {
+    ready(refused);
+
+    const answer = await asked(install, { params: { registry: "clawhub" }, body: { publisher: "maker", slug: "notes", version: "1.0.0", sourceHash: "x" } });
+    said.push({ message: answer.message, detail: (answer.data as { detail?: unknown }).detail });
+  }
+
+  expect(new Set(said.map((one) => one.message)).size).toBe(3);
+  expect(said.map((one) => one.detail)).toEqual(["no", undefined, undefined]);
 });

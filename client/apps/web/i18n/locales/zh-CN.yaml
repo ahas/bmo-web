@@ -5125,6 +5125,7 @@ app_catalogue:
     github_url: "github.com/用户/仓库 或 用户/仓库{'@'}版本"
     registry_search: "查找技能"
   action:
+    refusal_reason: "拒绝原因"
     choose_icon: "选择图标"
     add_pictures: "添加图片"
     share_plugin: "共享插件"
@@ -5230,7 +5231,7 @@ app_catalogue:
     share_failed: "无法共享。"
     no_runner: "没有可安装插件的 PC。"
     unreached: "无法连接到 PC。\n请确认 PC 已开启。"
-    refused: "插件未被接受。"
+    refused: "无法接受该插件的内容。"
     not_found: "找不到此插件。"
     scope_withheld: 根据组织设置，无法共享到此范围。
     other_company: 无法共享到公司以外。
@@ -5241,7 +5242,7 @@ app_catalogue:
     withdrawn: "此插件已停止共享。"
     awaiting_approval: "此插件正在等待负责人批准。"
     not_offered: "此插件已按组织设置关闭。"
-    name_taken: 已有同名的个人应用。
+    name_taken: "已有同名项目。"
     locked: 组织已锁定，无法更改。
     forbidden: 你无权执行此操作。
     no_user: "没有用户账户，无法使用插件市场。"
@@ -5251,9 +5252,8 @@ app_catalogue:
     share_refused: "有项目无法共享。请将角色设定中的 {'{{…}}'} 占位符改为实际文字，并去掉已安装的项目。"
     registry_failed: "无法读取注册表。"
     registry_unread: "无法读取该技能，或其文件未通过校验。"
-    registry_refused: "未通过文件校验或审查。请重新读取。"
+    registry_refused: "文件校验失败。请重新读取。"
     registry_detached: "组织设置不允许使用此注册表。"
-    registry_gate: "安装被拒绝：未通过检查，或您没有安装权限。"
     registry_missing: "注册表中找不到。"
     registry_busy: "对注册表的请求过多。请稍后重试。"
     listing_refused: "无法保存简介信息。链接必须是 https 地址。"
@@ -5266,6 +5266,13 @@ app_catalogue:
     repository_blocked: "该仓库已被屏蔽。"
     review_refused: "未通过审查。"
     review_unavailable: "审查未能完成，请稍后重试。"
+    not_installed: "尚未安装。"
+    dependency_missing: "缺少所需的插件。"
+    dependency_cycle: "所需的插件互相依赖。"
+    dependency_withheld: "无法安装所需的插件。"
+    secret_missing: "缺少所需的密钥。"
+    upstream_failed: "无法连接负责安装的服务。"
+    no_receiver: "目前无法处理安装。"
     public_read_failed: "无法读取公开插件。"
 
 personal_voices:

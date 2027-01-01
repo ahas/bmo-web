@@ -11242,6 +11242,9 @@ address is read with no share offered.
 - **The public lists** are searched through `GET /api/account/app-catalogue/public`, which hands the query (`q`,
   `category`, `contents`, `sort`, `adult`, `cursor`) to the agency. A repository install names the commit its reader
   was shown, and it and an update wait as long as the agency's review takes.
+- **A refused act** of the page and of the installs from outside is said by the pack's sentence for its code, a
+  review's refusal, a missing right and an item already there apart, with the tool host's own reason folded under
+  거절 이유 where there is one (`CatalogueRefusal`).
 - **A head turns a shared plugin on for a unit** and recalls it on 플랫폼's 앱·도구·스킬 (「앱·도구·스킬」), where its row
   says what it holds; the plugin's page has a door there. A skill and an MCP server reach only the agents the reader
   attaches them to (「내 에이전트」).

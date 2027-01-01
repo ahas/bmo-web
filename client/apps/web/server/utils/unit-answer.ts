@@ -50,11 +50,13 @@ export async function answered<T, E extends RefusalBody>(asked: Promise<UnitResu
     const coded = typeof held?.code === "string" ? call.codes?.[held.code] : undefined;
     const reason = coded !== undefined ? wording(coded, refusalFields(held)) : refusalReason(body, result.response.status, carries(call, result.response.status));
 
+    const detailed = typeof held?.code === "string" && call.detailed?.includes(held.code) === true && typeof body?.error === "string";
+
     // The unit's own status and words stay on the server as the error's cause, as `unitFetch` keeps them.
     throw createError({
       statusCode: status,
       message: reason,
-      data: { field: typeof held?.field === "string" ? held.field : null, code: typeof held?.code === "string" ? held.code : null },
+      data: { field: typeof held?.field === "string" ? held.field : null, code: typeof held?.code === "string" ? held.code : null, ...(detailed ? { detail: body!.error } : {}) },
       cause: { status: result.response.status, said: typeof body?.error === "string" ? body.error : null } satisfies UnitRefusal
     });
   }

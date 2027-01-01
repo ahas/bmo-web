@@ -122,7 +122,7 @@
       </template>
 
       <p v-if="installing" role="status" class="text-sm text-muted">{{ $t("app_catalogue.label.review_pending") }}</p>
-      <p v-if="refusal !== ''" role="alert" class="text-sm text-error">{{ refusal }}</p>
+      <CatalogueRefusal :refused="refusal" />
     </div>
 
     <template #footer="{ close }">
@@ -140,9 +140,10 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { VERDICT_COLOURS, VERDICT_WORDS, pictureAt, previewText } from "~/domain/app-catalogue";
+import { VERDICT_COLOURS, VERDICT_WORDS, catalogueRefused, pictureAt, previewText } from "~/domain/app-catalogue";
 import { useCatalogueAsk } from "~/domain/catalogue-ask";
 
+import type { CatalogueRefused } from "~/domain/app-catalogue";
 import type { CatalogueApp, CatalogueRegistry, CatalogueRegistryHit, CatalogueRegistryHits, CatalogueRegistryPreview } from "#shared/app-catalogue";
 
 interface Props {
@@ -166,7 +167,7 @@ const cursor = ref<string | null>(null);
 const pick = ref<CatalogueRegistryHit | null>(null);
 const preview = ref<CatalogueRegistryPreview | null>(null);
 const failure = ref("");
-const refusal = ref("");
+const refusal = ref<CatalogueRefused | null>(null);
 const reading = ref(false);
 const installing = ref(false);
 // Each read takes a number, and an answer a later read has passed is dropped.
@@ -184,7 +185,7 @@ watch(open, (standing) => {
   query.value = "";
   pick.value = null;
   preview.value = null;
-  refusal.value = "";
+  refusal.value = null;
   void start();
 });
 
@@ -226,7 +227,7 @@ async function search(): Promise<void> {
   searched.value = query.value.trim();
   hits.value = null;
   cursor.value = null;
-  refusal.value = "";
+  refusal.value = null;
 
   await reads(() => page(null), "app_catalogue.error.registry_failed", (answer) => {
     hits.value = answer.items;
@@ -248,7 +249,7 @@ async function more(): Promise<void> {
 async function read(hit: CatalogueRegistryHit): Promise<void> {
   pick.value = hit;
   preview.value = null;
-  refusal.value = "";
+  refusal.value = null;
 
   await reads(
     () => $fetch<CatalogueRegistryPreview>(path("preview"), { method: "POST", query: scope.value, body: { publisher: hit.publisher, slug: hit.slug } }),
@@ -262,7 +263,7 @@ function back(): void {
   asked += 1;
   reading.value = false;
   failure.value = "";
-  refusal.value = "";
+  refusal.value = null;
   pick.value = null;
   preview.value = null;
 }
@@ -290,7 +291,7 @@ async function install(): Promise<void> {
   if (!agreed) return;
 
   installing.value = true;
-  refusal.value = "";
+  refusal.value = null;
 
   try {
     const installed = await $fetch<CatalogueApp>(path("install"), {
@@ -302,7 +303,7 @@ async function install(): Promise<void> {
     emit("installed", installed);
     open.value = false;
   } catch (caught) {
-    refusal.value = failureText(caught, t("app_catalogue.error.act_failed"));
+    refusal.value = catalogueRefused(caught, t("app_catalogue.error.act_failed"));
   } finally {
     installing.value = false;
   }

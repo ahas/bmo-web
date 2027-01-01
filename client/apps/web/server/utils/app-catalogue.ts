@@ -85,8 +85,17 @@ const CALL: AgencyCall = {
     "repository-moved": "app_catalogue.error.repository_moved",
     "repository-blocked": "app_catalogue.error.repository_blocked",
     "review-refused": "app_catalogue.error.review_refused",
-    "review-unavailable": "app_catalogue.error.review_unavailable"
+    "review-unavailable": "app_catalogue.error.review_unavailable",
+    "not-installed": "app_catalogue.error.not_installed",
+    "registry-detached": "app_catalogue.error.registry_detached",
+    "dependency-missing": "app_catalogue.error.dependency_missing",
+    "dependency-cycle": "app_catalogue.error.dependency_cycle",
+    "dependency-withheld": "app_catalogue.error.dependency_withheld",
+    "secret-missing": "app_catalogue.error.secret_missing",
+    "upstream-failed": "app_catalogue.error.upstream_failed",
+    "no-receiver": "app_catalogue.error.no_receiver"
   },
+  detailed: ["review-refused", "app-refused", "dependency-missing", "dependency-cycle", "dependency-withheld"],
   passStatus: [403, 404, 409, 422, 502]
 };
 
@@ -102,7 +111,6 @@ const REGISTRY_CALL: AgencyCall = {
   codes: {
     ...CALL.codes,
     "bad-request": "app_catalogue.error.registry_failed",
-    forbidden: "app_catalogue.error.registry_detached",
     "not-found": "app_catalogue.error.registry_missing",
     "rate-limited": "app_catalogue.error.registry_busy"
   }
@@ -114,10 +122,11 @@ const REGISTRY_PREVIEW_CALL: AgencyCall = {
   codes: { ...REGISTRY_CALL.codes, "bad-request": "app_catalogue.error.registry_unread" }
 };
 
-// An install waits out the review, and its refusals are the gates' own.
+// An install waits out the review, and a refused request says which of its files or pins did not hold.
 const REGISTRY_INSTALL_CALL: AgencyCall = {
   ...REGISTRY_CALL,
-  codes: { ...REGISTRY_CALL.codes, "bad-request": "app_catalogue.error.registry_refused", forbidden: "app_catalogue.error.registry_gate" }
+  codes: { ...REGISTRY_CALL.codes, "bad-request": "app_catalogue.error.registry_refused" },
+  detailed: [...(REGISTRY_CALL.detailed ?? []), "bad-request"]
 };
 
 // The account a login's catalogue is read for: its user's id; a login with no user holds none.

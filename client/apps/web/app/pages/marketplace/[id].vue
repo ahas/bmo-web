@@ -81,7 +81,7 @@
             </div>
           </div>
 
-          <p v-if="refusal !== ''" role="alert" class="text-sm text-error">{{ refusal }}</p>
+          <CatalogueRefusal :refused="refusal" />
 
           <template v-if="tab === 'details'">
             <!-- Where what was installed is put to work: a skill and an MCP server reach an agent once attached to it. -->
@@ -195,11 +195,12 @@ import { formatStamp } from "bmo-ui/app/domain/time";
 import { useCatalogueAsk } from "~/domain/catalogue-ask";
 import { mayShareAnew } from "~/domain/catalogue-listing";
 import { useConfirm } from "~/domain/confirm";
-import { ASKED_ACTS, CATEGORY_WORDS, KIND_WORDS, LINK_WORDS, LISTING_WORDS, VERDICT_WORDS, developerName, localized, personName, relatedApps, reviewShown, shownText, sourceBlock, sourceShown, stateMarks, pictureAt } from "~/domain/app-catalogue";
+import { ASKED_ACTS, CATEGORY_WORDS, catalogueRefused, KIND_WORDS, LINK_WORDS, LISTING_WORDS, VERDICT_WORDS, developerName, localized, personName, relatedApps, reviewShown, shownText, sourceBlock, sourceShown, stateMarks, pictureAt } from "~/domain/app-catalogue";
 import { useAutoTranslate, useFollowedReading } from "~/domain/text-reading";
 
 import { linkUnit } from "#shared/app-catalogue";
 
+import type { CatalogueRefused } from "~/domain/app-catalogue";
 import type { TabsItem } from "@nuxt/ui";
 import type { Catalogue, CatalogueApp, CatalogueLinks, CatalogueRegistryPreview, CatalogueSource, CatalogueTarget, CataloguePreview } from "#shared/app-catalogue";
 
@@ -217,7 +218,7 @@ const catalogue = ref<Catalogue | null>(null);
 const failure = ref("");
 const reading = ref(false);
 const busy = ref<string | null>(null);
-const refusal = ref("");
+const refusal = ref<CatalogueRefused | null>(null);
 const source = ref<CatalogueSource | null>(null);
 // Which of the share dialog's two ways stands open.
 const dialog = ref<"share" | "listing" | null>(null);
@@ -247,7 +248,7 @@ onMounted(() => void read());
 watch(id, () => {
   tab.value = "details";
   source.value = null;
-  refusal.value = "";
+  refusal.value = null;
 });
 
 // The acts the menu holds, which its button spins for while one goes.
@@ -419,12 +420,12 @@ const companyQuery = () => ({ company: catalogue.value?.company });
 
 async function readSource(): Promise<void> {
   busy.value = "source";
-  refusal.value = "";
+  refusal.value = null;
 
   try {
     source.value = await $fetch<CatalogueSource>(`/api/account/app-catalogue/${id.value}/source`, { query: companyQuery() });
   } catch (error) {
-    refusal.value = failureText(error, t("app_catalogue.error.source_failed"));
+    refusal.value = catalogueRefused(error, t("app_catalogue.error.source_failed"));
   } finally {
     busy.value = null;
   }
@@ -443,14 +444,14 @@ async function changed(next: CatalogueApp): Promise<void> {
 // One act on the plugin; a refusal is said on the page.
 async function act(kind: string, body: Record<string, unknown> = {}, path = kind, method: "POST" | "DELETE" = "POST"): Promise<void> {
   busy.value = kind;
-  refusal.value = "";
+  refusal.value = null;
 
   try {
     const next = await $fetch<CatalogueApp>(`/api/account/app-catalogue/${id.value}/${path}`, { method, query: companyQuery(), body: method === "POST" ? body : undefined });
 
     await changed(next);
   } catch (error) {
-    refusal.value = failureText(error, t("app_catalogue.error.act_failed"));
+    refusal.value = catalogueRefused(error, t("app_catalogue.error.act_failed"));
   } finally {
     busy.value = null;
   }
@@ -509,12 +510,12 @@ async function update(): Promise<void> {
   let next: Offered;
 
   busy.value = "update";
-  refusal.value = "";
+  refusal.value = null;
 
   try {
     next = await newest(held);
   } catch (error) {
-    refusal.value = failureText(error, t("app_catalogue.error.act_failed"));
+    refusal.value = catalogueRefused(error, t("app_catalogue.error.act_failed"));
 
     return;
   } finally {
@@ -542,12 +543,12 @@ async function switchBuiltin(): Promise<void> {
   if (!(await confirm(question))) return;
 
   busy.value = "builtin";
-  refusal.value = "";
+  refusal.value = null;
 
   try {
     await changed(await $fetch<CatalogueApp>(`/api/account/app-catalogue/builtins/${encodeURIComponent(held.name)}`, { method: "POST", query: companyQuery(), body: { on } }));
   } catch (error) {
-    refusal.value = failureText(error, t("app_catalogue.error.act_failed"));
+    refusal.value = catalogueRefused(error, t("app_catalogue.error.act_failed"));
   } finally {
     busy.value = null;
   }

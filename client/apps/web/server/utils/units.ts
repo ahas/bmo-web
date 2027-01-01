@@ -72,6 +72,9 @@ export interface UnitCall {
   // are English and for an agent to read, so a refusal whose code stands here is said in the pack's sentence;
   // the table is the calling unit's, written where its calls are.
   codes?: Readonly<Record<string, string>>;
+  // The refusal codes whose unit's sentence travels beside the pack's, as `data.detail`, for a screen to show when
+  // asked for.
+  detailed?: readonly string[];
   // Where a unit's refusal holds its code and that code's parameters: the refusal body itself where none is
   // given, or the part of it the unit's document names.
   refusal?: (body: Record<string, unknown>) => Record<string, unknown>;

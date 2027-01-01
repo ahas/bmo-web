@@ -53,7 +53,7 @@
       </CataloguePreviewItem>
 
       <p v-if="busy === 'install' && props.pick !== null" role="status" class="text-sm text-muted">{{ $t("app_catalogue.label.review_pending") }}</p>
-      <p v-if="refusal !== ''" role="alert" class="text-sm text-error">{{ refusal }}</p>
+      <CatalogueRefusal :refused="refusal" />
     </div>
 
     <template #footer="{ close }">
@@ -71,10 +71,11 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 
-import { pictureAt, previewText } from "~/domain/app-catalogue";
+import { catalogueRefused, pictureAt, previewText } from "~/domain/app-catalogue";
 import { useCatalogueAsk } from "~/domain/catalogue-ask";
 import { reportAddress, repositoryName } from "~/domain/public-plugins";
 
+import type { CatalogueRefused } from "~/domain/app-catalogue";
 import type { PublicPick } from "~/domain/public-plugins";
 import type { CatalogueApp, CataloguePreview } from "#shared/app-catalogue";
 
@@ -99,7 +100,7 @@ const ask = useCatalogueAsk();
 const url = ref("");
 const preview = ref<CataloguePreview | null>(null);
 const failure = ref("");
-const refusal = ref("");
+const refusal = ref<CatalogueRefused | null>(null);
 const busy = ref<"read" | "install" | null>(null);
 
 const trimmed = computed(() => url.value.trim());
@@ -118,7 +119,7 @@ watch(open, (standing) => {
   url.value = props.pick?.repository ?? "";
   preview.value = null;
   failure.value = "";
-  refusal.value = "";
+  refusal.value = null;
 
   if (props.pick !== null) void read();
 });
@@ -130,7 +131,7 @@ async function read(): Promise<void> {
 
   busy.value = "read";
   failure.value = "";
-  refusal.value = "";
+  refusal.value = null;
   preview.value = null;
 
   try {
@@ -171,13 +172,13 @@ async function install(): Promise<void> {
   if (!agreed) return;
 
   busy.value = "install";
-  refusal.value = "";
+  refusal.value = null;
 
   try {
     const held = props.before === null ? null : await props.before();
 
     if (held !== null) {
-      refusal.value = held;
+      refusal.value = { text: held, detail: "" };
 
       return;
     }
@@ -191,7 +192,7 @@ async function install(): Promise<void> {
     emit("installed", installed);
     open.value = false;
   } catch (caught) {
-    refusal.value = failureText(caught, t("app_catalogue.error.act_failed"));
+    refusal.value = catalogueRefused(caught, t("app_catalogue.error.act_failed"));
   } finally {
     busy.value = null;
   }

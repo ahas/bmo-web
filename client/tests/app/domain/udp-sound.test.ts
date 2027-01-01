@@ -67,6 +67,28 @@ test("each failure is said with where it stopped, and one whose statistics never
   expect(peers.length).toBe(4);
 });
 
+test("a step the browser refuses is said once, after the connection is off, with the error's name", async () => {
+  const { sound, said, peers, pass, refuses, settle } = connection();
+
+  refuses({ step: "offer", name: "NotSupportedError" });
+  sound.start([]);
+  await settle();
+  refuses({ step: "answer", name: "InvalidAccessError" });
+  pass(UDP_RETRY_MS);
+  await settle();
+  sound.told({ udp: "answer", sdp: "answer" });
+  await settle();
+  expect(said).toMatchObject([
+    { udp: "off" },
+    { udp: "failed", stage: "offer-failed", error: "NotSupportedError" },
+    { udp: "offer" },
+    { udp: "off" },
+    { udp: "failed", stage: "answer-refused", error: "InvalidAccessError" }
+  ]);
+  expect(said.length).toBe(5);
+  expect(peers.map((peer) => peer.closed)).toEqual([true, true]);
+});
+
 test("a connection that breaks is told of once and made again, after a while or as the network changes", async () => {
   const { sound, said, stood, peers, pass, networkChanged, settle } = connection();
 

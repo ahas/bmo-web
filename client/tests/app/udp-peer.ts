@@ -5,6 +5,11 @@ import type { UdpBrowser, UdpPeer, UdpReceiver, UdpStat } from "../../apps/web/a
 export function udpStandIn() {
   // What every peer's statistics answer; undefined, they are never answered.
   let stats: UdpStat[] | undefined = [];
+  // The step of a connection the browser refuses, with an error of this name.
+  let refused: { step: "offer" | "answer"; name: string } | undefined;
+  const refuse = (step: "offer" | "answer"): void => {
+    if (refused?.step === step) throw new DOMException("refused", refused.name);
+  };
   const peers: ReturnType<typeof peer>[] = [];
   let timers: { ms: number; run: () => void }[] = [];
   let changed = (): void => {};
@@ -24,9 +29,13 @@ export function udpStandIn() {
 
         return { receiver };
       },
-      createOffer: async () => ({ type: "offer", sdp: "offer" }),
+      createOffer: async () => {
+        refuse("offer");
+
+        return { type: "offer", sdp: "offer" };
+      },
       setLocalDescription: async (said) => void (local = { sdp: said.sdp! }),
-      setRemoteDescription: async () => {},
+      setRemoteDescription: async () => refuse("answer"),
       get localDescription() {
         return local;
       },
@@ -80,6 +89,9 @@ export function udpStandIn() {
     browser,
     peers,
     networkChanged: () => changed(),
+    refuses(next: typeof refused) {
+      refused = next;
+    },
     answers(next: UdpStat[] | undefined) {
       stats = next;
     },

@@ -4702,7 +4702,7 @@ Four bounds keep it from growing forever.
   told. A message the agent writes is not read aloud. The line plays on the chosen output device where the browser
   can send it there (Chromium's kind alone).
 - **A line sounds from its first pieces** (`app/domain/live-talk-pieces.ts`): the talk decodes the sound, Ogg/Opus or
-  WAV, as it arrives and schedules it on its own sound context, starting once 0.2 s is decoded or the line has wholly
+  WAV, as it arrives and schedules it on its own sound context, starting once 0.3 s is decoded or the line has wholly
   come. Where the sound runs out under it, it goes on once 0.4 s has gathered, and each such gap is counted as `dry` in
   the microphone's closing report. No line sounds on an audio element, and a sound of another type fails.
 - **A line whose sound breaks off**, or is answered 404 or 5xx or not at all, is asked again from its start every
@@ -4760,8 +4760,10 @@ Four bounds keep it from growing forever.
   it does not know left out. A press on them shrinks the view and goes to the words they were measured on.
 - **A line is told as it first sounds** (`sounded`), so the room times it by when it was heard. A line deleted is not
   played, or stops; one the engine stops before it sounded is not played.
-- **A line whose sound fails is told once** (`voice-fault`): `broken` where it could not be played, `dry` where it
-  ran out while playing, which only a line decoded as it comes can tell.
+- **A line whose sound fails is told** (`voice-fault`): `broken` once, where it could not be played; `dry` each time
+  it ran out while playing, which only a line decoded as it comes can tell, as it sounds again or stops, with `gap
+  {atMs, gapMs, bytes, waitMs}`; `concealed` once, over UDP, where more than 40 ms of it was made up for packets that
+  did not come, silence left out.
 - **The small bar over the input box** is the full view shrunk by its button, Esc or Back, the talk going on: the
   state, the last words in a subtitle window of one line, the person's while they are being said, an enlarge button and
   the end button. A press on the state or the words enlarges it again.
@@ -4810,7 +4812,7 @@ five seconds.
   frame (`LiveSocketWord` of `shared/live-talk.ts`): `over` and `cut {messageId, seconds}` as speech begins over the
   agent's voice, in that order, `uncut` where no part is to take them; `sounded {messageId, agoMs, playMs}` as a line
   first sounds, which the console's server tells the receiver at once (`live-lines/{messageId}/sounded`); and
-  `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`);
+  `voice-fault {messageId, code, gap?}`, told it the same way (`live-lines/{messageId}/voice-faults`);
   `heard {briefingId, phase, second, at}` as `second` of the sounding line is at the ear at `at` of the console
   server's clock, said as the phase changes, the place moves over 80 ms off its course, and each second, which the
   server hands the hearing stream that stands as `{"heard": {briefingId, phase, placeMs, agoMs}}` and keeps for
@@ -4951,7 +4953,8 @@ the console's server logs as one line with the browser's name and hands on to no
   console's server posts to the receiver's `live-talks/line` for the socket's own room and talk, telling
   `line {n, began?, ended?, lost?}` as it goes; `line-stop` closes it. What was heard is the RTP time now played past
   `began`. Where the connection does not stand, the socket breaks, or the line is lost or stops coming, the piece
-  player sounds the line from that second (`live-talk-udp`).
+  player sounds the line from that second (`live-talk-udp`). The browser holds 150 ms of it before playing
+  (`jitterBufferTarget`), and the connection's sound is shut until the line asked is what plays.
 
 Both talk screens show which way the sound now travels: the browser tells it from the connection standing or
 breaking and from a line falling back to pieces, and the console logs each change with the talk or seat and the

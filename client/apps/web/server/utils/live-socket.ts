@@ -19,7 +19,7 @@ import { SPEECH_SLOT } from "./slots";
 import { udpReport } from "./udp-report";
 import { unitAt, unitHeaders } from "./units";
 
-import type { LiveBeat, LiveHeard, LivePlace, LiveVoicePhase, LiveSocketEvent, LiveSocketWord, LiveStages, LiveVoice, UdpLine, UdpWord, SoundRoad } from "#shared/live-talk";
+import type { LiveBeat, LiveGap, LiveHeard, LivePlace, LiveVoicePhase, LiveSocketEvent, LiveSocketWord, LiveStages, LiveVoice, UdpLine, UdpWord, SoundRoad } from "#shared/live-talk";
 import type { ExactMessageId } from "#shared/types";
 import type { SignedIn } from "./accounts";
 import type { LiveAgent } from "./live-talk";
@@ -280,6 +280,15 @@ function beatOf({ n, sleptMs, unmadeMs, hidden, offline, broke }: LiveBeat): Liv
   const numbers = [n, sleptMs, unmadeMs].every(Number.isFinite) && (broke === null || Number.isFinite(broke));
 
   return numbers && typeof hidden === "boolean" && typeof offline === "boolean" ? { n, sleptMs, unmadeMs, hidden, offline, broke } : null;
+}
+
+// A gap of a line as a browser told it, its whole numbers alone kept; none where its place or length is none.
+function gapOf(told: Partial<LiveGap> | undefined): LiveGap | null {
+  const whole = (one: unknown): one is number => Number.isSafeInteger(one) && (one as number) >= 0;
+
+  if (told === undefined || !whole(told?.atMs) || !whole(told.gapMs)) return null;
+
+  return { atMs: told.atMs, gapMs: told.gapMs, ...(whole(told.bytes) ? { bytes: told.bytes } : {}), ...(whole(told.waitMs) ? { waitMs: told.waitMs } : {}) };
 }
 
 // What the screen is told of a voice; none where the hearing stream numbered nobody.
@@ -663,7 +672,9 @@ export class LiveSocket {
       case "voice-fault": {
         const messageId = exactMessageIdOf(word.messageId);
 
-        if (messageId !== null && VOICE_FAULTS.includes(word.code) && this.talk !== null) void this.say(this.talk, `live-lines/${messageId}/voice-faults`, "PUT", { code: word.code });
+        const gap = gapOf(word.gap);
+
+        if (messageId !== null && VOICE_FAULTS.includes(word.code) && this.talk !== null) void this.say(this.talk, `live-lines/${messageId}/voice-faults`, "PUT", { code: word.code, ...(gap === null ? {} : { gap }) });
         break;
       }
       case "beat": {

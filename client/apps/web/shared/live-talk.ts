@@ -155,8 +155,8 @@ export type LiveSocketWord =
   | { type: "sounded"; messageId: ExactMessageId; agoMs: number; playMs: number }
   // Where the line sounding here was at the ear at `at`, which the console's server hands the voice engine.
   | ({ type: "heard"; briefingId: number; phase: LiveVoicePhase } & LivePlace)
-  // A line's sound could not be played, or ran out while it played.
-  | { type: "voice-fault"; messageId: ExactMessageId; code: VoiceFault }
+  // A line's sound could not be played, ran out while it played, or was made up for packets that did not come.
+  | { type: "voice-fault"; messageId: ExactMessageId; code: VoiceFault; gap?: LiveGap }
   | ({ type: "beat" } & LiveBeat);
 
 /** What the browser says of itself each second, answered by its `n`: since the beat before, the longest its own timer
@@ -187,9 +187,18 @@ export function joinedBeats(one: LiveBeaten, next: LiveBeaten): LiveBeaten {
   };
 }
 
-export const VOICE_FAULTS = ["broken", "dry"] as const;
+export const VOICE_FAULTS = ["broken", "dry", "concealed"] as const;
 
 export type VoiceFault = (typeof VOICE_FAULTS)[number];
+
+/** Where a line's sound ran out, `atMs` into it, and for how long; `bytes` of it had come then, and the next piece
+ * was waited for `waitMs`. Whole numbers. */
+export interface LiveGap {
+  atMs: number;
+  gapMs: number;
+  bytes?: number;
+  waitMs?: number;
+}
 
 /** A voice of the talk as far as it is told apart. `number` stays while the talk does, `speaker` is the name it is
  * known by and `unknown` the number of a voice nobody registered; `settled` once nothing more is to be told of it. */

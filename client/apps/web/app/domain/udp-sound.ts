@@ -28,6 +28,8 @@ export interface UdpStat {
   requestsSent?: number;
   responsesReceived?: number;
   requestsReceived?: number;
+  concealedSamples?: number;
+  silentConcealedSamples?: number;
 }
 
 /** What is asked of an `RTCPeerConnection`. */
@@ -66,6 +68,8 @@ export interface UdpSoundDeps extends UdpBrowser {
   track: MediaStreamTrack;
   // How many audio lines are offered, each of which sound may come on.
   lines: number;
+  // How much sound the browser is asked to hold before playing it, against packets that come late.
+  jitterMs: number;
   play: (track: MediaStreamTrack) => PlayedTrack;
   say: (word: UdpWord) => void;
   // Told as the connection comes to stand and as it stops standing, not as it is closed.
@@ -79,6 +83,8 @@ export interface UdpSound {
   readonly up: boolean;
   // The RTP time of the first line's sound last played; undefined where none was lately.
   playing: () => number | undefined;
+  // The samples, at 48 kHz, made up so far where packets did not come, silence left out; undefined where unread.
+  concealed: () => Promise<number | undefined>;
   mute: (on: boolean) => void;
   // How loud each line is played, by the seat it carries; undefined for a line not said to carry one.
   levels: (of: (seat: number | undefined) => number) => void;
@@ -230,7 +236,7 @@ export function udpSound(deps: UdpSoundDeps): UdpSound {
     while (lines.length < deps.lines) lines.push(peer.addTransceiver("audio", { direction: "recvonly" }));
 
     const played = lines.map(({ receiver }) => {
-      receiver.jitterBufferTarget = 0;
+      receiver.jitterBufferTarget = deps.jitterMs;
 
       return deps.play(receiver.track);
     });
@@ -292,6 +298,16 @@ export function udpSound(deps: UdpSoundDeps): UdpSound {
       return up;
     },
     playing: () => held?.first.getSynchronizationSources()[0]?.rtpTimestamp,
+    async concealed() {
+      const stats = held === null ? null : await within(held.peer.getStats());
+      let made: number | undefined;
+
+      stats?.forEach((stat) => {
+        if (stat.type === "inbound-rtp" && stat.concealedSamples !== undefined) made = (made ?? 0) + stat.concealedSamples - (stat.silentConcealedSamples ?? 0);
+      });
+
+      return made;
+    },
     mute(on) {
       deps.track.enabled = !on;
     },

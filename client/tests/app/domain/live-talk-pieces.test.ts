@@ -49,6 +49,7 @@ function sounds() {
 function talk({ type = "audio/ogg" }: { type?: string } = {}) {
   const clock = sounds();
   const told: string[] = [];
+  const gaps: unknown[] = [];
   let body!: ReadableStreamDefaultController<Uint8Array>;
   let decoded = 0;
   const speaker = pieceSpeaker({
@@ -65,12 +66,13 @@ function talk({ type = "audio/ogg" }: { type?: string } = {}) {
   });
   const settle = () => new Promise((done) => setImmediate(done));
 
-  speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed"), dry: () => told.push("dry") });
+  speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed"), dry: (gap) => void (told.push("dry"), gaps.push(gap)) });
 
   return {
     ...clock,
     speaker,
     told,
+    gaps,
     settle,
     async come(pages: number) {
       await settle();
@@ -99,13 +101,23 @@ test("a line taken up from a second sounds from there, and says nothing again af
   expect(line.heard()).toEqual(line.all().slice(2 * PAGE));
 });
 
-test("a line sounds from its first 0.2 s, long before it has wholly come", async () => {
+test("a line sounds from its first 0.3 s, long before it has wholly come", async () => {
   const line = talk();
 
-  await line.come(1);
+  await line.come(2);
   expect(line.told).toEqual([]);
   await line.come(1);
   expect(line.told).toEqual(["sounding"]);
+  await line.come(1);
+  await line.close();
+  line.pass(1);
+  expect(line.told).toEqual(["sounding", "ended"]);
+  expect(line.heard()).toEqual(line.all());
+});
+
+test("a line shorter than what starts one is heard to its end", async () => {
+  const line = talk();
+
   await line.come(1);
   await line.close();
   line.pass(1);
@@ -151,25 +163,36 @@ test("a line held before its first sound stays silent until it is let go on", as
   expect(line.told).toEqual(["sounding"]);
 });
 
-test("a line whose sound ran out gathers 0.4 s before it goes on, and the gap is counted", async () => {
+test("a line whose sound ran out gathers 0.4 s before it goes on, and the gap is told as it does", async () => {
   const line = talk();
 
-  await line.come(2);
+  await line.come(3);
   line.pass(0.5);
   await line.come(3);
-  expect(line.told).toEqual(["sounding", "dry"]);
+  expect(line.told).toEqual(["sounding"]);
   expect(line.speaker.dry).toBe(1);
   await line.come(1);
   expect(line.told).toEqual(["sounding", "dry", "sounding"]);
+  // The sound ran out 0.32 s in, 0.18 s before it sounded again, three pieces' bytes having come by then.
+  expect(line.gaps).toEqual([{ atMs: 300, gapMs: 180, bytes: 3, waitMs: 500 }]);
   await line.close();
   line.pass(1);
   expect(line.heard()).toEqual(line.all());
 });
 
+test("a gap a line is stopped in is told as it stops", async () => {
+  const line = talk();
+
+  await line.come(3);
+  line.pass(1);
+  line.speaker.stop();
+  expect(line.gaps).toEqual([{ atMs: 300, gapMs: 680, bytes: 3 }]);
+});
+
 test("a line that only closes after its last sound ended ran no gap", async () => {
   const line = talk();
 
-  await line.come(2);
+  await line.come(3);
   line.pass(0.5);
   await line.close();
   expect(line.told).toEqual(["sounding", "ended"]);

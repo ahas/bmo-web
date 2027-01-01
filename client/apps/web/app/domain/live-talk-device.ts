@@ -333,6 +333,9 @@ function linePlayer(Ogg: typeof OggOpusDecoder, context: AudioContext, out: Audi
   return pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(context, PIECE_RATE, out) });
 }
 
+// What a talk of one's listener holds of a line over UDP, which the sender's lead fills at once.
+const UDP_JITTER_MS = 150;
+
 // The talk's lines over UDP, with `pieces` where they cannot be had so.
 function udpLines(pieces: PieceSpeaker, context: AudioContext, out: AudioNode): TalkSpeaker & TalkUdp {
   // Apart from `out`'s own level, so that a line over UDP is shut off at once.
@@ -341,7 +344,7 @@ function udpLines(pieces: PieceSpeaker, context: AudioContext, out: AudioNode): 
   own.connect(out);
 
   return udpSpeaker(pieces, {
-    connect: (say, stood) => udpSound({ ...udpBrowser, track: silentTrack(context), lines: 1, play: playedInto(context, own), say, stood }),
+    connect: (say, stood) => udpSound({ ...udpBrowser, track: silentTrack(context), lines: 1, jitterMs: UDP_JITTER_MS, play: playedInto(context, own), say, stood }),
     quiet: (on) => void (own.gain.value = on ? 0 : 1),
     every: (ms, run) => {
       const timer = setInterval(run, ms);
@@ -354,7 +357,7 @@ function udpLines(pieces: PieceSpeaker, context: AudioContext, out: AudioNode): 
 
 // A seat's connection, sending a copy of the microphone's track so that muting it leaves the detector hearing.
 const seatSoundOf = (microphone: MediaStream, context: AudioContext, out: AudioNode) => (say: (word: UdpWord) => void, stood: (up: boolean) => void): UdpSound =>
-  udpSound({ ...udpBrowser, track: microphone.getAudioTracks()[0]!.clone(), lines: SEAT_LINES, play: playedInto(context, out), say, stood });
+  udpSound({ ...udpBrowser, track: microphone.getAudioTracks()[0]!.clone(), lines: SEAT_LINES, jitterMs: 0, play: playedInto(context, out), say, stood });
 
 // A track that sends silence, by which a connection that only listens shows it is there.
 function silentTrack(context: AudioContext): MediaStreamTrack {

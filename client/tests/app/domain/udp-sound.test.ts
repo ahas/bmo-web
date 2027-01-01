@@ -10,7 +10,7 @@ function connection() {
   const said: UdpWord[] = [];
   const microphone = track();
   const stood: boolean[] = [];
-  const sound = udpSound({ ...stand.browser, track: microphone, lines: 2, play: () => ({ stop: () => {}, level: () => {} }), say: (word) => said.push(word), stood: (up) => stood.push(up) });
+  const sound = udpSound({ ...stand.browser, track: microphone, lines: 2, jitterMs: 150, play: () => ({ stop: () => {}, level: () => {} }), say: (word) => said.push(word), stood: (up) => stood.push(up) });
   const settle = () => new Promise((done) => setImmediate(done));
 
   return { ...stand, said, stood, microphone, sound, settle };
@@ -139,7 +139,7 @@ test("each line is played as loud as the seat it is told to carry, a line told o
 
     return { stop: () => {}, level: (gain: number) => void (gains[line] = gain) };
   };
-  const sound = udpSound({ ...stand.browser, track: track(), lines: 2, play, say: () => {}, stood: () => {} });
+  const sound = udpSound({ ...stand.browser, track: track(), lines: 2, jitterMs: 150, play, say: () => {}, stood: () => {} });
   let deafened = false;
 
   sound.levels((seat) => (deafened ? 0 : seat === 7 ? 0.5 : 1));

@@ -10,7 +10,7 @@ import type { LinkDeps, TalkSocket } from "./live-link";
 import type { TalkWaits } from "./live-sound";
 import type { SpokenPlace, SpokenSound } from "./live-subtitles";
 import type { WaitingPlayer } from "./live-waiting";
-import type { LiveSocketEvent, LiveSocketWord, SoundRoad, LiveStages, LiveTalkLine, LiveVoice, VoiceFault } from "#shared/live-talk";
+import type { LiveGap, LiveSocketEvent, LiveSocketWord, SoundRoad, LiveStages, LiveTalkLine, LiveVoice, VoiceFault } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
 import type { BotEvent, ExactMessageId, VoiceBriefing } from "#shared/types";
 
@@ -101,8 +101,10 @@ export interface SoundEvents {
   sounding: () => void;
   ended: () => void;
   failed: (error: unknown) => void;
-  // The sound ran out and more of it came, where the speaker can tell.
-  dry?: () => void;
+  // The sound ran out and more of it came, where the speaker can tell: told as it sounds again or stops.
+  dry?: (gap: LiveGap) => void;
+  // Sound was made up for a while of the line where packets did not come, where the speaker can tell.
+  concealed?: (gap: LiveGap) => void;
 }
 
 /** Plays one spoken line at a time, from the first of its sound that stands. */
@@ -305,7 +307,7 @@ export class LiveTalk {
   private readonly silent = new Set<ExactMessageId>();
   private readonly unreported = new Map<number, Sounding>();
   // A line's faults the server is yet to be told, its message not named.
-  private readonly untoldFaults = new Map<number, VoiceFault[]>();
+  private readonly untoldFaults = new Map<number, { code: VoiceFault; gap?: LiveGap }[]>();
   // What each line told as sounded answered, until the server tells its stages.
   private readonly awaiting = new Map<ExactMessageId, ExactMessageId | null>();
   // `heard` once the engine was hearing a part of what the closing talk said.
@@ -976,9 +978,9 @@ export class LiveTalk {
         this.show();
       },
       ended: () => done("whole"),
-      dry: () => {
-        if (run === this.run && this.line === line && !this.hushed) this.fault(line, "dry");
-      },
+      // A gap is told as the line stops too, by when the talk may have moved on from it.
+      dry: (gap) => this.fault(line, "dry", gap),
+      concealed: (gap) => this.fault(line, "concealed", gap),
       failed: (error) => {
         const messageId = this.named.get(line.id);
 
@@ -992,11 +994,15 @@ export class LiveTalk {
     }, line.id);
   }
 
-  private fault(line: Line, code: VoiceFault): void {
-    if (line.faults.has(code)) return;
+  // Each gap is told; any other fault once for the line.
+  private fault(line: Line, code: VoiceFault, gap?: LiveGap): void {
+    if (code !== "dry") {
+      if (line.faults.has(code)) return;
 
-    line.faults.add(code);
-    this.untoldFaults.set(line.id, [...(this.untoldFaults.get(line.id) ?? []), code]);
+      line.faults.add(code);
+    }
+
+    this.untoldFaults.set(line.id, [...(this.untoldFaults.get(line.id) ?? []), { code, ...(gap === undefined ? {} : { gap }) }]);
     this.report(line.id);
   }
 
@@ -1014,7 +1020,7 @@ export class LiveTalk {
       this.on.link.word({ type: "sounded", messageId, agoMs: this.deps.now() - sounding.at, playMs: sounding.playMs });
     }
 
-    for (const code of this.untoldFaults.get(briefingId) ?? []) this.on.link.word({ type: "voice-fault", messageId, code });
+    for (const fault of this.untoldFaults.get(briefingId) ?? []) this.on.link.word({ type: "voice-fault", messageId, ...fault });
 
     this.untoldFaults.delete(briefingId);
   }

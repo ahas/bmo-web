@@ -20,6 +20,10 @@ function talk() {
   let look = (): void => {};
   const roads: string[] = [];
   let stood = (_up: boolean): void => {};
+  // Whether the connection's sound is shut off, and the samples the browser says it made up.
+  let shut = false;
+  let madeUp = 0;
+  const gaps: unknown[] = [];
   const player: PieceSpeaker = {
     play: (url) => void pieces.push(["play", url]),
     playFrom: (url, _events, seconds) => void pieces.push(["from", url, seconds]),
@@ -40,6 +44,7 @@ function talk() {
     },
     playing: () => at,
     levels: () => {}, mute: () => {},
+    concealed: async () => madeUp,
     close: () => {}
   };
   const speaker = udpSpeaker(player, {
@@ -48,7 +53,7 @@ function talk() {
 
       return sound;
     },
-    quiet: () => {},
+    quiet: (on) => void (shut = on),
     every: (_ms, run) => {
       look = run;
 
@@ -69,7 +74,10 @@ function talk() {
     words,
     roads,
     asked,
-    play: () => speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed") }, 7),
+    play: () => speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed"), concealed: (gap) => void gaps.push(gap) }, 7),
+    gaps,
+    shut: () => shut,
+    makesUp: (samples: number) => void (madeUp += samples),
     begins: (ticks = BEGAN) => speaker.told({ type: "line", n: asked().n, began: ticks }),
     // The RTP time `seconds` into the line is played.
     hears(seconds: number, from = BEGAN) {
@@ -106,6 +114,42 @@ test("a line spoken over is stopped at once, at what was heard of it, and goes o
   expect(line.speaker.heardSeconds()).toBeCloseTo(2);
   // Told again as it goes on, as the piece player tells it.
   expect(line.told).toEqual(["sounding", "sounding"]);
+});
+
+test("what the browser still holds of a line stopped is not heard before the next one", () => {
+  const line = talk();
+
+  line.play();
+  line.begins();
+  line.hears(0.5);
+  line.speaker.stop();
+  expect(line.shut()).toBe(true);
+  line.play();
+  line.begins((BEGAN + 2 * TICKS) >>> 0);
+  line.hears(0.65);
+  expect([line.shut(), line.speaker.heardSeconds()]).toEqual([true, 0]);
+  line.hears(0, (BEGAN + 2 * TICKS) >>> 0);
+  expect(line.shut()).toBe(false);
+});
+
+test("sound made up for packets that did not come is told once for a line, past 40 ms of it", async () => {
+  const line = talk();
+  const settle = () => new Promise((done) => setImmediate(done));
+
+  line.play();
+  line.begins();
+  line.hears(0);
+  line.makesUp(960);
+  line.speaker.hush();
+  await settle();
+  expect(line.gaps).toEqual([]);
+  line.speaker.resume();
+  line.begins();
+  line.hears(1);
+  line.makesUp(2_880);
+  line.speaker.stop();
+  await settle();
+  expect(line.gaps).toEqual([{ atMs: 1020, gapMs: 60 }]);
 });
 
 test("a line ends as the start of its last frame is played", () => {

@@ -1,3 +1,4 @@
+import type { LiveGap } from "#shared/live-talk";
 import type { SoundEvents, TalkSpeaker } from "./live-talk";
 import type { SoundOutput, SoundPiece } from "./live-talk-device";
 
@@ -6,7 +7,7 @@ import type { SoundOutput, SoundPiece } from "./live-talk-device";
 
 export const PIECE_RATE = 48_000;
 // How much decoded sound starts a line, and how much is gathered again once the sound has run out under it.
-const START_SECONDS = 0.2;
+const START_SECONDS = 0.3;
 const REFILL_SECONDS = 0.4;
 // Ahead of the clock, so that the first piece is not clipped and the next does not overlap it.
 const LEAD_SECONDS = 0.02;
@@ -122,6 +123,11 @@ class PieceLine {
   private anchor: number | null = null;
   private need = START_SECONDS;
   private starved = false;
+  // Where the sound ran out, until it is told: the output's time it ran out at and what had come by then.
+  private gap: { ranOut: number; atMs: number; bytes: number; lastAt: number; waitMs?: number } | null = null;
+  // The bytes of the present reading, and when the last of them came.
+  private bytes = 0;
+  private bytesAt = 0;
   private held = false;
   // No more sound is to come, `broken` saying why where it was cut short.
   private complete = false;
@@ -131,7 +137,8 @@ class PieceLine {
   constructor(
     private readonly deps: PieceDeps,
     private readonly events: SoundEvents,
-    private readonly ranDry: () => void,
+    private readonly counted: () => void,
+    private readonly ranDry: (gap: LiveGap) => void,
     // The second of the line its listener has heard already.
     since = 0
   ) {
@@ -195,6 +202,7 @@ class PieceLine {
   }
 
   hush(): void {
+    this.tellGap();
     this.held = true;
     this.halt(this.heardSamples());
   }
@@ -205,6 +213,8 @@ class PieceLine {
   }
 
   stop(): void {
+    if (!this.over) this.tellGap();
+
     this.over = true;
     this.abort.abort();
     this.halt(this.heardSamples());
@@ -238,12 +248,36 @@ class PieceLine {
       });
 
     try {
-      for (let read = await next(); !read.done; read = await next()) take(await decoder.decode(read.value));
+      this.bytes = 0;
+
+      for (let read = await next(); !read.done; read = await next()) {
+        this.arrived(read.value.length);
+        take(await decoder.decode(read.value));
+      }
 
       take(await decoder.flush());
     } finally {
       decoder.free();
     }
+  }
+
+  private arrived(length: number): void {
+    const now = this.deps.output.now();
+
+    if (this.gap !== null && this.gap.waitMs === undefined && this.bytes + length > this.gap.bytes) this.gap.waitMs = Math.max(0, Math.round((now - this.gap.lastAt) * 1000));
+
+    this.bytes += length;
+    this.bytesAt = now;
+  }
+
+  // The gap the line was in, told as it sounds again or stops.
+  private tellGap(): void {
+    const gap = this.gap;
+
+    if (gap === null) return;
+
+    this.gap = null;
+    this.ranDry({ atMs: gap.atMs, gapMs: Math.max(0, Math.round((this.deps.output.now() - gap.ranOut) * 1000)), bytes: gap.bytes, ...(gap.waitMs === undefined ? {} : { waitMs: gap.waitMs }) });
   }
 
   private take(samples: Float32Array<ArrayBuffer>): void {
@@ -254,7 +288,7 @@ class PieceLine {
 
     if (this.starved) {
       this.starved = false;
-      this.ranDry();
+      this.counted();
     }
 
     this.pieces.push(samples);
@@ -278,6 +312,7 @@ class PieceLine {
 
     if (!this.complete && left < this.need * PIECE_RATE) return;
 
+    this.tellGap();
     this.anchor = this.deps.output.now() + LEAD_SECONDS;
     let before = 0;
 
@@ -306,10 +341,14 @@ class PieceLine {
   }
 
   private runOut(): void {
+    const ranOut = this.anchor === null ? this.deps.output.now() : this.anchor + this.queued / PIECE_RATE;
+
     this.halt(this.from + this.queued);
 
     if (this.complete) return;
 
+    // A gap still untold goes on.
+    this.gap ??= { ranOut, atMs: Math.round((this.from * 1000) / PIECE_RATE), bytes: this.bytes, lastAt: this.bytesAt };
     this.starved = true;
     this.need = REFILL_SECONDS;
   }
@@ -332,6 +371,8 @@ class PieceLine {
 
   private finish(): void {
     this.over = true;
+    // Nothing came after it ran out, so the line had only ended.
+    this.gap = null;
 
     if (this.broken === null) this.events.ended();
     else this.events.failed(this.broken);
@@ -345,12 +386,9 @@ export function pieceSpeaker(deps: PieceDeps): PieceSpeaker {
 
   const start = (url: string, events: SoundEvents, since?: number): void => {
     stop();
-    const ranDry = (): void => {
-      dry++;
-      events.dry?.();
-    };
+    const counted = (): void => void dry++;
 
-    line = new PieceLine(deps, events, ranDry, since);
+    line = new PieceLine(deps, events, counted, (gap) => events.dry?.(gap), since);
     void line.read(url);
   };
 

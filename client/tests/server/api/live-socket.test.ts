@@ -428,9 +428,9 @@ describe("a live talk's socket", () => {
 
     told.length = 0;
     socket.send(JSON.stringify({ type: "voice-fault", messageId: "20", code: "unheard-of" }));
-    socket.send(JSON.stringify({ type: "voice-fault", messageId: "21", code: "dry" }));
+    socket.send(JSON.stringify({ type: "voice-fault", messageId: "21", code: "dry", gap: { atMs: 900, gapMs: 120, bytes: 4096, waitMs: "long", other: 1 } }));
     await until(() => told.length > 0);
-    expect(told).toEqual([["PUT", "live-lines/21/voice-faults", `{"account":1,"talk":"${talk}","code":"dry"}`]]);
+    expect(told).toEqual([["PUT", "live-lines/21/voice-faults", `{"account":1,"talk":"${talk}","code":"dry","gap":{"atMs":900,"gapMs":120,"bytes":4096}}`]]);
 
     socket.close();
   });

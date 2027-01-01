@@ -11,6 +11,8 @@ const CLOCK_RATE = 48_000;
 // The RTP ticks of one frame, whose first sample's time is what the browser tells of it.
 const FRAME_TICKS = 480;
 const LOOK_MS = 20;
+// More made up of a line than this, in ticks, is told of.
+const CONCEALED_TICKS = CLOCK_RATE * 0.04;
 // Past this with no newer sound, a line is given up on over UDP.
 export const STALL_MS = 1_500;
 
@@ -40,6 +42,9 @@ interface Line {
   sounded: boolean;
   held: boolean;
   over: boolean;
+  // What had been made up when the line began to sound, and whether more of it than that was told.
+  madeUp?: Promise<number | undefined>;
+  told: boolean;
 }
 
 export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpeaker & TalkUdp {
@@ -63,6 +68,22 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
 
     return one.from + (one.heard + FRAME_TICKS) / CLOCK_RATE;
   };
+  // Told once for a line, as it ends or stops.
+  const tellConcealed = (one: Line): void => {
+    const from = one.madeUp;
+    const atMs = Math.round(secondOf(one) * 1000);
+
+    one.madeUp = undefined;
+
+    if (from === undefined || one.told) return;
+
+    void Promise.all([from, sound?.concealed()]).then(([before, now]) => {
+      if (before === undefined || now === undefined || now - before <= CONCEALED_TICKS || one.told) return;
+
+      one.told = true;
+      one.events.concealed?.({ atMs, gapMs: Math.round(((now - before) * 1000) / CLOCK_RATE) });
+    });
+  };
   // Stops the request now out, where one is.
   const cut = (): void => {
     unwatch();
@@ -73,12 +94,14 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
   const fallBack = (one: Line): void => {
     const second = secondOf(one);
 
+    tellConcealed(one);
     cut();
     line = null;
     roadIs("websocket");
     pieces.playFrom(one.url, one.events, second);
   };
   const finish = (one: Line): void => {
+    tellConcealed(one);
     unwatch();
     one.from = secondOf(one);
     one.over = true;
@@ -95,12 +118,16 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
     // Signed, so that the clock's wrap and an earlier line's sound both read right.
     const past = at === undefined ? -1 : (at - one.began) | 0;
 
+    // Shut until the new line is what plays: the browser still holds the end of the one stopped before it.
+    if (at !== undefined && past >= -FRAME_TICKS) deps.quiet(false);
+
     if (past > one.heard) {
       one.heard = past;
       one.movedAt = deps.now();
 
       if (!one.sounded) {
         one.sounded = true;
+        one.madeUp = sound.concealed();
         one.events.sounding();
       }
     }
@@ -116,7 +143,7 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
   };
   const ask = (one: Line): void => {
     Object.assign(one, { n: ++asked, began: undefined, ended: undefined, heard: -1, held: false, sounded: false });
-    deps.quiet(false);
+    deps.quiet(true);
     roadIs("udp");
     say!({ type: "line", briefingId: one.briefingId, from: one.from, n: one.n });
     unwatch = deps.every(LOOK_MS, look);
@@ -126,6 +153,7 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
 
     if (line === null || line.over) return;
 
+    tellConcealed(line);
     line.from = secondOf(line);
     line.over = true;
     cut();
@@ -138,13 +166,14 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
 
       if (briefingId === undefined || say === null || !sound?.up) return pieces.play(url, events);
 
-      line = { url, events, briefingId, from: 0, n: 0, heard: -1, movedAt: 0, sounded: false, held: false, over: false };
+      line = { url, events, briefingId, from: 0, n: 0, heard: -1, movedAt: 0, sounded: false, held: false, over: false, told: false };
       ask(line);
     },
     hush() {
       if (line === null) return pieces.hush();
       if (line.held || line.over) return;
 
+      tellConcealed(line);
       line.from = secondOf(line);
       line.held = true;
       cut();

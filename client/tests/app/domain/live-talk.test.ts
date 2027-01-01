@@ -247,7 +247,7 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
     },
     sounds: () => events!.sounding(),
     breaks: () => events!.failed(new Error("broke off")),
-    dries: () => events!.dry!(),
+    dries: (atMs = 500) => events!.dry!({ atMs, gapMs: 200, bytes: 4096, waitMs: 900 }),
     ends: () => events!.ended(),
     fire: (ms: number) => timers.filter((timer) => timer.ms === ms && !timer.off).forEach((timer) => (timer.off = true, timer.run())),
     tick: (ms: number) => (clock += ms),
@@ -754,26 +754,25 @@ describe("what the agent speaks", () => {
     expect(t.socket().words).toEqual([{ type: "voice-fault", messageId: "20", code: "broken" }]);
   });
 
-  test("whose sound runs out is told dry once, and a line a person cut off tells nothing", async () => {
+  test("whose sound runs out is told dry with each gap, the one it was cut off in among them", async () => {
     const t = await talk();
     const faults = () => t.socket().words.filter((word) => word.type === "voice-fault");
 
     t.one.speech("sounding", speech(1, "20"));
     t.sounds();
-    t.dries();
-    t.dries();
-    expect(faults()).toEqual([{ type: "voice-fault", messageId: "20", code: "dry" }]);
+    t.dries(500);
+    t.dries(1500);
+    const dry = (messageId: string, atMs: number) => ({ type: "voice-fault", messageId, code: "dry", gap: { atMs, gapMs: 200, bytes: 4096, waitMs: 900 } });
+
+    expect(faults()).toEqual([dry("20", 500), dry("20", 1500)]);
 
     t.ends();
     t.one.speech("sounding", speech(2, "21"));
     t.sounds();
     t.speaks();
-    t.dries();
-    t.socket().part("30", "no wait");
-    t.dries();
-    t.breaks();
+    t.dries(700);
 
-    expect(faults()).toHaveLength(1);
+    expect(faults().at(-1)).toEqual(dry("21", 700));
   });
 
   test("is let go as its message is deleted, and unheard as the engine stops it", async () => {

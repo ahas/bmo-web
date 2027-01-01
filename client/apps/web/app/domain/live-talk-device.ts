@@ -1,5 +1,6 @@
 import { keptAudioChoice, playOn, thresholdsOf } from "./audio-devices";
 import { DeviceTurns, MicrophoneWatch, SilentMicrophone, SoundShut, SupersededOpen, WATCH_EVERY_MS } from "./live-microphone";
+import { outputClock } from "./live-output-clock";
 import { LIVE_WAITS } from "./live-sound";
 import { heardTime, SPECTRUM_FFT } from "./live-spectrum";
 import { PIECE_RATE, pieceSpeaker, wavDecoder } from "./live-talk-pieces";
@@ -10,6 +11,7 @@ import { givingWay, onAndroid, phoneDeps, phoneSound } from "./phone-sound";
 import { MICROPHONE_SETTINGS } from "#shared/live-talk";
 
 import type { Silence } from "./live-microphone";
+import type { OutputClock } from "./live-output-clock";
 import type { TalkWaits } from "./live-sound";
 import type { SoundTap } from "./live-spectrum";
 import type { PieceDecoder, PieceSpeaker } from "./live-talk-pieces";
@@ -60,7 +62,7 @@ function appliedMicrophone(track: Pick<MediaStreamTrack, "label" | "getSettings"
 /** What a screen reads the talk's sound off: the microphone's, and the agent's, sounded here or by another device. */
 export interface TalkTaps {
   mic: SoundTap & { analyser: AnalyserNode };
-  agent: SoundTap & { analyser: AnalyserNode };
+  agent: SoundTap & { analyser: AnalyserNode; heard: () => number };
 }
 
 function tapOf(context: AudioContext): TalkTaps["mic"] {
@@ -88,6 +90,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
   let pieces: PieceSpeaker | null = null;
   // Sounds nothing here: a line another device sounds is played on it for the spectrum alone.
   let follower: PieceSpeaker | null = null;
+  let clock: OutputClock | null = null;
   const tell = (stage: LiveMicrophone["stage"]): void => {
     const track = stream?.getAudioTracks()[0];
 
@@ -104,7 +107,8 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       silence,
       dry: pieces?.dry ?? 0,
       context: contexts[0]?.state ?? null,
-      sounding: contexts[1]?.state ?? null
+      sounding: contexts[1]?.state ?? null,
+      ...(clock?.delay() ?? { outputMs: null, heardMs: null, wireless: null })
     });
   };
   const fail = (error: unknown): void => {
@@ -171,7 +175,9 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     const given = stream;
     const detector = await voiceDetector(MicVAD, context, given, assets, thresholds, waits.silenceMs, handlers, watch);
 
-    const taps: TalkTaps = { mic: tapOf(context), agent: tapOf(sounding) };
+    clock = outputClock(sounding, onAndroid(), navigator.mediaDevices, watching.signal);
+    const { heard } = clock;
+    const taps: TalkTaps = { mic: tapOf(context), agent: { ...tapOf(sounding), heard } };
     // An answer goes to the output and to the agent's tap, which leads to no output; a waiting sound to the output alone.
     const out = sounding.createGain();
     const waitingOut = sounding.createGain();
@@ -184,7 +190,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     const { signal } = watching;
 
     followMicrophone(given, context, sounding, watch, lookStalled, fail, signal);
-    const players = linePlayers(OggOpusDecoder, sounding, out, taps.agent.analyser);
+    const players = linePlayers(OggOpusDecoder, sounding, out, taps.agent.analyser, heard);
 
     pieces = players.pieces;
     follower = players.follower;
@@ -230,7 +236,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       waiting,
       follower,
       taps,
-      seatOutput: (level) => seatOutput(sounding, out, level),
+      seatOutput: (level) => seatOutput(sounding, out, level, heard),
       // For sound played past the speaker, which wakes the context for its own lines alone.
       wakeSound: () => {
         if (sounding.state !== "running") wake(sounding);
@@ -324,14 +330,14 @@ function followMicrophone(
 
 // What plays the talk's lines from their pieces: heard into `out`, and unheard into `tap` for the spectrum of a line
 // another device sounds.
-function linePlayers(Ogg: typeof OggOpusDecoder, context: AudioContext, out: AudioNode, tap: AudioNode): { pieces: PieceSpeaker; follower: PieceSpeaker } {
+function linePlayers(Ogg: typeof OggOpusDecoder, context: AudioContext, out: AudioNode, tap: AudioNode, heard: () => number): { pieces: PieceSpeaker; follower: PieceSpeaker } {
   const fetched = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { signal });
   const decoderOf = (type: string): Promise<PieceDecoder> | null => {
     if (type.startsWith("audio/wav")) return Promise.resolve(wavDecoder());
 
     return type.startsWith("audio/ogg") ? pieceDecoder(new Ogg()) : null;
   };
-  const playerInto = (into: AudioNode): PieceSpeaker => pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(context, PIECE_RATE, into) });
+  const playerInto = (into: AudioNode): PieceSpeaker => pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(context, PIECE_RATE, into, heard) });
 
   return { pieces: playerInto(out), follower: playerInto(tap) };
 }
@@ -451,10 +457,10 @@ export interface SoundOutput {
   piece: (samples: Float32Array<ArrayBuffer>) => SoundPiece;
 }
 
-export function soundOutput(context: AudioContext, rate = SOUND_RATE, into: AudioNode = context.destination): SoundOutput {
+export function soundOutput(context: AudioContext, rate = SOUND_RATE, into: AudioNode = context.destination, heard = (): number => heardTime(context)): SoundOutput {
   return {
     now: () => context.currentTime,
-    heard: () => heardTime(context),
+    heard,
     piece(samples) {
       const buffer = context.createBuffer(1, samples.length, rate);
       const source = context.createBufferSource();
@@ -485,7 +491,7 @@ export interface SeatOutput {
   close: () => void;
 }
 
-export function seatOutput(context: AudioContext, into: AudioNode, level: number): SeatOutput {
+export function seatOutput(context: AudioContext, into: AudioNode, level: number, heard: () => number): SeatOutput {
   const node = context.createGain();
 
   // Set at once: eased from full, a muted seat's first sound would be heard.
@@ -493,7 +499,7 @@ export function seatOutput(context: AudioContext, into: AudioNode, level: number
   node.connect(into);
 
   return {
-    at: (rate) => soundOutput(context, rate, node),
+    at: (rate) => soundOutput(context, rate, node, heard),
     level: (gain) => void node.gain.setTargetAtTime(gain, context.currentTime, LEVEL_EASE_SECONDS),
     close: () => node.disconnect()
   };

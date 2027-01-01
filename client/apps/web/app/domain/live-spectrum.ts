@@ -11,6 +11,8 @@ const WINDOW_SECONDS = 2048 / 48_000;
 // The window is padded with silence to this length, so that neighbouring low pitches do not stand as steps.
 const TRANSFORM = 4096;
 const LATE_SECONDS = 0.15;
+// About two frames: how long a picture takes from being drawn to standing on the screen.
+const DRAWING_SECONDS = 1 / 30;
 // How far to either side a point's hill looks for peaks: half the widest gap between a voice's harmonics in pitch, and
 // within these counts of points.
 const HILL_REACH_HZ = 200;
@@ -230,9 +232,9 @@ function voice({ analyser, context }: SoundTap, range: Range, delay: number): Vo
   return { heard: heightsAt(from, length, rate, range), late: heightsAt(before, length, rate, range) };
 }
 
-/** The agent's voice as it is heard now. */
-export function agentVoice(tap: SoundTap): VoiceHeights {
-  return voice(tap, AGENT_RANGE, tap.context.currentTime - heardTime(tap.context));
+/** The agent's voice as it is heard when its picture is seen; `heard` is the context time heard now. */
+export function agentVoice(tap: SoundTap & { heard: () => number }): VoiceHeights {
+  return voice(tap, AGENT_RANGE, Math.max(0, tap.context.currentTime - tap.heard() - DRAWING_SECONDS));
 }
 
 /** The person's voice from the newest of it, which the microphone hands over no sooner. */

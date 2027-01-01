@@ -30,12 +30,16 @@ export interface LiveMicrophone {
   // The states of the microphone's sound context and of the answer's.
   context: string | null;
   sounding: string | null;
+  // The output's delay as the browser tells it and as the talk uses it, and whether a Bluetooth headset stands.
+  outputMs: number | null;
+  heardMs: number | null;
+  wireless: boolean | null;
 }
 
 export const LIVE_MICROPHONE_FIELDS: readonly (keyof LiveMicrophone)[] = [
   ...["stage", "speaker", "seconds", "error", "label"] as const,
   ...MICROPHONE_SETTINGS,
-  ...["frames", "peak", "speech", "voices", "silence", "dry", "context", "sounding"] as const
+  ...["frames", "peak", "speech", "voices", "silence", "dry", "context", "sounding", "outputMs", "heardMs", "wireless"] as const
 ];
 
 /** What a turn took on its way to the first sound, in milliseconds. */

@@ -137,6 +137,17 @@ async function pairsOf(peer: UdpPeer): Promise<UdpPair[]> {
     .map((pair) => ({ local: kindOf(pair.localCandidateId), remote: kindOf(pair.remoteCandidateId), sent: pair.requestsSent ?? 0, answered: pair.responsesReceived ?? 0, asked: pair.requestsReceived ?? 0 }));
 }
 
+// The samples made up across the lines received, silence left out; undefined where no entry tells.
+function madeUpIn(stats: Awaited<ReturnType<UdpPeer["getStats"]>> | null): number | undefined {
+  let made: number | undefined;
+
+  stats?.forEach((stat) => {
+    if (stat.type === "inbound-rtp" && stat.concealedSamples !== undefined) made = (made ?? 0) + stat.concealedSamples - (stat.silentConcealedSamples ?? 0);
+  });
+
+  return made;
+}
+
 export function udpSound(deps: UdpSoundDeps): UdpSound {
   let stun: readonly string[] | null = null;
   let held: Connection | null = null;
@@ -299,14 +310,7 @@ export function udpSound(deps: UdpSoundDeps): UdpSound {
     },
     playing: () => held?.first.getSynchronizationSources()[0]?.rtpTimestamp,
     async concealed() {
-      const stats = held === null ? null : await within(held.peer.getStats());
-      let made: number | undefined;
-
-      stats?.forEach((stat) => {
-        if (stat.type === "inbound-rtp" && stat.concealedSamples !== undefined) made = (made ?? 0) + stat.concealedSamples - (stat.silentConcealedSamples ?? 0);
-      });
-
-      return made;
+      return madeUpIn(held === null ? null : await within(held.peer.getStats()));
     },
     mute(on) {
       deps.track.enabled = !on;

@@ -47,6 +47,22 @@ interface Line {
   told: boolean;
 }
 
+// Told once for a line, as it ends or stops.
+function tellConcealed(one: Line, sound: UdpSound | null, second: number): void {
+  const from = one.madeUp;
+
+  one.madeUp = undefined;
+
+  if (from === undefined || one.told) return;
+
+  void Promise.all([from, sound?.concealed()]).then(([before, now]) => {
+    if (before === undefined || now === undefined || now - before <= CONCEALED_TICKS || one.told) return;
+
+    one.told = true;
+    one.events.concealed?.({ atMs: Math.round(second * 1000), gapMs: Math.round(((now - before) * 1000) / CLOCK_RATE) });
+  });
+}
+
 export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpeaker & TalkUdp {
   let sound: UdpSound | null = null;
   let say: ((word: LiveSocketWord) => void) | null = null;
@@ -68,22 +84,6 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
 
     return one.from + (one.heard + FRAME_TICKS) / CLOCK_RATE;
   };
-  // Told once for a line, as it ends or stops.
-  const tellConcealed = (one: Line): void => {
-    const from = one.madeUp;
-    const atMs = Math.round(secondOf(one) * 1000);
-
-    one.madeUp = undefined;
-
-    if (from === undefined || one.told) return;
-
-    void Promise.all([from, sound?.concealed()]).then(([before, now]) => {
-      if (before === undefined || now === undefined || now - before <= CONCEALED_TICKS || one.told) return;
-
-      one.told = true;
-      one.events.concealed?.({ atMs, gapMs: Math.round(((now - before) * 1000) / CLOCK_RATE) });
-    });
-  };
   // Stops the request now out, where one is.
   const cut = (): void => {
     unwatch();
@@ -94,14 +94,14 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
   const fallBack = (one: Line): void => {
     const second = secondOf(one);
 
-    tellConcealed(one);
+    tellConcealed(one, sound, secondOf(one));
     cut();
     line = null;
     roadIs("websocket");
     pieces.playFrom(one.url, one.events, second);
   };
   const finish = (one: Line): void => {
-    tellConcealed(one);
+    tellConcealed(one, sound, secondOf(one));
     unwatch();
     one.from = secondOf(one);
     one.over = true;
@@ -153,7 +153,7 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
 
     if (line === null || line.over) return;
 
-    tellConcealed(line);
+    tellConcealed(line, sound, secondOf(line));
     line.from = secondOf(line);
     line.over = true;
     cut();
@@ -173,7 +173,7 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
       if (line === null) return pieces.hush();
       if (line.held || line.over) return;
 
-      tellConcealed(line);
+      tellConcealed(line, sound, secondOf(line));
       line.from = secondOf(line);
       line.held = true;
       cut();

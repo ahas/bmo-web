@@ -4,7 +4,6 @@ import { PIECE_RATE, pieceSpeaker, wavDecoder } from "../../../apps/web/app/doma
 
 // A tenth of a second, as one page of the engine's sound holds.
 const PAGE = PIECE_RATE / 10;
-// What is scheduled reaches the ear this long after its time on the clock.
 
 // A clock of its own, on which each scheduled piece sounds until it ends or is stopped.
 function sounds() {

@@ -216,7 +216,6 @@ export type BotEventType =
   | "agency-run"
   // The signed-in account read a room up to a message, in this tab or another, on the console's own word.
   | "room-read"
-  // Another device of the signed-in account is sounding a line of its live talk, on the console's own word.
   // Words of a live talk were not said aloud, as the receiver tells it (its `docs/receiver.md`).
   | "speech-unsaid"
   // A spoken line of a live talk is held unsounded, or held no more, as the receiver tells it (its `docs/messages.md`,

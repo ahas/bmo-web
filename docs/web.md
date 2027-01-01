@@ -4954,7 +4954,7 @@ the console's server logs as one line with the browser's name and hands on to no
   `line {n, began?, ended?, lost?}` as it goes; `line-stop` closes it. What was heard is the RTP time now played past
   `began`. Where the connection does not stand, the socket breaks, or the line is lost or stops coming, the piece
   player sounds the line from that second (`live-talk-udp`). The browser holds 150 ms of it before playing
-  (`jitterBufferTarget`), and the connection's sound is shut until the line asked is what plays.
+  (`jitterBufferTarget`), and the connection's sound is shut from the asking of a line until it plays or nothing else does.
 
 Both talk screens show which way the sound now travels: the browser tells it from the connection standing or
 breaking and from a line falling back to pieces, and the console logs each change with the talk or seat and the

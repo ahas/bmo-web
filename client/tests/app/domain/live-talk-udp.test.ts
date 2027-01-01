@@ -132,6 +132,20 @@ test("what the browser still holds of a line stopped is not heard before the nex
   expect(line.shut()).toBe(false);
 });
 
+test("once nothing of the line stopped plays any more, the next is let through before it begins", () => {
+  const line = talk();
+
+  line.play();
+  line.begins();
+  line.hears(0.5);
+  line.speaker.stop();
+  line.play();
+  line.passes(20);
+  expect(line.shut()).toBe(true);
+  line.passes(20);
+  expect(line.shut()).toBe(false);
+});
+
 test("sound made up for packets that did not come is told once for a line, past 40 ms of it", async () => {
   const line = talk();
   const settle = () => new Promise((done) => setImmediate(done));

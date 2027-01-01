@@ -42,6 +42,8 @@ interface Line {
   sounded: boolean;
   held: boolean;
   over: boolean;
+  // The RTP time read at the look before; null before a request's first look.
+  seen?: number | null;
   // What had been made up when the line began to sound, and whether more of it than that was told.
   madeUp?: Promise<number | undefined>;
   told: boolean;
@@ -112,13 +114,18 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
 
     if (one === null || one.held || one.over) return;
     if (!sound?.up) return fallBack(one);
-    if (one.began === undefined) return;
 
     const at = sound.playing();
+
+    // Nothing plays any more of a line stopped before, so the new one is heard from its first frame.
+    if (at === one.seen) deps.quiet(false);
+    one.seen = at;
+
+    if (one.began === undefined) return;
+
     // Signed, so that the clock's wrap and an earlier line's sound both read right.
     const past = at === undefined ? -1 : (at - one.began) | 0;
 
-    // Shut until the new line is what plays: the browser still holds the end of the one stopped before it.
     if (at !== undefined && past >= -FRAME_TICKS) deps.quiet(false);
 
     if (past > one.heard) {
@@ -142,7 +149,8 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
     if (deps.now() - one.movedAt >= STALL_MS) fallBack(one);
   };
   const ask = (one: Line): void => {
-    Object.assign(one, { n: ++asked, began: undefined, ended: undefined, heard: -1, held: false, sounded: false });
+    Object.assign(one, { n: ++asked, began: undefined, ended: undefined, heard: -1, held: false, sounded: false, seen: null });
+    // Shut while the browser may still play the end of the line stopped before this one.
     deps.quiet(true);
     roadIs("udp");
     say!({ type: "line", briefingId: one.briefingId, from: one.from, n: one.n });

@@ -1,8 +1,10 @@
-import type { UdpBrowser, UdpPeer, UdpReceiver } from "../../apps/web/app/domain/udp-sound";
+import type { UdpBrowser, UdpPeer, UdpReceiver, UdpStat } from "../../apps/web/app/domain/udp-sound";
 
 // Stand-ins for the browser's side of a connection over UDP: peers that never leave the process, and timers run by hand.
 
 export function udpStandIn() {
+  // What every peer's statistics answer; undefined, they are never answered.
+  let stats: UdpStat[] | undefined = [];
   const peers: ReturnType<typeof peer>[] = [];
   let timers: { ms: number; run: () => void }[] = [];
   let changed = (): void => {};
@@ -32,7 +34,9 @@ export function udpStandIn() {
       get connectionState() {
         return state;
       },
-      addEventListener: (type, run) => void (type === "connectionstatechange" && listeners.push(run)),
+      iceConnectionState: "checking",
+      getStats: () => (stats === undefined ? new Promise<UdpStat[]>(() => {}) : Promise.resolve(stats)),
+      addEventListener: (type, run) => void (type === "connectionstatechange" && listeners.push(() => run(new Event(type)))),
       close: () => void (state = "closed")
     };
 
@@ -68,13 +72,17 @@ export function udpStandIn() {
       changed = run;
 
       return () => void (changed = () => {});
-    }
+    },
+    localNetwork: async () => "prompt"
   };
 
   return {
     browser,
     peers,
     networkChanged: () => changed(),
+    answers(next: UdpStat[] | undefined) {
+      stats = next;
+    },
     // Runs every timer of this length that still stands.
     pass(ms: number) {
       const due = timers.filter((one) => one.ms === ms);

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { UDP_CONNECT_MS, UDP_RETRY_MS, udpSound } from "../../../apps/web/app/domain/udp-sound";
+import { UDP_CONNECT_MS, UDP_RETRY_MS, UDP_STATS_MS, udpSound } from "../../../apps/web/app/domain/udp-sound";
 import { track, udpStandIn } from "../udp-peer";
 
 import type { UdpWord } from "../../../apps/web/shared/live-talk";
@@ -16,8 +16,14 @@ function connection() {
   return { ...stand, said, stood, microphone, sound, settle };
 }
 
-test("a connection not standing within two seconds is given up, and the sound stays on the websocket", async () => {
-  const { sound, said, peers, pass, settle } = connection();
+test("a connection not standing in time is given up, and why is said after it is off", async () => {
+  const { sound, said, peers, pass, answers, settle } = connection();
+
+  answers([
+    { id: "p", type: "candidate-pair", localCandidateId: "l", remoteCandidateId: "r", requestsSent: 6 },
+    { id: "l", type: "local-candidate" },
+    { id: "r", type: "remote-candidate", address: "203.0.113.7" }
+  ]);
 
   sound.start([]);
   sound.start([]);
@@ -25,8 +31,40 @@ test("a connection not standing within two seconds is given up, and the sound st
   expect(said).toEqual([{ udp: "offer", sdp: "offer" }]);
   expect(peers.length).toBe(1);
   pass(UDP_CONNECT_MS);
-  expect([sound.up, peers[0]!.closed]).toEqual([false, true]);
+  expect(sound.up).toBe(false);
   expect(said.at(-1)).toEqual({ udp: "off" });
+  await settle();
+  expect(peers[0]!.closed).toBe(true);
+  expect(said.at(-1)).toMatchObject({ udp: "failed", stage: "no-answer", answerMs: null, localNetwork: "prompt", pairs: [{ local: null, remote: "public", sent: 6, answered: 0, asked: 0 }] });
+});
+
+test("each failure is said with where it stopped, and one whose statistics never come is still closed and tried again", async () => {
+  const { sound, said, peers, pass, answers, settle } = connection();
+  const stages = () => said.flatMap((word) => (word.udp === "failed" ? [word.stage] : []));
+
+  sound.start([]);
+  await settle();
+  sound.told({ udp: "none" });
+  await settle();
+  pass(UDP_RETRY_MS);
+  await settle();
+  sound.told({ udp: "answer", sdp: "answer" });
+  pass(UDP_CONNECT_MS);
+  await settle();
+  pass(UDP_RETRY_MS);
+  await settle();
+  peers[2]!.becomes("connected");
+  answers(undefined);
+  peers[2]!.becomes("failed");
+  await settle();
+  expect(peers[2]!.closed).toBe(false);
+  pass(UDP_STATS_MS);
+  await settle();
+  expect(peers[2]!.closed).toBe(true);
+  expect(stages()).toEqual(["none", "no-connection", "broke"]);
+  expect(said.at(-1)).toMatchObject({ pairs: null });
+  pass(UDP_RETRY_MS);
+  expect(peers.length).toBe(4);
 });
 
 test("a connection that breaks is told of once and made again, after a while or as the network changes", async () => {
@@ -61,6 +99,8 @@ test("a closed connection is not made again", async () => {
   await settle();
   peers[0]!.becomes("failed");
   sound.close();
+  await settle();
+  expect(peers[0]!.closed).toBe(true);
   pass(UDP_RETRY_MS);
   networkChanged();
   sound.start([]);

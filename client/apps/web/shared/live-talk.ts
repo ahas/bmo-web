@@ -79,7 +79,44 @@ export type LiveTalkLine =
 /** Which way a talk's sound now travels. */
 export type SoundRoad = "udp" | "websocket";
 
-export type UdpWord = { udp: "offer"; sdp: string } | { udp: "off" };
+export type UdpWord = { udp: "offer"; sdp: string } | { udp: "off" } | ({ udp: "failed" } & UdpFailure);
+
+// Where a connection over UDP stopped.
+export const UDP_STAGES = ["offer-failed", "no-answer", "none", "answer-refused", "no-connection", "broke"] as const;
+export const ADDRESS_KINDS = ["lan", "clat", "cgnat", "public", "name", "v6"] as const;
+export const ICE_STATES = ["new", "checking", "connected", "completed", "disconnected", "failed", "closed"] as const;
+export const PEER_STATES = ["new", "connecting", "connected", "disconnected", "failed", "closed"] as const;
+export const PERMISSION_STATES = ["granted", "denied", "prompt"] as const;
+
+export type UdpStage = (typeof UDP_STAGES)[number];
+export type AddressKind = (typeof ADDRESS_KINDS)[number];
+
+/** One road the browser tried: the kinds of its two addresses, the checks it sent and had answered, and those the other
+ * side sent. */
+export interface UdpPair {
+  local: AddressKind | null;
+  remote: AddressKind | null;
+  sent: number;
+  answered: number;
+  asked: number;
+}
+
+/** Why a connection over UDP did not carry the talk: codes, numbers and kinds of address alone. */
+export interface UdpFailure {
+  stage: UdpStage;
+  // The name of the error the browser gave.
+  error: string | null;
+  // From the start of the connection to its offer being said, and to the answer coming.
+  offerMs: number | null;
+  answerMs: number | null;
+  ice: string;
+  connection: string;
+  stunErrors: number[];
+  // Whether the page may reach the local network, null where the browser cannot be asked.
+  localNetwork: string | null;
+  // Null where the browser's statistics were not read.
+  pairs: UdpPair[] | null;
+}
 
 /** What the browser is told of its sound over UDP: that the road stands and whom to ask for its own address, the answer
  * to its offer, or that no connection stands. */

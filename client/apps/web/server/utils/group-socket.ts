@@ -14,7 +14,7 @@ import { SPEECH_SLOT } from "./slots";
 import { guestSeatOf, SEAT_SECRET_HEADER } from "./talk-links";
 import { unitAt, unitHeaders } from "./units";
 
-import type { GroupTalk, LiveSocketEvent, UdpSaid, UdpWord, SoundRoad } from "#shared/live-talk";
+import type { GroupTalk, LiveSocketEvent, UdpSaid, UdpWord } from "#shared/live-talk";
 import type { Ears, LivePeer, LiveUpgrade, Opened, Talk } from "./live-socket";
 
 // The browser's socket of one person's seat in a talk of several (docs/web.md, 「The talk of several」): heard and
@@ -154,8 +154,8 @@ export abstract class GroupSocket extends LiveSocket {
     if (!this.over) this.listen();
   }
 
-  protected override roadTold(road: SoundRoad): void {
-    if (this.seated !== null) console.info(`group talk in room ${this.seated.chatId}, seat ${this.seat}: sound road ${road}`);
+  protected override loggedAs(): string {
+    return this.seated === null ? "group talk not seated" : `group talk in room ${this.seated.chatId}, seat ${this.seat}`;
   }
 
   /** Muted, a seat is heard by nobody: neither the others nor the hearing get its sound. */
@@ -207,7 +207,7 @@ export abstract class GroupSocket extends LiveSocket {
   }
 
   /** A seat's connection is the receiver's to answer, over the seat's own socket there. */
-  protected override connecting(word: UdpWord): void {
+  protected override connecting(word: Exclude<UdpWord, { udp: "failed" }>): void {
     if (this.listening?.readyState !== WebSocket.OPEN) return;
 
     if (word.udp === "off") this.listening.send(JSON.stringify({ udp: "off" }));

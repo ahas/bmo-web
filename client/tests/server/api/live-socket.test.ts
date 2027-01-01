@@ -675,6 +675,28 @@ describe("a live talk's socket", () => {
     socket.close(1000);
   });
 
+  test("logs a failed connection over UDP as one line of known words and numbers alone", async () => {
+    const logged = spyOn(console, "info").mockImplementation(() => undefined);
+    const { socket, heard } = opened(tester, "since=9500");
+    const lines = () => logged.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("sound over UDP failed"));
+
+    try {
+      await until(() => heard.some((event) => event.type === "ready"));
+      socket.send(JSON.stringify({ type: "udp", udp: "failed", stage: "made-up\nforged" }));
+      socket.send(JSON.stringify({ type: "udp", udp: "failed", stage: "no-connection", error: "a\nforged", ice: "forged", offerMs: "forged", answerMs: 40, extra: "forged", pairs: Array(40).fill({ local: "name", remote: "forged", sent: 3 }) }));
+      await until(() => lines().length === 1);
+
+      const report = JSON.parse(lines()[0]!.slice(lines()[0]!.indexOf("{"))) as { pairs: unknown[] };
+
+      expect(report).toMatchObject({ stage: "no-connection", error: null, ice: null, offerMs: null, answerMs: 40 });
+      expect(report.pairs.length).toBe(16);
+      expect(lines()[0]).not.toMatch(/forged|\n/);
+      socket.close(1000);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   test("answers each beat by its number, and logs the gap the sound is back from", async () => {
     const logged = spyOn(console, "info").mockImplementation(() => undefined);
     const { socket, heard } = opened(tester, "since=4000");

@@ -16,6 +16,7 @@ import { roadFetch } from "./road";
 import { accountReads } from "./room-reach";
 import { sectionAccessOf } from "./section-access";
 import { SPEECH_SLOT } from "./slots";
+import { udpReport } from "./udp-report";
 import { unitAt, unitHeaders } from "./units";
 
 import type { LiveBeat, LiveHeard, LivePlace, LiveVoicePhase, LiveSocketEvent, LiveSocketWord, LiveStages, LiveVoice, UdpLine, UdpWord, SoundRoad } from "#shared/live-talk";
@@ -55,6 +56,8 @@ const KEPT_BEHIND = 30 * SAMPLE_RATE;
 // The bounds the hearing stream takes a word of where a line is heard within.
 const MOST_AGO_MS = 60_000;
 const MOST_PLACE_MS = 24 * 60 * 60_000;
+// How much of a browser's name a log line holds.
+const BROWSER_NAME = 160;
 
 /** How often a talk with an open socket is renewed, and how a part the receiver was not there for is posted again. */
 export const LIVE_PACE = { renewEveryMs: 5_000, repostEveryMs: 500, repostForMs: 30_000 };
@@ -395,9 +398,13 @@ export class LiveSocket {
   // What stops the line now sent over UDP.
   private sendingLine: AbortController | null = null;
 
+  private browser: string | null = null;
+
   constructor(protected readonly peer: LivePeer) {}
 
   async open(request: LiveUpgrade): Promise<void> {
+    this.browser = request.headers.get("user-agent")?.slice(0, BROWSER_NAME) ?? null;
+
     try {
       await this.start(request);
     } catch (error) {
@@ -666,7 +673,8 @@ export class LiveSocket {
         break;
       }
       case "udp":
-        this.connecting(word);
+        if (word.udp === "failed") this.udpFailed(word);
+        else this.connecting(word);
         break;
       case "road":
         if (word.road === "udp" || word.road === "websocket") this.roadTold(word.road);
@@ -695,12 +703,23 @@ export class LiveSocket {
     this.upstream.send(JSON.stringify({ heard: { briefingId, phase, placeMs, agoMs } }));
   }
 
-  protected roadTold(road: SoundRoad): void {
-    console.info(`live talk ${this.key ?? "not opened"}: sound road ${road}`);
+  /** What this socket's log lines about its sound are headed with. */
+  protected loggedAs(): string {
+    return `live talk ${this.key ?? "not opened"}`;
+  }
+
+  private roadTold(road: SoundRoad): void {
+    console.info(`${this.loggedAs()}: sound road ${road}`);
+  }
+
+  private udpFailed(word: Extract<UdpWord, { udp: "failed" }>): void {
+    const report = udpReport(word);
+
+    if (report !== null) console.info(`${this.loggedAs()}: sound over UDP failed ${JSON.stringify({ ...report, browser: this.browser })}`);
   }
 
   /** What the browser says of its connection over UDP; a talk of one's is its listener's alone. */
-  protected connecting(word: UdpWord): void {
+  protected connecting(word: Exclude<UdpWord, { udp: "failed" }>): void {
     if (word.udp === "off") this.stopLine();
     else if (word.udp === "offer" && typeof word.sdp === "string" && this.talk !== null) void this.offered(this.talk, word.sdp);
   }

@@ -570,6 +570,8 @@ describe("a talk of several over UDP", () => {
     told({ type: "seat-voiced", seat: 2, on: true });
     expect(marks.slice(-1)).toEqual([[2, true]]);
     talk.leave(false);
+    // A failed connection is closed once its statistics are read.
+    await new Promise((done) => setImmediate(done));
     expect([udp.peers[0]!.closed, microphone.stopped]).toEqual([true, true]);
   });
 });

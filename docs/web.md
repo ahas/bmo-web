@@ -4937,7 +4937,9 @@ console by these roads.
 A talk's sound goes over a WebRTC connection that ends at the receiver (`udp-sound`), made beside the talk's socket,
 which stays and carries the sound whenever the connection does not stand. The words of the connection travel the
 socket, `udp offer {sdp}` and `udp off` from the browser and `udp answer {sdp}` or `udp none` back. A connection not
-standing within 2 s, or broken later, is given up and tried again after 30 s and as the device's network changes.
+standing within 5 s, or broken later, is given up and tried again after 30 s and as the device's network changes. The
+browser then says `udp failed` with where it stopped, its states and the kinds of address of the roads it tried, which
+the console's server logs as one line with the browser's name and hands on to nobody.
 
 - **A seat of a talk of several** asks as the console's server asks the receiver (`udp ready {stun}`, once the seat's
   socket there opens). It sends a copy of the microphone's track, silenced while the seat is muted, and takes the

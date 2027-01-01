@@ -54,7 +54,7 @@ describe.skipIf(!origin || !touchReady())("a talk of several by its link", () =>
     await page.goto(`${origin}/talk/${TALK_TOKEN}`, { waitUntil: "load" });
     await sit(page);
     // Past the time the browser waits for the connection, the other seat is still heard.
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(6000);
     await page.locator("[data-talk-seat][data-speaking]", { hasText: "tester" }).waitFor();
     expect(offered).toBe(true);
     expect(await page.locator("[data-talk-road]").innerText()).toBe(wording("room.label.talk_road_websocket"));

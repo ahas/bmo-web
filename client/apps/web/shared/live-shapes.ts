@@ -1,7 +1,6 @@
 // The shapes of what is running now, as the live screens read it.
 
 import type { AgentLogContextState, AgentLogTool, AgentMode } from "./agent-shapes";
-import type { LivePlace, LiveVoicePhase } from "./live-talk";
 import type { ExactMessageId, JudgementLine, VoiceBriefing } from "./room-shapes";
 
 // The shapes of units not yet split, which no screen of this console reads while they are not.
@@ -218,7 +217,6 @@ export type BotEventType =
   // The signed-in account read a room up to a message, in this tab or another, on the console's own word.
   | "room-read"
   // Another device of the signed-in account is sounding a line of its live talk, on the console's own word.
-  | "live-voice"
   // Words of a live talk were not said aloud, as the receiver tells it (its `docs/receiver.md`).
   | "speech-unsaid"
   // A spoken line of a live talk is held unsounded, or held no more, as the receiver tells it (its `docs/messages.md`,
@@ -430,14 +428,6 @@ export type BotEvent = BotEventFields & ({
   document?: never;
   review?: never;
 } | {
-  type: "live-voice";
-  briefingId: number;
-  phase: LiveVoicePhase;
-  place?: LivePlace;
-  todoId?: never;
-  document?: never;
-  review?: never;
-} | {
   type: "speech-unsaid";
   // The engine's code, `unreachable` or why the sound was not made; `messageId` is null where no message stands.
   code: string;
@@ -461,7 +451,7 @@ export type BotEvent = BotEventFields & ({
   document?: never;
   review?: never;
 } | {
-  type: Exclude<BotEventType, "todo" | "worker-run" | "todo-talk" | "document-talk" | "document-translation" | "code-review-talk" | "code-review" | "agency-run" | "voice-briefing" | "voice-briefings-stopped" | "live-voice" | "speech-unsaid" | "speech-held">;
+  type: Exclude<BotEventType, "todo" | "worker-run" | "todo-talk" | "document-talk" | "document-translation" | "code-review-talk" | "code-review" | "agency-run" | "voice-briefing" | "voice-briefings-stopped" | "speech-unsaid" | "speech-held">;
   todoId?: never;
   document?: never;
   review?: never;

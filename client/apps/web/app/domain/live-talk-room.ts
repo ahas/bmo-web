@@ -7,14 +7,14 @@ import { speakerChoosable, useAudioChoice, volumeHintWanted } from "./audio-devi
 import { leftWord, talkSocket } from "./live-link";
 import { useLiveTalks } from "./live-talk-hold";
 import { faultOf } from "./live-microphone";
-import { lineFollower, LiveTalk, serviceFailureText, voiceFailureText } from "./live-talk";
+import { LiveTalk, serviceFailureText, voiceFailureText } from "./live-talk";
 import { openTalkDevice, talkRoad } from "./live-talk-device";
 import { briefingSoundUrl } from "./player";
 import { mergedSaid } from "./talk-desk";
 import { appUrl } from "./urls";
 
 import type { MicrophoneFault } from "./live-microphone";
-import type { Captions, LineFollower, LiveState, LiveTimes, SaidMessage, TalkFailure, TalkVoices } from "./live-talk";
+import type { Captions, LiveState, LiveTimes, SaidMessage, TalkFailure, TalkVoices } from "./live-talk";
 import type { TalkTaps } from "./live-talk-device";
 import type { TalkWaits } from "./live-sound";
 import type { TalkHold } from "./live-talk-hold";
@@ -30,8 +30,6 @@ interface Room {
   talk: LiveTalk;
   asked: TalkStart<"solo">;
   said: SaidMessage[];
-  // Follows what another device sounds, while this one's talk stands.
-  follow: LineFollower | null;
 }
 
 // What a room's talk tells the engine that holds it.
@@ -75,7 +73,6 @@ function roomOf(asked: TalkStart<"solo">, chatId: number, screen: TalkScreen): R
       const opened = await openTalkDevice(handlers, appUrl("/live-talk/"), road.report, mine.asked.waits, appUrl(`/api/rooms/${chatId}/waiting-sounds`));
 
       taps.value = opened.taps;
-      mine.follow = lineFollower(opened.follower, briefingSoundUrl, () => Date.now() + serverAheadMs);
 
       return opened;
     },
@@ -88,9 +85,9 @@ function roomOf(asked: TalkStart<"solo">, chatId: number, screen: TalkScreen): R
     },
     soundUrl: briefingSoundUrl,
     lines: () => $fetch<BotEvent[]>(appUrl(`/api/rooms/${chatId}/live-lines`)),
-    sounding: (briefingId) => mine.follow?.own(briefingId),
     waits: () => mine.asked.waits,
     now: Date.now,
+    serverNow: () => Date.now() + serverAheadMs,
     random: Math.random,
     after: (ms, run) => {
       const timer = setTimeout(run, ms);
@@ -111,7 +108,6 @@ function roomOf(asked: TalkStart<"solo">, chatId: number, screen: TalkScreen): R
       if (next === "off") {
         times.value = null;
         taps.value = null;
-        mine.follow = null;
       }
     },
     timed: (next) => (times.value = next),
@@ -129,7 +125,7 @@ function roomOf(asked: TalkStart<"solo">, chatId: number, screen: TalkScreen): R
       }
     }
   });
-  const mine: Room = { chatId, talk, asked, said: [], follow: null };
+  const mine: Room = { chatId, talk, asked, said: [] };
 
   return mine;
 }
@@ -288,15 +284,12 @@ export function useLiveTalk(t: Translate, restart: (talk: TalkStart<"solo">) => 
   const { connected } = useBotEvents((event) => {
     if (room === null) return;
 
-    const { chatId, talk, follow } = room;
+    const { chatId, talk } = room;
 
     if (event.type === "voice-briefing" && event.voice.chatId === chatId) talk.speech(event.phase, event.voice);
-    else if (event.type === "voice-briefings-stopped") {
-      talk.stopped(event.briefingIds);
-      follow?.stop(event.briefingIds);
-    } else if (event.type === "speech-unsaid" && event.chatId === chatId) talk.unsaid(exactMessageIdOf(event.messageId), event.code);
+    else if (event.type === "voice-briefings-stopped") talk.stopped(event.briefingIds);
+    else if (event.type === "speech-unsaid" && event.chatId === chatId) talk.unsaid(exactMessageIdOf(event.messageId), event.code);
     else if (event.type === "speech-held" && event.chatId === chatId) talk.speechHeld(event.briefingId, exactMessageIdOf(event.messageId), event.held);
-    else if (event.type === "live-voice" && event.chatId === chatId && state.value !== "off") follow?.heard(event.briefingId, event.phase, event.place);
   });
 
   // The room's page may be away, so the talk reads what is said and taken back itself.

@@ -95,8 +95,8 @@ export abstract class GroupSocket extends LiveSocket {
   protected abstract asked(): Record<string, unknown>;
   /** The query the seat's sound socket is opened with. */
   protected abstract soundQuery(): string;
-  /** The name of the first supervisor the person brought, whose hearing theirs is. */
-  protected abstract brought(groupTalk: GroupTalk): string | null;
+  /** The names of the supervisors the person brought; the first one's hearing is theirs. */
+  protected abstract brought(groupTalk: GroupTalk): string[];
 
   protected override async start(request: LiveUpgrade): Promise<void> {
     const asked = new URL(request.url, "http://console.invalid");
@@ -435,8 +435,8 @@ export class MemberSocket extends GroupSocket {
     return `?account=${this.seated!.account}`;
   }
 
-  protected override brought(groupTalk: GroupTalk): string | null {
-    return groupTalk.seats.find((one) => one.mine && !one.out && typeof one.agentName === "string")?.agentName ?? null;
+  protected override brought(groupTalk: GroupTalk): string[] {
+    return groupTalk.seats.flatMap((one) => (one.mine && !one.out && typeof one.agentName === "string" ? [one.agentName] : []));
   }
 }
 
@@ -488,8 +488,8 @@ export class GuestSocket extends GroupSocket {
     return "";
   }
 
-  protected override brought(): string | null {
-    return null;
+  protected override brought(): string[] {
+    return [];
   }
 
   // A guest holds no account: its link's is another person's.

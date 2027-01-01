@@ -69,7 +69,7 @@ function talk() {
     words,
     roads,
     asked,
-    play: () => speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed") }, undefined, 7),
+    play: () => speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed") }, 7),
     begins: (ticks = BEGAN) => speaker.told({ type: "line", n: asked().n, began: ticks }),
     // The RTP time `seconds` into the line is played.
     hears(seconds: number, from = BEGAN) {

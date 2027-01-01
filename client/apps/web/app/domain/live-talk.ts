@@ -1,5 +1,6 @@
 import { withoutMark } from "#shared/text-marks";
 
+import { HeardTelling } from "./live-heard";
 import { LiveLink } from "./live-link";
 import { LIVE_WAITS, MicFeed, PER_MS } from "./live-sound";
 import { Pace } from "./live-subtitles";
@@ -9,7 +10,7 @@ import type { LinkDeps, TalkSocket } from "./live-link";
 import type { TalkWaits } from "./live-sound";
 import type { SpokenPlace, SpokenSound } from "./live-subtitles";
 import type { WaitingPlayer } from "./live-waiting";
-import type { LivePlace, LiveSocketEvent, LiveSocketWord, SoundRoad, LiveStages, LiveTalkLine, LiveVoice, LiveVoicePhase, VoiceFault } from "#shared/live-talk";
+import type { LiveSocketEvent, LiveSocketWord, SoundRoad, LiveStages, LiveTalkLine, LiveVoice, VoiceFault } from "#shared/live-talk";
 import type { Translate } from "#shared/wording";
 import type { BotEvent, ExactMessageId, VoiceBriefing } from "#shared/types";
 
@@ -106,9 +107,8 @@ export interface SoundEvents {
 
 /** Plays one spoken line at a time, from the first of its sound that stands. */
 export interface TalkSpeaker {
-  // `place` answers the second of the line to be heard now, for one that follows another's sounding.
   // `briefingId` names the line where it may be had by another road than `url`.
-  play: (url: string, events: SoundEvents, place?: () => number, briefingId?: number) => void;
+  play: (url: string, events: SoundEvents, briefingId?: number) => void;
   // Holds the line where it stands, and lets it go on from there.
   hush: () => void;
   resume: () => void;
@@ -129,61 +129,6 @@ export interface TalkUdp {
   told: (event: Extract<LiveSocketEvent, { type: "udp" | "line" }>) => void;
   // The socket broke, and with it what was asked over it.
   broke: () => void;
-}
-
-export interface LineFollower {
-  // How a line stands on the device sounding it, and where it was heard there as that was told.
-  heard: (briefingId: number, phase: LiveVoicePhase, place?: LivePlace) => void;
-  // This device sounds the line itself, so another's sounding of it is followed no more.
-  own: (briefingId: number) => void;
-  stop: (briefingIds: readonly number[]) => void;
-}
-
-/** Follows a line another device of the account sounds, on a speaker that is not heard here, by the console server's
- * clock `now`. A line that cannot be followed moves nothing but the spectrum, so nothing is said of it. */
-export function lineFollower(speaker: Pick<TalkSpeaker, "play" | "hush" | "resume" | "stop">, soundUrl: (briefingId: number) => string, now: () => number): LineFollower {
-  // `stood` is the second a held line stands at.
-  let following: { id: number; place: LivePlace; stood: number | null } | null = null;
-  // The lines never to be followed: a late word of one must not start it again.
-  const left = new Set<number>();
-  const secondOf = ({ second, at }: LivePlace): number => second + (now() - at) / 1000;
-  // A line played to its end is let go, or a later resume would start it over.
-  const stop = (): void => {
-    following = null;
-    speaker.stop();
-  };
-  const leave = (briefingIds: readonly number[]): void => {
-    for (const id of briefingIds) left.add(id);
-
-    if (following !== null && left.has(following.id)) stop();
-  };
-
-  return {
-    heard(briefingId, phase, place) {
-      if (left.has(briefingId)) return;
-
-      if (phase !== "playing") {
-        if (briefingId !== following?.id) return;
-        if (phase === "ended") return stop();
-
-        following.stood ??= secondOf(following.place);
-        speaker.hush();
-      } else if (briefingId === following?.id) {
-        if (place) following.place = place;
-        else if (following.stood !== null) following.place = { second: following.stood, at: now() };
-
-        following.stood = null;
-        speaker.resume();
-      } else {
-        const line = { id: briefingId, place: place ?? { second: 0, at: now() }, stood: null };
-
-        following = line;
-        speaker.play(soundUrl(briefingId), { sounding: () => {}, ended: stop, failed: () => {} }, () => secondOf(line.place));
-      }
-    },
-    own: (briefingId) => leave([briefingId]),
-    stop: leave
-  };
 }
 
 /** What the voice chips ask of the console's server. */
@@ -237,16 +182,17 @@ export type SpeechPhase = Extract<BotEvent, { type: "voice-briefing" }>["phase"]
 
 export interface TalkDeps {
   // Called as the button is pressed, so that the microphone and the sound are asked for in that press.
-  open: (handlers: EarHandlers) => Promise<{ ears: TalkEars; speaker: TalkSpeaker; udp?: TalkUdp; waiting?: WaitingPlayer }>;
+  // `delaySeconds` is how far what reaches the ear stands behind what the speaker sounds.
+  open: (handlers: EarHandlers) => Promise<{ ears: TalkEars; speaker: TalkSpeaker; udp?: TalkUdp; waiting?: WaitingPlayer; delaySeconds: () => number }>;
   // A new socket of the talk switched on at `since`.
   socket: (since: number, at: number, leaving: boolean) => TalkSocket;
   soundUrl: (briefingId: number) => string;
   // The room's latest spoken lines as they stand, each as the event that would have told of it.
   lines: () => Promise<readonly BotEvent[]>;
-  // A line begins to sound on this device.
-  sounding?: (briefingId: number) => void;
   waits: () => TalkWaits | undefined;
   now: () => number;
+  // The console server's clock.
+  serverNow: () => number;
   // Runs once after a while; answers how to call that off.
   after: (ms: number, run: () => void) => () => void;
   every: LinkDeps["every"];
@@ -296,6 +242,7 @@ interface Open {
   link: LiveLink;
   feed: MicFeed;
   waiting: WaitingSounds;
+  telling: HeardTelling;
   since: number;
 }
 
@@ -439,7 +386,15 @@ export class LiveTalk {
 
       const waiting = new WaitingSounds({ player: opened.waiting, feed, ears: opened.ears, after: this.deps.after, random: this.deps.random });
 
-      this.on = { ears: opened.ears, speaker: opened.speaker, udp: opened.udp, link, feed, waiting, since };
+      const telling = new HeardTelling({
+        seconds: () => opened.speaker.heardSeconds(),
+        delaySeconds: opened.delaySeconds,
+        now: this.deps.serverNow,
+        every: this.deps.every,
+        say: (word) => link.wordNow(word)
+      });
+
+      this.on = { ears: opened.ears, speaker: opened.speaker, udp: opened.udp, link, feed, waiting, telling, since };
 
       for (const told of this.early.splice(0)) told();
 
@@ -468,6 +423,8 @@ export class LiveTalk {
 
       on.waiting.end();
       on.ears.close();
+      // Before the speaker lets the line go and the link is left.
+      on.telling.end();
       on.speaker.close();
       on.feed.quiet();
 
@@ -728,6 +685,7 @@ export class LiveTalk {
 
     this.hushed = true;
     on.speaker.hush();
+    on.telling.held();
     this.over(on);
   }
 
@@ -790,6 +748,7 @@ export class LiveTalk {
 
     if (event.type === "ready") {
       this.betweenLinesMs = event.betweenLinesMs;
+      on.telling.again();
       if (event.stun) on.udp?.start(event.stun, (word) => link.wordNow(word), (road) => this.roadIs(link, road));
 
       if (this.missed) {
@@ -953,6 +912,7 @@ export class LiveTalk {
       if (this.hushed) {
         this.hushed = false;
         on.speaker.resume();
+        on.telling.look();
       } else {
         this.next();
       }
@@ -1002,9 +962,10 @@ export class LiveTalk {
       sounding: () => {
         if (run !== this.run || this.line !== line || this.hushed) return;
 
+        on.telling.sounds(line.id);
+
         if (!line.sounded) {
           line.sounded = true;
-          this.deps.sounding?.(line.id);
           this.showSpoken();
           const now = this.deps.now();
 
@@ -1028,7 +989,7 @@ export class LiveTalk {
 
         done("cut");
       }
-    }, undefined, line.id);
+    }, line.id);
   }
 
   private fault(line: Line, code: VoiceFault): void {
@@ -1081,8 +1042,10 @@ export class LiveTalk {
   }
 
   // Read while the speaker still holds the line.
-  private letGo({ speaker }: Open, line: Line, ending: "whole" | "cut"): void {
+  private letGo({ speaker, telling }: Open, line: Line, ending: "whole" | "cut"): void {
     if (!line.sounded) return;
+
+    telling.end();
 
     line.left = placeOn(speaker, ending);
 

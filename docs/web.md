@@ -4612,10 +4612,6 @@ Four bounds keep it from growing forever.
   the account (「Live talk」), and the receiver restores nobody else's.
 - **`GET /api/rooms/{chatId}/live-talk`** answers `{on, at}`: whether the signed-in account holds a talk in the room, on
   any device, and the server's clock (ms). A talk counts as held for five seconds after its last socket, while a broken one is opened again.
-- **`POST /api/rooms/{chatId}/live-voice`** takes `{briefingId, phase}` (`playing`, `paused`, `ended`), how a line of
-  the talk stands on the sending device; with `playing`, `second` and `at` may say that this second of the line was
-  heard there at that time of the server's clock. While the account holds the talk, its own open tabs alone hear it as the
-  console's `live-voice` event.
 - **`GET /api/rooms/{chatId}/live-lines`** answers the room's latest 20 spoken lines, oldest first, each as the voice
   event of where it stands (`ended`, `sounding` or `created`), to whoever may read the room.
 - **A browser that lets a request go** ends the receiver's answer and the voice's with it.
@@ -4725,14 +4721,9 @@ Four bounds keep it from growing forever.
   talk as its person does, and a socket naming a replaced talk again is closed the same way. A guest of a talk link
   counts as nobody's. A talk its person ended, its socket kept for the last words (`leaving`, `leaving=1` on one opened
   again), is neither counted nor closed.
-- **The account's other devices play a talk's line with no player** (`app/domain/briefing.ts`). A `speech` briefing of
-  a room whose talk the account holds (`live-talk`, asked as the line comes) is left to the tab that talks, and every
-  other tab plays it as a briefing, one tab of a browser, silent on a device that muted the briefings and stopped by
-  the engine's stop. Such a line tells `live-voice` how it stands from when it is first heard. Paused by another sound
-  of the page's it waits that sound out, and paused otherwise, or refused by the browser, it goes, having no press.
-- **A line another device sounds** moves the agent's spectrum on the talking one: at its `live-voice` the talk decodes
-  the same sound (Ogg/Opus or WAV) on a second player that is not heard, placed where the line is heard there, held and
-  let go as the sounding device tells. A line this device sounds itself, or one that was stopped, is not followed.
+- **The talking device alone sounds a talk's line.** While its line sounds it tells where the line is at the ear
+  (`app/domain/live-heard.ts`): what its speaker has sounded less the output's delay, `paused` where it stands and
+  `ended` as it is let go, as `heard` on the talk's socket. A talk of several is told by the receiver.
 - **Speaking over the agent** holds the line where it stands. Where no part comes of it, or only ones that left
   nothing, the line goes on; where a part is kept, the line is let go and the receiver is told how far it was heard. A
   line not heard yet, and lines told meanwhile, wait for the quiet.
@@ -4819,7 +4810,11 @@ five seconds.
   frame (`LiveSocketWord` of `shared/live-talk.ts`): `over` and `cut {messageId, seconds}` as speech begins over the
   agent's voice, in that order, `uncut` where no part is to take them; `sounded {messageId, agoMs, playMs}` as a line
   first sounds, which the console's server tells the receiver at once (`live-lines/{messageId}/sounded`); and
-  `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`); and
+  `voice-fault {messageId, code}`, told it the same way (`live-lines/{messageId}/voice-faults`);
+  `heard {briefingId, phase, second, at}` as `second` of the sounding line is at the ear at `at` of the console
+  server's clock, said as the phase changes, the place moves over 80 ms off its course, and each second, which the
+  server hands the hearing stream that stands as `{"heard": {briefingId, phase, placeMs, agoMs}}` and keeps for
+  none; and
   `beat {n, sleptMs, unmadeMs, hidden, offline, broke}`, answered at once with `beat {n}`; and `leaving` as the talk is
   ended and the socket kept for its last words. A seat of a talk of several says `voiced {on}` (「The talk of
   several」), and the words of 「Sound over UDP」.
@@ -4828,7 +4823,8 @@ five seconds.
   of agreement are sent: the receiver judges them by its own settings.
 - **The hearing stream is asked for** the keys of the voices the receiver says the account knows (`expected`), and
   their names are put on what the engine says of those voices. It is told the receiver's `names` too, in their order,
-  as the words to hear.
+  as the words to hear, and the agents the talk is with (`agents`): the one of a talk of one, every supervisor the
+  person brought to a talk of several, none for a guest.
 - **The hearing stream is told what was said before** in a text message `{"lines": […]}`, from the `lines` the
   receiver answers a talk's opening, a part and `sounded` with: the latest as the stream opens, then each time they
   change. An answer without `lines` sends nothing, and an empty list clears them. They are held in the socket's memory

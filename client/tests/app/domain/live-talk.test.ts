@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { globalsRestoredAfter } from "../../support/globals";
 
-import { lineFollower, LIVE_CLOSING_MS, LIVE_MADE_MS, LIVE_MISSED_AGAIN_MS, LIVE_PART_MS, LiveTalk, serviceFailureText, voiceFailureText } from "../../../apps/web/app/domain/live-talk";
+import { LIVE_CLOSING_MS, LIVE_MADE_MS, LIVE_MISSED_AGAIN_MS, LIVE_PART_MS, LiveTalk, serviceFailureText, voiceFailureText } from "../../../apps/web/app/domain/live-talk";
 import { LIVE_WAITING_FIRST_MS, LIVE_WAITING_GAP_MS } from "../../../apps/web/app/domain/live-waiting";
 import { linesOf, microphoneAsked, openTalkDevice, talkPlayer, talkRoad } from "../../../apps/web/app/domain/live-talk-device";
 
@@ -30,6 +30,7 @@ class Socket implements TalkSocket {
   // The words sent, the samples of sound, and how many of those are not blank.
   words: Record<string, unknown>[] = [];
   beats: Record<string, unknown>[] = [];
+  places: Record<string, unknown>[] = [];
   // What was sent, in the order it was: `sound`, or a word's type.
   sent: unknown[] = [];
   samples = 0;
@@ -44,7 +45,7 @@ class Socket implements TalkSocket {
       const word = JSON.parse(data) as Record<string, unknown>;
 
       this.sent.push(word.type);
-      (word.type === "beat" ? this.beats : this.words).push(word);
+      (word.type === "beat" ? this.beats : word.type === "heard" ? this.places : this.words).push(word);
     } else {
       this.sent.push("sound");
       this.samples += data.byteLength / 2;
@@ -111,7 +112,6 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
   const timers: { ms: number; run: () => void; off: boolean }[] = [];
   const played: string[] = [];
   const speaker: string[] = [];
-  const own: number[] = [];
   const uneven: boolean[] = [];
   const roads: SoundRoad[] = [];
   let udpRoad = (_: SoundRoad): void => {};
@@ -142,6 +142,7 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
           madeSeconds: () => 2,
           close: () => {}
         },
+        delaySeconds: () => 0.25,
         udp: { start: (_stun, _say, road) => (udpRoad = road), told: () => {}, broke: () => {} },
         waiting: {
           count: () => 4,
@@ -166,9 +167,9 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
     },
     soundUrl: (id) => `/sound/${id}`,
     lines: async () => lines,
-    sounding: (id) => own.push(id),
     waits: () => ({ silenceMs: 300, patienceMs: 1_200 }),
     now: () => clock,
+    serverNow: () => clock + 500,
     after: (ms, run) => {
       const timer = { ms, run, off: false };
 
@@ -224,7 +225,6 @@ async function talk(opening?: (one: LiveTalk) => void, loudspeaker = false) {
     timers,
     played,
     speaker,
-    own,
     lines,
     uneven,
     roads,
@@ -449,7 +449,7 @@ describe("what is said", () => {
 
     t.sounds();
 
-    expect([t.speaker, t.own]).toEqual([["stop"], []]);
+    expect([t.speaker, t.socket().places]).toEqual([["stop"], []]);
   });
 
   test("lets go of the lines told while it opened where it is turned off meanwhile", async () => {
@@ -568,7 +568,7 @@ describe("what the agent speaks", () => {
     t.sounds();
     t.ends();
     expect(t.played).toEqual(["/sound/1", "/sound/2"]);
-    expect(t.own).toEqual([1, 2]);
+    expect([...new Set(t.socket().places.map((word) => word.briefingId))]).toEqual([1, 2]);
     expect(t.one.state).toBe("listening");
   });
 
@@ -1076,7 +1076,6 @@ describe("a held line", () => {
     t.ends();
 
     expect(t.played).toEqual(["/sound/1", "/sound/1"]);
-    expect(t.own).toEqual([1]);
   });
 
   test("goes on where it was already sounding", async () => {
@@ -1283,6 +1282,7 @@ test("a talk that cannot open the microphone says so and stays off", async () =>
     waits: () => undefined,
     random: () => 0,
     now: () => 0,
+    serverNow: () => 0,
     after: () => () => {},
     every: () => () => {},
     page: () => ({ hidden: false, offline: false }),
@@ -1450,80 +1450,48 @@ test("a microphone's report goes to its room, and failing to send it raises noth
   expect(sent).toEqual([["/api/rooms/7/live-microphone", said]]);
 });
 
-describe("following another device's line", () => {
-  // The server's clock, and what the follower asks of its speaker.
-  function followed() {
-    const did: string[] = [];
-    const clock = { now: 10_000 };
-    let ended = (): void => {};
-    let place = (): number => 0;
-    const follow = lineFollower(
-      {
-        play: (url, events, at) => {
-          did.push(`play ${url}`);
-          ended = events.ended;
-          place = at!;
-        },
-        hush: () => void did.push("hush"),
-        resume: () => void did.push("resume"),
-        stop: () => void did.push("stop")
-      },
-      (id) => `/sound/${id}`,
-      () => clock.now
-    );
+describe("where the agent's line is heard", () => {
+  const places = (socket: Socket) => socket.places.map((word) => [word.briefingId, word.phase, word.second]);
 
-    return { follow, did, clock, place: () => place(), ended: () => ended() };
-  }
+  test("is told from its first sound, held as it is spoken over, and ended as its words cut it off", async () => {
+    const t = await talk();
 
-  test("plays a line once, holds and carries it on, and lets go of the followed line alone", () => {
-    const { follow, did, ended } = followed();
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+    expect(t.socket().places).toEqual([{ type: "heard", briefingId: 1, phase: "playing", second: 1, at: expect.any(Number) }]);
 
-    follow.heard(7, "playing");
-    follow.heard(7, "paused");
-    follow.heard(7, "playing");
-    follow.heard(8, "paused");
-    follow.heard(8, "ended");
-    follow.heard(7, "ended");
-    follow.heard(8, "playing");
-    ended();
-    follow.heard(8, "playing");
-
-    expect(did).toEqual(["play /sound/7", "hush", "resume", "stop", "play /sound/8", "stop", "play /sound/8"]);
+    t.speaks();
+    t.socket().speaking(true);
+    t.socket().part("10", "stop");
+    expect(places(t.socket())).toEqual([[1, "playing", 1], [1, "paused", 1], [1, "ended", 1]]);
   });
 
-  test("stands where the sounding device told, or where no place came, from the start and then where it was held", () => {
-    const told = followed();
+  test("ends as the line is taken back", async () => {
+    const t = await talk();
 
-    told.follow.heard(7, "playing", { second: 2, at: 9_500 });
-    expect(told.place()).toBe(2.5);
-    told.follow.heard(7, "playing", { second: 4, at: 10_000 });
-    expect(told.place()).toBe(4);
-
-    const untold = followed();
-
-    untold.follow.heard(7, "playing");
-    untold.clock.now += 1_000;
-    expect(untold.place()).toBe(1);
-    untold.follow.heard(7, "paused");
-    untold.clock.now += 5_000;
-    untold.follow.heard(7, "playing");
-    expect(untold.place()).toBe(1);
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+    t.one.heard([{ messageId: "20", text: "gone", deletedAt: 1 }]);
+    expect(places(t.socket())).toEqual([[1, "playing", 1], [1, "ended", 1]]);
   });
 
-  test("lets a line go as this device sounds it or it is stopped, and never follows it again", () => {
-    const { follow, did } = followed();
+  test("ends before the socket is closed as the talk goes off", async () => {
+    const t = await talk();
 
-    follow.heard(7, "playing");
-    follow.own(7);
-    follow.heard(7, "playing");
-    follow.own(8);
-    follow.heard(8, "playing");
-    follow.heard(9, "playing");
-    follow.stop([9, 10]);
-    follow.heard(9, "playing");
-    follow.heard(10, "playing");
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+    t.one.stop();
+    expect(places(t.socket()).at(-1)).toEqual([1, "ended", 1]);
+    expect(t.socket().closed).toBe(true);
+  });
 
-    expect(did).toEqual(["play /sound/7", "stop", "play /sound/9", "stop"]);
+  test("is said again to a socket opened anew", async () => {
+    const t = await talk();
+
+    t.one.speech("sounding", speech(1, "20"));
+    t.sounds();
+    t.socket().says({ type: "ready", betweenLinesMs: 0 });
+    expect(t.socket().places).toHaveLength(2);
   });
 });
 

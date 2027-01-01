@@ -10,8 +10,6 @@ const START_SECONDS = 0.2;
 const REFILL_SECONDS = 0.4;
 // Ahead of the clock, so that the first piece is not clipped and the next does not overlap it.
 const LEAD_SECONDS = 0.02;
-// How far a placed line may stand from its place before it is put there again.
-const DRIFT_SECONDS = 0.02;
 const WAV_HEAD_BYTES = 44;
 // A line broken off is asked again this often, this many times since it last gave more.
 const RETRY_MS = 1_000;
@@ -31,7 +29,7 @@ export interface PieceDeps {
   fetch: (url: string, signal: AbortSignal) => Promise<Response>;
   // The decoder of a sound of this type; null where there is none, which fails the line.
   decoder: (type: string) => Promise<PieceDecoder> | null;
-  output: SoundOutput;
+  output: Pick<SoundOutput, "now" | "piece">;
   pause?: (ms: number) => Promise<void>;
 }
 
@@ -134,8 +132,6 @@ class PieceLine {
     private readonly deps: PieceDeps,
     private readonly events: SoundEvents,
     private readonly ranDry: () => void,
-    // The second of the line to be heard now, where it is placed by another's sounding.
-    private readonly place?: () => number,
     // The second of the line its listener has heard already.
     since = 0
   ) {
@@ -205,9 +201,6 @@ class PieceLine {
 
   resume(): void {
     this.held = false;
-
-    if (this.adrift()) this.halt(this.from);
-
     this.advance();
   }
 
@@ -275,13 +268,6 @@ class PieceLine {
   private advance(): void {
     if (this.over || this.held || this.anchor !== null) return;
 
-    // Sounded to its end, which a place taken afresh must not say again.
-    if (this.complete && this.from === this.total) return this.finish();
-
-    const anchor = this.deps.output.now() + LEAD_SECONDS;
-
-    if (this.place) this.from = this.placedAt(anchor);
-
     const left = this.total - this.from;
 
     if (left <= 0) {
@@ -290,10 +276,9 @@ class PieceLine {
       return;
     }
 
-    // A placed line is late already, so nothing is gathered for it.
-    if (!this.place && !this.complete && left < this.need * PIECE_RATE) return;
+    if (!this.complete && left < this.need * PIECE_RATE) return;
 
-    this.anchor = anchor;
+    this.anchor = this.deps.output.now() + LEAD_SECONDS;
     let before = 0;
 
     for (const piece of this.pieces) {
@@ -303,17 +288,6 @@ class PieceLine {
     }
 
     this.events.sounding();
-  }
-
-  // The sample to be scheduled at `anchor`, so that it is heard when the line's place says.
-  private placedAt(anchor: number): number {
-    return Math.max(0, Math.round((this.place!() + anchor - this.deps.output.heard()) * PIECE_RATE));
-  }
-
-  private adrift(): boolean {
-    if (!this.place || this.anchor === null) return false;
-
-    return Math.abs(this.placedAt(this.anchor) - this.from) > DRIFT_SECONDS * PIECE_RATE;
   }
 
   private schedule(samples: Float32Array<ArrayBuffer>): void {
@@ -369,20 +343,20 @@ export function pieceSpeaker(deps: PieceDeps): PieceSpeaker {
   let dry = 0;
   const stop = (): void => line?.stop();
 
-  const start = (url: string, events: SoundEvents, place?: () => number, since?: number): void => {
+  const start = (url: string, events: SoundEvents, since?: number): void => {
     stop();
     const ranDry = (): void => {
       dry++;
       events.dry?.();
     };
 
-    line = new PieceLine(deps, events, ranDry, place, since);
+    line = new PieceLine(deps, events, ranDry, since);
     void line.read(url);
   };
 
   return {
-    play: (url, events, place) => start(url, events, place),
-    playFrom: (url, events, seconds) => start(url, events, undefined, seconds),
+    play: (url, events) => start(url, events),
+    playFrom: (url, events, seconds) => start(url, events, seconds),
     hush: () => line?.hush(),
     resume: () => line?.resume(),
     stop,

@@ -286,6 +286,37 @@ describe("a live talk's socket", () => {
     hearing.opened.length = 0;
   });
 
+  test("hands where a line is heard to the hearing that stands, as how long ago it was, and holds none for later", async () => {
+    hearing.frames.length = 0;
+
+    const { socket, heard } = opened(tester, "since=1000");
+    const said = (second: number, over: Record<string, unknown> = {}) => socket.send(JSON.stringify({ type: "heard", briefingId: 5, phase: "playing", second, at: Date.now() - 40, ...over }));
+
+    await new Promise((resolve) => socket.addEventListener("open", resolve));
+    said(9);
+    await until(() => heard.some((event) => event.type === "ready"));
+    said(1, { phase: "humming" });
+    said(1, { briefingId: "5" });
+    said(Number.NaN);
+    said(1, { at: Date.now() - 61_000 });
+    said(-0.05);
+    await until(() => hearing.frames.length > 0);
+
+    const words = hearing.frames.map((frame) => JSON.parse(frame as string) as { heard: Record<string, unknown> });
+
+    expect(words).toEqual([{ heard: { briefingId: 5, phase: "playing", placeMs: -50, agoMs: expect.any(Number) } }]);
+    expect(words[0]!.heard.agoMs).toBeGreaterThanOrEqual(40);
+    expect(new URL(hearing.opened.at(-1)!.url).searchParams.get("agents")).toBe("agent-a");
+
+    const before = talks.length;
+
+    socket.close();
+    await until(() => talks.length > before);
+    talks.length = 0;
+    hearing.opened.length = 0;
+    hearing.frames.length = 0;
+  });
+
   test("keeps each part's and sound's own sound in the order told, what was said over the agent with its part", async () => {
     const { socket, heard } = opened(`${tester}; ${LANGUAGE_COOKIE}=ko`);
     const words = (type: string): number => heard.filter((event) => event.type === type).length;

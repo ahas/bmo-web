@@ -132,12 +132,11 @@ export function udpSpeaker(pieces: PieceSpeaker, deps: UdpSpeakerDeps): TalkSpea
   };
 
   return {
-    play(url, events, place, briefingId) {
+    play(url, events, briefingId) {
       stop();
       line = null;
 
-      // A line placed by another device's sounding is the piece player's, which can start it anywhere.
-      if (place !== undefined || briefingId === undefined || say === null || !sound?.up) return pieces.play(url, events, place);
+      if (briefingId === undefined || say === null || !sound?.up) return pieces.play(url, events);
 
       line = { url, events, briefingId, from: 0, n: 0, heard: -1, movedAt: 0, sounded: false, held: false, over: false };
       ask(line);

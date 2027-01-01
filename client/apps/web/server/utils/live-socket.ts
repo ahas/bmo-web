@@ -1,4 +1,4 @@
-import { joinedBeats, SEAT_REPLACED, VOICE_FAULTS } from "#shared/live-talk";
+import { joinedBeats, LIVE_VOICE_PHASES, SEAT_REPLACED, VOICE_FAULTS } from "#shared/live-talk";
 import { exactMessageIdOf } from "#shared/message-ids";
 import { mayWrite } from "#shared/sections";
 
@@ -18,7 +18,7 @@ import { sectionAccessOf } from "./section-access";
 import { SPEECH_SLOT } from "./slots";
 import { unitAt, unitHeaders } from "./units";
 
-import type { LiveBeat, LiveHeard, LiveSocketEvent, LiveSocketWord, LiveStages, LiveVoice, UdpLine, UdpWord, SoundRoad } from "#shared/live-talk";
+import type { LiveBeat, LiveHeard, LivePlace, LiveVoicePhase, LiveSocketEvent, LiveSocketWord, LiveStages, LiveVoice, UdpLine, UdpWord, SoundRoad } from "#shared/live-talk";
 import type { ExactMessageId } from "#shared/types";
 import type { SignedIn } from "./accounts";
 import type { LiveAgent } from "./live-talk";
@@ -52,6 +52,9 @@ const BEHIND_MS = 2_000;
 const MESSAGE_ID: ReadonlySet<string> = new Set(["messageId"]);
 // A sound that is no speech may be told after a part it began before, so this much is held behind a part's end.
 const KEPT_BEHIND = 30 * SAMPLE_RATE;
+// The bounds the hearing stream takes a word of where a line is heard within.
+const MOST_AGO_MS = 60_000;
+const MOST_PLACE_MS = 24 * 60 * 60_000;
 
 /** How often a talk with an open socket is renewed, and how a part the receiver was not there for is posted again. */
 export const LIVE_PACE = { renewEveryMs: 5_000, repostEveryMs: 500, repostForMs: 30_000 };
@@ -188,8 +191,9 @@ interface Note {
   cut?: { messageId: ExactMessageId; seconds: number };
 }
 
-/** What a talk is heard by: the service and waits of an agent, and the account its hearing is put to. */
-export type Ears = Pick<LiveAgent, "name" | "account" | "hearing" | "waits">;
+/** What a talk is heard by: the service and waits of an agent, the account its hearing is put to, and the agents the
+ * talk is with. */
+export type Ears = Pick<LiveAgent, "name" | "account" | "hearing" | "waits"> & { agents: string[] };
 
 export interface Talk {
   chatId: number;
@@ -449,7 +453,7 @@ export class LiveSocket {
 
     if (opened === null) return this.fail("unavailable", UNAUTHORIZED);
 
-    await this.carry(key, { chatId, agent, account: speaker.account, name: speaker.name, since: Number(since), talk: opened.talk, heard: opened.names, betweenLinesMs: opened.betweenLinesMs, stun: opened.stun }, opened);
+    await this.carry(key, { chatId, agent: { ...agent, agents: [agent.name] }, account: speaker.account, name: speaker.name, since: Number(since), talk: opened.talk, heard: opened.names, betweenLinesMs: opened.betweenLinesMs, stun: opened.stun }, opened);
   }
 
   /** The talk opened for this socket, counted under `key`, heard from here on. */
@@ -570,7 +574,8 @@ export class LiveSocket {
       patienceMs: String(agent.waits!.patienceMs),
       ...(this.names.size === 0 ? {} : { expected: [...this.names.keys()].join(",") }),
       ...(heard.length === 0 ? {} : { names: heard.join(",") }),
-      ...(agent.hearing === null ? {} : { service: String(agent.hearing) })
+      ...(agent.hearing === null ? {} : { service: String(agent.hearing) }),
+      ...(agent.agents.length === 0 ? {} : { agents: agent.agents.join(",") })
     }).toString();
 
     openUpstream(target, new Headers({ ...unitHeaders(unit), "owner-key": String(agent.account) }), `${unit.address}/hearing-streams`, {
@@ -645,6 +650,9 @@ export class LiveSocket {
         if (messageId !== null && Number.isFinite(word.agoMs) && Number.isFinite(word.playMs)) void this.sounded(messageId, word.agoMs, word.playMs);
         break;
       }
+      case "heard":
+        this.lineHeard(word);
+        break;
       case "voice-fault": {
         const messageId = exactMessageIdOf(word.messageId);
 
@@ -673,6 +681,18 @@ export class LiveSocket {
         this.stopLine();
         break;
     }
+  }
+
+  // Handed to the hearing stream that stands now alone: a place that waited would be a wrong one.
+  private lineHeard({ briefingId, phase, second, at }: { briefingId: number; phase: LiveVoicePhase } & LivePlace): void {
+    if (!Number.isSafeInteger(briefingId) || !LIVE_VOICE_PHASES.includes(phase) || !Number.isFinite(second) || !Number.isFinite(at)) return;
+
+    const placeMs = Math.round(second * 1000);
+    const agoMs = Math.max(0, Math.round(Date.now() - at));
+
+    if (agoMs > MOST_AGO_MS || Math.abs(placeMs) > MOST_PLACE_MS || this.upstream?.readyState !== WebSocket.OPEN) return;
+
+    this.upstream.send(JSON.stringify({ heard: { briefingId, phase, placeMs, agoMs } }));
   }
 
   protected roadTold(road: SoundRoad): void {

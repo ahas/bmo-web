@@ -116,6 +116,8 @@ export type LiveSocketWord =
   | { type: "voiced"; on: boolean }
   // A line began to sound `agoMs` ago, its first sound having been held `playMs` before it played.
   | { type: "sounded"; messageId: ExactMessageId; agoMs: number; playMs: number }
+  // Where the line sounding here was at the ear at `at`, which the console's server hands the voice engine.
+  | ({ type: "heard"; briefingId: number; phase: LiveVoicePhase } & LivePlace)
   // A line's sound could not be played, or ran out while it played.
   | { type: "voice-fault"; messageId: ExactMessageId; code: VoiceFault }
   | ({ type: "beat" } & LiveBeat);
@@ -219,8 +221,8 @@ export const LIVE_VOICE_PHASES = ["playing", "paused", "ended"] as const;
 
 export type LiveVoicePhase = (typeof LIVE_VOICE_PHASES)[number];
 
-/** Where a playing line was heard on the device sounding it: `second` of the line at `at` (ms) of the console server's
- * clock. */
+/** Where a line was heard on the device sounding it: `second` of the line, which may be before its start, at `at` (ms)
+ * of the console server's clock. */
 export interface LivePlace {
   second: number;
   at: number;

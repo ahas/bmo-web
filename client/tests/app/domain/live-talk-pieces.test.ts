@@ -5,7 +5,6 @@ import { PIECE_RATE, pieceSpeaker, wavDecoder } from "../../../apps/web/app/doma
 // A tenth of a second, as one page of the engine's sound holds.
 const PAGE = PIECE_RATE / 10;
 // What is scheduled reaches the ear this long after its time on the clock.
-const DELAY = 0.1;
 
 // A clock of its own, on which each scheduled piece sounds until it ends or is stopped.
 function sounds() {
@@ -13,7 +12,6 @@ function sounds() {
   const scheduled: { at: number; samples: Float32Array; cut: number; ended: () => void; done: boolean }[] = [];
   const output = {
     now: () => now,
-    heard: () => now - DELAY,
     piece(samples: Float32Array<ArrayBuffer>) {
       const one = { at: 0, samples, cut: Infinity, ended: () => {}, done: false };
 
@@ -49,7 +47,7 @@ function sounds() {
 }
 
 // A line whose bytes each decode to one page of samples numbered in turn.
-function talk({ type = "audio/ogg", place }: { type?: string; place?: (now: number) => number } = {}) {
+function talk({ type = "audio/ogg" }: { type?: string } = {}) {
   const clock = sounds();
   const told: string[] = [];
   let body!: ReadableStreamDefaultController<Uint8Array>;
@@ -68,7 +66,7 @@ function talk({ type = "audio/ogg", place }: { type?: string; place?: (now: numb
   });
   const settle = () => new Promise((done) => setImmediate(done));
 
-  speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed"), dry: () => told.push("dry") }, place && (() => place(clock.at())));
+  speaker.play("/line", { sounding: () => told.push("sounding"), ended: () => told.push("ended"), failed: () => told.push("failed"), dry: () => told.push("dry") });
 
   return {
     ...clock,
@@ -189,56 +187,6 @@ test("a line let go sounds no more", async () => {
   line.pass(1);
   expect(line.heard().length).toBe(Math.round(0.1 * PIECE_RATE));
   expect(line.told).toEqual(["sounding"]);
-});
-
-// The sample heard first where the line is to be heard at `second` of it as it is scheduled.
-const sampleAt = (second: number): number => Math.round((second + 0.02 + DELAY) * PIECE_RATE);
-
-test("a placed line that starts late sounds from where it is heard elsewhere, gathering nothing", async () => {
-  const line = talk({ place: (now) => now + 0.25 });
-
-  await line.come(3);
-  expect(line.told).toEqual([]);
-  await line.come(1);
-  expect(line.told).toEqual(["sounding"]);
-  line.pass(0.04);
-  expect(line.heard()[0]).toBe(sampleAt(0.25));
-});
-
-test("a placed line whose sound ran out comes back at its place", async () => {
-  const line = talk({ place: (now) => now });
-
-  await line.come(2);
-  line.pass(0.5);
-  await line.come(8);
-  line.pass(0.05);
-  expect(line.heard().find((sample) => sample >= 2 * PAGE)).toBe(sampleAt(0.5));
-  expect(line.speaker.dry).toBe(1);
-});
-
-test("a placed line is put again only once it has drifted over 20 ms", async () => {
-  let ahead = 0;
-  const line = talk({ place: (now) => now + ahead });
-
-  await line.come(10);
-  line.pass(0.1);
-  ahead = 0.01;
-  line.speaker.resume();
-  expect(line.told).toEqual(["sounding"]);
-  ahead = 0.5;
-  line.speaker.resume();
-  expect(line.told).toEqual(["sounding", "sounding"]);
-  line.pass(0.04);
-  expect(line.heard().at(-1)).toBeGreaterThanOrEqual(sampleAt(0.6));
-});
-
-test("a placed line already over elsewhere ends without sounding", async () => {
-  const line = talk({ place: () => 5 });
-
-  await line.come(2);
-  await line.close();
-  expect(line.told).toEqual(["ended"]);
-  expect(line.heard()).toEqual([]);
 });
 
 test("a line with no decoder fails", async () => {

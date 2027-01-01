@@ -94,9 +94,11 @@ export async function liveAgent(chatId: number, signed: SignedIn, ownSupervisor:
   };
 }
 
-/** What a seat of a talk of several is heard by: the service and waits of `name`, the first supervisor its person
- * brought, for the account; the engine's own service and the waits given where none is named or it declares none. */
-export async function seatEars(name: string | null, account: number, waits: LiveWaits): Promise<Ears> {
+/** What a seat of a talk of several is heard by: the service and waits of the first of `agents`, the supervisors its
+ * person brought, for the account; the engine's own service and the waits given where none is named or it declares
+ * none. */
+export async function seatEars(agents: string[], account: number, waits: LiveWaits): Promise<Ears> {
+  const name = agents[0] ?? null;
   const page = name === null ? null : await agencyRoute<{ items: LiveRow[] }>("GET", "/supervisors?bound=all");
   const row = page?.items.find((one) => one.name === name);
   const silenceMs = numbered(row?.liveSilenceMs);
@@ -104,6 +106,7 @@ export async function seatEars(name: string | null, account: number, waits: Live
 
   return {
     name: name ?? "",
+    agents,
     account,
     hearing: numbered(row?.liveHearing),
     waits: silenceMs === null || patienceMs === null ? waits : { silenceMs, patienceMs }

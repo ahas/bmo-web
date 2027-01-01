@@ -59,7 +59,7 @@ function appliedMicrophone(track: Pick<MediaStreamTrack, "label" | "getSettings"
   return { label: track.label.slice(0, LABEL_CHARS), ...Object.fromEntries(MICROPHONE_SETTINGS.map((name) => [name, applied[name]])) };
 }
 
-/** What a screen reads the talk's sound off: the microphone's, and the agent's, sounded here or by another device. */
+/** What a screen reads the talk's sound off: the microphone's and the agent's. */
 export interface TalkTaps {
   mic: SoundTap & { analyser: AnalyserNode };
   agent: SoundTap & { analyser: AnalyserNode; heard: () => number };
@@ -73,7 +73,7 @@ function tapOf(context: AudioContext): TalkTaps["mic"] {
   return { analyser, context };
 }
 
-export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string, options: { echoCancelled?: boolean } = {}): Promise<{ ears: TalkEars; speaker: TalkSpeaker; udp: TalkUdp; waiting?: WaitingPlayer; taps: TalkTaps; follower: TalkSpeaker; seatOutput: (level: number) => SeatOutput; wakeSound: () => void; seatSound: (say: (word: UdpWord) => void, stood: (up: boolean) => void) => UdpSound }> {
+export async function openTalkDevice(handlers: EarHandlers, assets: string, report: (said: LiveMicrophone) => void, waits: TalkWaits = LIVE_WAITS, waitingList?: string, options: { echoCancelled?: boolean } = {}): Promise<{ ears: TalkEars; speaker: TalkSpeaker; udp: TalkUdp; waiting?: WaitingPlayer; taps: TalkTaps; delaySeconds: () => number; seatOutput: (level: number) => SeatOutput; wakeSound: () => void; seatSound: (say: (word: UdpWord) => void, stood: (up: boolean) => void) => UdpSound }> {
   const turn = turns.take();
   const contexts: AudioContext[] = [];
   const watching = new AbortController();
@@ -88,8 +88,6 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
   let silence: Silence | null = null;
   let stalled = false;
   let pieces: PieceSpeaker | null = null;
-  // Sounds nothing here: a line another device sounds is played on it for the spectrum alone.
-  let follower: PieceSpeaker | null = null;
   let clock: OutputClock | null = null;
   const tell = (stage: LiveMicrophone["stage"]): void => {
     const track = stream?.getAudioTracks()[0];
@@ -130,8 +128,6 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     clearTimeout(reporting);
 
     for (const track of stream?.getTracks() ?? []) track.stop();
-
-    follower?.close();
     turn.free(contexts.length === 0 ? null : contexts.splice(0).map((one) => one.close()));
   };
   const contextOf = (): AudioContext => {
@@ -190,10 +186,7 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
     const { signal } = watching;
 
     followMicrophone(given, context, sounding, watch, lookStalled, fail, signal);
-    const players = linePlayers(OggOpusDecoder, sounding, out, taps.agent.analyser, heard);
-
-    pieces = players.pieces;
-    follower = players.follower;
+    pieces = linePlayer(OggOpusDecoder, sounding, out);
     // On a loudspeaker a voice over such a sound is not told apart from it, so none is made there.
     const waiting = waitingList === undefined || chosen.speaker ? undefined : waitingPlayer(sounding, waitingOut, waitingList, signal);
     watch.start();
@@ -234,8 +227,8 @@ export async function openTalkDevice(handlers: EarHandlers, assets: string, repo
       udp: lines,
       seatSound: seatSoundOf(given, sounding, out),
       waiting,
-      follower,
       taps,
+      delaySeconds: () => Math.max(0, sounding.currentTime - heard()),
       seatOutput: (level) => seatOutput(sounding, out, level, heard),
       // For sound played past the speaker, which wakes the context for its own lines alone.
       wakeSound: () => {
@@ -328,18 +321,16 @@ function followMicrophone(
   sounding.addEventListener("error", () => fail(new SoundShut("the sound's context broke")), { signal });
 }
 
-// What plays the talk's lines from their pieces: heard into `out`, and unheard into `tap` for the spectrum of a line
-// another device sounds.
-function linePlayers(Ogg: typeof OggOpusDecoder, context: AudioContext, out: AudioNode, tap: AudioNode, heard: () => number): { pieces: PieceSpeaker; follower: PieceSpeaker } {
+// What plays the talk's lines from their pieces, into `out`.
+function linePlayer(Ogg: typeof OggOpusDecoder, context: AudioContext, out: AudioNode): PieceSpeaker {
   const fetched = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { signal });
   const decoderOf = (type: string): Promise<PieceDecoder> | null => {
     if (type.startsWith("audio/wav")) return Promise.resolve(wavDecoder());
 
     return type.startsWith("audio/ogg") ? pieceDecoder(new Ogg()) : null;
   };
-  const playerInto = (into: AudioNode): PieceSpeaker => pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(context, PIECE_RATE, into, heard) });
 
-  return { pieces: playerInto(out), follower: playerInto(tap) };
+  return pieceSpeaker({ fetch: fetched, decoder: decoderOf, output: soundOutput(context, PIECE_RATE, out) });
 }
 
 // The talk's lines over UDP, with `pieces` where they cannot be had so.

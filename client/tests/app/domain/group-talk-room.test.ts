@@ -51,7 +51,7 @@ function session(kept = new Map<string, Hearing>()) {
       devices.push(device);
       if (gate.holding) await new Promise<void>((done) => opens.push(done));
 
-      return { ears: { close: () => void (device.closed = true), speaking: (on) => void asked.push(on) }, mixer: { frame: (data) => void frames.push(data), level: (seat, gain) => void levels.set(seat, gain), silence: (on) => void silenced.push(on), drop: () => {}, voiced: (seat, on) => void marks.push([seat, on]), wake: () => {}, close: () => {}, speaking: () => others.speaking, loud: () => others.loud }, udp: (say, stood) => udpSound({ ...udp.browser, track: microphone, lines: 8, play: () => ({ stop: () => {}, level: () => {} }), say, stood }) };
+      return { ears: { close: () => void (device.closed = true), speaking: (on) => void asked.push(on) }, mixer: { frame: (data) => void frames.push(data), level: (seat, gain) => void levels.set(seat, gain), silence: (on) => void silenced.push(on), drop: () => {}, voiced: (seat, on) => void marks.push([seat, on]), wake: () => {}, close: () => {}, speaking: () => others.speaking, loud: () => others.loud }, udp: (say, stood) => udpSound({ ...udp.browser, track: microphone, lines: 8, jitterMs: 0, play: () => ({ stop: () => {}, level: () => {} }), say, stood }) };
     },
     road: {
       socket: (_talkId, since, at) => {

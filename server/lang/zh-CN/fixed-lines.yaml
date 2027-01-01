@@ -31,6 +31,10 @@ supply_closed:
   model_withheld: "组织的设置不允许使用此智能体的模型。请更换智能体的模型，或联系组织的管理员。"
   credential_closed: "此智能体的路线所指定的凭据不在供给顺序中，暂时无法回答。请为该路线选择其他凭据，或在设置的供给中更改供给顺序。"
   ran_out: "回答过程中积分用完，已停止。请在设置的供给中查看积分或更改供给顺序。"
+  limit: "模型用量已达上限，暂时无法回答。"
+  limit_until: "模型用量已达上限，{until}前无法回答。"
+  own_closed: "已登记的供给登录或供给密钥目前无法使用，暂时无法回答。请在设置的模型与供给中查看状态；如果是组织供给，请联系组织管理员。"
+  road_closed: "模型目前没有响应，暂时无法回答。"
   other: "此智能体已没有可用的供给源，暂时无法回答。请检查设置中的供给。"
 
 # What a room is told as an agent's session is handed over or reset (the receiver's docs/unified-bmo.md,

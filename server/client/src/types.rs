@@ -1596,8 +1596,8 @@ pub enum FixedLineAsk {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     by: Option<LinePerson>,
   },
-  /// A person's run found no supply source left: `why`, the reason as the agency names it; the `until` it carries
-  /// is not read.
+  /// A person's run found no supply source left: `why`, the reason as the agency names it, and `until`, the moment
+  /// it reopens in epoch seconds, which only the reason `limit` names.
   SupplyClosed {
     why: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -77,8 +77,8 @@ person_taken_out: "{by}이 {person}을 내보냈습니다."
 
 # What a room is told, once while it stays so, as a run of a person's agent there finds no supply source left, said
 # straight to the room as the service's own line (the agency's docs/supply.md, 「The facts told」): one sentence for
-# each reason the agency names, each saying what the person can do. The moment a source reopens is carried and not
-# read.
+# each reason the agency names, each saying what the person can do. The moment a source reopens is named only by a usage
+# limit's sentence.
 supply_closed:
   # The supply order named no source for the run.
   no_order: "이 대화방의 에이전트가 쓸 공급원이 정해져 있지 않아 지금은 답할 수 없어요. 설정의 모델·공급에서 공급 로그인이나 공급 키를 추가해 주세요."
@@ -98,6 +98,14 @@ supply_closed:
   credential_closed: "이 에이전트의 경로가 지정한 자격 증명이 공급 순서에 없어 지금은 답할 수 없어요. 다른 자격 증명을 고르거나 설정의 공급에서 공급 순서를 바꿔 주세요."
   # The source ran out while the run went on.
   ran_out: "답하는 도중에 크레딧이 떨어져 멈췄어요. 설정의 공급에서 크레딧을 확인하거나 공급 순서를 바꿔 주세요."
+  # The login or key is at its usage limit, no end known.
+  limit: "모델 사용 한도가 다 차서 지금은 답할 수 없어요."
+  # The same, ending at {until}, a moment told as `rest_begins` tells one.
+  limit_until: "모델 사용 한도가 다 차서 {until}까지는 답할 수 없어요."
+  # A login or key is held and cannot answer: switched off, to be signed in again, refused or out of balance.
+  own_closed: "등록된 공급 로그인이나 공급 키를 지금 쓸 수 없어 답할 수 없어요. 설정의 모델·공급에서 상태를 확인하고, 조직 공급이면 조직 관리자에게 문의해 주세요."
+  # The model's side does not answer for another reason.
+  road_closed: "모델이 지금 응답하지 않아 답할 수 없어요."
   # A reason this pack holds no sentence for.
   other: "이 에이전트가 쓸 공급원이 남아 있지 않아 지금은 답할 수 없어요. 설정의 공급에서 확인해 주세요."
 

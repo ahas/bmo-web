@@ -31,6 +31,10 @@ supply_closed:
   model_withheld: "Your organisation's settings don't allow this agent's model. Change the agent's model, or ask your organisation's administrator."
   credential_closed: "The credential this agent's road names isn't in your supply order, so it can't answer right now. Choose another credential for the road, or change the supply order under Supply in your settings."
   ran_out: "The credits ran out partway through the answer, so it stopped. Check your credits or change the supply order under Supply in your settings."
+  limit: "The model usage limit is reached, so it can't answer right now."
+  limit_until: "The model usage limit is reached, so it can't answer until {until}."
+  own_closed: "The supply sign-in or supply key can't be used right now, so it can't answer. Check it under Models & supply in your settings, or ask your organisation's administrator if the supply is your organisation's."
+  road_closed: "The model isn't responding right now, so it can't answer."
   other: "No supply source is left for this agent, so it can't answer right now. Check Supply in your settings."
 
 # What a room is told as an agent's session is handed over or reset (the receiver's docs/unified-bmo.md,

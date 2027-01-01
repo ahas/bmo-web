@@ -99,10 +99,12 @@ pub enum FixedLine {
     person: LinePerson,
     by: Option<LinePerson>,
   },
-  /// A person's run found no supply source left: why, as the agency names it; the moment the source reopens, which it
-  /// also carries, is not read.
+  /// A person's run found no supply source left: why, as the agency names it, and the moment it reopens, epoch
+  /// seconds, which only a usage limit's sentence names.
   SupplyClosed {
     why: SupplyShortfall,
+    #[serde(default)]
+    until: Option<i64>,
   },
   /// An agent's session handed over or reset (the receiver's `docs/unified-bmo.md`, 「Replacing the session」): the
   /// agent by its name, the cause, the asker's words where one gave any and the account that asked where a person did.
@@ -139,13 +141,19 @@ pub enum SupplyShortfall {
   ModelWithheld,
   CredentialClosed,
   RanOut,
+  /// The login or key is at its usage limit.
+  Limit,
+  /// A login or key is held and cannot answer: switched off, to be signed in again, refused or out of balance.
+  OwnClosed,
+  /// The model's side does not answer for another reason.
+  RoadClosed,
   /// A reason this pack holds no sentence for, said in the general sentence.
   #[serde(other)]
   Other,
 }
 
 impl SupplyShortfall {
-  fn text(&self) -> String {
+  fn text(&self, until: Option<i64>, clock: Clock) -> String {
     let words = &FIXED_LINES.supply_closed;
 
     match self {
@@ -158,6 +166,14 @@ impl SupplyShortfall {
       Self::ModelWithheld => &words.model_withheld,
       Self::CredentialClosed => &words.credential_closed,
       Self::RanOut => &words.ran_out,
+      Self::Limit => {
+        return match until.and_then(|until| moment_told(until, clock)) {
+          Some(moment) => fill_marks(&words.limit_until, &[("until", &moment)]),
+          None => words.limit.clone(),
+        };
+      }
+      Self::OwnClosed => &words.own_closed,
+      Self::RoadClosed => &words.road_closed,
       Self::Other => &words.other,
     }
     .clone()
@@ -290,39 +306,45 @@ pub struct Clock {
   pub zone: Tz,
 }
 
-// What a room is told as a usage limit begins, as the chat agent: until the moment kept, told in the owner's zone as
-// a time where it falls on the day the line is said and as a day and a time otherwise; that it comes back soon where
-// no moment is kept, or the moment does not read as one.
+// A moment as a room is told it, in the owner's zone: a time where it falls on the day the line is said and a day
+// and a time otherwise; none where it does not read as a moment.
+fn moment_told(until: i64, clock: Clock) -> Option<String> {
+  let words = &FIXED_LINES.rest_begins;
+  let until = clock.zone.timestamp_opt(until, 0).single()?;
+  let hour = format!("{:02}", until.hour());
+  let minute = format!("{:02}", until.minute());
+
+  if clock.now.with_timezone(&clock.zone).date_naive() == until.date_naive() {
+    return Some(fill_marks(&words.today, &[("hour", &hour), ("minute", &minute)]));
+  }
+
+  let month = words
+    .months
+    .get(until.month0() as usize)
+    .cloned()
+    .unwrap_or_else(|| until.month().to_string());
+
+  Some(fill_marks(
+    &words.another_day,
+    &[
+      ("month", &month),
+      ("day", &until.day().to_string()),
+      ("hour", &hour),
+      ("minute", &minute),
+    ],
+  ))
+}
+
+// What a room is told as a usage limit begins, as the chat agent: until the moment kept, and that it comes back soon
+// where no moment is kept, or the moment does not read as one.
 fn rest_begins(until: Option<i64>, chat_agent: &str, clock: Clock) -> String {
   let words = &FIXED_LINES.rest_begins;
   let agent = ("chat_agent", chat_agent);
-  let Some(until) = until.and_then(|until| clock.zone.timestamp_opt(until, 0).single()) else {
-    return fill_marks(&words.soon, &[agent]);
-  };
-  let today = clock.now.with_timezone(&clock.zone).date_naive() == until.date_naive();
-  let hour = format!("{:02}", until.hour());
-  let minute = format!("{:02}", until.minute());
-  let moment = if today {
-    fill_marks(&words.today, &[("hour", &hour), ("minute", &minute)])
-  } else {
-    let month = words
-      .months
-      .get(until.month0() as usize)
-      .cloned()
-      .unwrap_or_else(|| until.month().to_string());
 
-    fill_marks(
-      &words.another_day,
-      &[
-        ("month", &month),
-        ("day", &until.day().to_string()),
-        ("hour", &hour),
-        ("minute", &minute),
-      ],
-    )
-  };
-
-  fill_marks(&words.until, &[agent, ("until", &moment)])
+  match until.and_then(|until| moment_told(until, clock)) {
+    Some(moment) => fill_marks(&words.until, &[agent, ("until", &moment)]),
+    None => fill_marks(&words.soon, &[agent]),
+  }
 }
 
 /// The sentence a render request asks for: its `language`, a language tag the pack holds a folder for by its
@@ -529,7 +551,7 @@ impl FixedLine {
           fill_marks(&FIXED_LINES.person_taken_out, &[("person", &person.shown()), ("by", &by.shown())])
         }
       },
-      Self::SupplyClosed { why } => why.text(),
+      Self::SupplyClosed { why, until } => why.text(*until, clock),
       Self::SessionHandedOver {
         agent,
         cause,

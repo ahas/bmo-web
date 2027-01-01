@@ -105,6 +105,12 @@ pub struct SupplyClosed {
   pub model_withheld: String,
   pub credential_closed: String,
   pub ran_out: String,
+  /// A usage limit with no known end.
+  pub limit: String,
+  /// A usage limit that ends at `{until}`.
+  pub limit_until: String,
+  pub own_closed: String,
+  pub road_closed: String,
   /// A reason the pack holds no sentence for.
   pub other: String,
 }

@@ -424,15 +424,23 @@ async fn supply_closed_says_why_in_one_sentence_to_each_reason_in_every_language
     ("model-withheld", &words.model_withheld),
     ("credential-closed", &words.credential_closed),
     ("ran-out", &words.ran_out),
+    ("limit", &words.limit),
+    ("own-closed", &words.own_closed),
+    ("road-closed", &words.road_closed),
   ];
 
   for (why, sentence) in reasons {
-    assert_eq!(
-      rendered("supply-closed", json!({ "why": why, "until": 1_700_000_000 })).await,
-      *sentence,
-      "{why}"
-    );
+    assert_eq!(rendered("supply-closed", json!({ "why": why })).await, *sentence, "{why}");
   }
+
+  // A usage limit alone names the moment it ends.
+  let limited = rendered("supply-closed", json!({ "why": "limit", "until": 1_700_000_000 })).await;
+  let [before, after] = words.limit_until.split("{until}").collect::<Vec<_>>()[..] else {
+    panic!("limit_until holds one moment")
+  };
+
+  assert!(limited.starts_with(before) && limited.ends_with(after), "{limited}");
+  assert!(limited.contains(':'), "{limited}");
 
   // A reason the pack does not know is said in the general sentence, never as its word.
   assert_eq!(

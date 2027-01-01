@@ -2077,7 +2077,7 @@
             "type": "object"
           },
           {
-            "description": "A person's run found no supply source left: `why`, the reason as the agency names it; the `until` it carries\nis not read.",
+            "description": "A person's run found no supply source left: `why`, the reason as the agency names it, and `until`, the moment\nit reopens in epoch seconds, which only the reason `limit` names.",
             "properties": {
               "code": {
                 "const": "supply-closed",

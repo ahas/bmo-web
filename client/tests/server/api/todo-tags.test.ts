@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import "../../support/nitro";
-import { putTodoTags } from "../../../apps/web/server/utils/todo-tags";
+import { wording } from "../../../apps/web/shared/wording";
+import { createTodoTag, putTodoTags } from "../../../apps/web/server/utils/todo-tags";
 
 // The global queue's tag calls on bmo-job (docs/web.md, the TODO panel's section), against a stand-in of it.
 
@@ -23,6 +24,7 @@ beforeAll(() => {
       const { pathname } = new URL(request.url);
 
       asked.push({ method: request.method, path: pathname, body: request.method === "PATCH" ? await request.json() : null });
+      if (request.method === "POST") return Response.json({ code: "duplicate-tag", error: "Taken." }, { status: 422 });
       if (request.method === "PATCH") return Response.json({ changed: [], refused });
 
       return Response.json(HELD[pathname.split("/").at(-1)!]);
@@ -61,6 +63,10 @@ describe("the tags put on an item", () => {
   test("say why bmo-job refused them", async () => {
     refused = [{ itemId: 5, code: "unknown-tag", error: "No such tag." }];
 
-    await expect(putTodoTags(5, { ids: ["gone"] })).rejects.toMatchObject({ statusCode: 409 });
+    await expect(putTodoTags(5, { ids: ["gone"] })).rejects.toMatchObject({ statusCode: 409, message: wording("job.error.unknown_tag") });
+  });
+
+  test("say why a name already taken was refused", async () => {
+    await expect(createTodoTag({ name: "taken", color: "red" })).rejects.toMatchObject({ message: wording("job.error.duplicate_tag") });
   });
 });

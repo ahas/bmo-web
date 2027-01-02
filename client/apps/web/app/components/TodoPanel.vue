@@ -723,8 +723,7 @@ const tags = useTodoTags({
   lender: () => props.tags,
   lent: lent.value,
   reader: () => signedUser.value,
-  mayChange: (account) => mayChange(ownGoals.value, account),
-  failed: () => t("tag.error.load_failed")
+  mayChange: (account) => mayChange(ownGoals.value, account)
 });
 const tagLine = computed(() => tags.line.value ?? []);
 const pressedTags = computed(() => tagIdsOf(view.value.conditions.tags));
@@ -933,6 +932,8 @@ const tagsOpen = ref(false);
 
 function pickTags(item: TodoItem): void {
   pickedId.value = item.id;
+  // An open window keeps its item where the new tags take it off a narrowed board.
+  if (opened.value === item.id) stray.value = item;
   pickerOpen.value = true;
 }
 

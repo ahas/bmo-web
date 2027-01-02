@@ -1,5 +1,4 @@
-import { failureText } from "bmo-ui/app/domain/errors";
-
+import { refusalOf, refusalText } from "~/domain/refusal";
 import { joinedTags } from "~/domain/todos";
 import { tagIdsOf } from "#shared/todo-tags";
 
@@ -66,11 +65,11 @@ export interface TodoTagsOptions {
   reader: () => number | null;
   // Whether the reader may change items of the account.
   mayChange: (account: number | null) => boolean;
-  failed: () => string;
 }
 
 /** The tags one panel holds, and what its rows, its window and its tag line read of them. */
 export function useTodoTags(options: TodoTagsOptions) {
+  const { t } = useI18n();
   const held = shallowRef<TodoTag[] | null>(null);
   const failure = ref("");
   // Whether a read has answered, as against tags standing from a kept board.
@@ -109,7 +108,7 @@ export function useTodoTags(options: TodoTagsOptions) {
         answered.value = true;
       }
     } catch (error) {
-      if (mine === generation) failure.value = failureText(error, options.failed());
+      if (mine === generation) failure.value = refusalText(refusalOf(error), {}, t, t("tag.error.load_failed"));
     } finally {
       if (mine === generation) reading.value = false;
     }

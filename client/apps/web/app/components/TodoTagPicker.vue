@@ -7,6 +7,7 @@
         v-for="tag in choices"
         :key="tag.id"
         :model-value="chosen.includes(tag.id)"
+        :ui="{ wrapper: 'min-w-0 flex-1', label: 'flex min-w-0' }"
         @update:model-value="(on) => tick(tag.id, on === true)"
       >
         <template #label>
@@ -24,9 +25,10 @@
 </template>
 
 <script setup lang="ts">
-import { failureText } from "bmo-ui/app/domain/errors";
 import { useOpenedWith } from "bmo-ui/app/domain/form-save";
 import { useOpenings } from "bmo-ui/app/domain/openings";
+
+import { refusalOf, refusalText } from "~/domain/refusal";
 
 import type { TodoTags } from "~/domain/todo-tags";
 import type { TodoItem } from "#shared/types";
@@ -70,7 +72,7 @@ async function save(): Promise<void> {
     open.value = false;
     emit("saved");
   } catch (error) {
-    failure.value = failureText(error, t("tag.error.failed"));
+    failure.value = refusalText(refusalOf(error), {}, t, t("tag.error.failed"));
   } finally {
     saving.value = false;
   }

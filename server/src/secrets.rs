@@ -280,7 +280,7 @@ impl SecretService {
       request = request.json(body);
     }
 
-    let answer = crate::keyed::send(request, self.key.as_deref(), &self.token)
+    let answer = crate::keyed::send("secret", request, self.key.as_deref(), &self.token)
       .await
       .map_err(|why| unreached(call, why))?;
 

@@ -13,6 +13,7 @@ use axum::response::{IntoResponse, Response};
 use bmo_web_client::CALLER_KEY;
 
 use crate::callers::Caller;
+use crate::keyed::KEY_TAKEN;
 use crate::relations::{Asked, Object, Subject, holds};
 use crate::{Refusal, Service};
 
@@ -28,10 +29,6 @@ const NODE_INSTALLS: &str = "web/node-installs:root";
 const ROOM_READS: &str = "web/room-reads:root";
 /// Where an administrator's decisions on services' requests are put.
 const DECISIONS: &str = "web/right-decisions:root";
-
-/// The header an answer says the call's key was taken in, so its caller does not send it again under an older
-/// credential.
-const KEY_TAKEN: &str = "key-taken";
 
 /// The mark a refusal for want of the key's own right leaves on its answer.
 #[derive(Clone, Copy)]

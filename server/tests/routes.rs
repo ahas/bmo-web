@@ -5,7 +5,7 @@
 use crate::support;
 
 use axum::body::Body;
-use axum::http::{Method, Request, StatusCode, header};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, Request, StatusCode, header};
 use axum::routing::get;
 use axum::{Json, Router};
 use bmo_web_server::data_move::{MoveAsk, run_move};
@@ -787,7 +787,7 @@ async fn a_keyed_client_presents_its_key_first_and_the_token_once_where_the_key_
   ready();
   let heard = std::sync::Arc::<std::sync::Mutex<Vec<String>>>::default();
   let seen = heard.clone();
-  let app = Router::new().fallback(move |headers: axum::http::HeaderMap| {
+  let app = Router::new().fallback(move |headers: HeaderMap| {
     let seen = seen.clone();
 
     async move {
@@ -797,10 +797,16 @@ async fn a_keyed_client_presents_its_key_first_and_the_token_once_where_the_key_
       seen.lock().unwrap().push(bearer.clone());
 
       if bearer == "Bearer a key the unit does not know" {
-        return (StatusCode::FORBIDDEN, axum::Json(json!({})));
+        return (StatusCode::FORBIDDEN, HeaderMap::new(), axum::Json(json!({})));
+      }
+      if bearer == "Bearer a key the unit took" {
+        let taken =
+          HeaderMap::from_iter([(HeaderName::from_static("key-taken"), HeaderValue::from_static("1"))]);
+
+        return (StatusCode::FORBIDDEN, taken, axum::Json(json!({})));
       }
 
-      (StatusCode::OK, axum::Json(json!({ "leaders": [42] })))
+      (StatusCode::OK, HeaderMap::new(), axum::Json(json!({ "leaders": [42] })))
     }
   });
   let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -814,15 +820,31 @@ async fn a_keyed_client_presents_its_key_first_and_the_token_once_where_the_key_
   assert_eq!(client(Some("the key")).leaders_of(ROOM).await.unwrap(), vec![42]);
   assert_eq!(client(Some("a key the unit does not know")).leaders_of(ROOM).await.unwrap(), vec![42]);
   assert_eq!(client(None).leaders_of(ROOM).await.unwrap(), vec![42]);
+  // The unit took the key and refuses for a person: that answer stands.
+  assert!(client(Some("a key the unit took")).leaders_of(ROOM).await.is_err());
   assert_eq!(
     heard.lock().unwrap().as_slice(),
     [
       "Bearer the key",
       "Bearer a key the unit does not know",
       "Bearer the token",
-      "Bearer the token"
+      "Bearer the token",
+      "Bearer a key the unit took"
     ]
   );
+}
+
+#[test]
+fn a_retried_call_is_told_once_by_its_shape_with_no_id_or_query() {
+  use bmo_web_server::keyed::retry_line;
+
+  let line = retry_line("agency", "GET", "/agents/7/rooms?key=secret", 403);
+
+  assert_eq!(
+    line.as_deref(),
+    Some("agency refused the key with 403 for GET /agents/*/rooms, retried under the old token")
+  );
+  assert_eq!(retry_line("agency", "GET", "/agents/8/rooms", 403), None);
 }
 
 #[test]

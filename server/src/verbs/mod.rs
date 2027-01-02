@@ -404,7 +404,7 @@ impl Web {
       request = request.header("owner-role", "administrator");
     }
 
-    let answer = crate::keyed::send(request, self.agency_key.as_deref(), &self.token)
+    let answer = crate::keyed::send("web", request, self.agency_key.as_deref(), &self.token)
       .await
       .map_err(|why| Refused(format!("the account service did not answer {method} {path}: {why}")))?;
     let status = answer.status();

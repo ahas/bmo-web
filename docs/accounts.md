@@ -43,7 +43,8 @@ flowchart TD
   callers, each with the server's base address in its own settings.
 - **The service's own calls on the receiver, the agency, the node service, the secret store and bmo-mail go under
   its key,**
-  `env/identity/web.token`, and once more under the token its settings name where the key is refused.
+  `env/identity/web.token`, and once more under the token its settings name where the key is refused, 401 or a 403
+  carrying no `Key-Taken`. Each such call is told once per process by unit, method, path shape and status.
 - **A unit may also call under a key of its own, `Caller-Key`.** The key is a file in the data root,
   `env/identity/<namespace>.token`, made by each unit's `identity` deploy step (a script that makes the same key as the testbed's `identity` verb) before the unit's release goes live, and
   the unit it names stands as `service:<namespace>`. The service reads the folder as it starts and again whenever a key

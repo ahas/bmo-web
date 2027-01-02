@@ -165,7 +165,7 @@ impl ReceiverClient {
     request: reqwest::RequestBuilder,
     call: &str,
   ) -> Result<T, Refusal> {
-    let answer = crate::keyed::send(request, self.key.as_deref(), &self.token)
+    let answer = crate::keyed::send("receiver", request, self.key.as_deref(), &self.token)
       .await
       .map_err(|why| unreached(call, why))?;
 
@@ -182,6 +182,7 @@ impl ReceiverClient {
   /// re-reads where a call names an account the last list does not read.
   pub async fn notify_messenger_changed(&self, service: &str) -> Result<(), Refusal> {
     let answer = crate::keyed::send(
+      "receiver",
       self
         .http
         .post(format!("{}{}", self.base, "/messenger-changed"))

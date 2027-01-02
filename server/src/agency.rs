@@ -189,7 +189,7 @@ impl AgencyClient {
     request: reqwest::RequestBuilder,
     call: &str,
   ) -> Result<T, Refusal> {
-    let answer = crate::keyed::send(request, self.key.as_deref(), &self.token)
+    let answer = crate::keyed::send("agency", request, self.key.as_deref(), &self.token)
       .await
       .map_err(|why| unreached(call, why))?;
     let status = answer.status();
@@ -228,6 +228,7 @@ impl Agency for AgencyClient {
   async fn register_supply(&self, url: &str, token: &str) -> Result<(), Refusal> {
     let call = "the registration of the supply hook";
     let answer = crate::keyed::send(
+      "agency",
       self
         .http
         .put(format!("{}/hooks/supply", self.base))
@@ -248,6 +249,7 @@ impl Agency for AgencyClient {
   async fn supply_roads(&self, user: &str) -> Result<Vec<String>, Refusal> {
     let call = "a person's personal supply roads";
     let answer = crate::keyed::send(
+      "agency",
       self.http.get(format!("{}/personal-supply", self.base)),
       self.key.as_deref(),
       &self.token,
@@ -282,6 +284,7 @@ impl Agency for AgencyClient {
 
     // A line is never held up by the agency: one that does not answer in time names the agent by its key.
     let answer = crate::keyed::send(
+      "agency",
       self.http.get(address).timeout(std::time::Duration::from_secs(3)),
       self.key.as_deref(),
       &self.token,
@@ -302,6 +305,7 @@ impl Agency for AgencyClient {
   async fn person_nodes(&self, account: &str) -> Result<Vec<PersonNode>, Refusal> {
     let call = "the nodes a person reaches";
     let answer = crate::keyed::send(
+      "agency",
       self.http.get(format!("{}/person-nodes", self.base)),
       self.key.as_deref(),
       &self.token,
@@ -333,6 +337,7 @@ impl Agency for AgencyClient {
   async fn node_labels(&self) -> Option<HashMap<String, String>> {
     // A label only names a node, so a screen is never held up for it: one that does not come in time shows names.
     let answer = crate::keyed::send(
+      "agency",
       self.http.get(format!("{}/nodes", self.base)).timeout(std::time::Duration::from_secs(3)),
       self.key.as_deref(),
       &self.token,

@@ -8,6 +8,10 @@ use serde::Deserialize;
 pub struct FixedLines {
   /// A usage limit begins.
   pub rest_begins: RestBegins,
+  /// A person's words got no answer, which is tried again.
+  pub answer_failed: String,
+  /// A person's words got no answer after the last try.
+  pub answer_given_up: String,
   /// No supervisor stands yet to answer a room.
   pub supervisor_missing: String,
   /// The owner shut the room.

@@ -35,6 +35,10 @@ pub enum FixedLine {
     until: Option<i64>,
   },
   ProviderDown,
+  /// A round made no answer to a person's words and is tried again.
+  AnswerFailed,
+  /// The rounds made none to the limit, so the words are let go.
+  AnswerGivenUp,
   Compacting,
   CompactFailed,
   RunBroken {
@@ -464,6 +468,8 @@ impl FixedLine {
     Some(match self {
       Self::RestBegins { until } => rest_begins(*until, &names.chat_agent, clock),
       Self::ProviderDown => fill_marks(&health.rest.outage, &agent_name),
+      Self::AnswerFailed => FIXED_LINES.answer_failed.clone(),
+      Self::AnswerGivenUp => FIXED_LINES.answer_given_up.clone(),
       Self::Compacting => health.fold.going.clone(),
       Self::CompactFailed => health.fold.failed.clone(),
       Self::RunBroken {

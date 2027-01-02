@@ -5,6 +5,8 @@ rest_begins:
   today: "{hour}:{minute}"
   another_day: "{month} {day}, {hour}:{minute}"
   months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+answer_failed: "I could not make an answer. I will try again shortly; if it keeps failing, check the model and the login."
+answer_given_up: "I could not make an answer after several tries. Check the model and login settings, then send your message again."
 supervisor_missing: "There is no supervisor yet. An administrator can create one in the start guide of the console."
 chat_denied: "This room is blocked. Nothing said here is listened to or saved anymore."
 still_working: "Still preparing an answer. Please wait a moment."

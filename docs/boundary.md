@@ -658,6 +658,7 @@ last; a source a layer closed names it by `blocked-by-organisation` or `blocked-
   | `provider-down` | none | `chat-health.rest.outage`, said as the chat agent |
   | `compacting` | none | `chat-health.fold.going` |
   | `compact-failed` | none | `chat-health.fold.failed` |
+  | `answer-failed`, `answer-given-up` | none | `fixed-lines.answer_failed`, `fixed-lines.answer_given_up` |
   | `run-broken` | `agent`, `cause`, `record` | `chat-health.account.line` opened by `account.broke`, its cause `causes.unknown` where none was read and its record line where one is kept; then `last_resort.speaking` with the agent and its subject particle |
   | `supervisor-missing` | none | `fixed-lines.supervisor_missing`, a system notice that names no agent |
   | `chat-denied` | none | `fixed-lines.chat_denied` |

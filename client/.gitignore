@@ -1,8 +1,0 @@
-node_modules
-.output
-.releases
-.nuxt
-.nuxt-*
-.env
-.check-build
-*.tsbuildinfo

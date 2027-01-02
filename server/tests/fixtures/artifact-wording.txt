@@ -1,4 +1,0 @@
-# bmo-artifact's document wording keys, as its docs/api.md 「The document wording」 holds them, the keys its English
-# default holds: one key to a line, then the {name} marks its line is filled in with. The document wording file
-# holds these keys and no other.
-import.missing {n} {caption}

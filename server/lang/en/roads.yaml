@@ -1,6 +1,0 @@
-# Translated from server/lang/ko/roads.yaml; its comments say what each value is.
-service:
-  stopping:
-    deploying: "The service is stopping briefly for an update{items}."
-    items: " ({items})"
-    restarting: "The service is restarting briefly."

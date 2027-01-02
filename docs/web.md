@@ -6333,9 +6333,10 @@ road alone.
   - **One thinking line stands at the conversation's foot while a supervisor works with its window in the room open**
     (the receiver's `docs/wake.md`), under the day's rows and above the passing word. A supervisor whose window in
     the room is closed is not shown there, whatever it works on. The line reads the stream's `loop` events
-    (「Presence and typing」), not the round: it stays while the loop runs and the window is open, after an answer has
-    gone and while nothing new is said. A window that closes takes its supervisor off the line at once, answered or
-    not. A loop told off while the window is open leaves two seconds later, a loop that follows within them keeping
+    (「Presence and typing」), not the round: it stays while the loop runs and its `window` is true, after an answer
+    has gone and while nothing new is said. `window` is true while the window stands open, and while a round that
+    room called has said nothing yet, even once the window has closed. A `window` turning false takes its
+    supervisor off the line at once. A loop told off while the window is open leaves two seconds later, a loop that follows within them keeping
     the line, its time and its tokens.
   - **It is Nuxt UI's reasoning block standing as a sender's run:** the supervisor's photo where a message's photo
     stands, and the bubble's inner room, so its words start where an answer's do. Its title is what the supervisor
@@ -8750,6 +8751,9 @@ the screen, the screen's whole width on a phone, opened to every signed-in perso
     supervisor at once, with no persona.
   - **감독관 모델:** one of the providers that answer now, the one just connected first, then a model it holds;
     다른 공급 연결 goes to the supply steps and back.
+  - A provider whose models cannot be read leaves the model empty and every other choice filled, so the name step's
+    다음 opens; why they could not be read is said with 다시 시도, and 기본값으로 만들기, the greeting and 만들기 stay
+    shut until a model is filled in.
   - **페르소나:** 없음, 직접 쓰기 with its text, or 마켓플레이스에서 고르기, which opens the picker (「App catalogue」, 「A
     persona picked from the public lists」) and is chosen only once a persona is picked, its title then shown with
     다른 페르소나 고르기.

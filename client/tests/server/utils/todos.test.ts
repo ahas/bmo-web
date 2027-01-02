@@ -1537,9 +1537,9 @@ describe("the board narrowed", () => {
   test("a scope's item saying it is one", async () => {
     const own = { queueName: "project-1" };
 
-    stand([item(1, own), item(2, { ...own, scope: "project:1" })]);
+    stand([item(1, own), item(2, { ...own, scope: "project:1" }), item(3, { ...own, scope: "7" })]);
 
-    expect((await readTodoBoard({ queue: "project-1" })).queue.map((row) => row.scoped)).toEqual([false, true]);
+    expect((await readTodoBoard({ queue: "project-1" })).queue.map((row) => row.scoped)).toEqual([false, true, false]);
   });
 
   test("by an unfinished note still standing or resolved, over every finished item, the page and its total included", async () => {

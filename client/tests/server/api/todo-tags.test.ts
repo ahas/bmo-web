@@ -9,7 +9,8 @@ import { createTodoTag, putTodoTags } from "../../../apps/web/server/utils/todo-
 const HELD: Record<string, { account: number | null; scope: string | null }> = {
   "5": { account: 2, scope: null },
   "6": { account: null, scope: "project:1" },
-  "7": { account: null, scope: null }
+  "7": { account: null, scope: null },
+  "8": { account: 2, scope: "7" }
 };
 
 let asked: { method: string; path: string; body: unknown }[] = [];
@@ -58,6 +59,12 @@ describe("the tags put on an item", () => {
     for (const id of [6, 7]) await expect(putTodoTags(id, { ids: ["a"] })).rejects.toMatchObject({ statusCode: 400 });
 
     expect(asked.map((one) => one.method)).toEqual(["GET", "GET"]);
+  });
+
+  test("are written for an item whose scope is a room's id", async () => {
+    await putTodoTags(8, { ids: ["a"] });
+
+    expect(asked.filter((one) => one.method === "PATCH").at(-1)?.body).toEqual({ ids: [8], labels: { tags: "a" } });
   });
 
   test("say why bmo-job refused them", async () => {

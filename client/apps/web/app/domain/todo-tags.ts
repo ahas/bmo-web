@@ -44,7 +44,7 @@ export const ownTagActs = {
 const accountOf = (tag: TodoTag): number | undefined => (tag as Partial<AccountTodoTag>).account;
 
 /** The tags of the list an item stands in: every one read where they are a lender's, and on the console's own panel
- *  its account's, a scope's item having none there. */
+ *  its account's, a `<service>:<id>` scope's item having none there. */
 export function tagsOfList(held: readonly TodoTag[], item: Pick<TodoItem, "account" | "scoped">, lent: boolean): TodoTag[] {
   if (lent) return [...held];
 

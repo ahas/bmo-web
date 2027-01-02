@@ -1,6 +1,7 @@
 import { done } from "./unit-answer";
 import { job, jobCall } from "./job";
 import { JOB_CODES } from "./job-codes";
+import { onBoard } from "./todos";
 import { fail } from "./fail";
 import { refusalReason } from "./units";
 import { TAG_LABEL } from "#shared/todo-tags";
@@ -80,8 +81,8 @@ export async function deleteTodoTag(id: string): Promise<void> {
 }
 
 /**
- * Sets the whole set of an item's tags, its other labels standing. A scope's item takes its tags through the unit that
- * holds the scope, and an item of no account belongs to no list.
+ * Sets the whole set of an item's tags, its other labels standing. An item of a `<service>:<id>` scope takes its tags through the
+ * unit that holds the scope, and an item of no account belongs to no list.
  */
 export async function putTodoTags(item: number, body: unknown): Promise<void> {
   const { ids } = recordOrEmpty(body);
@@ -92,7 +93,7 @@ export async function putTodoTags(item: number, body: unknown): Promise<void> {
 
   const held = await jobCall(job().GET("/items/{itemId}", { params: { path: { itemId: item } } }), REFUSED);
 
-  if (held.scope || held.account === null || held.account === undefined) throw fail(400, wording("common.error.bad_action"));
+  if (!onBoard(held) || held.account === null || held.account === undefined) throw fail(400, wording("common.error.bad_action"));
 
   const labels = { [TAG_LABEL]: ids.length === 0 ? null : ids.join(",") };
   const changed = await jobCall(job().PATCH("/items", { body: { ids: [item], labels } }), REFUSED);

@@ -7423,14 +7423,14 @@ that arrives or changes later is followed by a screen that asks as it draws.
   `GET /api/todos/goal-repositories`, the reader's own and those filed under a unit. bmo-job's goal events reach
   every open tab as `todo-goals`, which carries nothing: each tab reads its goals again.
 - **Tags mark and narrow the rows.** An item's `tags` label holds ids of the tags of its list: its account's on the
-  global queue, the screen's on a lent panel, which hands `tags` for them; a panel handed none draws none. A scope's
-  item opened in the console's own panel shows and takes no tag. One line
+  global queue, the screen's on a lent panel, which hands `tags` for them; a panel handed none draws none. A `<service>:<id>`
+  scope's item opened in the console's own panel shows and takes no tag. One line
   under the state tabs holds the reader's own tags, or the screen's, each pressed on and off; a row carrying any
   pressed one stays, and with none pressed every row does. The line is not drawn where there is no tag. The pressed
   tags are a condition like the others, kept with the view, but not counted or cleared by the filter popover; one its
   list no longer holds is let go once the list is read. A row and the item window show an item's tags, and its row
   menu and the window put them on and off. The reader's own tags are added, changed and deleted from a button at the
-  global panel's head, over `/api/todos/tags`; `PUT /api/todos/{id}/tags` sets an item's, refused for a scope's item
+  global panel's head, over `/api/todos/tags`; `PUT /api/todos/{id}/tags` sets an item's, refused for a `<service>:<id>` scope's item
   and one of no account. bmo-job's tag events reach every tab as `todo-tags`, which carries nothing.
 - **A board with no condition and no search reads what it draws:** the items not ended, and of the ended ones the
   page under each heading with how many there are (bmo-job's `GET /ended-items`), so its calls do not grow with the

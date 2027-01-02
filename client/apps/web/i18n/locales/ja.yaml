@@ -1420,6 +1420,23 @@ goal:
   title:
     finish: "この目標を完了にしますか？"
     remove: "この目標を削除しますか？"
+tag:
+  action:
+    manage: "タグを管理"
+    new: "タグを追加"
+  error:
+    failed: "リクエストを処理できませんでした"
+    load_failed: "タグを読み込めませんでした"
+  label:
+    colour: "色"
+    description: "説明"
+    filter: "タグで絞り込む"
+    none: "タグなし"
+    tag: "タグ"
+  message:
+    remove_effect: "Jobは削除されず、このタグだけが外れます"
+  title:
+    remove: "このタグを削除しますか？"
 todo:
   error:
     reports_load_failed: 報告を読み込めませんでした。
@@ -4434,6 +4451,8 @@ job:
     not_in_goal: "この目標に含まれないリポジトリです"
     placed_by_person: "人が決めた位置です"
     unknown_goal: "この項目の一覧にない目標です"
+    unknown_tag: "この項目の一覧にないタグです"
+    duplicate_tag: "同じ名前のタグがすでにあります"
     item_absent: そのような項目はありません。
     item_closed_already: すでに終了した項目のため、追記は誰にも届きません。
     item_frozen: '実行中の Job が開始時に読み込んだ値のため、変更できません。

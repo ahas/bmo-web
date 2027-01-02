@@ -3,6 +3,7 @@
 import type { JobLine, JobStageSeat } from "./agent-shapes";
 import type { NoteStrand } from "./raised-from";
 import type { ExactMessageId } from "./types";
+import type { FolderColour } from "./sidebar-layout";
 import type { TokenSplit } from "./usage-shapes";
 
 // bmo-job's shapes (bmo-job's `docs/api.md`).
@@ -413,10 +414,26 @@ export interface TodoGoalMoveRefusal {
   error: string;
 }
 
+/** A tag of one list: an account's, or the project's a lent panel stands over. */
+export interface TodoTag {
+  id: string;
+  name: string;
+  description: string;
+  color: FolderColour;
+  position: number;
+}
+
+/** A tag of an account's list, as the console's routes answer it. */
+export interface AccountTodoTag extends TodoTag {
+  account: number;
+}
+
 export interface TodoItem {
   id: number;
   // The account whose goals the item may stand under; null for work of no account.
   account: number | null;
+  // The ids its `tags` label names, whether or not its list still holds them.
+  tags: string[];
   title: string;
   // The item's brief: the one text of a row raised before the three below were fields, in the original a job
   // reads. Empty on a row raised after, which writes no brief.

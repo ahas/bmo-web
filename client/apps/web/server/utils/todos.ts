@@ -3,6 +3,7 @@ import { heldForDeploy, jobRunsNow, waitsForDeploy } from "#shared/item-place";
 import { waitedItems } from "#shared/queue-standing";
 import { filterRecords } from "bmo-ui/shared/search";
 import { FROM_TODO_LABEL, noteStrands, sourcesOf } from "#shared/raised-from";
+import { TAG_LABEL, tagIdsOf } from "#shared/todo-tags";
 import { wording } from "#shared/wording";
 import { byQueueOrder, conditionCount, NO_CONDITIONS, todoSearchFields, unfinishedState } from "../../app/domain/todos";
 import { agency, agencyCall, agencyRoute, isJobUnderWay } from "./agency";
@@ -518,6 +519,7 @@ function itemOf(
   return {
     id: item.id,
     account: item.account ?? null,
+    tags: tagIdsOf(item.labels[TAG_LABEL]),
     title: item.title,
     instruction: item.brief,
     goal: item.goal,
@@ -991,6 +993,12 @@ function meets(item: Item, conditions: TodoConditions, readings: Readings): bool
   if (conditions.worker !== null && worker !== conditions.worker) return false;
   if (conditions.requester !== null && (item.requesterName ?? "") !== conditions.requester) return false;
   if (conditions.question === "awaiting" && !readings.awaiting.has(item.id)) return false;
+
+  if (conditions.tags !== null) {
+    const carried = tagIdsOf(item.labels[TAG_LABEL]);
+
+    if (!tagIdsOf(conditions.tags).some((id) => carried.includes(id))) return false;
+  }
 
   if (conditions.unfinished !== null) {
     const note = unfinishedOf(item, readings.reports.get(item.id) ?? [], readings.raised.get(item.id));

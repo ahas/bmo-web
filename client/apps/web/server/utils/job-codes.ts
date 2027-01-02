@@ -79,6 +79,8 @@ export const JOB_CODES: Readonly<Record<string, string>> = {
   "not-in-goal": "job.error.not_in_goal",
   "placed-by-person": "job.error.placed_by_person",
   "unknown-goal": "job.error.unknown_goal",
+  "unknown-tag": "job.error.unknown_tag",
+  "duplicate-tag": "job.error.duplicate_tag",
   item_launch_takes_no_why: "job.error.item_launch_takes_no_why",
   item_merged: "job.error.item_merged",
   item_not_approved: "job.error.item_not_approved",

@@ -93,6 +93,8 @@
            figures of one width so a stage turning moves nothing beside it. -->
       <UBadge v-if="!deployStands" :color="stateColour(item)" variant="subtle" size="sm" :icon="stateIcon(item)" :ui="{ leadingIcon: stateIconClass(item) }" class="tabular-nums"><SearchText :text="stateLabel($t, item)" :query="query" /></UBadge>
 
+      <TodoTagChip v-for="tag in tags" :key="tag.id" :tag="tag" />
+
       <!-- A job standing still behind a question put to the owner, pressed for the card it is answered on. -->
       <TodoQuestionBadge v-if="questions !== null" :questions="questions" @press="emit('question', item.id)" />
 
@@ -183,13 +185,15 @@ import {
   waitReasonLine
 } from "~/domain/todos";
 
-import type { ItemTestbedTurn, JobQuestion, TodoItem } from "#shared/types";
+import type { ItemTestbedTurn, JobQuestion, TodoItem, TodoTag } from "#shared/types";
 import type { ItemWayLive } from "~/domain/deploy";
 import type { SearchMatch } from "bmo-ui/shared/search";
 import type { RowOverlap } from "#shared/workspace";
 
 const props = defineProps<{
   item: TodoItem;
+  // The tags it carries, the same array while neither they nor it changed.
+  tags: TodoTag[];
   // The phrase the list was found with, which the row's marks are drawn from.
   query: string;
   // Whether the row stands its number on a line of its own above the title.

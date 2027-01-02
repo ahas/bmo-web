@@ -504,6 +504,8 @@
   거부할까요; why it was refused → 사유 (선택) as the field and
   `거부 사유: {reason}` where it is shown; the 담당자's tab of waiting bookings → 요청: 승인 대기 중인 요청이 없습니다.
   Never 허용, 거절, 반려, which stays a job review's word, nor 신청 for a booking that waits.
+- a mark a to-do is sorted by, pressed in the line under the TODO panel's tabs to keep its rows alone → 태그: 태그,
+  태그 추가, 태그 관리, 태그 필터, 태그 없음. Never 라벨, 칩 or 꼬리표.
 - a project, the space one undertaking is carried on in → 프로젝트: 프로젝트, 새 프로젝트, 내 프로젝트, 참여 중, 조직 프로젝트;
   its people → 멤버 (멤버 추가, 멤버 제거), a unit joined whole → 참여 조직; what it links → 항목 (항목 연결, 연결 해제), its
   groups → 구역; what it is → 맥락; a goal it holds → 목표: 목표, its states 계획 중, 진행 중, 완료, a heading over its Jobs in

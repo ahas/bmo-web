@@ -190,15 +190,15 @@
         :content="{ align: 'end' }"
         :ui="{ content: 'flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 p-3' }"
       >
-        <UTooltip :text="conditionsSet > 0 ? $t('todo.aria.filters_set', { n: conditionsSet }) : $t('todo.label.filter')">
+        <UTooltip :text="pickedSet > 0 ? $t('todo.aria.filters_set', { n: pickedSet }) : $t('todo.label.filter')">
           <UButton
             class="shrink-0"
             size="sm"
-            :color="conditionsSet > 0 ? 'primary' : 'neutral'"
-            :variant="conditionsSet > 0 ? 'soft' : 'ghost'"
+            :color="pickedSet > 0 ? 'primary' : 'neutral'"
+            :variant="pickedSet > 0 ? 'soft' : 'ghost'"
             icon="i-material-symbols-filter-list"
-            :label="conditionsSet > 0 ? String(conditionsSet) : undefined"
-            :aria-label="conditionsSet > 0 ? $t('todo.aria.filters_set', { n: conditionsSet }) : $t('todo.label.filter')"
+            :label="pickedSet > 0 ? String(pickedSet) : undefined"
+            :aria-label="pickedSet > 0 ? $t('todo.aria.filters_set', { n: pickedSet }) : $t('todo.label.filter')"
           />
         </UTooltip>
 
@@ -210,8 +210,8 @@
               color="neutral"
               variant="ghost"
               :label="$t('todo.action.clear_all')"
-              :disabled="conditionsSet === 0"
-              @click="setConditions(NO_CONDITIONS)"
+              :disabled="pickedSet === 0"
+              @click="clearConditions"
             />
           </div>
 
@@ -231,7 +231,7 @@
         </template>
       </UPopover>
 
-      <UTooltip v-if="conditionsSet > 0" :text="$t('todo.action.clear_filters')">
+      <UTooltip v-if="pickedSet > 0" :text="$t('todo.action.clear_filters')">
         <UButton
           class="shrink-0"
           size="sm"
@@ -239,11 +239,13 @@
           variant="ghost"
           icon="i-material-symbols-filter-list-off"
           :aria-label="$t('todo.action.clear_filters')"
-          @click="setConditions(NO_CONDITIONS)"
+          @click="clearConditions"
         />
       </UTooltip>
 
     </div>
+
+    <TodoTagLine v-if="tagLine.length > 0" :tags="tagLine" :pressed="pressedTags" @toggle="pressTag" />
 
     <!-- The list as one panel under the tabs: a change of tab slides it in from the side its tab
          stands on, and the list read for another room replaces it at once (docs/web.md, 「Motion」).
@@ -252,6 +254,7 @@
       <div :key="listKey" ref="listRoot" :aria-busy="pending || loadingMore" class="h-full overflow-y-auto px-3 py-3" @scroll.passive="notePlace">
         <ReadFailure :failure="boardRead" :message="boardFailureLine" :reading="pending" class="mb-3" @retry="reload()" />
         <ReadFailure :failure="goalRead" :message="goalFailure" :reading="goalReading" class="mb-3" @retry="loadGoals()" />
+        <ReadFailure :failure="tagRead" :message="tags.failure.value" :reading="tags.reading.value" class="mb-3" @retry="loadTags()" />
 
         <!-- The board before it has arrived. A section's title and the frame of a row say nothing
              that had to be fetched, so they stand at once and only the words inside a row are kept
@@ -309,6 +312,7 @@
                 <TodoRow
                   :data-todo-id="item.id"
                   :item="item"
+                  :tags="tags.of(item)"
                   :query="searched"
                   :narrow="narrow"
                   :place="index"
@@ -408,6 +412,9 @@
   <TodoGoalDialog v-if="showsDetail" v-model:open="goalDialogOpen" :api="goalApi" :goal="editedGoal" @saved="showSaved" />
   <TodoMoveGoalDialog v-if="showsDetail" v-model:open="moveOpen" :goals="moveChoices" :standing="moveStanding" @move="moveToGoal" />
 
+  <TodoTagPicker v-if="showsDetail" v-model:open="pickerOpen" :tags="tags" :item="pickedItem" @saved="showTagged" />
+  <TodoTagsDialog v-if="showsDetail && !lent" v-model:open="tagsOpen" :tags="tags" />
+
   <TodoItemDetail ref="detail" :shows="showsDetail" :item="readingItem" :panel="shared" @close="dismiss" @chat="leaveForChat" @log="(item) => void openJobLog(item)" @job-log="openItemJobLog" />
 
 </template>
@@ -423,7 +430,7 @@ import { useOpenings } from "bmo-ui/app/domain/openings";
 import { usePromptEnter } from "bmo-ui/app/domain/prompt";
 import { usePolling } from "~/domain/polling";
 import { useTodoModelPlan } from "~/domain/todo-models";
-import { useBotEvents, useLiveRefresh, useReadFailure, useTestbedEvents, useTodoGoalEvents } from "~/domain/events";
+import { useBotEvents, useLiveRefresh, useReadFailure, useTestbedEvents, useTodoGoalEvents, useTodoTagEvents } from "~/domain/events";
 import { useNarrow } from "bmo-ui/app/domain/screen";
 import { TAB_ROW_LINE, TAB_ROW_UI } from "bmo-ui/app/domain/tabs";
 import { COUNT_BADGE } from "~/domain/numbers";
@@ -462,6 +469,7 @@ import {
   DEFAULT_VIEW,
   conditionCount,
   conditionQuery,
+  joinedTags,
   NO_CONDITIONS,
   patchedBoard,
   sameItemsKept
@@ -492,6 +500,9 @@ import type { LentAction, LentRow } from "~/domain/todo-lend";
 import { consoleGoals, goalHeadings, mayChange, movableGoals } from "~/domain/todo-goals";
 import type { PanelGoal, TodoGoalApi } from "~/domain/todo-goals";
 import { useTodoGoals } from "~/domain/todo-goal-panel";
+import { pressedStill, useTodoTags } from "~/domain/todo-tags";
+import type { TodoTagApi } from "~/domain/todo-tags";
+import { tagIdsOf } from "#shared/todo-tags";
 import { useSectionAccess, useSectionAccessReady } from "~/domain/section-access";
 import { mayWrite } from "#shared/sections";
 import { jobRunNameOf } from "#shared/run-name";
@@ -510,6 +521,8 @@ interface Props {
   queue?: string;
   // The lender's goals; the global queue's own where none is handed.
   goals?: TodoGoalApi;
+  // The lender's tags; a lent panel handed none draws none.
+  tags?: TodoTagApi;
   // Buttons of the lender's in the head, and the acts it adds to the end of a row's menu.
   actions?: readonly LentAction[];
   rowMenu?: (item: LentRow) => readonly LentAction[];
@@ -706,6 +719,15 @@ const ownGoals = computed(() => consoleGoals(signedUser.value, administrator.val
 const goalApi = computed(() => (props.queue === undefined ? ownGoals.value : props.goals!));
 const { goals, failure: goalFailure, reading: goalReading, seed: seedGoals, load: readGoals, attempt, setState: setGoalState, remove: removeGoal } = useTodoGoals(() => goalApi.value);
 const { folds, setFold } = useTodoFolds(props.queue);
+const tags = useTodoTags({
+  lender: () => props.tags,
+  lent: lent.value,
+  reader: () => signedUser.value,
+  mayChange: (account) => mayChange(ownGoals.value, account),
+  failed: () => t("tag.error.load_failed")
+});
+const tagLine = computed(() => tags.line.value ?? []);
+const pressedTags = computed(() => tagIdsOf(view.value.conditions.tags));
 // A read made before the goals are in names no heading and has to be made again, so the first one waits for them or
 // for their read to fail. A kept board brings them with it.
 const goalsAwaited = computed(() => !props.itemOnly && !loaded.value && goals.value === null && goalFailure.value === "");
@@ -729,6 +751,8 @@ const listRoot = ref<HTMLElement | null>(null);
 const ANY = "*";
 const conditionsOpen = ref(false);
 const conditionsSet = computed(() => conditionCount(view.value.conditions));
+// Those picked in the popover: the pressed tags stand in their own line.
+const pickedSet = computed(() => conditionCount({ ...view.value.conditions, tags: null }));
 // Whether the rows on the screen are only those a search or a condition picked out.
 const narrowed = computed(() => searched.value !== "" || conditionsSet.value > 0);
 
@@ -785,6 +809,28 @@ function setConditions(next: TodoConditions): void {
 function setCondition(key: keyof TodoConditions, choice: string): void {
   setConditions({ ...view.value.conditions, [key]: choice === ANY ? null : choice });
 }
+
+// Lets the popover's conditions go; the pressed tags stay.
+function clearConditions(): void {
+  setConditions({ ...NO_CONDITIONS, tags: view.value.conditions.tags });
+}
+
+function pressTag(id: string): void {
+  const pressed = pressedTags.value;
+
+  setConditions({ ...view.value.conditions, tags: joinedTags(pressed.includes(id) ? pressed.filter((one) => one !== id) : [...pressed, id]) });
+}
+
+// A tag its list no longer holds is let go, so a deleted one never leaves the list empty.
+watch([tags.line, tags.answered, () => view.value.conditions.tags], () => {
+  const line = tags.line.value;
+
+  if (line === null || !tags.answered.value) return;
+
+  const still = pressedStill(view.value.conditions.tags, line);
+
+  if (still !== view.value.conditions.tags) setConditions({ ...view.value.conditions, tags: still });
+});
 
 // The state tabs, each carrying how many rows its state holds in the whole table. A tab whose state
 // holds none carries nothing, so a badge is always news.
@@ -874,9 +920,35 @@ const headActions = computed<readonly LentAction[]>(() => {
   return [
     ...(editable ? [{ label: t("goal.action.new"), icon: "i-material-symbols-flag-outline", onSelect: () => openGoal(null) }] : []),
     ...(editable && raise !== undefined ? [{ label: t("goal.action.new_job"), icon: "i-material-symbols-add", onSelect: () => raise(null) }] : []),
+    ...(lent.value ? [] : [{ label: t("tag.action.manage"), icon: "i-material-symbols-sell-outline", onSelect: () => (tagsOpen.value = true) }]),
     ...(props.actions ?? [])
   ];
 });
+
+// The tags of one item, picked in a window of their own, and the reader's list, kept in another.
+const pickerOpen = ref(false);
+const pickedId = ref<number | null>(null);
+const pickedItem = computed(() => (pickedId.value === null ? null : itemOf(pickedId.value) ?? null));
+const tagsOpen = ref(false);
+
+function pickTags(item: TodoItem): void {
+  pickedId.value = item.id;
+  pickerOpen.value = true;
+}
+
+async function showTagged(): Promise<void> {
+  await reload();
+  rereadOpened();
+}
+
+function loadTags(): void {
+  void tags.load();
+}
+
+useTodoTagEvents(() => {
+  if (!lent.value) loadTags();
+});
+watch(() => props.tags, loadTags);
 
 // The goal form, which sets a new one where none is named.
 const goalDialogOpen = ref(false);
@@ -914,7 +986,7 @@ function loadGoals(): void {
 }
 
 async function refresh(): Promise<void> {
-  await Promise.all([reload(), readGoals()]);
+  await Promise.all([reload(), readGoals(), tags.load()]);
 }
 
 useTodoGoalEvents(() => {
@@ -1077,6 +1149,7 @@ async function restore(): Promise<void> {
 
   board.value = copy.board;
   seedGoals(copy.goals);
+  tags.seed(copy.tags);
   lastRead.value = copy.headings;
   reach.value = copy.reach;
   readAt.value = copy.readAt;
@@ -1092,7 +1165,7 @@ function keptNow(): { owner: string; question: BoardQuestion; kept: KeptBoard } 
 
   if (owner === null || question === null || readAt.value === null || goals.value === null || !loaded.value) return null;
 
-  const kept = { board: toRaw(board.value), goals: toRaw(goals.value), headings: lastRead.value, reach: reach.value, readAt: readAt.value, place: place.value };
+  const kept = { board: toRaw(board.value), goals: toRaw(goals.value), tags: toRaw(tags.held.value), headings: lastRead.value, reach: reach.value, readAt: readAt.value, place: place.value };
 
   return { owner, question, kept };
 }
@@ -1108,7 +1181,7 @@ function keepBoard(): void {
   else keptTodos.holdUnread(now.owner, now.question, now.kept);
 }
 
-watch([board, goals], keepBoard, { flush: "post" });
+watch([board, goals, tags.held], keepBoard, { flush: "post" });
 
 // A scroll is held in the tab; the browser's store has it once the panel is left.
 watch(place, () => {
@@ -1202,6 +1275,7 @@ function queueQuery(): { queue?: string } {
 
 const boardRead = useReadFailure({ failed: () => boardFailure.value !== "", reading: () => pending.value, reread: () => void reload() });
 const goalRead = useReadFailure({ failed: () => goalFailure.value !== "", reading: () => goalReading.value, reread: loadGoals });
+const tagRead = useReadFailure({ failed: () => tags.failure.value !== "", reading: () => tags.reading.value, reread: loadTags });
 
 // The next page of finished items, asked for as he reaches the end of the ones he has. One read
 // at a time: the sentinel at the foot of the list can come into view again while a read for it
@@ -1408,7 +1482,7 @@ const detail = useTemplateRef<{
   reread: (id: number) => void;
   showQuestion: () => void;
 }>("detail");
-const shared = { opened, busy, board, questions, now, act, reload, showItem };
+const shared = { opened, busy, board, questions, now, act, reload, showItem, tags, pickTags };
 
 // What the open item shows that the board does not bring back: the words added to it, and the
 // item itself where a link opened one further back than the page. Either can be what the bot's
@@ -1557,8 +1631,13 @@ function rowActs(item: TodoItem): ContextMenuItem[][] {
     verbs.filter(takesAway)
   ]
     .map((group) => group.map(entry))
-    .concat([[...moveActs(item), ...(props.rowMenu?.({ id: item.id, group: item.group }) ?? [])]])
+    .concat([[...tagActs(item), ...moveActs(item), ...(props.rowMenu?.({ id: item.id, group: item.group }) ?? [])]])
     .filter((group) => group.length > 0);
+}
+
+// The tags of the item, where its list is in hand and the reader may change them.
+function tagActs(item: TodoItem): ContextMenuItem[] {
+  return tags.mayPut(item) ? [{ label: t("tag.label.tag"), icon: "i-material-symbols-sell-outline", onSelect: () => pickTags(item) }] : [];
 }
 
 // The move to another goal, where the reader may change goals and the item has somewhere to go.
@@ -1927,6 +2006,8 @@ function watchFoot(): void {
 }
 
 onMounted(() => {
+  loadTags();
+
   if (props.itemOnly) {
     watch(() => props.ask, (ask) => { if (ask !== undefined) void showItem(ask.id); }, { immediate: true });
   } else {

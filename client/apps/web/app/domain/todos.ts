@@ -6,6 +6,7 @@ import { jobWaitParts, jobWaitWords } from "#shared/job-wait";
 import { heldForDeploy, jobAtWork, jobGoingOn, jobLogStands, jobRunsNow, waitsForDeploy } from "#shared/item-place";
 import { waitReasonWords, waitingWords } from "#shared/queue-standing";
 import { CONVERSATION_HEAD, instructionSegments, orderedSegments, PART_ORDER, SAID_LABELS } from "#shared/todo-blocks";
+import { tagIdsOf } from "#shared/todo-tags";
 import { shortModel } from "#shared/model-short";
 import { todoModelPlan } from "./todo-models";
 import { countText } from "./numbers";
@@ -48,9 +49,11 @@ export interface TodoConditions {
   requester: string | null;
   // The items waiting on the owner's answer: one of their questions put to a person and not yet settled.
   question: "awaiting" | null;
+  // The ids of the tags pressed, sorted and joined by commas; a row carrying any one of them stays.
+  tags: string | null;
 }
 
-export const NO_CONDITIONS: TodoConditions = { worker: null, unfinished: null, requester: null, question: null };
+export const NO_CONDITIONS: TodoConditions = { worker: null, unfinished: null, requester: null, question: null, tags: null };
 
 const CONDITION_KEYS = Object.keys(NO_CONDITIONS) as (keyof TodoConditions)[];
 
@@ -670,6 +673,11 @@ export function conditionCount(conditions: TodoConditions): number {
   return CONDITION_KEYS.filter((key) => conditions[key] !== null).length;
 }
 
+// The pressed tags as the condition holds them, one spelling whatever order they were pressed in.
+export function joinedTags(ids: Iterable<string>): string | null {
+  return [...new Set(ids)].sort().join(",") || null;
+}
+
 // The conditions out of anything that claims to be them — a stored view or a request's query —
 // with whatever is not one of their values dropped rather than trusted.
 export function conditionsOf(value: unknown): TodoConditions {
@@ -681,7 +689,8 @@ export function conditionsOf(value: unknown): TodoConditions {
     worker: text(held.worker),
     unfinished: unfinished === "open" || unfinished === "resolved" ? unfinished : null,
     requester: text(held.requester),
-    question: text(held.question) === "awaiting" ? "awaiting" : null
+    question: text(held.question) === "awaiting" ? "awaiting" : null,
+    tags: joinedTags(tagIdsOf(text(held.tags)))
   };
 }
 

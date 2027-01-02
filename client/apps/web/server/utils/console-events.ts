@@ -16,6 +16,9 @@ export const SENDERS_WORD = "senders";
 /** The console's word that a goal of the queue moved, which every tab hears and reads its own goals again on. */
 export const TODO_GOALS_WORD = "todo-goals";
 
+/** The console's word that a tag of an account's list moved, which every tab hears and reads its tags again on. */
+export const TODO_TAGS_WORD = "todo-tags";
+
 const listeners = new Set<(event: ConsoleEvent) => void>();
 
 export function publishConsoleEvent(name: string, data: unknown): void {

@@ -1420,6 +1420,23 @@ goal:
   title:
     finish: "Set this goal done?"
     remove: "Delete this goal?"
+tag:
+  action:
+    manage: "Manage tags"
+    new: "Add tag"
+  error:
+    failed: "The request did not go through"
+    load_failed: "The tags could not be loaded"
+  label:
+    colour: "Colour"
+    description: "Description"
+    filter: "Filter by tag"
+    none: "No tags"
+    tag: "Tags"
+  message:
+    remove_effect: "Jobs are kept and only lose this tag"
+  title:
+    remove: "Delete this tag?"
 todo:
   error:
     reports_load_failed: Could not load the reports.
@@ -4420,6 +4437,8 @@ job:
     not_in_goal: "The goal does not concern this repository"
     placed_by_person: "A person placed it there"
     unknown_goal: "That goal isn't in this item's list"
+    unknown_tag: "That tag isn't in this item's list"
+    duplicate_tag: "A tag of that name already exists"
     item_absent: No such item.
     item_closed_already: "The item is already finished, so the note wouldn't reach anyone."
     item_frozen: "This value can't be changed because the running Job read it when it started.\nStop the Job to change it."

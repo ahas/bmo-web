@@ -145,7 +145,7 @@ const listeners = new Set<(event: BotEvent) => void>();
 // sidebar count, the reader's own rooms, which the server says to that account's tabs alone, the accounts
 // behind people's numbers, which every tab hears because every face may have moved with them, and remaining usage,
 // which every tab hears and reads for its own reader, and the screens attached, which every tab hears likewise.
-const CONSOLE_WORDS = ["deploy", "testbed", "sidebar-counts", "rooms", "senders", "usage", "console-bundles", "todo-goals"] as const;
+const CONSOLE_WORDS = ["deploy", "testbed", "sidebar-counts", "rooms", "senders", "usage", "console-bundles", "todo-goals", "todo-tags"] as const;
 
 type ConsoleWord = (typeof CONSOLE_WORDS)[number];
 
@@ -1650,6 +1650,11 @@ export function useTestbedEvents(onChange: () => void): void {
 // The console's word that a goal of the queue was set, changed or deleted.
 export function useTodoGoalEvents(onChange: () => void): void {
   useConsoleWord("todo-goals", onChange);
+}
+
+// The console's word that a tag of an account's list was made, changed or deleted.
+export function useTodoTagEvents(onChange: () => void): void {
+  useConsoleWord("todo-tags", onChange);
 }
 
 // The console's word that a unit whose screen carries a sidebar count said something moved (docs/web.md, 「Sidebar」).

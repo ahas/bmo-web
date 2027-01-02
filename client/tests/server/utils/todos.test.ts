@@ -1523,6 +1523,17 @@ describe("the board narrowed", () => {
     expect(ids((await readTodoBoard({ conditions: { ...NO_CONDITIONS, worker: "worker" } })).queue)).toEqual([2]);
   });
 
+  test("by the tags pressed, a row carrying any one of them standing", async () => {
+    stand([item(1, { labels: { tags: "a" } }), item(2, { labels: { tags: "b,c" } }), item(3)]);
+
+    const narrowedTo = async (tags: string | null) => ids((await readTodoBoard({ conditions: { ...NO_CONDITIONS, tags } })).queue);
+
+    expect(await narrowedTo("a")).toEqual([1]);
+    expect(await narrowedTo("a,c")).toEqual([1, 2]);
+    expect(await narrowedTo(null)).toEqual([1, 2, 3]);
+    expect((await readTodoBoard({})).queue.map((row) => row.tags)).toEqual([["a"], ["b", "c"], []]);
+  });
+
   test("by an unfinished note still standing or resolved, over every finished item, the page and its total included", async () => {
     const at = 1_790_000_100_000;
     const report = (id: number, itemId: number, kind: string, actorName: string, createdAt: number, body = `${kind} ${id}`, labels: Record<string, string> = {}) =>

@@ -7339,7 +7339,7 @@ road alone.
   conditions, row menu, drag, item window, added words and job log. It has no title, collapse, pause or deployment
   band. It heads its rows by the screen's goals as the console's own panel heads the global queue's (「TODO panel」),
   over the functions the screen hands it for listing, setting, changing, removing and moving them; the console's
-  routes take no part. A heading is one line that stays at the top while its rows scroll: its name, a small bar of
+  routes take no part. Its tags are the screen's too (「TODO panel」). A heading is one line that stays at the top while its rows scroll: its name, a small bar of
   the goal's progress and that progress as `done/all`, on every state tab and under any search or condition. A goal
   with no items says so and has no bar; the heading of the items under no goal counts its rows with a unit. The
   panel tells the screen when a line changes its state or goal, and under a search or a condition on every read of
@@ -7390,7 +7390,7 @@ that arrives or changes later is followed by a screen that asks as it draws.
   number at its head and a skeleton below until the item is read; a read that fails closes it and says so. Another
   item asked for while it stands is shown in the same window.
 - **A panel opens on the board as it was last read.** Each board is kept in the tab and in the browser, the newest
-  20, by login, build, queue and conditions, never what a search found, with its goals, the headings and depth it was
+  20, by login, build, queue and conditions, never what a search found, with its goals and tags, the headings and depth it was
   read with and the row at the top of the view; all of another login's go as the login changes. The read then puts its
   answer in behind it: rows that did not change stay as drawn, and the row being read stays where it stands, as it
   does coming back to the tab or opening the drawer again. Until a read of this opening has answered, no order is
@@ -7422,6 +7422,15 @@ that arrives or changes later is followed by a screen that asks as it draws.
   lists their own account's goals alone and changes or deletes no other's. A goal's repositories are chosen from
   `GET /api/todos/goal-repositories`, the reader's own and those filed under a unit. bmo-job's goal events reach
   every open tab as `todo-goals`, which carries nothing: each tab reads its goals again.
+- **Tags mark and narrow the rows.** An item's `tags` label holds ids of the tags of its list: its account's on the
+  global queue, the screen's on a lent panel, which hands `tags` for them; a panel handed none draws none. One line
+  under the state tabs holds the reader's own tags, or the screen's, each pressed on and off; a row carrying any
+  pressed one stays, and with none pressed every row does. The line is not drawn where there is no tag. The pressed
+  tags are a condition like the others, kept with the view, but not counted or cleared by the filter popover; one its
+  list no longer holds is let go once the list is read. A row and the item window show an item's tags, and its row
+  menu and the window put them on and off. The reader's own tags are added, changed and deleted from a button at the
+  global panel's head, over `/api/todos/tags`; `PUT /api/todos/{id}/tags` sets an item's, refused for a scope's item
+  and one of no account. bmo-job's tag events reach every tab as `todo-tags`, which carries nothing.
 - **A board with no condition and no search reads what it draws:** the items not ended, and of the ended ones the
   page under each heading with how many there are (bmo-job's `GET /ended-items`), so its calls do not grow with the
   ended items. A condition or a search reads every item, since it reads their words. What the conditions are picked

@@ -3,7 +3,7 @@ import { indexedShelf, keptStore } from "./kept-store";
 import type { KeptShelf } from "./kept-store";
 import type { PanelGoal } from "./todo-goals";
 import type { ReadHeadings, TodoConditions } from "./todos";
-import type { TodoBoard } from "#shared/types";
+import type { TodoBoard, TodoTag } from "#shared/types";
 
 // Each TODO board as it was last read, kept in this tab and in this browser so that the panel opened again stands
 // before its read answers.
@@ -21,6 +21,8 @@ export interface BoardQuestion {
 export interface KeptBoard {
   board: TodoBoard;
   goals: PanelGoal[];
+  // The tags the rows and the tag line are drawn from; null where they were never read.
+  tags: TodoTag[] | null;
   // The headings the board was read under, and how far back its finished lists were read.
   headings: ReadHeadings | null;
   reach: number;
@@ -48,7 +50,7 @@ export interface TodoKeptStore {
 const REFUSED = [401, 403, 404];
 
 const keyOf = ({ queue, conditions }: BoardQuestion): string =>
-  JSON.stringify([queue, conditions.worker, conditions.unfinished, conditions.requester, conditions.question]);
+  JSON.stringify([queue, conditions.worker, conditions.unfinished, conditions.requester, conditions.question, conditions.tags]);
 
 export function todoKeptStore(shelf: KeptShelf | null, build: string): TodoKeptStore {
   const stored = keptStore<KeptBoard>(shelf, build, KEPT_BOARDS);

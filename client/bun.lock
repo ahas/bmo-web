@@ -36,7 +36,7 @@
         "@vue-flow/core": "1.48.2",
         "@web/server-client": "workspace:*",
         "acorn": "8.19.0",
-        "bmo-job-client": "file:../../vendor/bmo-job-client-0.0.0-81fc422.tgz",
+        "bmo-job-client": "file:../../vendor/bmo-job-client-0.0.0-26cee5d.tgz",
         "bmo-text": "file:../../vendor/bmo-text-0.0.0-3d7a412.tgz",
         "bowser": "2.14.1",
         "confbox": "0.2.4",
@@ -1012,7 +1012,7 @@
 
     "birpc": ["birpc@4.2.0", "", {}, "sha512-KxgKcZPfrtzJDDALHPguGpGJUrzdgpymyiQQgzFjWreHMOpWrnFNVREr5J48x2DBh8ZVioscrV1SBkDipGiX+Q=="],
 
-    "bmo-job-client": ["bmo-job-client@../../vendor/bmo-job-client-0.0.0-81fc422.tgz", { "dependencies": { "openapi-fetch": "0.17.0" } }, "sha512-riApbJnKi2J+hNKYGLjHYXJGShUi/pguuM2dlRZ65QSUMMzk4EuK8kpLyMlecXOpixxaAieItgLSJcpVxHc/fA=="],
+    "bmo-job-client": ["bmo-job-client@../../vendor/bmo-job-client-0.0.0-26cee5d.tgz", { "dependencies": { "openapi-fetch": "0.17.0" } }, "sha512-dmTF1tw5khTWjaKa1w3Rp7XTK3U25r4hUt4gfzAW01cu1qEjiK9gFmZ1qUhb3Yvo0vvqJ2IsMt8tnc0130xePg=="],
 
     "bmo-text": ["bmo-text@../../vendor/bmo-text-0.0.0-3d7a412.tgz", {}, "sha512-zihTPoF+zhf2GGQaXfC+M0frwsJVvU2HBLEx5aZn/eLkpX5QxzIOJRFN1DMr6m1deUZdPeZMez2VicqZQFxyFg=="],
 

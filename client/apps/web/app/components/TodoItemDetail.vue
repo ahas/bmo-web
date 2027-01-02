@@ -96,6 +96,11 @@
               <!-- Its job waits on the owner's answer: pressed, the card it is answered on comes into view. -->
               <TodoQuestionBadge :questions="waitingQuestions" count @press="showQuestion" />
 
+              <TodoTagChip v-for="tag in panel.tags.of(openedItem)" :key="tag.id" :tag="tag" />
+              <UTooltip v-if="panel.tags.mayPut(openedItem)" :text="$t('tag.label.tag')">
+                <UButton size="sm" color="neutral" variant="ghost" icon="i-material-symbols-sell-outline" :aria-label="$t('tag.label.tag')" @click="panel.pickTags(openedItem)" />
+              </UTooltip>
+
               <ItemHeadFacts
                 class="w-full sm:ms-2 sm:w-auto"
                 :item="openedItem"
@@ -919,6 +924,7 @@ import type {
   TodoTalk,
   TodoTalkMessage
 } from "#shared/types";
+import type { TodoTags } from "~/domain/todo-tags";
 
 interface Props {
   // Whether the panel holding this dialog is the one a person is reading, which is the one panel
@@ -938,6 +944,8 @@ interface Props {
     act: (id: number, action: TodoAction, fields?: TodoActFields, failureKey?: string, refused?: (said: string) => void) => Promise<boolean>;
     reload: () => Promise<void>;
     showItem: (id: number) => Promise<void>;
+    tags: TodoTags;
+    pickTags: (item: TodoItem) => void;
   };
 }
 

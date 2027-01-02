@@ -38,6 +38,7 @@ describe("the TODO boards' saved copies", () => {
     expect(await again.load("user:1", whole)).toEqual(copy(1));
     expect(await again.load("user:1", { ...whole, queue: "project-3" })).toBeNull();
     expect(await again.load("user:1", { ...whole, conditions: { ...NO_CONDITIONS, worker: "worker-b" } })).toBeNull();
+    expect(await again.load("user:1", { ...whole, conditions: { ...NO_CONDITIONS, tags: "tag-a" } })).toBeNull();
     expect(await again.load("user:2", whole)).toBeNull();
     expect(await (await tab(on, "user:1", "build-c")).load("user:1", whole)).toBeNull();
   });

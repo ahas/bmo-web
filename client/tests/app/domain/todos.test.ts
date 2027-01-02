@@ -97,6 +97,7 @@ function item(id: number, over: Partial<TodoItem> = {}): TodoItem {
   return {
     id,
     account: null,
+    tags: [],
     title: `Item ${id}`,
     instruction: `Instruction as said (Owner, ...):\n\`\`\`text\nDo item ${id}\n\`\`\``,
     goal: null,
@@ -915,8 +916,12 @@ describe("the conditions beyond the state", () => {
       worker: "agent-a",
       unfinished: "open",
       requester: "Owner",
-      question: "awaiting"
+      question: "awaiting",
+      tags: null
     });
+    // The pressed tags are one spelling whatever order they were pressed in.
+    expect(conditionsOf({ tags: "b, a,b," }).tags).toBe("a,b");
+    expect(conditionsOf({ tags: ["a"] }).tags).toBeNull();
     expect(conditionsOf({ worker: "", unfinished: "maybe", cowork: 1, requester: ["Owner"], question: "open" })).toEqual(NO_CONDITIONS);
   });
 

@@ -7,6 +7,7 @@ import { relayedRest } from "../utils/bundle-relay";
 import { job, jobCall } from "../utils/job";
 import { itemOfAccount } from "../utils/todo-reach";
 import { readTodoGoal } from "../utils/todo-goals";
+import { readTodoTags } from "../utils/todo-tags";
 import { filedAccount } from "../utils/agent-ownership";
 import { readSupervisors } from "../utils/axes";
 import { notAdministrator, signedInOf } from "../utils/accounts";
@@ -186,7 +187,7 @@ const QUESTION_ROUTES = /^\/api\/(questions(?:\/[^/]+)?|question-pause)$/;
 // Whether a member's TODO read stands on their own items: the board and its lines, narrowed by their routes, and an item
 // whose `account` label names the reader, with what it holds.
 async function ownTodoRead(path: string, reader: number): Promise<boolean> {
-  if (/^\/api\/todos(?:\/(?:rows|items|choices|testbed|model-plan|standing-notes|checks|held|goals|goal-repositories))?$/.test(path)) return true;
+  if (/^\/api\/todos(?:\/(?:rows|items|choices|testbed|model-plan|standing-notes|checks|held|goals|goal-repositories|tags))?$/.test(path)) return true;
 
   return await itemOfReader(Number(/^\/api\/todos\/(\d+)(?:\/.*)?$/.exec(path)?.[1]), reader);
 }
@@ -197,8 +198,9 @@ async function ownTodoRead(path: string, reader: number): Promise<boolean> {
 const MEMBER_TODO_ACTIONS = new Set(["approve", "drop", "resolve", "append", "unappend", "hold", "release", "stop", "checked"]);
 
 // Whether a member's TODO write stands on their own: an act of those on an item of theirs, or its talk; a change or the
-// deletion of a goal of theirs; or marks checks done at once, which that route narrows to the member's own, sets a goal,
-// which joins their own list, or moves items between goals, where bmo-job judges each item for them.
+// deletion of a goal or a tag of theirs; the tags of an item of theirs; or marks checks done at once, which that route
+// narrows to the member's own, sets a goal or a tag, which joins their own list, or moves items between goals, where
+// bmo-job judges each item for them.
 async function ownTodoWrite(event: H3Event, path: string, reader: number): Promise<boolean> {
   const goal = /^\/api\/todos\/goals\/([^/]+)$/.exec(path)?.[1];
 
@@ -206,8 +208,13 @@ async function ownTodoWrite(event: H3Event, path: string, reader: number): Promi
     return (await readTodoGoal(decodeURIComponent(goal)))?.account === reader;
   }
 
+  const tag = /^\/api\/todos\/tags\/([^/]+)$/.exec(path)?.[1];
+
+  if (tag !== undefined && (event.method === "PATCH" || event.method === "DELETE")) return await tagOfReader(decodeURIComponent(tag), reader);
+  if (event.method === "PUT") return await itemOfReader(Number(/^\/api\/todos\/(\d+)\/tags$/.exec(path)?.[1]), reader);
+
   if (event.method !== "POST") return false;
-  if (["/api/todos/checks", "/api/todos/goals", "/api/todos/goals/moves"].includes(path)) return true;
+  if (["/api/todos/checks", "/api/todos/goals", "/api/todos/goals/moves", "/api/todos/tags"].includes(path)) return true;
 
   if (path === "/api/todos") {
     const body =
@@ -221,6 +228,15 @@ async function ownTodoWrite(event: H3Event, path: string, reader: number): Promi
   const id = Number(/^\/api\/todos\/(\d+)\/talk$/.exec(path)?.[1]);
 
   return await itemOfReader(id, reader);
+}
+
+// Whether a tag stands in the reader's own list.
+async function tagOfReader(id: string, reader: number): Promise<boolean> {
+  const tags = await Promise.resolve()
+    .then(async () => await readTodoTags(reader))
+    .catch(() => []);
+
+  return tags.some((tag) => tag.id === id && tag.account === reader);
 }
 
 // Whether an item's `account` label names the reader.

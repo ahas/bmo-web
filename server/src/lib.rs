@@ -195,6 +195,8 @@ pub struct Refusal {
   pub status: StatusCode,
   pub code: &'static str,
   pub detail: String,
+  /// Whether the call's key itself lacks the right, so its answer does not say the key was taken.
+  of_key: bool,
 }
 
 /// The code a status is refused with where nothing names a closer one.
@@ -217,7 +219,14 @@ impl Refusal {
       status,
       code: code_of(status),
       detail: detail.into(),
+      of_key: false,
     }
+  }
+
+  /// The same refusal, for want of the calling key's own right.
+  pub fn of_key(mut self) -> Self {
+    self.of_key = true;
+    self
   }
 
   /// The same refusal under a closer code.
@@ -267,7 +276,13 @@ impl IntoResponse for Refusal {
       error: self.detail,
     };
 
-    (self.status, Json(body)).into_response()
+    let mut answer = (self.status, Json(body)).into_response();
+
+    if self.of_key {
+      answer.extensions_mut().insert(admission::KeyShort);
+    }
+
+    answer
   }
 }
 

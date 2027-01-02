@@ -12784,11 +12784,14 @@ The console is the principal `service:web`, and its key stands in `env/identity/
 server reads it once per process and sends it as the bearer of every call to a unit that judges callers by their key
 (`server/utils/console-key.ts`): every unit but the account service, whose own token it is called with. A
 unit is called with the token its `<NAME>_TOKEN` names while the key's file stands nowhere. A unit of the foundation
-still on a release that knows only its old token refuses the key 401 or 403; the call is then made once more, the same
-request, under the token its `<NAME>_TOKEN` setting names, and that answer stands (`server/utils/old-token.ts`, reached
-through `roadFetch`, so every call, event stream and socket has it). A unit with no such setting, a request whose body
-cannot be sent twice (a stream of unknown or large length) and a call not made under the key are made once. The retry
-is told once per unit and process, and neither credential is written.
+still on a release that knows only its old token refuses the key 401, or 403 with no `Key-Taken`; the call is then made
+once more, the same request, under the token its `<NAME>_TOKEN` setting names, and that answer stands
+(`server/utils/old-token.ts`, reached through `roadFetch`, so every call and event stream has it). A 403 carrying
+`Key-Taken` is a person's refusal under a key the unit took, and stands. A socket that closes before it opened asks
+the same address by a plain GET, and is opened under the old token only where that answer refuses the key. A unit with
+no such setting, a request whose body cannot be sent twice (a stream of unknown or large length) and a call not made
+under the key are made once. The retry is told once per process for each unit, method, path shape and status, with no
+query, id or credential.
 A call made for a person carries the person in the header the unit already reads (`Acting-Account`,
 `Owner-Key`), and the unit judges that `service:web` holds `act_for` on the people of its namespace; a call made for
 nobody is `service:web` alone, judged by the relations that unit declares for it. Every call to the account service

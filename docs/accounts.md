@@ -58,6 +58,8 @@ flowchart TD
   `web/company-offers:root` may offer a person's own shared app to their company (「Who changes a link」). A key the
   service does not know
   is refused 401, one it knows that holds no such relation 403, and a call carrying neither token nor key 401.
+- **An answer to an admitted key says so in `Key-Taken`,** so its caller does not send the call again under an older
+  credential and a person's refusal stands. A refusal for want of the key's own right carries none.
 - **A door held by request alone is narrow.** A service that holds `member` on `web/account-service:root` by its own
   request, no line of this service naming it, reaches the relation and caller checks, its own declaration, attachment
   and owner records, the fixed lines, and the reads of users, senders and units. Every other road of the door, which

@@ -663,7 +663,9 @@ async fn decide_route(
   Body(ask): Body<RequestDecision>,
 ) -> Result<StatusCode, Refusal> {
   if caller.0.as_deref().is_some_and(|caller| caller != crate::UNIT) {
-    return Err(Refusal::forbidden("a service decides no request: the console puts an administrator's"));
+    return Err(
+      Refusal::forbidden("a service decides no request: the console puts an administrator's").of_key(),
+    );
   }
 
   let by = crate::readers::administrator(&service.db, &headers, "allowing a service's request").await?;

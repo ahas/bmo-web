@@ -61,7 +61,7 @@ function answered(path: string): Promise<boolean> {
 /** One try on the road: where the address names this machine's own loopback port and a socket answers beside it, the
  * call travels that socket; every other address travels as plain `fetch`. Each try waits its turn in the line of the
  * unit it is made on (`unit-line.ts`). */
-async function travel(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+export async function travel(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   const address = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
   const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
 
@@ -78,8 +78,7 @@ async function travel(input: string | URL | Request, init?: RequestInit): Promis
  * The console's `fetch` with the road taken: where the address names this machine's own loopback port and
  * a socket answers beside it, the call travels that socket; every other address travels as plain `fetch`.
  * The call is otherwise the same in shape, so every caller hands what it handed `fetch` and reads what came
- * back as it read it. A call under the console's key that a unit refuses 401 or 403 is made once more under
- * that unit's old token (`old-token.ts`); every call to a unit goes through here, so the one retry stands for
+ * back as it read it. A call whose key a unit refuses is made once more under that unit's old token (`old-token.ts`); every call to a unit goes through here, so the one retry stands for
  * them all.
  */
 export async function roadFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {

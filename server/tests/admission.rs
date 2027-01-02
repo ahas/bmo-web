@@ -27,6 +27,8 @@ const TOKEN: &str = "the server's token";
 const AGENCY_KEY: &str = "key of the agency";
 const STRANGER_KEY: &str = "key of a stranger";
 const RECEIVER_KEY: &str = "key of the receiver";
+const WEB_KEY: &str = "key of the console";
+const DOOR_OBJECT: &str = "web/account-service:root";
 
 /// How a test presents itself: the server's token, a key as `Caller-Key`, a key as the bearer, a person.
 #[derive(Default, Clone)]
@@ -64,6 +66,7 @@ async fn world() -> World {
   kept(folder.path(), "agency", AGENCY_KEY);
   kept(folder.path(), "agent-a", STRANGER_KEY);
   kept(folder.path(), "receiver", RECEIVER_KEY);
+  kept(folder.path(), "web", WEB_KEY);
 
   let service = scratch.service.clone().reading_identities(folder.path().to_owned());
 
@@ -337,6 +340,77 @@ async fn a_call_naming_no_person_reads_the_account_model_only_where_its_key_hold
   )
   .await;
   assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn an_answer_says_the_key_was_taken_unless_the_key_s_own_right_is_what_lacked() {
+  let world = world().await;
+  let taken = async |method: Method, path: &str, presented: Presented, body: Value| {
+    let mut request = Request::builder()
+      .method(method)
+      .uri(path)
+      .header("x-real-ip", "127.0.0.1")
+      .header(header::CONTENT_TYPE, "application/json");
+
+    if presented.token {
+      request = request.header(header::AUTHORIZATION, format!("Bearer {TOKEN}"));
+    }
+    if let Some(key) = presented.caller_key {
+      request = request.header("caller-key", key);
+    }
+    if let Some(person) = presented.person {
+      request = request.header("owner-key", person.to_string());
+    }
+
+    let answer = world
+      .app
+      .clone()
+      .oneshot(request.body(Body::from(body.to_string())).unwrap())
+      .await
+      .unwrap();
+
+    (answer.status(), answer.headers().contains_key("key-taken"))
+  };
+  let agency = Presented {
+    person: Some(world.member),
+    ..key_alone(AGENCY_KEY)
+  };
+  let stranger_with_token = Presented {
+    token: true,
+    ..key_alone(STRANGER_KEY)
+  };
+  let elsewhere =
+    json!({ "subject": "service:agency", "relation": "viewer", "object": "web/watching:root" });
+
+  // A member who may not decide is refused as a person, under a key that was taken.
+  let decision =
+    json!({ "service": "agent-a", "relation": "member", "object": DOOR_OBJECT, "allowed": true });
+  let web = Presented {
+    person: Some(world.member),
+    ..key_alone(WEB_KEY)
+  };
+  assert_eq!(
+    taken(Method::PUT, "/relations/designed/decisions", web, decision.clone()).await,
+    (StatusCode::FORBIDDEN, true)
+  );
+  assert_eq!(
+    taken(Method::GET, &format!("/users/{}/profile", world.member), agency.clone(), Value::Null).await,
+    (StatusCode::OK, true)
+  );
+
+  // The key's own right lacking: at the door, at a class, at a route that reads the key, and for a call naming no one.
+  for (method, path, presented, body) in [
+    (Method::GET, "/users", key_alone(STRANGER_KEY), Value::Null),
+    (Method::GET, "/watching", key_alone(AGENCY_KEY), Value::Null),
+    (Method::GET, "/users", stranger_with_token, Value::Null),
+    (Method::PUT, "/relations", agency, elsewhere),
+  ] {
+    let (status, said) = taken(method, path, presented, body).await;
+
+    assert_eq!((status, said), (StatusCode::FORBIDDEN, false), "{path}");
+  }
+
+  assert_eq!(taken(Method::GET, "/users", token(), Value::Null).await, (StatusCode::OK, false));
 }
 
 #[tokio::test]

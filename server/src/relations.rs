@@ -757,9 +757,12 @@ fn written_at_run_time(asked: &Asked, object: &str) -> Result<(), Refusal> {
 /// key is admitted as before.
 fn within_caller(caller: &Caller, object: &str) -> Result<(), Refusal> {
   match &caller.0 {
-    Some(namespace) if !object.starts_with(&format!("{namespace}/")) => Err(Refusal::forbidden(format!(
-      "the key is `{namespace}`'s, which writes relations on objects named `{namespace}/…` alone"
-    ))),
+    Some(namespace) if !object.starts_with(&format!("{namespace}/")) => Err(
+      Refusal::forbidden(format!(
+        "the key is `{namespace}`'s, which writes relations on objects named `{namespace}/…` alone"
+      ))
+      .of_key(),
+    ),
     _ => Ok(()),
   }
 }

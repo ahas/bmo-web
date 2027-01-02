@@ -1,16 +1,22 @@
 import { CORE_UNITS, consoleKey } from "./console-key";
 
 // The one retry of a call to one of the platform's own units. The console sends such a unit its key as the bearer
-// (`console-key.ts`); a unit still on a release that knows only its old token refuses the key with 401 or 403, and
-// the call is then made once more, the same request, with the token that unit's `<NAME>_TOKEN` setting names. The
-// old token is the answer's last word: a refusal under it stands, and there is no third try. A call that carries no
+// (`console-key.ts`); a unit still on a release that knows only its old token refuses the key with 401, or with a 403
+// carrying no `Key-Taken`, and the call is then made once more, the same request, with the token that unit's
+// `<NAME>_TOKEN` setting names. A unit that took the key says so in `Key-Taken`, so its 403 is the person's and
+// stands. The old token is the answer's last word: a refusal under it stands, and there is no third try. A call that carries no
 // key, a unit whose setting names no old token and a request whose body cannot be sent twice are made once, as they
 // stand. Neither credential is ever written to a log. The transition goes away with the old tokens.
 
 type Environment = Record<string, string | undefined>;
 
-/** The statuses a unit answers a bearer it does not know with. */
-const REFUSED = [401, 403];
+/** The header a unit says it took the key in. */
+const KEY_TAKEN = "key-taken";
+
+/** Whether an answer refuses the key itself: 401, or a 403 from a unit that does not say it took the key. */
+function refusesKey(answer: Response): boolean {
+  return answer.status === 401 || (answer.status === 403 && !answer.headers.has(KEY_TAKEN));
+}
 
 /** The unit's old token, by its setting prefix, or null where its setting names none. */
 export function oldTokenOf(name: string, environment: Environment = process.env): string | null {
@@ -48,18 +54,29 @@ export function retryUnder(url: string, headers: Headers, environment: Environme
   return name === null || token === null || token === key ? null : { name, token };
 }
 
-// The units already said to have refused the key, so a process says it once per unit.
+// The lines already said, so a process says each once.
 const said = new Set<string>();
 
-/** Says, once per unit and process, that the key was refused and the old token tried. No credential is named. */
-export function noteRetry(name: string): void {
-  if (said.has(name)) return;
+// A call as a log names it: its method and its path's shape, every segment that is no short lowercase word written
+// `*`, so no id, key or query reaches a line.
+function callShape(method: string, url: string): string {
+  const segments = new URL(url).pathname.split("/").filter((segment) => segment !== "");
 
-  said.add(name);
-  console.warn(`${name} refused the console's key and was called again under its old token`);
+  return `${method.toUpperCase()} /${segments.map((segment) => (segment.length <= 24 && /^[a-z][a-z-]*$/.test(segment) ? segment : "*")).join("/")}`;
 }
 
-/** Forgets the units said so far. For a test. */
+/** Says, once per process for each unit, call shape and status, that the key was refused and the old token tried.
+ * No credential is named. */
+export function noteRetry(name: string, method: string, url: string, status: number): void {
+  const line = `${name.toLowerCase()} refused the key with ${status} for ${callShape(method, url)}, retried under the old token`;
+
+  if (said.has(line)) return;
+
+  said.add(line);
+  console.warn(line);
+}
+
+/** Forgets the lines said so far. For a test. */
 export function forgetRetryNotes(): void {
   said.clear();
 }
@@ -94,8 +111,8 @@ export async function bodyToReplay(
 }
 
 /**
- * Makes a call under the console's key and, where the unit refuses it 401 or 403 and has an old token, once more
- * under that token. `send` is the one place a request leaves; the request is handed to it as it stands for the first
+ * Makes a call under the console's key and, where the unit refuses the key and has an old token, once more under
+ * that token. `send` is the one place a request leaves; the request is handed to it as it stands for the first
  * try and with the bearer changed for the second.
  */
 export async function withOldToken(
@@ -112,10 +129,10 @@ export async function withOldToken(
   const spare = input instanceof Request ? input.clone() : input;
   const first = await send(input, init);
 
-  if (!REFUSED.includes(first.status)) return first;
+  if (!refusesKey(first)) return first;
 
   await first.body?.cancel().catch(() => undefined);
-  noteRetry(again.name);
+  noteRetry(again.name, init?.method ?? (input instanceof Request ? input.method : "GET"), url, first.status);
   headers.set("authorization", `Bearer ${again.token}`);
 
   return await send(spare, { ...init, headers });
@@ -129,13 +146,38 @@ export interface UpstreamListeners {
   close(close: CloseEvent): void;
 }
 
+// The status `target` refuses the key of `headers` with, asked by a plain GET, since a socket that did not open does
+// not say why; null where the answer is no refusal of the key, or none comes.
+async function keyRefusal(target: URL, headers: Headers, send: (input: URL, init?: RequestInit) => Promise<Response>): Promise<number | null> {
+  const asked = new URL(target);
+
+  asked.protocol = asked.protocol === "wss:" ? "https:" : "http:";
+
+  try {
+    const answer = await send(asked, { headers });
+
+    await answer.body?.cancel().catch(() => undefined);
+
+    return refusesKey(answer) ? answer.status : null;
+  } catch {
+    // The unit is not reached, which is no refusal: the socket's own end is what the caller is told.
+    return null;
+  }
+}
+
 /**
  * A socket to `target` with `headers`. Where the call goes under the console's key to a unit with an old token
- * (`base` is the address the call is made at) and the socket closes before it opened, it is opened once more under that
- * token: the refusal of an upgrade is not told apart from any other failure to open, so the one retry stands for
- * them all. The first socket's end is then no end the caller is told of.
+ * (`base` is the address the call is made at), the socket closes before it opened and `send`, which must not retry,
+ * finds the unit refusing the key, it is opened once more under that token. The first socket's end is then no end
+ * the caller is told of. The caller may be handed the second socket after it gave the first up.
  */
-export function openUpstream(target: URL, headers: Headers, base: string, on: UpstreamListeners): void {
+export function openUpstream(
+  target: URL,
+  headers: Headers,
+  base: string,
+  send: (input: URL, init?: RequestInit) => Promise<Response>,
+  on: UpstreamListeners
+): void {
   // bun's WebSocket takes a `headers` option, but the checker reads the web platform's constructor, which takes protocols.
   const Socket = WebSocket as new (url: URL, options: string | string[] | Bun.WebSocketOptions) => WebSocket;
   const connect = (sent: Headers, left: { name: string; token: string } | null): void => {
@@ -155,12 +197,16 @@ export function openUpstream(target: URL, headers: Headers, base: string, on: Up
         return;
       }
 
-      noteRetry(left.name);
+      void keyRefusal(target, sent, send).then((status) => {
+        if (status === null) return on.close(close);
 
-      const again = new Headers(sent);
+        noteRetry(left.name, "GET", base, status);
 
-      again.set("authorization", `Bearer ${left.token}`);
-      connect(again, null);
+        const again = new Headers(sent);
+
+        again.set("authorization", `Bearer ${left.token}`);
+        connect(again, null);
+      });
     });
   };
 

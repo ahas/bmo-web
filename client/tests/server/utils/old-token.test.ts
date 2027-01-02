@@ -9,7 +9,7 @@ import { answer, standIn } from "../../support/units";
 import { consoleKeyFile, forgetConsoleKeys } from "../../../apps/web/server/utils/console-key";
 import { fail } from "../../../apps/web/server/utils/fail";
 import { REPLAY_LIMIT_BYTES, bodyToReplay, forgetRetryNotes, openUpstream } from "../../../apps/web/server/utils/old-token";
-import { roadFetch } from "../../../apps/web/server/utils/road";
+import { roadFetch, travel } from "../../../apps/web/server/utils/road";
 import { unitBytes, unitFetch } from "../../../apps/web/server/utils/units";
 
 // What Nitro would import into the module by itself.
@@ -30,7 +30,7 @@ mkdirSync(dirname(consoleKeyFile({ BMO_DATA_DIR: root })), { recursive: true });
 writeFileSync(consoleKeyFile({ BMO_DATA_DIR: root }), `${KEY}\n`);
 
 // The settings the tests move: each unit's old token is set or taken away as a test needs.
-const touched = ["AGENCY", "JOB", "GATE", "BRAIN", "RECEIVER"];
+const touched = ["AGENCY", "JOB", "GATE", "BRAIN", "RECEIVER", "ORG_BRAIN"];
 const heldTokens = touched.map((name) => [name, process.env[`${name}_TOKEN`]] as const);
 
 afterAll(() => {
@@ -61,6 +61,7 @@ const job = standIn("JOB", oldRelease(403), { headers: true });
 const gate = standIn("GATE", newRelease, { headers: true });
 const brain = standIn("BRAIN", refusingAll(403), { headers: true });
 const receiver = standIn("RECEIVER", refusingAll(401), { headers: true });
+const taking = standIn("ORG_BRAIN", () => new Response("{}", { status: 403, headers: { "key-taken": "1" } }), { headers: true });
 const unlisted = standIn("UNLISTED", refusingAll(401), { headers: true });
 
 const bearers = (unit: { asked: { headers?: Record<string, string> }[] }): (string | undefined)[] => unit.asked.map(bearerOf);
@@ -69,7 +70,7 @@ beforeEach(() => {
   forgetConsoleKeys();
   forgetRetryNotes();
 
-  for (const unit of [agency, job, gate, brain, receiver, unlisted]) unit.asked.length = 0;
+  for (const unit of [agency, job, gate, brain, receiver, taking, unlisted]) unit.asked.length = 0;
 
   for (const name of touched) oldTokenIs(name, OLD);
 });
@@ -123,19 +124,27 @@ describe("a call under the key to a unit still on its old release", () => {
     expect(bearers(agency)).toEqual([KEY]);
   });
 
-  test("the retry is told once per unit and process, and neither credential is in it", async () => {
+  test("each call's shape is told once, with no id, query or credential", async () => {
     const warned = spyOn(console, "warn").mockImplementation(() => undefined);
 
     try {
       await unitFetch("AGENCY", "/agents");
       await unitFetch("AGENCY", "/agents");
+      await unitFetch("AGENCY", `/agents/7?key=${KEY}`);
 
-      expect(warned).toHaveBeenCalledTimes(1);
-      expect(JSON.stringify(warned.mock.calls)).not.toContain(KEY);
-      expect(JSON.stringify(warned.mock.calls)).not.toContain(OLD);
+      expect(warned.mock.calls.map(([line]) => line)).toEqual([
+        "agency refused the key with 401 for GET /agents, retried under the old token",
+        "agency refused the key with 401 for GET /agents/*, retried under the old token"
+      ]);
     } finally {
       warned.mockRestore();
     }
+  });
+
+  test("a 403 from a unit that says it took the key is the person's, asked once", async () => {
+    await unitFetch("ORG_BRAIN", "/memories").catch(() => undefined);
+
+    expect(bearers(taking)).toEqual([KEY]);
   });
 });
 
@@ -210,8 +219,10 @@ describe("a call that carries no key", () => {
 });
 
 describe("a socket opened to a unit", () => {
-  // A unit on its old release refuses the upgrade of any bearer but the old token, as a plain refusal before the socket.
+  // A unit on its old release refuses any bearer but the old token, the upgrade and the plain GET alike; one that
+  // took the key and refuses the person says so.
   const seen: (string | undefined)[] = [];
+  let takes = false;
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -220,6 +231,7 @@ describe("a socket opened to a unit", () => {
 
       seen.push(bearer);
 
+      if (takes) return new Response("no", { status: 403, headers: { "key-taken": "1" } });
       if (bearer !== OLD) return new Response("no", { status: 401 });
 
       return serving.upgrade(request) ? undefined : new Response("no", { status: 400 });
@@ -227,31 +239,61 @@ describe("a socket opened to a unit", () => {
     websocket: { message: (socket, frame) => void socket.send(frame) }
   });
 
-  afterAll(() => void server.stop(true));
+  afterAll(() => {
+    void server.stop(true);
+    delete process.env.POCKET_ADDRESS;
+    delete process.env.POCKET_TOKEN;
+  });
 
-  test("a refused socket is opened once more under the old token, and the first one's end is no end told", async () => {
-    process.env.POCKET_ADDRESS = `http://127.0.0.1:${server.port}`;
+  // Opens a socket to the unit at `port`, and answers once it stands open or the caller is told of its end.
+  async function opened(port: number): Promise<{ made: WebSocket[]; socket: WebSocket | null }> {
+    process.env.POCKET_ADDRESS = `http://127.0.0.1:${port}`;
     process.env.POCKET_TOKEN = OLD;
     seen.length = 0;
 
-    const ends: number[] = [];
     const made: WebSocket[] = [];
-    const opened = new Promise<WebSocket>((resolve) => {
-      openUpstream(new URL(`ws://127.0.0.1:${server.port}/live`), new Headers({ authorization: `Bearer ${KEY}` }), `http://127.0.0.1:${server.port}/live`, {
-        socket: (socket) => void made.push(socket),
+    const socket = await new Promise<WebSocket | null>((resolve) => {
+      openUpstream(new URL(`ws://127.0.0.1:${port}/live`), new Headers({ authorization: `Bearer ${KEY}` }), `http://127.0.0.1:${port}/live`, travel, {
+        socket: (one) => void made.push(one),
         open: resolve,
         message: () => undefined,
-        close: (close) => void ends.push(close.code)
+        close: () => resolve(null)
       });
     });
 
-    const socket = await opened;
+    return { made, socket };
+  }
 
-    expect(seen).toEqual([KEY, OLD]);
+  test("a socket whose key is refused is opened once more under the old token, and the first one's end is no end told", async () => {
+    takes = false;
+
+    const { made, socket } = await opened(server.port!);
+
+    expect(socket).not.toBeNull();
+    expect(seen).toEqual([KEY, KEY, OLD]);
     expect(made).toHaveLength(2);
-    expect(ends).toEqual([]);
-    socket.close();
-    delete process.env.POCKET_ADDRESS;
-    delete process.env.POCKET_TOKEN;
+    socket?.close();
+  });
+
+  test("a person's refusal under a key the unit took is not opened again", async () => {
+    takes = true;
+
+    const { made, socket } = await opened(server.port!);
+
+    expect(socket).toBeNull();
+    expect(seen).toEqual([KEY, KEY]);
+    expect(made).toHaveLength(1);
+  });
+
+  test("a unit that is not reached is not opened again", async () => {
+    const gone = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
+    const port = gone.port!;
+
+    await gone.stop(true);
+
+    const { made, socket } = await opened(port);
+
+    expect(socket).toBeNull();
+    expect(made).toHaveLength(1);
   });
 });

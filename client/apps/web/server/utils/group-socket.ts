@@ -10,6 +10,7 @@ import { seatEars } from "./live-talk";
 import { replacedBy } from "./one-talk";
 import { FAILED, joinTalk, leaveTalk, LiveSocket, mayTalk, ReceiverFailure, receiverAt, SAMPLE_RATE, TRY_AGAIN, UNAUTHORIZED } from "./live-socket";
 import { openUpstream } from "./old-token";
+import { travel } from "./road";
 import { SPEECH_SLOT } from "./slots";
 import { guestSeatOf, SEAT_SECRET_HEADER } from "./talk-links";
 import { unitAt, unitHeaders } from "./units";
@@ -295,7 +296,7 @@ export abstract class GroupSocket extends LiveSocket {
     const target = new URL(`${address}${this.soundQuery()}`);
 
     target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
-    openUpstream(target, new Headers({ ...unitHeaders(unit), ...this.seatHeaders() }), address, {
+    openUpstream(target, new Headers({ ...unitHeaders(unit), ...this.seatHeaders() }), address, travel, {
       socket: (socket) => {
         socket.binaryType = "arraybuffer";
         this.listening = socket;

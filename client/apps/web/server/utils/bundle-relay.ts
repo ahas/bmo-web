@@ -4,6 +4,7 @@ import { proxiedAddress, sealState, signedInOf } from "./accounts";
 import { AppGate } from "./app-gate";
 import { attachedService, readerMay, readerOf, relayedPath, sectionAllows } from "./console-manifests";
 import { openUpstream } from "./old-token";
+import { travel } from "./road";
 import { ownerHeaders, ownerKeyOf } from "./owner-key";
 import { unitHeaders } from "./units";
 
@@ -44,6 +45,8 @@ class Held {
   // What the browser sent before the service's socket stood open, handed on in order once it does.
   waiting?: Frame[];
   waitingBytes = 0;
+  // The browser's socket closed, so a socket made after is closed at once.
+  over = false;
 }
 
 const HELD = "relay";
@@ -146,10 +149,11 @@ interface RelayPeer {
 export function relayOpen(peer: RelayPeer, target: URL, headers: Headers, base: string): void {
   const held = heldOf(peer);
 
-  openUpstream(target, headers, base, {
+  openUpstream(target, headers, base, travel, {
     socket: (socket) => {
       socket.binaryType = "arraybuffer";
       held.upstream = socket;
+      if (held.over) socket.close();
     },
     open: (socket) => {
       for (const frame of held.waiting?.splice(0) ?? []) socket.send(frame);
@@ -178,8 +182,11 @@ export function relayMessage(peer: RelayPeer, frame: Frame, most = Infinity): vo
 }
 
 export function relayClose(peer: RelayPeer, details: { code?: number; reason?: string }): void {
-  const socket = heldOf(peer).upstream;
+  const held = heldOf(peer);
+  const socket = held.upstream;
   const code = browserClose(details.code);
+
+  held.over = true;
 
   if (socket === undefined || socket.readyState > OPEN) return;
 

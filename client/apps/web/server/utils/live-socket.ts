@@ -10,6 +10,7 @@ import { holdTalk, replacedBy, unholdTalk } from "./one-talk";
 import { speakerOf } from "./console-rooms";
 import { signedIn } from "./bundle-relay";
 import { openUpstream } from "./old-token";
+import { travel } from "./road";
 import { openedRoute } from "./opened-routes";
 import { forgetRoomList } from "./receiver";
 import { roadFetch } from "./road";
@@ -594,7 +595,7 @@ export class LiveSocket {
       ...(agent.agents.length === 0 ? {} : { agents: agent.agents.join(",") })
     }).toString();
 
-    openUpstream(target, new Headers({ ...unitHeaders(unit), "owner-key": String(agent.account) }), `${unit.address}/hearing-streams`, {
+    openUpstream(target, new Headers({ ...unitHeaders(unit), "owner-key": String(agent.account) }), `${unit.address}/hearing-streams`, travel, {
       socket: (socket) => {
         this.upstream = socket;
         if (this.over) socket.close();

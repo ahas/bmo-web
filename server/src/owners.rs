@@ -81,9 +81,12 @@ fn own(caller: Caller, owner: &str) -> Result<(), Refusal> {
   let namespace = keyed(caller)?;
 
   if namespace_of(owner)? != namespace {
-    return Err(Refusal::forbidden(format!(
-      "the key is `{namespace}`'s, which states the records labelled `{namespace}:<id>` alone"
-    )));
+    return Err(
+      Refusal::forbidden(format!(
+        "the key is `{namespace}`'s, which states the records labelled `{namespace}:<id>` alone"
+      ))
+      .of_key(),
+    );
   }
 
   Ok(())

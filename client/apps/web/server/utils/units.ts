@@ -240,18 +240,3 @@ export function refusalReason(body: Refusal | null, status: number, carry: boole
 
   return wording("control.error.status", { status });
 }
-
-/** Whether a unit answers its health at all, waiting for its answer. */
-export async function unitReachable(name: string): Promise<boolean> {
-  const unit = unitAt(name);
-
-  if (unit === null) return false;
-
-  try {
-    const response = await roadFetch(`${unit.address}/health`, { headers: unitHeaders(unit) });
-
-    return response.ok;
-  } catch {
-    return false;
-  }
-}

@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use axum::extract::{Request, State};
-use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use bmo_web_client::CALLER_KEY;
@@ -28,6 +28,14 @@ const NODE_INSTALLS: &str = "web/node-installs:root";
 const ROOM_READS: &str = "web/room-reads:root";
 /// Where an administrator's decisions on services' requests are put.
 const DECISIONS: &str = "web/right-decisions:root";
+
+/// The header an answer says the call's key was taken in, so its caller does not send it again under an older
+/// credential.
+const KEY_TAKEN: &str = "key-taken";
+
+/// The mark a refusal for want of the key's own right leaves on its answer.
+#[derive(Clone, Copy)]
+pub struct KeyShort;
 
 /// What admits a call: the service, and the server's bearer token, the old road, which an empty token never matches.
 #[derive(Clone)]
@@ -156,17 +164,29 @@ fn service_holds(namespace: &str, relation: &'static str, object: &str) -> Asked
 /// Admits a call. The server's token admits it as before. A key admits it where the unit holds the route's class, and
 /// where the call names a person in `Owner-Key`, only where the unit also holds `act_for` on that person, so a key
 /// acts for the people it was given and no others. A call naming no person is marked a unit's own where it stands on
-/// the token alone or its key holds the account model.
+/// the token alone or its key holds the account model. The answer to an admitted key says it was taken, unless the
+/// key's own right is what a later refusal lacked: one marked `KeyShort`, or a 403 to a call naming no person.
 pub async fn admit(State(gate): State<Gate>, mut request: Request, next: Next) -> Response {
   let caller = request.extensions().get::<Caller>().and_then(|caller| caller.0.clone());
   let class = class_of(request.method(), request.uri().path());
   let requestable = open_to_request(request.method(), request.uri().path());
 
+  let keyed = caller.is_some();
+  let nobody = crate::readers::names_no_person(request.headers());
+
   match judged(&gate, request.headers().clone(), caller, class, requestable).await {
     Ok(own) => {
       request.extensions_mut().insert(OwnCall(own));
 
-      next.run(request).await
+      let mut answer = next.run(request).await;
+      let short = answer.extensions().get::<KeyShort>().is_some()
+        || (nobody && answer.status() == StatusCode::FORBIDDEN);
+
+      if keyed && !short {
+        answer.headers_mut().insert(KEY_TAKEN, HeaderValue::from_static("1"));
+      }
+
+      answer
     }
     Err(refusal) => refusal.into_response(),
   }

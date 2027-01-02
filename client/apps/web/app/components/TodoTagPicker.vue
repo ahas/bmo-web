@@ -1,6 +1,7 @@
 <!-- The tags put on one item, ticked in its list and saved together (docs/web.md, the TODO panel's section). -->
 <template>
-  <SettingsDialog v-model:open="open" :title="$t('tag.label.tag')" :description="props.item?.title" :dirty="changes">
+  <!-- Mounted afresh at each opening, so it stands over the item window it is opened from. -->
+  <SettingsDialog :key="openings" v-model:open="open" :title="$t('tag.label.tag')" :description="props.item?.title" :dirty="changes">
     <form :id="formId" class="flex min-w-0 flex-col gap-2" @submit.prevent="save">
       <UCheckbox
         v-for="tag in choices"
@@ -25,6 +26,7 @@
 <script setup lang="ts">
 import { failureText } from "bmo-ui/app/domain/errors";
 import { useOpenedWith } from "bmo-ui/app/domain/form-save";
+import { useOpenings } from "bmo-ui/app/domain/openings";
 
 import type { TodoTags } from "~/domain/todo-tags";
 import type { TodoItem } from "#shared/types";
@@ -40,6 +42,7 @@ const formId = useId();
 const chosen = ref<string[]>([]);
 const saving = ref(false);
 const failure = ref("");
+const openings = useOpenings(() => open.value);
 
 const choices = computed(() => (props.item === null ? [] : props.tags.listOf(props.item.account)));
 const changes = useOpenedWith(() => [...chosen.value].sort().join(","), { open });

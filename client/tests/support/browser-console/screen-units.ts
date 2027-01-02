@@ -86,7 +86,7 @@ const Screen = defineComponent({
         lent.push({ value: "other", label: "other", icon: "i-material-symbols-widgets", component: defineComponent(() => () => h("p", "other tab")) });
       }
       if (listed !== null) {
-        lent.push({ value: "queue", label: "queue", icon: "i-material-symbols-widgets", component: panel.component, props: { queue: listed, goals: { editable: false, list: async () => [] } } });
+        lent.push({ value: "queue", label: "queue", icon: "i-material-symbols-widgets", component: panel.component, props: { queue: listed, goals: { editable: false, list: async () => [] }, tags: { editable: true, list: async () => [{ id: "screen-tag", name: "screen tag", description: "", color: "teal", position: 1 }], put: async () => {} } } });
       }
       if (lent.length > 0) release = side.lend(() => lent);
     });

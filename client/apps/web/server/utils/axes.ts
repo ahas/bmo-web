@@ -232,7 +232,9 @@ function providerModelOf(value: unknown): ProviderModelView[] {
 
 /** The models an order's entry may name on one provider; a catalogue that cannot be read answers the agency's refusal. */
 export async function readProviderModels(name: string): Promise<ProviderModelsView> {
-  const answer = await agencyCall(agency().GET("/provider-models/{providerName}", { params: { path: { providerName: name } } }));
+  const answer = await agencyCall(agency().GET("/provider-models/{providerName}", { params: { path: { providerName: name } } }), {
+    codes: { "service-unavailable": "guide.error.models_unread" }
+  });
 
   return { provider: answer.provider, models: answer.models.flatMap(providerModelOf), staleReadAt: finiteNumber(answer.staleReadAt) };
 }

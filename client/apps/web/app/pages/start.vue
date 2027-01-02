@@ -48,6 +48,10 @@
           <GuideSupervisorName v-if="step === 'supervisor-name'" v-model:name="draft.name" v-model:holding="pictureHeld" :registration="registration" :face="face" @pictured="pictured" />
           <GuideSupervisorModel v-else-if="step === 'supervisor-model'" v-model:provider="draft.provider" v-model:model="draft.model" :answering="guide.answering" @connect="void connectOther()" />
           <GuideSupervisorPersona v-else v-model:persona="draft.persona" v-model:text="draft.personaText" v-model:wear="wearPicture" :picture="personaPicture" :title="draft.personaTitle" :keep="keepDraft" @picked="takePersona" />
+          <div v-if="modelsUnread !== '' && draft.model === '' && step !== 'supervisor-model'" class="flex flex-col items-end gap-2">
+            <UAlert class="w-full" color="error" variant="subtle" :description="modelsUnread" />
+            <UButton color="neutral" variant="subtle" icon="i-material-symbols-refresh" :label="$t('common.action.retry')" :loading="filling" @click="void fillDraft(guide)" />
+          </div>
           <GuideGreeting :draft="draft" :face="face" :ready="complete" :keep="keepDraft" />
         </template>
         <ContentSkeleton v-else-if="making" :rows="3" :label="$t('guide.status.loading')">
@@ -130,6 +134,9 @@ const talk = ref<{ say: () => Promise<boolean>; sayable: boolean } | null>(null)
 
 // The choices of the supervisor still to be made, held here as they are typed and kept as a step is left.
 const draft = ref<GuideDraft | null>(null);
+// Why the models of the draft's provider could not be read, and whether the choices are being filled in now.
+const modelsUnread = ref("");
+const filling = ref(false);
 const registration = ref<string | null>(null);
 const pictureHeld = ref(false);
 // The picture saved in this visit: the receiver answers an agent's picture only once the agent is registered.
@@ -154,18 +161,28 @@ function pictured(file: File | null): void {
 onBeforeUnmount(() => pictured(null));
 
 async function fillDraft(view: GuideView): Promise<void> {
+  filling.value = true;
   try {
     registration.value ??= (await $fetch<DefaultAnswererView>("/api/default-answerer")).supervisor;
 
     const held = draft.value ?? view.draft;
 
-    draft.value = draftComplete(held, view.answering)
-      ? held
-      : await filledDraft(held, { name: t("guide.label.default_supervisor"), answering: view.answering, road: view.road }, async (provider) =>
-          (await $fetch<ProviderModelsView>(`/api/provider-models/${encodeURIComponent(provider)}`)).models.map((one) => one.id)
-        );
+    if (draftComplete(held, view.answering)) {
+      draft.value = held;
+
+      return;
+    }
+
+    const filled = await filledDraft(held, { name: t("guide.label.default_supervisor"), answering: view.answering, road: view.road }, async (provider) =>
+      (await $fetch<ProviderModelsView>(`/api/provider-models/${encodeURIComponent(provider)}`)).models.map((one) => one.id)
+    );
+
+    draft.value = filled.draft;
+    modelsUnread.value = filled.unread === null ? "" : failureText(filled.unread.why, t("guide.error.models_unread"));
   } catch (error) {
     failure.value = failureText(error, t("guide.error.read_failed"));
+  } finally {
+    filling.value = false;
   }
 }
 

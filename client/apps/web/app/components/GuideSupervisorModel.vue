@@ -8,7 +8,10 @@
     <UFormField :label="$t('guide.label.model')" name="model">
       <ChoiceSelect v-model="model" :items="modelItems" value-key="value" class="w-full" :loading="reading" :aria-label="$t('guide.label.model')" />
     </UFormField>
-    <p v-if="failure !== ''" role="alert" class="break-words text-sm text-error">{{ failure }}</p>
+    <div v-if="failure !== ''" class="flex flex-col items-end gap-2">
+      <p role="alert" class="w-full break-words text-sm text-error">{{ failure }}</p>
+      <UButton color="neutral" variant="subtle" icon="i-material-symbols-refresh" :label="$t('common.action.retry')" :loading="reading" @click="void readModels()" />
+    </div>
     <div class="flex justify-end">
       <UButton color="neutral" variant="ghost" icon="i-material-symbols-add-link" :label="$t('guide.action.connect_other')" @click="emit('connect')" />
     </div>
@@ -35,7 +38,9 @@ const providerItems = computed(() => props.answering.map((name) => ({ value: nam
 const modelItems = computed(() => models.value.map((one) => ({ value: one, label: one })));
 
 // The models of the provider standing; a model it does not hold gives way to its first.
-watch(provider, async (chosen) => {
+async function readModels(): Promise<void> {
+  const chosen = provider.value;
+
   models.value = [];
   if (chosen === "") return;
 
@@ -48,11 +53,13 @@ watch(provider, async (chosen) => {
     models.value = held;
     if (!held.includes(model.value)) model.value = held[0] ?? "";
   } catch (error) {
-    failure.value = failureText(error, t("guide.error.read_failed"));
+    failure.value = failureText(error, t("guide.error.models_unread"));
   } finally {
     reading.value = false;
   }
-}, { immediate: true });
+}
+
+watch(provider, () => void readModels(), { immediate: true });
 
 onMounted(async () => {
   try {

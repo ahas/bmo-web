@@ -14,27 +14,38 @@ export function personaChosen(draft: GuideDraft): boolean {
   return draft.persona === "none" || draft.personaItem !== "";
 }
 
+/** The choices filled in, and why their provider's models could not be read, where they could not. */
+export interface FilledDraft {
+  draft: GuideDraft;
+  unread: { why: unknown } | null;
+}
+
 /**
  * The choices with what they miss filled in, so the first supervisor can be greeted and made at any of its steps: the
  * name given, a provider that answers, the road just connected ahead of the first, and a model it holds. A choice that
- * still stands is kept.
+ * still stands is kept. Models that cannot be read leave the model unfilled and every other choice in place.
  */
 export async function filledDraft(
   draft: GuideDraft | null,
   defaults: { name: string; answering: readonly string[]; road: string | null },
   modelsOf: (provider: string) => Promise<readonly string[]>
-): Promise<GuideDraft> {
+): Promise<FilledDraft> {
   const held = draft ?? EMPTY_DRAFT;
   const [road = "", registered] = (defaults.road ?? "").split("::");
   const standing = defaults.answering.includes(held.provider) ? held.provider : null;
   const provider = standing ?? (defaults.answering.includes(road) ? road : (defaults.answering[0] ?? ""));
   let model = standing === null ? "" : held.model;
+  let unread: FilledDraft["unread"] = null;
 
   if (model === "" && provider !== "") {
-    const models = await modelsOf(provider);
+    try {
+      const models = await modelsOf(provider);
 
-    model = models.find((one) => provider === road && (one === registered || one === defaults.road)) ?? models[0] ?? "";
+      model = models.find((one) => provider === road && (one === registered || one === defaults.road)) ?? models[0] ?? "";
+    } catch (why) {
+      unread = { why };
+    }
   }
 
-  return { ...held, name: held.name === "" ? defaults.name : held.name, provider, model };
+  return { draft: { ...held, name: held.name === "" ? defaults.name : held.name, provider, model }, unread };
 }

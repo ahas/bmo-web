@@ -2781,6 +2781,7 @@ guide:
   error:
     picture_failed: "The supervisor was made, but its profile photo could not be set."
     draft_incomplete: "Choose a name and a model first."
+    models_unread: "Couldn't read the model list. Check the internet connection and the login, then try again."
     greeting_closed: "No login can reach this model right now. Connect a provider and try again."
     greeting_unanswered: "The model did not answer with a greeting. Try again or choose another model."
     persona_gone: "The chosen persona is no longer there. Choose a persona again."

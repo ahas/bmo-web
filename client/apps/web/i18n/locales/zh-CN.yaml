@@ -2791,6 +2791,7 @@ guide:
   error:
     picture_failed: "主管已创建，但无法设置头像。"
     draft_incomplete: "请先选择名称和模型。"
+    models_unread: 无法读取模型列表。请检查网络连接和登录后重试。
     greeting_closed: "目前没有可连接此模型的登录。请连接提供商后重试。"
     greeting_unanswered: "模型没有回复问候。请重试或换一个模型。"
     persona_gone: "找不到所选的人设，请重新选择人设。"

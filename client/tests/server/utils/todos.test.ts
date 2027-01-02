@@ -1534,6 +1534,14 @@ describe("the board narrowed", () => {
     expect((await readTodoBoard({})).queue.map((row) => row.tags)).toEqual([["a"], ["b", "c"], []]);
   });
 
+  test("a scope's item saying it is one", async () => {
+    const own = { queueName: "project-1" };
+
+    stand([item(1, own), item(2, { ...own, scope: "project:1" })]);
+
+    expect((await readTodoBoard({ queue: "project-1" })).queue.map((row) => row.scoped)).toEqual([false, true]);
+  });
+
   test("by an unfinished note still standing or resolved, over every finished item, the page and its total included", async () => {
     const at = 1_790_000_100_000;
     const report = (id: number, itemId: number, kind: string, actorName: string, createdAt: number, body = `${kind} ${id}`, labels: Record<string, string> = {}) =>

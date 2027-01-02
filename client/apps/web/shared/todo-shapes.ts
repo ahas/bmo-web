@@ -432,6 +432,8 @@ export interface TodoItem {
   id: number;
   // The account whose goals the item may stand under; null for work of no account.
   account: number | null;
+  // Whether it is a unit's scope's item, such as a project's, whose tags are that unit's and no account's.
+  scoped: boolean;
   // The ids its `tags` label names, whether or not its list still holds them.
   tags: string[];
   title: string;

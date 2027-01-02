@@ -33,6 +33,7 @@ function item(id: number, unfinished: string | null): TodoItem {
   return withPlace({
     id,
     account: null,
+    scoped: false,
     tags: [],
     title: `item-title-${id}`,
     instruction: "item-instruction",

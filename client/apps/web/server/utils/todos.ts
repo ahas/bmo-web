@@ -519,6 +519,7 @@ function itemOf(
   return {
     id: item.id,
     account: item.account ?? null,
+    scoped: Boolean(item.scope),
     tags: tagIdsOf(item.labels[TAG_LABEL]),
     title: item.title,
     instruction: item.brief,

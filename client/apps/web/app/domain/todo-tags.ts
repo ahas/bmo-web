@@ -43,9 +43,12 @@ export const ownTagActs = {
 
 const accountOf = (tag: TodoTag): number | undefined => (tag as Partial<AccountTodoTag>).account;
 
-/** The tags of the list an item of `account` stands in: every one read where they are a lender's. */
-export function tagsOfList(held: readonly TodoTag[], account: number | null, lent: boolean): TodoTag[] {
-  return lent ? [...held] : held.filter((tag) => accountOf(tag) === account);
+/** The tags of the list an item stands in: every one read where they are a lender's, and on the console's own panel
+ *  its account's, a scope's item having none there. */
+export function tagsOfList(held: readonly TodoTag[], item: Pick<TodoItem, "account" | "scoped">, lent: boolean): TodoTag[] {
+  if (lent) return [...held];
+
+  return item.scoped ? [] : held.filter((tag) => accountOf(tag) === item.account);
 }
 
 /** The tags of a list that an item carries, in the list's order; an id the list does not hold is passed over. */
@@ -118,10 +121,10 @@ export function useTodoTags(options: TodoTagsOptions) {
   const line = computed<TodoTag[] | null>(() => {
     if (held.value === null || (!options.lent && options.reader() === null)) return null;
 
-    return tagsOfList(held.value, options.reader(), options.lent);
+    return tagsOfList(held.value, { account: options.reader(), scoped: false }, options.lent);
   });
 
-  const listOf = (account: number | null): TodoTag[] => tagsOfList(held.value ?? [], account, options.lent);
+  const listOf = (item: TodoItem): TodoTag[] => tagsOfList(held.value ?? [], item, options.lent);
 
   // The same array for an item kept as it was over the same tags, so its row is not drawn again.
   let drawn = new WeakMap<TodoItem, TodoTag[]>();
@@ -135,7 +138,7 @@ export function useTodoTags(options: TodoTagsOptions) {
       drawnOf = tags;
     }
 
-    const found = drawn.get(item) ?? carriedTags(listOf(item.account), item.tags);
+    const found = drawn.get(item) ?? carriedTags(listOf(item), item.tags);
 
     drawn.set(item, found);
 
@@ -145,12 +148,12 @@ export function useTodoTags(options: TodoTagsOptions) {
   function mayPut(item: TodoItem): boolean {
     const allowed = options.lent ? options.lender()?.editable === true : item.account !== null && options.mayChange(item.account);
 
-    return allowed && listOf(item.account).length > 0;
+    return allowed && listOf(item).length > 0;
   }
 
   // Only ids the list holds are sent, since a lender refuses one it no longer holds.
   async function put(item: TodoItem, ids: readonly string[]): Promise<void> {
-    const known = carriedTags(listOf(item.account), ids).map((tag) => tag.id);
+    const known = carriedTags(listOf(item), ids).map((tag) => tag.id);
 
     await api()?.put(item.id, known);
   }

@@ -46,7 +46,7 @@ const saving = ref(false);
 const failure = ref("");
 const openings = useOpenings(() => open.value);
 
-const choices = computed(() => (props.item === null ? [] : props.tags.listOf(props.item.account)));
+const choices = computed(() => (props.item === null ? [] : props.tags.listOf(props.item)));
 const changes = useOpenedWith(() => [...chosen.value].sort().join(","), { open });
 
 watch(open, (now) => {
